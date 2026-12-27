@@ -988,7 +988,7 @@ namespace
          * @param bOtherRun 참이면 다른 실행을 흉내 낸다. 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓고 사용자 값도 다르다(`toRunUserData`).
          *        Jolt 번호 · 엔진 핸들 · 오브젝트 id 가 모두 처음 씬과 달라 되돌리기가 사용자 값을 옮기고 바디를 다시 짓는다.
          */
-        static bool buildStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outBoxes )
+        static bool createStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outBoxes )
         {
             PhysicsBodyDesc3D floor;
             floor._shapeList.push_back( PhysicsShapeDesc3D{} );
@@ -1096,7 +1096,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedBoxes;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, recordedBoxes ) );
+    SW_REQUIRE_TRUE( Internal::createStack( *pRecorded, false, recordedBoxes ) );
     vector<float3>               beforeSaves;
     vector<Internal::ContactKey> contactBeforeSaves;
     Internal::stepAndRecord( *pRecorded, recordedBoxes, false, 30, beforeSaves, contactBeforeSaves );
@@ -1116,7 +1116,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
         const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( settings );
         SW_REQUIRE_TRUE( pReplay != nullptr );
         vector<PhysicsBodyHandle> replayBoxes;
-        SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, replayBoxes ) );
+        SW_REQUIRE_TRUE( Internal::createStack( *pReplay, true, replayBoxes ) );
         SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
         vector<float3>               actualList;
         vector<Internal::ContactKey> actualContacts;
@@ -1138,7 +1138,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> boxes;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, boxes ) );
+    SW_REQUIRE_TRUE( Internal::createStack( *pSaved, false, boxes ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     pSaved->destroyBody( boxes[0] );
@@ -1163,7 +1163,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> boxes;
-        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, boxes ) );
+        SW_REQUIRE_TRUE( Internal::createStack( *pScene, false, boxes ) );
         vector<float3>               ignoredList;
         vector<Internal::ContactKey> ignoredContacts;
         Internal::stepAndRecord( *pScene, boxes, false, 10, ignoredList, ignoredContacts );
@@ -1261,7 +1261,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedBoxes;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, recordedBoxes ) );
+    SW_REQUIRE_TRUE( Internal::createStack( *pRecorded, false, recordedBoxes ) );
     vector<float3>               beforeSaves;
     vector<Internal::ContactKey> contactBeforeSaves;
     Internal::stepAndRecord( *pRecorded, recordedBoxes, false, 30, beforeSaves, contactBeforeSaves );
@@ -1292,7 +1292,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     const PhysicsJointHandle hingeJoint = pReplay->createJoint( hinge );
     SW_REQUIRE_TRUE( hingeJoint.isValid() );
     vector<PhysicsBodyHandle> replayBoxes;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, replayBoxes ) );
+    SW_REQUIRE_TRUE( Internal::createStack( *pReplay, true, replayBoxes ) );
     SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
     SW_EXPECT_TRUE( pReplay->isBodyValid( hingeBody ) );
     SW_EXPECT_TRUE( pReplay->isJointValid( hingeJoint ) );
@@ -1319,7 +1319,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> boxes;
-    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, boxes ) );
+    SW_REQUIRE_TRUE( Internal::createStack( *pSaved, false, boxes ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     unordered_map<uint64, uint64> userDataMap = Internal::makeUserDataMap( false );
@@ -1337,7 +1337,7 @@ namespace
         static constexpr float32 kFrame       = 1.0f / 60.0f;
 
         /** @brief `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 와 같은 무너지는 상자 더미(바닥 + 4 열 × 6 층)를 같은 차례로 짓습니다. 사용자 값은 바닥 100, 상자 1 부터. */
-        static bool buildPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outCrates )
+        static bool createPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outCrates )
         {
             PhysicsBodyDesc3D floor;
             floor._shapeList.push_back( PhysicsShapeDesc3D{} );
@@ -1412,7 +1412,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedCrates;
-    SW_REQUIRE_TRUE( Internal::buildPile( *pRecorded, recordedCrates ) );
+    SW_REQUIRE_TRUE( Internal::createPile( *pRecorded, recordedCrates ) );
     vector<float32> beforeSaves;
     Internal::stepAndRecord( *pRecorded, recordedCrates, 200, beforeSaves );
     uint32 sleepingCount = 0;
@@ -1429,7 +1429,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
     const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pReplay != nullptr );
     vector<PhysicsBodyHandle> replayCrates;
-    SW_REQUIRE_TRUE( Internal::buildPile( *pReplay, replayCrates ) );
+    SW_REQUIRE_TRUE( Internal::createPile( *pReplay, replayCrates ) );
     SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap() ) );
     vector<float32> actualList;
     Internal::stepAndRecord( *pReplay, replayCrates, 100, actualList );
@@ -1465,7 +1465,7 @@ namespace
          * @brief 바닥, 비스듬히 매단 고리 셋(월드 → 고리 1 · 고리 1 → 고리 2 경첩, 고리 2 → 고리 3 거리), 사슬 쪽으로 걸어갈 캐릭터를 짓습니다(처음 실행의 사용자 값: 고리 1 ~ 3, 캐릭터 50, 바닥 100).
          * @param bOtherRun 참이면 사용자 값을 바꾸고 관절을 거꾸로 짓는다(Jolt 시스템 안 구속 차례가 달라진다). 바디 차례는 같다 — 관절이 걸린 바디는 다른 번호로 다시 짓지 못한다.
          */
-        static bool buildChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outLinks, PhysicsCharacterHandle& outCharacter )
+        static bool createChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outLinks, PhysicsCharacterHandle& outCharacter )
         {
             PhysicsBodyDesc3D floor;
             floor._shapeList.push_back( PhysicsShapeDesc3D{} );
@@ -1552,7 +1552,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysEx
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedLinks;
     PhysicsCharacterHandle    recordedCharacter{};
-    SW_REQUIRE_TRUE( Internal::buildChain( *pRecorded, false, recordedLinks, recordedCharacter ) );
+    SW_REQUIRE_TRUE( Internal::createChain( *pRecorded, false, recordedLinks, recordedCharacter ) );
     vector<float3> beforeSaves;
     Internal::walkAndRecord( *pRecorded, recordedLinks, recordedCharacter, 30, beforeSaves );
     vector<uint8> state;
@@ -1564,7 +1564,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysEx
     SW_REQUIRE_TRUE( pReplay != nullptr );
     vector<PhysicsBodyHandle> replayLinks;
     PhysicsCharacterHandle    replayCharacter{};
-    SW_REQUIRE_TRUE( Internal::buildChain( *pReplay, true, replayLinks, replayCharacter ) );
+    SW_REQUIRE_TRUE( Internal::createChain( *pReplay, true, replayLinks, replayCharacter ) );
     SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
     vector<float3> actualList;
     Internal::walkAndRecord( *pReplay, replayLinks, replayCharacter, 300, actualList );
@@ -1582,7 +1582,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> links;
     PhysicsCharacterHandle    character{};
-    SW_REQUIRE_TRUE( Internal::buildChain( *pSaved, false, links, character ) );
+    SW_REQUIRE_TRUE( Internal::createChain( *pSaved, false, links, character ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     PhysicsJointDesc3D extra;
@@ -1605,7 +1605,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> boxes;
-        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, boxes ) );
+        SW_REQUIRE_TRUE( Internal::createStack( *pScene, false, boxes ) );
         vector<float3>               ignoredList;
         vector<Internal::ContactKey> contacts;
         Internal::stepAndRecord( *pScene, boxes, false, 30, ignoredList, contacts );
@@ -1623,7 +1623,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> links;
         PhysicsCharacterHandle    character{};
-        SW_REQUIRE_TRUE( Internal::buildChain( *pScene, false, links, character ) );
+        SW_REQUIRE_TRUE( Internal::createChain( *pScene, false, links, character ) );
         vector<float3> ignoredList;
         Internal::walkAndRecord( *pScene, links, character, 30, ignoredList );
         vector<uint8> state;

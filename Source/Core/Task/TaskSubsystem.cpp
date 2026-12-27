@@ -1489,9 +1489,9 @@ namespace sw
 
     bool TaskSubsystem::tryTakeItem( int32 workerID, const bool bTakeLowQueue, uintptr_t& outItem )
     {
-        outItem                 = 0;
-        const uint32 numWorkers = getWorkerCount();
-        if ( numWorkers == 0 )
+        outItem                  = 0;
+        const uint32 workerCount = getWorkerCount();
+        if ( workerCount == 0 )
             return false;
 
         // 큐 순서: High -> 내 데크 -> Normal 전역 -> 훔치기 -> Low. 빈 큐의 dequeue 는 시퀀스 하나를 읽는 것이라
@@ -1518,8 +1518,8 @@ namespace sw
             // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
             // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
             pLocalSlot->_stealRandomState = DeterministicRandom32::step( pLocalSlot->_stealRandomState );
-            uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
-            for ( uint32 step = 0; step < numWorkers; ++step )
+            uint32 targetID               = pLocalSlot->_stealRandomState % workerCount;
+            for ( uint32 step = 0; step < workerCount; ++step )
             {
                 const bool bNewVictim  = targetID != selfID && targetID != lastVictim;
                 const bool bVictimGave = bNewVictim && std::as_const( _workerSlots )[targetID]->_queue.steal( outItem );
@@ -1528,13 +1528,13 @@ namespace sw
                     pLocalSlot->_lastStealVictim = targetID;
                     return true;
                 }
-                targetID = targetID + 1 == numWorkers ? 0 : targetID + 1;
+                targetID = targetID + 1 == workerCount ? 0 : targetID + 1;
             }
         }
         else
         {
             // 바깥 스레드(메인 · 렌더 · 로더)는 몇 안 되므로 처음부터 모두 돈다.
-            for ( uint32 targetID = 0; targetID < numWorkers; ++targetID )
+            for ( uint32 targetID = 0; targetID < workerCount; ++targetID )
             {
                 if ( std::as_const( _workerSlots )[targetID]->_queue.steal( outItem ) && outItem != 0 )
                     return true;

@@ -1265,8 +1265,8 @@ namespace sw
         multisampling.sampleShadingEnable  = VK_FALSE;
         multisampling.rasterizationSamples = static_cast<VkSampleCountFlagBits>( desc._sampleCount );
 
-        const uint32 numRT      = stages._numRenderTargets;
-        const uint32 blendCount = ( numRT > kMaxColorAttachments ) ? kMaxColorAttachments : numRT;
+        const uint32 renderTargetCount = stages._renderTargetCount;
+        const uint32 blendCount        = ( renderTargetCount > kMaxColorAttachments ) ? kMaxColorAttachments : renderTargetCount;
 
         VkPipelineColorBlendAttachmentState colorBlendAttachments[kMaxColorAttachments]{};
         for ( uint32 blendIndex = 0; blendIndex < blendCount; ++blendIndex )

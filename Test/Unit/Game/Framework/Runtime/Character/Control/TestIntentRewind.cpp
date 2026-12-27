@@ -197,7 +197,7 @@ namespace
     }
 
     /** @brief 바닥 위에 층마다 비켜 쌓아 무너지는 상자 더미(4 열 × 6 층)를 짓습니다. 상자끼리 닿는 접촉이 많아 병렬 스텝의 풀이 차례가 결과에 드러난다. */
-    bool buildCratePile( sw::GameObjectManager& manager, bool b2D )
+    bool createCratePile( sw::GameObjectManager& manager, bool b2D )
     {
         constexpr uint32      kColumnCount = 4;
         constexpr uint32      kLevelCount  = 6;
@@ -667,7 +667,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kPhys
     const game::ScopedGameScope scoped{ scope };
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
     SW_REQUIRE_NOT_NULL( pManager );
-    SW_REQUIRE_TRUE( buildCratePile( *pManager, b2D ) );
+    SW_REQUIRE_TRUE( createCratePile( *pManager, b2D ) );
     if ( pManager->hasBegunPlay() == false )
         pManager->beginPlay();
 
@@ -741,7 +741,7 @@ SW_TEST_CASE( IntentRewindTest, PhysicsReplaysFromAKeyBetweenFixedSteps )
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
     SW_REQUIRE_NOT_NULL( pManager );
     // 닿아 있는 더미에 더해, 기록 내내 떨어지는 상자 · 캐릭터(자세가 스텝마다 바뀐다)와 바닥에 선 캐릭터(같은 두 자세의 보간도 알파에 따라 반올림이 갈린다)를 둔다.
-    SW_REQUIRE_TRUE( buildCratePile( *pManager, false ) );
+    SW_REQUIRE_TRUE( createCratePile( *pManager, false ) );
     GameObject* const pDropped = pManager->createGameObject( hashed_string( "Dropped" ) );
     SW_REQUIRE_NOT_NULL( pDropped );
     SW_REQUIRE_TRUE( addBoxBody( *pDropped, false, PhysicsBodyType::Dynamic, float3{ -12.0f, 9.0f, 0.0f }, float3{ 0.5f, 0.5f, 0.5f } ) );

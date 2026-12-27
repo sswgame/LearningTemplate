@@ -102,17 +102,17 @@ namespace sw::editor
             }
 
             /** @brief 내역 줄 하나(단계 번호 · 현재 위치 표시 · 이름)입니다. 0 은 초기 상태이고, 현재 위치보다 뒤 단계는 되돌린 항목이라 흐리게 그립니다. */
-            static void drawStepRow( size_t stepNum, const utf8* pLabel, size_t currentIndex, HistoryViewModel& viewModel )
+            static void drawStepRow( size_t stepNumber, const utf8* pLabel, size_t currentIndex, HistoryViewModel& viewModel )
             {
-                const bool bIsActiveHead = ( stepNum == currentIndex );
-                const bool bIsUndone     = ( stepNum > currentIndex );
+                const bool bIsActiveHead = ( stepNumber == currentIndex );
+                const bool bIsUndone     = ( stepNumber > currentIndex );
 
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                if ( bIsUndone || stepNum == 0 )
-                    ImGui::TextDisabled( "#%zu", stepNum );
+                if ( bIsUndone || stepNumber == 0 )
+                    ImGui::TextDisabled( "#%zu", stepNumber );
                 else
-                    ImGui::Text( "#%zu", stepNum );
+                    ImGui::Text( "#%zu", stepNumber );
 
                 ImGui::TableNextColumn();
                 if ( bIsActiveHead )
@@ -126,10 +126,10 @@ namespace sw::editor
                 if ( bIsUndone )
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, getUndoneTextColor() } );
 
-                const ScopedEditorID idScope( static_cast<int32>( stepNum ) );
+                const ScopedEditorID idScope( static_cast<int32>( stepNumber ) );
                 if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
-                    viewModel.jumpTo( stepNum );
-                EditorAutomationTags::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
+                    viewModel.jumpTo( stepNumber );
+                EditorAutomationTags::recordFormat( "history.step.%#", stepNumber ); // 시나리오가 그 시점으로 되돌린다
                 ImGui::SameLine( 0.0f, 0.0f );
                 ImGui::TextUnformatted( pLabel );
             }

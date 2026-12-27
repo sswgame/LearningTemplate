@@ -71,6 +71,7 @@ SHAPE_PREFIXES = {
     "static": (re.compile(r"_[st]_"), "private 정적 · 스레드 지역 변수도 `s_` · `t_` 로 시작한다(`_s_` · `_t_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`)"),
     "outb": (re.compile(_NAME_HEAD + r"(?:pp?)?(?:in)?outb[A-Z]"), "bool 출력 인자는 `bOut…` · `bInOut…` 이다(언리얼 `bOutResult`)"),
     "kb": (re.compile(_NAME_HEAD + r"kb[A-Z]"), "상수는 `k` 뒤에 형식 접두어 없이 뜻만 적는다(`kShipping`)"),
+    "num": (re.compile(_NAME_HEAD + r"(?:num|kNum)[A-Z]"), "개수 변수는 `xCount` 다(`threadCount` · `kShardCount` — NamingCpp One verb per concept 아래 개수 줄)"),
     "arr": (re.compile(_NAME_HEAD + rf"(?:arr|{_TYPE_HEAD}Arr)[A-Z]\w"), "배열 이름은 복수 명사다(`_corners` · `kRanges`, 언리얼 `FVector Corners[8]`)"),
 }
 #: 컨테이너 형식으로 선언한 이름의 옛 형식 접두어(`collect_container_declarations` 의 갈래 → 꼴 · 안내). `listA` 처럼 한 글자만 붙은 이름은 낱말 그대로 읽혀 받는다
@@ -555,7 +556,7 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 #   꼴 접근자를 선언하면 실패한다 — 감시 값 재료로 프레임마다 시계를 읽어 칸에 쌓고 공개 접근자로 읽는 모양이 배포에 남았다(2026-11-21 `GameModeComponent::getLastStepMicroseconds`).
 #   시간은 프로파일러 구간(`SW_PROFILE_SCOPE`)으로 재고 감시 값이 그 구간을 읽는다. 시계 형식 자체 · 계산한 예산처럼 측정이 아닌 이름은 `_timingAccessorKeep` 에 까닭과 함께.
 # - prefix — 게임 엔진(언리얼 · 유니티 · Godot · CryEngine)이 쓰지 않는 접두어 꼴을 막는다: 컨테이너 형식 접두어(`listItem` · `arrCorner` · `mapIDToName` · `uniqueID` —
-#   엔진은 복수 명사 · `…Map` · `…Set`), bool 출력 `outb…`(언리얼 `bOut…`), private 정적 `_s_` · `_t_`(엔진은 `s_`), bool 상수 `kb…`. `list` · `map` · `unique` 는
+#   엔진은 복수 명사 · `…Map` · `…Set`), bool 출력 `outb…`(언리얼 `bOut…`), private 정적 `_s_` · `_t_`(엔진은 `s_`), bool 상수 `kb…`, 개수 변수 `num…`(규칙은 `xCount`). `list` · `map` · `unique` 는
 #   낱말로도 읽혀(`mapSize` · `listView` · `uniqueName`) 컨테이너 형식으로 선언한 이름만 본다. 낱말 표는 낱말이 있는지만 봐서 접두어의 자리 · 뜻을 보지 못한다
 #   (2026-12-28 접두어 이름 약 1 만 개를 전수 개명한 뒤 새로 들어오지 않게 둔다). 복수 낱말은 단수가 표에 있으면 받는다(`_irregularPlurals` 는 불규칙 복수).
 # - 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Scripts/lint/tables/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
@@ -865,10 +866,10 @@ class NamingWordsRule(LintRule):
         prefix_code = strip_comments_and_strings(
             "struct A { static int32 _s_count; static thread_local int32* _t_pCurrent; static int32 s_count; vector<int32> _listItem; vector<int32> _items; float32 _arrCorner[4]; float32 _corners[4]; };"
             "void f( bool& outbChanged, bool& bOutChanged, vector<int32>& outListItem, vector<int32>& outItems, const unordered_map<int32, vector<pair<int32, int32>>>& mapIDToRow, int32 mapSize );"
-            "constexpr bool kbShipping = true; constexpr int32 kArrRange[] = { 1 }; unordered_set<int32> uniqueID; string uniqueName; vector<int32> listA; ListView listView; unordered_map<int32, int32> idToName;")
+            "constexpr bool kbShipping = true; constexpr int32 kNumShards = 4; uint32 numberOfTries = 0; constexpr int32 kArrRange[] = { 1 }; unordered_set<int32> uniqueID; string uniqueName; vector<int32> listA; ListView listView; unordered_map<int32, int32> idToName;")
         prefix_found = {(row.key, row.name) for row in NameTable(table).classify_prefixes("a.h", prefix_code, collect_declarations(prefix_code))}
         assert prefix_found == {("static", "_s_count"), ("static", "_t_pCurrent"), ("list", "_listItem"), ("arr", "_arrCorner"), ("outb", "outbChanged"), ("list", "outListItem"),
-                                ("map", "mapIDToRow"), ("kb", "kbShipping"), ("arr", "kArrRange"), ("unique", "uniqueID")}, prefix_found   # 음성: 복수 명사 · 낱말로 읽는 map · list · unique · 한 글자 꼬리
+                                ("map", "mapIDToRow"), ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kArrRange"), ("unique", "uniqueID")}, prefix_found   # 음성: 복수 명사 · 낱말로 읽는 map · list · unique · 한 글자 꼬리
         plural_table = {"_words": {"a": ["item", "entry", "child", "box", "leaf", "status"], "b": []}, "_keep": {}, "_scopedWords": {"lane": {"paths": ["Source/Game"], "hint": "h"}},
                         "_irregularPlurals": {"children": "child"}}
         found = find_word_problems([("member", "_items", "Source/a.h"), ("member", "_entries", "Source/a.h"), ("member", "_children", "Source/a.h"), ("member", "_boxes", "Source/a.h"),

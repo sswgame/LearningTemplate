@@ -377,8 +377,8 @@ namespace sw
             [[nodiscard]] static bool fillParameters( const CXCursor cursor, ParsedFunctionInfo& method, const ParserSession& session, const string& owner )
             {
                 string      droppedName;
-                const int32 numArgs = clang_Cursor_getNumArguments( cursor );
-                for ( int32 argumentIndex = 0; argumentIndex < numArgs; ++argumentIndex )
+                const int32 argumentCount = clang_Cursor_getNumArguments( cursor );
+                for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
                 {
                     const CXCursor      argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
                     ParsedParameterInfo parameter;
@@ -1006,9 +1006,9 @@ namespace sw
     void MemberCollector::recordMethodSignature( const CXCursor cursor, const string& name )
     {
         ParsedMethodSignature signature;
-        signature._name     = name;
-        const int32 numArgs = clang_Cursor_getNumArguments( cursor );
-        for ( int32 argumentIndex = 0; argumentIndex < numArgs; ++argumentIndex )
+        signature._name           = name;
+        const int32 argumentCount = clang_Cursor_getNumArguments( cursor );
+        for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
             const CXCursor argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argumentIndex ) );
             signature._parameterTypeNames.push_back(

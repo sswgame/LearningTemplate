@@ -43,7 +43,7 @@ SW_TEST_CASE( RHIPipelineStateDescTest, HashSeparatesEveryPSOField )
     multisample._sampleCount         = 4;
     SW_EXPECT_NOT_EQUAL( base.computeHash(), multisample.computeHash() );
 
-    // 쓰지 않는 타깃 칸(`_numRenderTargets` 밖)은 PSO 를 가르지 않는다.
+    // 쓰지 않는 타깃 칸(`_renderTargetCount` 밖)은 PSO 를 가르지 않는다.
     RHIPipelineStateDesc unusedSlot = base;
     unusedSlot._rtvFormats[1]     = RHIFormat::R16G16B16A16_FLOAT;
     SW_EXPECT_EQUAL( base.computeHash(), unusedSlot.computeHash() );

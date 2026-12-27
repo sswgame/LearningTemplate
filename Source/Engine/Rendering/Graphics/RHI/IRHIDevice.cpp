@@ -1156,7 +1156,7 @@ namespace sw
         , _domain{}
         , _compute{}
         , _desc{}
-        , _numRenderTargets{ 1 }
+        , _renderTargetCount{ 1 }
         , _consumedAttributeMask{ 0 }
         , _vertexSlotMask{ 0 }
     {

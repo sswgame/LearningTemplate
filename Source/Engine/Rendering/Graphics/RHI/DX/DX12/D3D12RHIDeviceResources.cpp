@@ -1393,7 +1393,7 @@ namespace sw
             psoDesc.SampleMask            = MathUtil::kMaxUInt32;
             psoDesc.PrimitiveTopologyType = stages._hull.isPresent() ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
-            psoDesc.NumRenderTargets = stages._numRenderTargets;
+            psoDesc.NumRenderTargets = stages._renderTargetCount;
             if ( psoDesc.NumRenderTargets > D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT )
                 psoDesc.NumRenderTargets = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT;
             psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다

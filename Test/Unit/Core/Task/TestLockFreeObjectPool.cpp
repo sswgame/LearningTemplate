@@ -163,13 +163,13 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
 {
     constexpr uint32 kCapacity   = 256;
     constexpr int32  kIterations = 1000;
-    constexpr int32  kNumThreads = 4;
+    constexpr int32  kThreadCount = 4;
 
     sw::LockFreeObjectPool<int32, kCapacity> pool;
     sw::atomic<int32>                        successfulAcquires{ 0 };
 
     sw::vector<sw::thread> workers;
-    for ( int32 threadIndex = 0; threadIndex < kNumThreads; ++threadIndex )
+    for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
         workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &successfulAcquires, threadIndex]()
         {

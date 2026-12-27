@@ -329,10 +329,10 @@ namespace sw
             static void fillContainerArgs( ParsedContainerNode& node, const CXType type, const ParserSession& session )
             {
                 // 인자는 clang 형식에서만 읽는다 — 형식 철자를 쪼개 읽던 폴백은 인자를 못 얻은 자리를 조용히 다른 길로 넘겼다.
-                const uint32 requiredCount    = node._containerKind == ContainerKind::Map ? 2u : 1u;
-                const int32  numClangArgs     = clang_Type_getNumTemplateArguments( type );
-                CXType       argumentTypes[2] = {};
-                bool         bArgsValid       = numClangArgs >= static_cast<int32>( requiredCount );
+                const uint32 requiredCount      = node._containerKind == ContainerKind::Map ? 2u : 1u;
+                const int32  clangArgumentCount = clang_Type_getNumTemplateArguments( type );
+                CXType       argumentTypes[2]   = {};
+                bool         bArgsValid         = clangArgumentCount >= static_cast<int32>( requiredCount );
                 for ( uint32 index = 0; bArgsValid && index < requiredCount; ++index )
                 {
                     argumentTypes[index] = clang_Type_getTemplateArgumentAsType( type, index );
@@ -341,7 +341,7 @@ namespace sw
                 if ( bArgsValid == false )
                 {
                     SW_LOG_ERROR_ID( "PropertyResolver.ERRORContainerArguments", "ERROR: container type '%#' (%#) needs %# type argument(s) the parser can read - %# has %#.",
-                                     CursorReader::takeString( clang_getTypeSpelling( type ) ), toString( node._containerKind ), requiredCount, node._containerType, numClangArgs );
+                                     CursorReader::takeString( clang_getTypeSpelling( type ) ), toString( node._containerKind ), requiredCount, node._containerType, clangArgumentCount );
                     node._bInvalid = SW_TRUE;
                     return;
                 }

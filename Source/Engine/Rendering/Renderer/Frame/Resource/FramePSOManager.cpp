@@ -310,7 +310,7 @@ namespace sw
             }
             desc._sampleCount = pRTVFormatOverride != nullptr ? 1u : findTargetSampleCount( pTargetDesc );
             // 픽셀 스테이지는 스테이지 목록이 컬러 RT 수로 정했다 — 여기서 센 RT 수와 같은 답이어야 이 desc 를 물려받는 머티리얼 변형(createMaterialPSOVariant)도 쿠커가 구운 조합이다.
-            SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._numRenderTargets == 0 && info.writesPixelDepth() == false ) );
+            SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._renderTargetCount == 0 && info.writesPixelDepth() == false ) );
             return true;
         }
 
@@ -329,12 +329,12 @@ namespace sw
         }
 
         bool fillPassRenderTargetFormats( RHIPipelineStateDesc& desc, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormats,
-                                          uint32 numRenderTargets ) const
+                                          uint32 renderTargetCount ) const
         {
-            desc._numRenderTargets = MathUtil::min( numRenderTargets, kMaxColorAttachments );
+            desc._renderTargetCount = MathUtil::min( renderTargetCount, kMaxColorAttachments );
             if ( pRTVFormats != nullptr )
             {
-                for ( uint32 rtIndex = 0; rtIndex < desc._numRenderTargets; ++rtIndex )
+                for ( uint32 rtIndex = 0; rtIndex < desc._renderTargetCount; ++rtIndex )
                 {
                     desc._rtvFormats[rtIndex] = pRTVFormats[rtIndex];
                 }
@@ -344,8 +344,8 @@ namespace sw
             {
                 // 출력 선언에서 컬러 RT 를 센다. 쿠커가 픽셀 스테이지 유무를 판정하는 것과 같은 함수다. Swapchain 출력은 포맷을 모른다(Unknown) —
                 // 그 포맷은 출력 패스의 대상 포맷(pRTVFormats)으로만 정하므로 여기까지 오면 근거가 없다.
-                desc._numRenderTargets = pPassDesc->collectColorOutputFormats( _pipeline.getDesc()._attachments, desc._rtvFormats, kMaxColorAttachments, numRenderTargets );
-                for ( uint32 rtIndex = 0; rtIndex < desc._numRenderTargets; ++rtIndex )
+                desc._renderTargetCount = pPassDesc->collectColorOutputFormats( _pipeline.getDesc()._attachments, desc._rtvFormats, kMaxColorAttachments, renderTargetCount );
+                for ( uint32 rtIndex = 0; rtIndex < desc._renderTargetCount; ++rtIndex )
                 {
                     if ( desc._rtvFormats[rtIndex] == RHIFormat::Unknown )
                         return false;
@@ -353,7 +353,7 @@ namespace sw
                 return true;
             }
             // 고정 포맷도 출력 선언도 없다 — 컬러가 없는 패스만 맞다(RGBA8 로 짐작하지 않는다).
-            return desc._numRenderTargets == 0;
+            return desc._renderTargetCount == 0;
         }
 
         static bool hasRenderTargetFormatSource( const RenderPassKindInfo& info, const RenderGraphPassDesc* pTargetDesc )

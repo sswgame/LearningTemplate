@@ -442,7 +442,7 @@ namespace sw
         WGPUFragmentState    fragment{};
         if ( bPixel )
         {
-            const uint32 targetCount = MathUtil::min( stages._numRenderTargets, kMaxColorAttachments );
+            const uint32 targetCount = MathUtil::min( stages._renderTargetCount, kMaxColorAttachments );
             for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
                 const BlendTargetState& blend  = state._blendTargetArray[targetIndex];

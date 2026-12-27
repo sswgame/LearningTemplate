@@ -27,7 +27,7 @@ namespace sw
      */
     struct SW_API RHIGraphicsStageShape
     {
-        uint32                 _numRenderTargets;       ///< 파이프라인이 선언할 컬러 RT 수(뎁스 전용이면 0, 그 밖엔 1 이상)
+        uint32                 _renderTargetCount;      ///< 파이프라인이 선언할 컬러 RT 수(뎁스 전용이면 0, 그 밖엔 1 이상)
         uint8                  _bHasPixelShader    : 1; ///< 픽셀 스테이지를 붙이는가
         uint8                  _bDepthOnly         : 1; ///< 뎁스만 쓰는 파이프라인인가(RT 0 개 + 뎁스 테스트)
         uint8                  _bHasGeometryShader : 1; ///< 지오메트리 스테이지를 붙이는가
@@ -35,7 +35,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved           : 4;
 
         RHIGraphicsStageShape() noexcept
-            : _numRenderTargets{ 1 }
+            : _renderTargetCount{ 1 }
             , _bHasPixelShader{ SW_FALSE }
             , _bDepthOnly{ SW_FALSE }
             , _bHasGeometryShader{ SW_FALSE }

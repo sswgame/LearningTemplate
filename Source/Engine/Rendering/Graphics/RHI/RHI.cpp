@@ -50,7 +50,7 @@ namespace sw
         , _domainEntryPoint{}
         , _shaderDefines{}
         , _topology{ RHIPrimitiveTopology::TriangleList }
-        , _numRenderTargets{ 1 }
+        , _renderTargetCount{ 1 }
         , _sampleCount{ 1 }
         , _rtvFormats{}
         , _depthStencilFormat{ RHIFormat::D24_UNORM_S8_UINT }
@@ -71,7 +71,7 @@ namespace sw
         SW_ASSERT( 1 <= targetCount && targetCount <= kMaxColorAttachments );
         RHIPipelineStateDesc desc{};
         desc.setVertexPixelShader( shaderPath );
-        desc._numRenderTargets = targetCount;
+        desc._renderTargetCount = targetCount;
         for ( uint32 attachmentIndex = 0; attachmentIndex < targetCount; ++attachmentIndex )
         {
             desc._rtvFormats[attachmentIndex] = targetFormat;
@@ -96,8 +96,8 @@ namespace sw
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( define, TextCase::Exact ) );
         }
-        hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _numRenderTargets, _sampleCount, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
-        for ( uint32 targetIndex = 0; targetIndex < _numRenderTargets && targetIndex < kMaxColorAttachments; ++targetIndex )
+        hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( _topology, _renderTargetCount, _sampleCount, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
+        for ( uint32 targetIndex = 0; targetIndex < _renderTargetCount && targetIndex < kMaxColorAttachments; ++targetIndex )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( _rtvFormats[targetIndex] ) );
         }

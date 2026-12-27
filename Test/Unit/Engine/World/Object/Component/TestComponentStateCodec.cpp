@@ -73,7 +73,7 @@ namespace
         }
 
         /** @brief 실행 중 코드가 세우는 오브젝트(되살린 조종자 자리)입니다. 같은 형식 둘을 차례로 붙인다. */
-        static GameObject* buildRuntimeObject( GameObjectManager& manager, vector<HandleTargetTestComponent*>& outTargets )
+        static GameObject* createRuntimeObject( GameObjectManager& manager, vector<HandleTargetTestComponent*>& outTargets )
         {
             GameObject* pObject = manager.createGameObject( hashed_string( "Controller" ) );
             if ( pObject == nullptr )
@@ -94,8 +94,8 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentGetsSameLocalIDWhenR
     GameObjectManager                  second;
     vector<HandleTargetTestComponent*> firstList;
     vector<HandleTargetTestComponent*> seconds;
-    SW_REQUIRE_NOT_NULL( Util::buildRuntimeObject( first, firstList ) );
-    SW_REQUIRE_NOT_NULL( Util::buildRuntimeObject( second, seconds ) );
+    SW_REQUIRE_NOT_NULL( Util::createRuntimeObject( first, firstList ) );
+    SW_REQUIRE_NOT_NULL( Util::createRuntimeObject( second, seconds ) );
 
     SW_EXPECT_TRUE( firstList[0]->getStoredLocalID() != 0 );
     SW_EXPECT_TRUE( firstList[0]->getStoredLocalID() != firstList[1]->getStoredLocalID() );
@@ -118,8 +118,8 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
     GameObjectManager                  rebuilt;
     vector<HandleTargetTestComponent*> savedList;
     vector<HandleTargetTestComponent*> rebuiltList;
-    GameObject*                        pSaved   = Util::buildRuntimeObject( saved, savedList );
-    GameObject*                        pRebuilt = Util::buildRuntimeObject( rebuilt, rebuiltList );
+    GameObject*                        pSaved   = Util::createRuntimeObject( saved, savedList );
+    GameObject*                        pRebuilt = Util::createRuntimeObject( rebuilt, rebuiltList );
     SW_REQUIRE_NOT_NULL( pSaved );
     SW_REQUIRE_NOT_NULL( pRebuilt );
     savedList[0]->_value = 11;

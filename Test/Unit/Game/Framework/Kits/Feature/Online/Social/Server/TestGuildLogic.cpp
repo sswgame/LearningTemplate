@@ -742,8 +742,8 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     SW_EXPECT_TRUE( rig.setOpen( kMaster, true ) == SocialResult::Ok );
 
     constexpr AccountID kFirstApplicant = 100;
-    const AccountID     nApplicants     = static_cast<AccountID>( GuildLimit::kMaxApplication );
-    for ( AccountID offset = 0; offset < nApplicants; ++offset )
+    const AccountID     applicantCount     = static_cast<AccountID>( GuildLimit::kMaxApplication );
+    for ( AccountID offset = 0; offset < applicantCount; ++offset )
     {
         SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kFirstApplicant + offset, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     }
@@ -1277,8 +1277,8 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
     const uint64 guildID = rig.makeGuild();
     SW_REQUIRE_TRUE( rig.setOpen( kMaster, true ) == SocialResult::Ok );
     constexpr AccountID kFirstApplicant = 100;
-    const AccountID     nApplicants     = static_cast<AccountID>( GuildLimit::kMaxApplication ) - 1;
-    for ( AccountID offset = 0; offset < nApplicants; ++offset )
+    const AccountID     applicantCount     = static_cast<AccountID>( GuildLimit::kMaxApplication ) - 1;
+    for ( AccountID offset = 0; offset < applicantCount; ++offset )
     {
         SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kFirstApplicant + offset, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     }

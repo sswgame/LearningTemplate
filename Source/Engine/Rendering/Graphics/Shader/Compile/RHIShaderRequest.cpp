@@ -93,10 +93,10 @@ namespace sw
         // 뎁스만 쓰는 파이프라인(RT 0 개)도 PS 경로가 있으면 픽셀 스테이지를 둔다. 알파 컷오프 머티리얼이 그림자와 깊이 프리패스에서
         // 같은 형태로 오려지려면 픽셀에서 버려야 한다(`RenderPassKindInfo::hasMaterialDepthPixelStage`). 컬러 출력이 없는 패스 PSO 는
         // FrameRenderer 가 PS 경로를 비운다(FramePSOManager::makePassPSODesc). 어느 쪽이든 디스크립터의 경로가 답이다.
-        request._bDepthOnly      = ( desc._numRenderTargets == 0 && desc._renderState._bEnableDepthTest != 0 ) ? SW_TRUE : SW_FALSE;
+        request._bDepthOnly      = ( desc._renderTargetCount == 0 && desc._renderState._bEnableDepthTest != 0 ) ? SW_TRUE : SW_FALSE;
         request._bHasPixelShader = desc._pixelShaderPath.empty() == false ? SW_TRUE : SW_FALSE;
-        request._numRenderTargets =
-            request._bDepthOnly != SW_FALSE ? 0u : ( desc._numRenderTargets > 0 ? desc._numRenderTargets : 1u );
+        request._renderTargetCount =
+            request._bDepthOnly != SW_FALSE ? 0u : ( desc._renderTargetCount > 0 ? desc._renderTargetCount : 1u );
 
         request._vertex._source       = ShaderSourceID{ desc._vertexShaderPath };
         request._vertex._entryPoint   = string( ShaderStageInfo::resolveEntryPoint( desc._vertexEntryPoint, ShaderStage::Vertex ) );
@@ -181,7 +181,7 @@ namespace sw
     {
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat, capabilities );
         outStages                        = RHICompiledGraphicsStages{};
-        outStages._numRenderTargets      = request._numRenderTargets;
+        outStages._renderTargetCount     = request._renderTargetCount;
         if ( desc._vertexShaderPath.empty() == false )
         {
             // 장치에 없는 선택 스테이지는 컴파일하기 전에 거절한다(WebGPU 는 단계 자체가 없고, Vulkan 은 장치 기능이 없을 수 있다 — 기동 때 채운 능력).

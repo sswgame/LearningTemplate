@@ -254,7 +254,7 @@ namespace sw::test
         {
             RHIPipelineStateHandle _handle{ 0 };
             uint8                  _bCompute{ SW_FALSE };
-            uint32                 _numRenderTargets{ 0 };
+            uint32                 _renderTargetCount{ 0 };
             RHIFormat              _rtvFormats[kMaxColorAttachments]{};
             RHIFormat              _depthStencilFormat{ RHIFormat::Unknown };
         };
@@ -553,7 +553,7 @@ namespace sw::test
                 return RHIPipelineStateHandle{};
             FakePipelineState& state = _livePipelineStates.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
-            state._numRenderTargets  = desc._numRenderTargets;
+            state._renderTargetCount  = desc._renderTargetCount;
             std::copy( std::begin( desc._rtvFormats ), std::end( desc._rtvFormats ), std::begin( state._rtvFormats ) );
             state._depthStencilFormat = desc._depthStencilFormat;
             return state._handle;

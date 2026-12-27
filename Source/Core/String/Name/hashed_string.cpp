@@ -83,7 +83,7 @@ namespace sw
                 cell.reset();
             }
         }
-        for ( uint32 shardIndex = hashed_string::kNumShards; shardIndex > 0; --shardIndex )
+        for ( uint32 shardIndex = hashed_string::kShardCount; shardIndex > 0; --shardIndex )
         {
             _shards[shardIndex - 1]._mutex.unlock();
         }

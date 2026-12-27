@@ -93,7 +93,7 @@ namespace sw
         size_t              _arenaOffset{ 0 };              ///< 활성 아레나 블록 안에서 다음에 쓸 위치
         vector<MemoryBlock> _largeAllocations;              /**< 64KB 를 넘는 큰 문자열 전용 개별 힙 블록 목록(목록이 소유한다) */
 
-        Shard _shards[hashed_string::kNumShards]; /**< 32개 샤드 해시맵 배열 */
+        Shard _shards[hashed_string::kShardCount]; /**< 32개 샤드 해시맵 배열 */
 
         HashedStringPool::DeclaredNameTable _declaredNameTables[HashedStringPool::kMaxDeclaredNameTableCount];       ///< `HashedStringPool::findDeclaredNameTable`
         atomic<uint32>                      _declaredNameDomainKeys[HashedStringPool::kMaxDeclaredNameTableCount]{}; ///< 자리마다 잡은 종류 키(0 은 빈 자리). 풀을 비워도 남아 다시 세운 풀에서 같은 자리다
@@ -130,7 +130,7 @@ namespace sw
         const Entry* findEntry( uint32 entryIndex ) const noexcept;
 
         /** @brief 이름 해시 @p hash 가 드는 샤드입니다. 넣는 쪽과 찾는 쪽이 같은 규칙으로 고른다. */
-        Shard& getShard( uint32 hash ) noexcept { return _shards[( hash ^ ( hash >> 16 ) ) % hashed_string::kNumShards]; }
+        Shard& getShard( uint32 hash ) noexcept { return _shards[( hash ^ ( hash >> 16 ) ) % hashed_string::kShardCount]; }
 
     private:
         /** @brief PredefinedNameType.xxx 의 이름들을 intern 합니다. */

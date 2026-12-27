@@ -604,7 +604,7 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     const RHIGraphicsShaderRequest plain = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
     SW_EXPECT_TRUE( plain._bHasPixelShader != SW_FALSE );
     SW_EXPECT_TRUE( plain._bDepthOnly == SW_FALSE );
-    SW_EXPECT_EQUAL( 1u, plain._numRenderTargets );
+    SW_EXPECT_EQUAL( 1u, plain._renderTargetCount );
     SW_EXPECT_EQUAL( string( "VSMain" ), plain._vertex._entryPoint );
     SW_EXPECT_EQUAL( string( "PSMain" ), plain._pixel._entryPoint );
     SW_EXPECT_TRUE( plain._vertex._stage == ShaderStage::Vertex && plain._pixel._stage == ShaderStage::Pixel );
@@ -622,26 +622,26 @@ SW_TEST_CASE( RHIShaderRequestTest, ResolvesEntryPointsDefinesAndDepthOnly )
     SW_EXPECT_EQUAL( string( "MyPS" ), named._pixel._entryPoint );
 
     // 3) 뎁스 전용(RT 0 + 뎁스 테스트): RT 0. PS 경로가 있으면 PS 를 둔다(알파 컷오프의 버리기) — 패스 PSO 는 FrameRenderer 가 경로를 비운다.
-    desc._numRenderTargets                   = 0;
+    desc._renderTargetCount                   = 0;
     desc._renderState._bEnableDepthTest      = SW_TRUE;
     const RHIGraphicsShaderRequest depthOnly = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX11, RHICapabilities{} );
     SW_EXPECT_TRUE( depthOnly._bDepthOnly != SW_FALSE );
     SW_EXPECT_TRUE( depthOnly._bHasPixelShader != SW_FALSE );
-    SW_EXPECT_EQUAL( 0u, depthOnly._numRenderTargets );
+    SW_EXPECT_EQUAL( 0u, depthOnly._renderTargetCount );
 
     // 4) RT 0 인데 뎁스 테스트가 없으면 뎁스 전용이 아니다 — RT 는 1 로 올리고 PS 는 붙는다.
     desc._renderState._bEnableDepthTest    = SW_FALSE;
     const RHIGraphicsShaderRequest noDepth = RHIShaderRequest::resolveGraphics( desc, RHIBackend::OpenGL, RHICapabilities{} );
     SW_EXPECT_TRUE( noDepth._bDepthOnly == SW_FALSE );
     SW_EXPECT_TRUE( noDepth._bHasPixelShader != SW_FALSE );
-    SW_EXPECT_EQUAL( 1u, noDepth._numRenderTargets );
+    SW_EXPECT_EQUAL( 1u, noDepth._renderTargetCount );
 
     // 5) PS 경로가 비면 PS 없음 (RT 는 그대로).
-    desc._numRenderTargets = 2;
+    desc._renderTargetCount = 2;
     desc._pixelShaderPath.clear();
     const RHIGraphicsShaderRequest noPs = RHIShaderRequest::resolveGraphics( desc, RHIBackend::DirectX12, RHICapabilities{} );
     SW_EXPECT_TRUE( noPs._bHasPixelShader == SW_FALSE );
-    SW_EXPECT_EQUAL( 2u, noPs._numRenderTargets );
+    SW_EXPECT_EQUAL( 2u, noPs._renderTargetCount );
 }
 
 /**

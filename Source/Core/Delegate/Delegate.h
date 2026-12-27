@@ -431,8 +431,8 @@ namespace sw
         {
             // 콜백이 다시 broadcast 를 부를 수 있으므로 깊이로 센다. 가장 바깥 호출만 미룬 일을 반영한다.
             ++_broadcastDepth;
-            const size_t numDelegates = _delegates.size();
-            for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
+            const size_t delegateCount = _delegates.size();
+            for ( size_t entryIndex = 0; entryIndex < delegateCount; ++entryIndex )
             {
                 const DelegateEntry& entry = _delegates[entryIndex];
                 if ( entry._id == 0 || entry._delegate.isBound() == false )
@@ -468,8 +468,8 @@ namespace sw
          */
         void broadcastSnapshot( Args... args ) const
         {
-            const size_t numDelegates = _delegates.size();
-            for ( size_t entryIndex = 0; entryIndex < numDelegates; ++entryIndex )
+            const size_t delegateCount = _delegates.size();
+            for ( size_t entryIndex = 0; entryIndex < delegateCount; ++entryIndex )
             {
                 const DelegateEntry& entry = _delegates[entryIndex];
                 if ( entry._delegate.isBound() == false )
@@ -505,11 +505,11 @@ namespace sw
         {
             static_assert( std::is_void_v<R> == false, "broadcastUntil needs a result - use broadcast for void delegates" );
             ++_broadcastDepth;
-            bool         bStopped     = false;
-            const size_t numDelegates = _delegates.size();
-            for ( size_t step = 0; step < numDelegates && bStopped == false; ++step )
+            bool         bStopped      = false;
+            const size_t delegateCount = _delegates.size();
+            for ( size_t step = 0; step < delegateCount && bStopped == false; ++step )
             {
-                const size_t         entryIndex = bReverse ? numDelegates - 1 - step : step;
+                const size_t         entryIndex = bReverse ? delegateCount - 1 - step : step;
                 const DelegateEntry& entry      = _delegates[entryIndex]; // `broadcast` 와 같은 까닭으로 그 자리에서 부른다
                 if ( entry._id == 0 || entry._delegate.isBound() == false )
                     continue;

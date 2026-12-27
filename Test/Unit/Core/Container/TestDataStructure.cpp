@@ -407,12 +407,12 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
     SW_EXPECT_EQUAL( 0u, queue.size() );
 
     constexpr int32   kItemsPerThread = 500;
-    constexpr int32   kNumProducers   = 4;
-    constexpr int32   kNumConsumers   = 4;
+    constexpr int32   kProducerCount   = 4;
+    constexpr int32   kConsumerCount   = 4;
     sw::atomic<int32> totalSumReceived{ 0 };
 
     sw::vector<sw::thread> producers;
-    for ( int32 producerIndex = 0; producerIndex < kNumProducers; ++producerIndex )
+    for ( int32 producerIndex = 0; producerIndex < kProducerCount; ++producerIndex )
     {
         producers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, producerIndex]()
         {
@@ -427,12 +427,12 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
     }
 
     sw::vector<sw::thread> consumers;
-    for ( int32 consumerIndex = 0; consumerIndex < kNumConsumers; ++consumerIndex )
+    for ( int32 consumerIndex = 0; consumerIndex < kConsumerCount; ++consumerIndex )
     {
         consumers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, &totalSumReceived]()
         {
             int32 count{ 0 };
-            int32 target = ( kNumProducers * kItemsPerThread ) / kNumConsumers;
+            int32 target = ( kProducerCount * kItemsPerThread ) / kConsumerCount;
             while ( count < target )
             {
                 int32 item{ 0 };
@@ -459,7 +459,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
     }
 
     SW_EXPECT_TRUE( queue.empty() );
-    SW_EXPECT_EQUAL( kNumProducers * kItemsPerThread, totalSumReceived.load() );
+    SW_EXPECT_EQUAL( kProducerCount * kItemsPerThread, totalSumReceived.load() );
 }
 
 /**

@@ -78,7 +78,7 @@ namespace sw
         static constexpr uint32 kChunkSize      = 1u << kChunkShift;   /**< 청크 하나의 엔트리 수(1024) */
         static constexpr uint32 kChunkMask      = kChunkSize - 1u;     /**< 청크 안 오프셋 마스크 */
         static constexpr uint32 kMaxChunks      = 1024;                /**< 최대 청크 수(총 1,048,576개). 65,536개 정도면 파일 하나가 채울 수 있다 */
-        static constexpr uint32 kNumShards      = 32;                  /**< 해시로 나눈 락 샤드 수 */
+        static constexpr uint32 kShardCount     = 32;                  /**< 해시로 나눈 락 샤드 수 */
         static constexpr size_t kArenaBlockSize = size_t{ 64 } * 1024; /**< 문자열 아레나 블록 크기(64KB) */
 
         /** @brief NameType_None 인덱스인 빈 이름으로 둡니다. */

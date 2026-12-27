@@ -637,7 +637,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     const ShaderBindingLayout    sameLayout    = makeMaterialLayout( kNewElementBytes );
     const ShaderBindingLayout    changedLayout = makeMaterialLayout( 16 );
     RHIPipelineStateDesc         desc          = makeGraphicsDesc( "engine/shaders/surface/toon.hlsl" );
-    desc._numRenderTargets                     = 1;
+    desc._renderTargetCount                     = 1;
 
     RenderPSOCache cache;
     cache.linkLayout( kSamePSO, sameLayout, desc );
