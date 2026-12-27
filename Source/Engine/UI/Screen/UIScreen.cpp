@@ -15,6 +15,10 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     UIScreen::UIScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -144,7 +148,24 @@ namespace sw
 
     bool UIScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        return UIGlobalCommandRegistrySubsystem::tryExecuteFrom( _commandRegistry, command, source );
+        if ( UIGlobalCommandRegistrySubsystem::tryExecuteFrom( _commandRegistry, command, source ) )
+            return true;
+        // 화면 클래스는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        const TypeInfo* const pType = getTypeInfo();
+        return pType != nullptr && runCommand( *pType, this, command );
+    }
+
+    bool UIScreen::runCommand( const TypeInfo& type, void* pTarget, const hashed_string& command )
+    {
+        const FunctionInfo* const pFunction = type.findMethod( command );
+        // 꼴이 다른 반사 함수는 문서의 글로 부르지 않는다 — 생성자는 살아 있는 객체 위에 새로 짓고, 인자를 받는 함수는 빈 인자를 잘못 읽는다.
+        const bool bCallable = pFunction != nullptr && pFunction->_invoker.isBound();
+        if ( bCallable == false || pFunction->_metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
+            return false;
+        if ( pFunction->getParameterCount() != 0 || pFunction->_pReturnType != nullptr )
+            return false;
+        (void)pFunction->_invoker( pTarget, TaskArgs{} );
+        return true;
     }
 
     void UIScreen::dispatchCommand( const hashed_string& command, Widget& source )

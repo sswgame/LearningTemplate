@@ -22,7 +22,13 @@ namespace sw
     class Equipment;
     struct InventorySlot;
 
-    /** @brief 명령 종류입니다. */
+    /**
+     * @brief 명령 종류입니다. 번호가 리플레이 · 서버 요청 바이트에 실리므로 뒤에만 더합니다.
+     * @details 화면 명령(`UIScreen::runCommand`) · 줄 명령(`RowPanelScreen::runCommand`)처럼 함수 이름으로 바꾸지 않는다: 이 값은 한 객체의 함수 호출이 아니라 밖으로 나가는 데이터이고
+     *          (요청마다 1 바이트, 받는 쪽이 `validate` 로 거른다) 종류마다 적용하는 주인이 다르다(가방 `apply` · `CharacterEquipmentComponent` · 제작 대기열 · 가게).
+     *          이름을 실으면 요청마다 이름 글이 붙고, 서버가 클라이언트가 보낸 이름으로 반사 함수를 부르게 된다.
+     *          종류를 더하면 여기 열거자 한 줄과 그 종류의 검사 · 적용 몸통(`validate` · `apply` 나 적용하는 주인)이다. `read` 의 범위는 열거 정보에서 읽는다.
+     */
     ENUM()
     enum class InventoryCommandKind : uint8
     {

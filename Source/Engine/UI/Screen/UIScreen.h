@@ -41,7 +41,7 @@ namespace sw
      *          다시 활성이 되면 돌려준다. 닫기(`close`)는 지연 처리하므로, 이벤트 처리 중에 닫아도 이번 경로가 끝난 뒤에 지워진다.
      *
      *          명령: 트리의 위젯이 낸 명령(버튼의 `_command`, 클릭, `UI.Accept`)은 `onCommand` 로 온다. 기본 구현은 `registerCommand` 로 등록한 함수를
-     *          부르고, C++ 화면 클래스는 이를 재정의한다(유니티 UI Toolkit 의 컨트롤러가 이름으로 위젯을 찾아 등록하는 것에 해당한다).
+     *          부르고, C++ 화면 클래스는 명령마다 그 이름의 반사 함수 하나(`FUNCTION() void 이름()`)를 둔다(`runCommand`).
      *          문서로 연 화면(`UISubsystem::openScreen`)은 그 문서 경로와 문서에서 분리한 바인딩 식을 보관한다.
      *
      *          애니메이션: 화면마다 재생기 하나(`getAnimationPlayer`)가 문서의 `<_listAnimation>` 을 가진다. `Open` 은 올릴 때, `Close` 는 닫을 때
@@ -83,7 +83,8 @@ namespace sw
         bool shouldBlockLowerInput() const { return _desc._bModal || _desc._layer == UILayer::Loading; }
         /** @brief 닫기를 요청했는지 나타냅니다(이번 입력 처리가 끝나면 지워집니다). */
         bool isClosing() const { return _bClosing == SW_TRUE; }
-        /** @brief 이 화면을 닫습니다(지연). `UISubsystem::closeScreen` 과 같습니다. */
+        /** @brief 이 화면을 닫습니다(지연). `UISubsystem::closeScreen` 과 같습니다. 문서의 명령 `Close` 가 이 함수입니다(`runCommand`). */
+        FUNCTION( Category = "Screen Command", Tooltip = "Close this screen" )
         void close();
         /** @brief 이 화면을 생성한 문서 경로입니다(코드로 만든 화면이면 빈 문자열). */
         const string& getDocumentPath() const { return _documentPath; }
@@ -126,9 +127,17 @@ namespace sw
 
         /**
          * @brief 트리의 위젯 @p source 가 명령 @p command 를 냈을 때 불립니다. 처리했으면 true 입니다.
-         * @details 기본 구현은 `registerCommand` 로 등록한 함수를 부른다. 아무도 처리하지 않으면 경고를 한 줄 남겨, 문서의 명령 이름 오타가 조용히 묻히지 않게 한다.
+         * @details 기본 구현은 `registerCommand` 로 등록한 함수를 부르고, 없으면 이 화면 형식의 명령 함수를 부른다(`runCommand`). 아무도 처리하지 않으면 경고를 한 줄 남겨,
+         *          문서의 명령 이름 오타가 조용히 묻히지 않게 한다.
          */
         virtual bool onCommand( const hashed_string& command, Widget& source );
+        /**
+         * @brief 형식 @p type 의 화면 명령 함수 @p command 를 @p pTarget 에 부릅니다. 그런 함수가 없으면 false 입니다.
+         * @details 화면 명령 하나는 반사 함수 하나(`FUNCTION() void 이름()`)이고 문서의 `_command` 글이 그 함수 이름이다(대소문자 무시). 명령을 더하면 그 함수 하나를 더한다 —
+         *          명령 열거 · `switch` · 등록 줄을 두지 않는다(언리얼 UMG 가 단추 이벤트를 `UFUNCTION` 이름으로 묶는 자리). 값을 돌려주거나 인자를 받는 반사 함수와
+         *          생성자는 꼴이 달라 부르지 않는다. 화면 밖에서 명령을 받는 쪽(`ReplayBar`)도 제 형식으로 이 함수를 쓴다. @p pTarget 은 @p type 의 객체 주소다.
+         */
+        [[nodiscard]] static bool runCommand( const TypeInfo& type, void* pTarget, const hashed_string& command );
         /** @brief 트리의 위젯 @p source 가 명령(버튼 클릭)을 냅니다. `onCommand` 로 보내고, 처리하지 않으면 UI 시스템의 전역 명령 표(`UIGlobalCommandRegistrySubsystem`)로 보내며, 거기서도 없으면 경고합니다(스택 밖 화면 — 에디터 미리보기 · 개발 화면 — 은 명령을 받을 게임 코드가 없어 Info). 빈 명령은 무시합니다. */
         void dispatchCommand( const hashed_string& command, Widget& source );
 

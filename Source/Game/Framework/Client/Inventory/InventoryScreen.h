@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -48,33 +49,9 @@ namespace sw
     };
 
     class CharacterEquipmentComponent;
+    class InventoryEquipSlotWidget;
     class InventorySlotWidget;
     class UISubsystem;
-
-    /** @brief 가방 화면의 위젯 명령입니다. 이름이 문서의 `_command` 글이고, `InventoryScreen::onCommand` 입구에서 한 번 열거로 바꾼다. */
-    ENUM()
-    enum class InventoryScreenCommand : uint8
-    {
-        Slot = 0,  ///< 가방 칸(코드가 단다)
-        EquipSlot, ///< 장비 칸(코드가 단다)
-        Sort,
-        Filter,
-        Close,
-        ActClose,
-        ActUse,
-        ActEquip,
-        ActSplit,
-        ActDrop,
-        ActSocket,      ///< 메뉴를 열기 전에 집은 아이템을 이 장비의 첫 빈 어빌리티 칸에 끼운다
-        ActUnsocket,    ///< 마지막으로 채운 어빌리티 칸을 뺀다
-        ActEnhance,     ///< 한 단계 강화한다
-        ActDisassemble, ///< 확인을 받고 분해한다
-        ActNextForm,    ///< 진화 분기가 여럿이면 다음 분기를 고른다(고른 아이템 이름을 상태 줄에 보인다)
-        ActEvolve,      ///< 고른 분기로 진화한다. 메뉴를 닫으면 취소다
-        ActDevolve,     ///< 진화 앞 아이템으로 되돌린다
-        ActNextLock,    ///< 재설정에서 남길 앞줄 수를 하나 늘린다(끝이면 0, 상태 줄에 보인다)
-        ActReroll,      ///< 남긴 줄 밖의 부옵션을 다시 굴린다
-    };
 
     /**
      * @class InventoryScreen
@@ -102,7 +79,6 @@ namespace sw
         /** @brief 문서 @p documentPath 로 화면을 열고 장비 컴포넌트 @p character 를 겁니다. 문서를 열지 못하거나 컴포넌트가 시작 전이면 무효 핸들입니다. */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, CharacterEquipmentComponent& character );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 동작 메뉴가 열려 있으면 닫고, 집은 것이 있으면 놓고, 아니면 화면을 닫습니다. */
         bool onBack() override;
         /** @brief `UI.ContextMenu` 는 포커스 칸의 동작 메뉴를 엽니다. */
@@ -110,11 +86,51 @@ namespace sw
         /** @brief 가방 · 장비가 바뀌었으면 칸을 다시 그리고, 길게 누르기를 셉니다. */
         void onTick( float32 deltaSeconds ) override;
 
-        // ---- 칸 단추(`InventorySlotWidget`)가 부른다 ----
+        // ---- 칸 단추(`InventorySlotWidget` · `InventoryEquipSlotWidget`)가 부른다 ----
         void onSlotPressed( int32 bagSlot );
+        /** @brief 가방 칸을 클릭 · 확인했습니다 — 집거나 옮깁니다. 길게 누르기가 메뉴를 연 뒤의 클릭은 버립니다. */
+        void onSlotClicked( int32 bagSlot );
+        /** @brief 장비 칸을 클릭 · 확인했습니다 — 집은 칸을 끼거나, 집은 것이 없으면 벗깁니다. */
+        void onEquipSlotClicked( const InventoryEquipSlotWidget& equipSlot );
         /** @brief 누른 칸을 @p position(UI 단위)에서 뗐습니다. 그 자리가 다른 칸이면 옮깁니다. */
         void onSlotReleased( int32 bagSlot, const float2& position );
         void onSlotSecondary( int32 bagSlot );
+
+        // ---- 문서의 단추가 내는 화면 명령 ----
+        // 명령 하나는 함수 하나이고 문서의 `_command` 글이 함수 이름이다(`UIScreen::runCommand`). 명령을 더하면 여기 함수 하나를 더한다. `Close` 는 `UIScreen::close` 다.
+        // `act…` 는 동작 메뉴의 단추다 — 메뉴를 연 칸에 일을 하고 메뉴를 닫는다.
+        FUNCTION( Category = "Inventory Command", Tooltip = "Sort the bag and merge stacks" )
+        void sort();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Show the next item category only, then all again" )
+        void filter();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Close the action menu" )
+        void actClose() { closeActions(); }
+        FUNCTION( Category = "Inventory Command", Tooltip = "Use one of the item" )
+        void actUse();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Equip the item" )
+        void actEquip();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Split the stack (asks how many)" )
+        void actSplit();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Drop the item (asks how many)" )
+        void actDrop();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Put the item held before the menu opened into the first free ability socket" )
+        void actSocket();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Take the last filled ability socket out" )
+        void actUnsocket();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Enhance the item one step" )
+        void actEnhance();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Disassemble the item after a confirmation" )
+        void actDisassemble();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Pick the next evolution branch (its name shows on the status line)" )
+        void actNextForm();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Evolve the item into the picked branch" )
+        void actEvolve();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Turn the item back into the one it evolved from" )
+        void actDevolve();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Keep one more leading option line on reroll (wraps to 0)" )
+        void actNextLock();
+        FUNCTION( Category = "Inventory Command", Tooltip = "Reroll the option lines that are not kept" )
+        void actReroll();
 
         int32                  getHeldSlot() const { return _heldSlot; }
         int32                  getMenuSlot() const { return _menuSlot; }
@@ -123,6 +139,19 @@ namespace sw
         const hashed_string&   getFilter() const { return _filter; }
 
     private:
+        /** @brief 동작 메뉴가 고른 것입니다. 메뉴를 닫으면 지워지므로 닫기 전에 읽습니다(`takeMenuTarget`). */
+        struct MenuTarget
+        {
+            hashed_string _formID{};           ///< 고른 진화 분기(없으면 빈 이름)
+            int32         _slot{ kNoSlot };    ///< 메뉴를 연 칸
+            int32         _gemSlot{ kNoSlot }; ///< 메뉴를 열 때 집고 있던 칸
+            int32         _lock{ 0 };          ///< 재설정에서 남길 앞줄 수
+        };
+
+        /** @brief 동작 메뉴의 대상을 읽고 메뉴를 닫습니다. 캐릭터가 없거나 메뉴를 연 칸이 없으면 nullopt 입니다. */
+        [[nodiscard]] optional<MenuTarget> takeMenuTarget();
+        /** @brief 메뉴를 연 칸에 수량이 있는 명령(@p kind 는 `Split` · `Drop`)을 냅니다. 둘 이상 고를 수 있으면 수량 대화 상자를 먼저 엽니다. */
+        void runCounted( InventoryCommandKind kind );
         /** @brief 명령을 적용하고 결과 글을 보입니다. 버린 조각은 캐릭터 앞에 놓습니다. */
         InventoryCommandResult run( const InventoryCommand& command );
         void                   onSlotActivated( int32 bagSlot );
@@ -132,7 +161,6 @@ namespace sw
         void                   refresh();
         void                   refreshDetails();
         void                   setStatus( const string& text );
-        void                   cycleFilter();
         /** @brief @p position 아래의 칸 번호입니다. 없으면 `kNoSlot` 입니다. */
         int32 findSlotAt( const float2& position ) const;
         /** @brief 수량 대화 상자의 답(나누기 · 버리기)입니다. 화면이 남아 있으면 명령을 냅니다. */
@@ -155,8 +183,8 @@ namespace sw
         int32                                _heldSlot;       ///< 집은 칸(놓을 곳을 기다린다)
         int32                                _menuSlot;       ///< 동작 메뉴가 열린 칸
         int32                                _gemSlot;        ///< 메뉴를 열 때 집고 있던 칸(끼울 것). 없으면 `kNoSlot`
-        int32                                _formChoice;     ///< 고른 진화 분기 번호(`ActNextForm`)
-        int32                                _lockChoice;     ///< 누른 횟수(`ActNextLock`)
+        int32                                _formChoice;     ///< 고른 진화 분기 번호(`actNextForm`)
+        int32                                _lockChoice;     ///< 누른 횟수(`actNextLock`)
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
         DevCounter                           _commandCount; ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)

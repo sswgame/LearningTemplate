@@ -125,6 +125,16 @@ SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
     SW_EXPECT_TRUE( readDye._pickupName == dye._pickupName );
     SW_EXPECT_TRUE( readDye._value == dye._value );
 
+    // 마지막 종류도 읽힌다 — 읽기는 종류의 범위를 열거 정보에서 본다(끝 열거자 이름을 코드에 적지 않는다)
+    sw::InventoryCommand reroll{};
+    reroll._kind = sw::InventoryCommandKind::Reroll;
+    sw::BitWriter rerollWriter;
+    SW_REQUIRE_TRUE( reroll.write( rerollWriter ) );
+    sw::InventoryCommand readReroll{};
+    sw::BitReader        rerollReader( rerollWriter.getBytes().data(), rerollWriter.getByteCount() );
+    SW_REQUIRE_TRUE( readReroll.read( rerollReader ) );
+    SW_EXPECT_TRUE( readReroll._kind == sw::InventoryCommandKind::Reroll );
+
     sw::BitWriter badWriter;
     badWriter.writeVarUint( 200u ); // 없는 종류
     badWriter.writeVarInt( 0 );

@@ -2,10 +2,12 @@
 
 #include "Game/Framework/Client/Replay/ReplayBar.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -21,6 +23,9 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     namespace
@@ -32,10 +37,7 @@ namespace sw
             static constexpr const utf8* kPlayPauseLabel = "PlayPauseLabel";
             static constexpr const utf8* kSpeedLabel     = "SpeedLabel";
             static constexpr const utf8* kFilePath       = "FilePath";
-            // 화면 명령 글(`kStepBack` · `kTogglePause` · `kSpeed` · `kFreeCamera` · `kLoad` · `kClose`) — 등록하는 목록과 같은 줄에서 나온다
-#define SW_REPLAY_BAR_COMMAND_NAME( id, text ) static constexpr const utf8* k##id = text;
-            SW_REPLAY_BAR_COMMAND_LIST( SW_REPLAY_BAR_COMMAND_NAME )
-#undef SW_REPLAY_BAR_COMMAND_NAME
+            static constexpr const utf8* kCommandPrefix  = "Replay."; ///< 막대 문서의 명령 글은 이 뒤에 명령 함수 이름을 붙인 것이다
 
             /** @brief 매 프레임 찾는 위젯 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
@@ -61,6 +63,7 @@ namespace sw
     ReplayBar::ReplayBar()
         : _pReplay{ nullptr }
         , _scrubSubscription{}
+        , _listCommandRegistration{}
         , _shownMin{ 0.0f }
         , _shownMax{ 0.0f }
         , _ticksPerFrame{ 1 }
@@ -115,10 +118,13 @@ namespace sw
         _ticksPerFrame                         = pPlayer != nullptr && pPlayer->getTicksPerFrame() > 0 ? pPlayer->getTicksPerFrame() : 1;
         _scrubSubscription                     = pScrub->getOnValueChanged().add( SW_DELEGATE_METHOD( Delegate<void( float32 )>, &ReplayBar::onScrub, this ) );
         const UICommandDelegate commandHandler = SW_DELEGATE_METHOD( UICommandDelegate, &ReplayBar::onCommand, this );
-        for ( size_t index = 0; index < SW_COUNT_OF( kArrCommand ); ++index )
+        _listCommandRegistration.clear(); // 닫기 단추(`dismiss`)로 닫힌 막대는 옛 등록을 쥔 채다
+        StaticType()->forEachMethod( [this, pScreen, &commandHandler]( const FunctionInfo& function )
         {
-            _arrCommandRegistration[index] = pScreen->registerCommand( hashed_string( kArrCommand[index] ), commandHandler );
-        }
+            StringBuilder<constant::buffer::kMax64> command;
+            command.appendFormat( "%#%#", ReplayBarInternal::kCommandPrefix, function._name.c_str() );
+            _listCommandRegistration.push_back( pScreen->registerCommand( hashed_string( command.view() ), commandHandler ) );
+        }, TypeScope::Own );
         updateLabels();
         return true;
     }
@@ -128,10 +134,7 @@ namespace sw
         if ( _bOpen == SW_FALSE )
             return;
         _scrubSubscription.reset();
-        for ( Subscription& registration : _arrCommandRegistration )
-        {
-            registration.reset(); // 화면이 먼저 닫혔으면 이미 무효다
-        }
+        _listCommandRegistration.clear(); // 화면이 먼저 닫혔으면 이미 무효다
         markClosed();
     }
 
@@ -191,46 +194,42 @@ namespace sw
 
     void ReplayBar::onCommand( const hashed_string& command, Widget& /*source*/ )
     {
-        if ( command == hashed_string( ReplayBarInternal::kStepBack ) )
-        {
-            const ReplayPlayer* pPlayer = _pReplay->findPlayer();
-            if ( pPlayer == nullptr )
-                return;
-            const uint32         target = pPlayer->findTickAtTime( pPlayer->findTimeAtTick( pPlayer->getTick() ) - Duration::fromSeconds( 1 ) );
-            const expected<void> sought = _pReplay->seekPlayback( target );
-            if ( sought.has_value() == false )
-                ReplayBarInternal::warnRefused( "step back", sought.error() );
+        // 등록한 글은 모두 `Replay.` 뒤에 이 형식의 반사 함수 이름을 붙인 것이다(`open`).
+        const string_view   text     = command.view();
+        const size_t        prefix   = string_view( ReplayBarInternal::kCommandPrefix ).size();
+        const hashed_string function = text.size() > prefix ? hashed_string::findInterned( string_view( text.data() + prefix, text.size() - prefix ) ) : hashed_string{};
+        if ( UIScreen::runCommand( *StaticType(), this, function ) == false )
+            SW_LOG_ERROR_ID( "ReplayBar.CommandShape", "재생 막대의 명령 '%#' 을 부르지 못했습니다 — 막대의 명령 함수는 `FUNCTION() void 이름()` 꼴입니다", command.c_str() );
+    }
+
+    void ReplayBar::stepBack()
+    {
+        const ReplayPlayer* pPlayer = _pReplay->findPlayer();
+        if ( pPlayer == nullptr )
             return;
-        }
-        if ( command == hashed_string( ReplayBarInternal::kTogglePause ) )
-        {
-            _bPaused = _bPaused == SW_FALSE ? SW_TRUE : SW_FALSE;
-            applySpeed();
-            return;
-        }
-        if ( command == hashed_string( ReplayBarInternal::kSpeed ) )
-        {
-            _ticksPerFrame = findNextTicksPerFrame( _ticksPerFrame );
-            applySpeed();
-            return;
-        }
-        if ( command == hashed_string( ReplayBarInternal::kFreeCamera ) )
-        {
-            const expected<void> switched = _pReplay->setFreeCamera( _pReplay->isFreeCamera() == false );
-            if ( switched.has_value() == false )
-                ReplayBarInternal::warnRefused( "switch the free camera", switched.error() );
-            return;
-        }
-        if ( command == hashed_string( ReplayBarInternal::kLoad ) )
-        {
-            loadFromPath();
-            return;
-        }
-        if ( command == hashed_string( ReplayBarInternal::kClose ) )
-        {
-            // 명령을 처리하는 중이라 명령 등록을 지우지 않는다. 화면 닫기는 지연 처리이고, 닫는 중인 화면은 더 이상 명령을 내지 않는다.
-            markClosed();
-        }
+        const uint32         target = pPlayer->findTickAtTime( pPlayer->findTimeAtTick( pPlayer->getTick() ) - Duration::fromSeconds( 1 ) );
+        const expected<void> sought = _pReplay->seekPlayback( target );
+        if ( sought.has_value() == false )
+            ReplayBarInternal::warnRefused( "step back", sought.error() );
+    }
+
+    void ReplayBar::togglePause()
+    {
+        _bPaused = _bPaused == SW_FALSE ? SW_TRUE : SW_FALSE;
+        applySpeed();
+    }
+
+    void ReplayBar::cycleSpeed()
+    {
+        _ticksPerFrame = findNextTicksPerFrame( _ticksPerFrame );
+        applySpeed();
+    }
+
+    void ReplayBar::toggleFreeCamera()
+    {
+        const expected<void> switched = _pReplay->setFreeCamera( _pReplay->isFreeCamera() == false );
+        if ( switched.has_value() == false )
+            ReplayBarInternal::warnRefused( "switch the free camera", switched.error() );
     }
 
     void ReplayBar::onScrub( float32 value )

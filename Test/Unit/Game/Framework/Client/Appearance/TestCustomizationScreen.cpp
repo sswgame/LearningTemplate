@@ -159,6 +159,8 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     pStyle = applied.getTree().findWidget<RotatorWidget>( hashed_string( "Style" ) );
     SW_REQUIRE_NOT_NULL( pStyle );
     SW_EXPECT_TRUE( pStyle->stepSelection( 1 ) );
+    // 문서의 명령 글은 화면의 명령 함수(`FUNCTION() void 이름()`) 이름이다 — 그런 함수가 없는 글은 처리하지 않는다
+    SW_EXPECT_FALSE( applied.onCommand( hashed_string( "NoSuchCommand" ), *pStyle ) );
     SW_EXPECT_TRUE( applied.onCommand( hashed_string( "Apply" ), *pStyle ) );
     manager.update( GameSeconds{ kStep } );
     SW_EXPECT_FALSE( saveBlockList.isBlocked() );

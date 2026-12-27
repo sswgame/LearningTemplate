@@ -35,14 +35,6 @@ namespace sw
     class UISubsystem;
     class WardrobeComponent;
 
-    /** @brief 꾸미기 화면의 위젯 명령입니다. 이름이 문서의 `_command` 글입니다. */
-    ENUM()
-    enum class CustomizationScreenCommand : uint8
-    {
-        Apply = 0,
-        Cancel,
-    };
-
     REFLECT( Abstract )
     class SW_GAME_API CustomizationScreen : public UIScreen
     {
@@ -64,7 +56,11 @@ namespace sw
          */
         [[nodiscard]] bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        // 문서의 단추가 내는 화면 명령이다. 명령 하나는 함수 하나이고 문서의 `_command` 글이 함수 이름이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
+        FUNCTION( Category = "Customization Command", Tooltip = "Keep the picked values and close" )
+        void apply();
+        FUNCTION( Category = "Customization Command", Tooltip = "Restore the values the screen opened with and close" )
+        void cancel();
         /** @brief 적용하지 않고 닫히면 바꾼 선택을 열 때의 값으로 되돌리고, 세이브 막기를 풉니다. */
         void onClosing() override;
 

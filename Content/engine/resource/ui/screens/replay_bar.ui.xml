@@ -1,8 +1,8 @@
 <UIDocument _schemaVersion="0">
 	<!--
 		리플레이 막대(ReplayBar 가 연다). 이름 Scrub(슬라이더, 값 = 재생 틱) · TimeText(지금 / 기록 길이) · PlayPauseLabel · SpeedLabel(프레임당 기록 틱 수)은 코드가 맞추고,
-		FilePath(절대 경로 글 입력)는 불러오기가 읽는다. 버튼 명령 Replay.StepBack(1 초 되감기) · Replay.TogglePause · Replay.Speed · Replay.FreeCamera ·
-		Replay.Load · Replay.Close 를 코드가 받는다. 게임은 이 문서를 복사해 모습만 바꾼다.
+		FilePath(절대 경로 글 입력)는 불러오기가 읽는다. 버튼 명령은 Replay. 뒤에 ReplayBar 의 명령 함수 이름을 붙인 것이다: Replay.StepBack(1 초 되감기) ·
+		Replay.TogglePause · Replay.CycleSpeed · Replay.ToggleFreeCamera · Replay.LoadFromPath · Replay.Dismiss. 게임은 이 문서를 복사해 모습만 바꾼다.
 	-->
 	<UIScreenDef _layer="GameMenu" _bPausesGame="false" _defaultFocus="PlayPause" />
 	<SafeZonePanel>
@@ -30,7 +30,7 @@
 						<ButtonWidget _name="PlayPause" _command="Replay.TogglePause">
 							<TextWidget _name="PlayPauseLabel" _text="Pause" />
 						</ButtonWidget>
-						<ButtonWidget _name="Speed" _command="Replay.Speed">
+						<ButtonWidget _name="Speed" _command="Replay.CycleSpeed">
 							<TextWidget _name="SpeedLabel" _text="x1" />
 						</ButtonWidget>
 						<SliderWidget _name="Scrub" _accessibleLabelledBy="TimeText">
@@ -39,7 +39,7 @@
 						<TextWidget _name="TimeText">
 							<_slot _widthOverride="140" _verticalAlignment="Center" />
 						</TextWidget>
-						<ButtonWidget _name="FreeCamera" _command="Replay.FreeCamera">
+						<ButtonWidget _name="FreeCamera" _command="Replay.ToggleFreeCamera">
 							<BoxPanel _spacing="6">
 								<TextWidget _styleClass="icon" _text="&#xE001;" _bLocalized="false">
 									<_slot _verticalAlignment="Center" />
@@ -47,7 +47,7 @@
 								<TextWidget _text="Free camera" />
 							</BoxPanel>
 						</ButtonWidget>
-						<ButtonWidget _name="Close" _command="Replay.Close">
+						<ButtonWidget _name="Close" _command="Replay.Dismiss">
 							<BoxPanel _spacing="6">
 								<TextWidget _styleClass="icon" _text="&#xE003;" _bLocalized="false">
 									<_slot _verticalAlignment="Center" />
@@ -60,7 +60,7 @@
 						<TextInputWidget _name="FilePath" _hintText="Replay file (.swreplay, absolute path)">
 							<_slot _sizeRule="Fill" _verticalAlignment="Center" />
 						</TextInputWidget>
-						<ButtonWidget _name="Load" _command="Replay.Load">
+						<ButtonWidget _name="Load" _command="Replay.LoadFromPath">
 							<BoxPanel _spacing="6">
 								<TextWidget _styleClass="icon" _text="&#xE002;" _bLocalized="false">
 									<_slot _verticalAlignment="Center" />

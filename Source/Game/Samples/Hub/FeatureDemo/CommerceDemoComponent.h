@@ -42,58 +42,34 @@ namespace sw
         bool   _bEnabled{ false };
     };
 
-    // 시연 명령의 목록이다(이름, 캐릭터 가방이 있어야 하는지). 열거자(`CommerceOp`)와 가방 표(`CommerceDemoComponent::run`)가 여기서 나온다 —
-    // 명령을 더하면 여기 한 줄이고, 그 명령이 하는 일은 `run` 의 갈래에 적는다. 번호가 리플레이 바이트에 실리므로 뒤에만 더한다.
-#define SW_COMMERCE_OP_LIST( X ) \
-    X( Pick, false )             \
-    X( ReturnItem, false )       \
-    X( Checkout, true )          \
-    X( Deposit, false )          \
-    X( Withdraw, false )         \
-    X( Borrow, false )           \
-    X( Repay, false )            \
-    X( BuyTab, false )           \
-    X( StoreItem, true )         \
-    X( TakeItem, true )          \
-    X( SendParcel, true )        \
-    X( ClaimParcel, false )      \
-    X( AcceptJob, false )        \
-    X( DamageCargo, false )      \
-    X( CompleteJob, false )      \
-    X( ListStall, true )         \
-    X( CollectStall, false )     \
-    X( ReclaimStall, true )      \
-    X( AdvanceDay, false )       \
-    X( AuctionList, true )       \
-    X( AuctionBid, false )       \
-    X( AuctionCancel, false )    \
-    X( AuctionClaim, true )      \
-    X( GuildJoin, false )        \
-    X( GuildTurnIn, true )       \
-    X( OpenBox, true )           \
-    X( Transfer, false )         \
-    X( MoveCargo, false )        \
-    X( LoadCargo, false )        \
-    X( Talk, false )
-
-#define SW_COMMERCE_OP_ENUMERATOR( id, bNeedsBag ) id,
-    /** @brief 시연 명령의 종류입니다(`SW_COMMERCE_OP_LIST`). */
-    ENUM()
-    enum class CommerceOp : uint8
-    {
-        SW_COMMERCE_OP_LIST( SW_COMMERCE_OP_ENUMERATOR )
-        Count, ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
-    };
-#undef SW_COMMERCE_OP_ENUMERATOR
-
-    /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
+    /**
+     * @brief 시연 명령 하나입니다 — 부를 명령 함수(`CommerceDemoComponent` 의 `FUNCTION`)의 이름과 그 인자이고, 리플레이 바이트도 이 꼴입니다.
+     * @details 인자는 함수의 선언 차례로 채운다: 이름 인자(`hashed_string`, 하나까지)는 `_name`, 정수 인자(`int32`, `kMaxNumbers` 개까지)는 `_arrNumber` 의 앞에서부터다.
+     *          번호가 아니라 함수 이름을 실어, 명령을 더하거나 끼워 넣어도 옛 기록이 다른 명령을 돌지 않는다.
+     */
     struct CommerceCommand
     {
+        static constexpr int32 kMaxNumbers = 3;
+
+        hashed_string _function{};
         hashed_string _name{};
-        int32         _first{ 0 };
-        int32         _second{ 0 };
-        int32         _third{ 0 };
-        CommerceOp    _op{ CommerceOp::AdvanceDay };
+        int32         _arrNumber[kMaxNumbers]{};
+
+        /** @brief 함수 @p pFunction 을 @p args 로 부르는 명령입니다. 인자가 꼴(이름 하나 · 정수 셋)을 넘으면 컴파일되지 않습니다. */
+        template <typename... TArgs>
+        static CommerceCommand make( const utf8* pFunction, const TArgs&... args )
+        {
+            static_assert( ( 0 + ... + ( std::is_same_v<TArgs, hashed_string> ? 1 : 0 ) ) <= 1, "a commerce command carries one name argument" );
+            static_assert( ( 0 + ... + ( std::is_same_v<TArgs, hashed_string> ? 0 : 1 ) ) <= kMaxNumbers, "a commerce command carries up to kMaxNumbers integer arguments" );
+            CommerceCommand command{};
+            command._function                  = hashed_string( pFunction );
+            [[maybe_unused]] int32 numberCount = 0; // 인자 없는 명령은 쓰지 않는다
+            ( command.add( args, numberCount ), ... );
+            return command;
+        }
+
+        void add( const hashed_string& name, int32& /*ioNumberCount*/ ) { _name = name; }
+        void add( int32 number, int32& ioNumberCount ) { _arrNumber[ioNumberCount++] = number; }
     };
 
     /**
@@ -113,7 +89,9 @@ namespace sw
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 명령을 다시 냅니다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
 
-        // 아래 명령은 입구가 받았으면 true 이고, 규칙의 결과는 `Commerce.LastResult` 로 본다.
+        // 아래는 시연 명령이다. 명령 하나는 함수 하나다 — 처음 불리면 제 이름과 인자를 명령 입구에 넣고(`submit`), 입구를 지난 뒤(라이브 · 재생) 같은 함수가
+        // 다시 불려 규칙을 적용한다(`isApplying`). 명령을 더하면 여기 함수 하나이고, 창구 줄 · 리플레이는 함수 이름을 싣는다(`CommerceCommand`).
+        // 인자는 `hashed_string` 하나와 `int32` 셋까지다. 입구가 받았으면 true 이고, 규칙의 결과는 `Commerce.LastResult` 로 본다.
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pick( const hashed_string& itemID, int32 count );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool returnItem( const hashed_string& itemID, int32 count );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool checkout();
@@ -127,6 +105,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool storeItem( int32 bagSlot, int32 count );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool takeItem( int32 tab, int32 slot, int32 count );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool sendParcel( const hashed_string& destination, int32 bagSlot, int32 count );
+        /** @brief 요금을 받는 쪽이 내는 소포(착불)를 부칩니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool sendParcelCollect( const hashed_string& destination, int32 bagSlot, int32 count );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool claimParcel( const hashed_string& place, int32 parcelID );
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool acceptJob();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool damageCargo( int32 percent );
@@ -221,16 +201,26 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 명령 함수의 첫머리가 제 이름과 인자로 부릅니다 — 명령을 입구에 넣고, 입구가 받으면 그 함수가 적용 중으로 다시 불립니다. */
+        template <typename... TArgs>
+        [[nodiscard]] bool submit( const utf8* pFunction, const TArgs&... args )
+        {
+            return submitCommand( CommerceCommand::make( pFunction, args... ) );
+        }
         /** @brief 명령을 바이트로 적어 입구에 넣습니다. 시작 전이거나 입구가 거절하면(재생 중) false 입니다. */
-        [[nodiscard]] bool submit( CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
-        /** @brief 입구를 지난 명령을 적용합니다(라이브와 재생이 함께 쓴다). 가방이 필요한 명령(`SW_COMMERCE_OP_LIST` 의 둘째 칸)은 캐릭터 가방이 없으면 `NoCharacter` 를 남깁니다. */
+        [[nodiscard]] bool submitCommand( const CommerceCommand& command );
+        /** @brief 입구를 지난 명령의 함수를 적용 중으로 부릅니다(라이브와 재생이 함께 쓴다). 명령 함수의 꼴이 아닌 이름은 오류를 남기고 부르지 않습니다. */
         void run( const CommerceCommand& command, const AcceptedGameCommand& accepted );
-        void collectShopKioskRows( const Inventory& bag, const CharacterEquipmentComponent& character );
-        void collectStorageKioskRows( const Inventory& bag );
-        void collectPostKioskRows( const Inventory& bag );
-        void collectAuctionKioskRows( const Inventory& bag );
-        void collectGuildKioskRows();
-        void collectBoxKioskRows();
+        /** @brief 입구를 지난 명령을 적용하는 중이면 true 입니다(명령 함수가 넣기와 적용을 가른다). */
+        bool isApplying() const { return _bApplying == SW_TRUE; }
+        /** @brief 적용 중인 명령이 쓸 캐릭터 가방입니다. 없으면 `NoCharacter` 를 남기고 nullptr 입니다. */
+        [[nodiscard]] Inventory* findCommandBag();
+        void                     collectShopKioskRows( const Inventory& bag, const CharacterEquipmentComponent& character );
+        void                     collectStorageKioskRows( const Inventory& bag );
+        void                     collectPostKioskRows( const Inventory& bag );
+        void                     collectAuctionKioskRows( const Inventory& bag );
+        void                     collectGuildKioskRows();
+        void                     collectBoxKioskRows();
         /** @brief 게임 날짜 하루를 넘깁니다(시계의 날 넘김과 개발 명령 `advanceDay` 가 함께 씁니다). */
         void runDayAdvance();
         /** @brief 상자를 굴려 가방에 넣습니다. 거절하면 돈 · 횟수가 그대로라 같은 상자를 다시 굴려 고를 수 없습니다. */
@@ -238,15 +228,21 @@ namespace sw
         /** @brief 길드 등급의 할인율을 가게 가격 배율에 겁니다. */
         void applyGuildDiscount();
         void addHeaderRow( string label );
-        void addCommandRow( string label, CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
+        /** @brief 누르면 명령 함수 @p pFunction 을 @p args 로 부르는 줄입니다. */
+        template <typename... TArgs>
+        void addCommandRow( string label, const utf8* pFunction, const TArgs&... args )
+        {
+            _listCounterRow.push_back( CommerceKioskRow{ std::move( label ), true } );
+            _listCounterCommand.push_back( CommerceCommand::make( pFunction, args... ) );
+        }
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
         void refreshShelves();
         /** @brief 화물 상자와 실은 운반자 메시를 간 거리만큼 옮깁니다. */
         void placeCargo();
         /** @brief 가게의 잠금 · 할인 조건이 읽을 문맥을 캐릭터의 평판 · 플래그로 다시 채웁니다. 가게를 읽기 전마다 부릅니다. */
         void refreshConditionContext();
-        /** @brief `talk` 의 몸통입니다. */
-        void talkToShop();
+        /** @brief `sendParcel` · `sendParcelCollect` 의 몸통입니다. */
+        void sendFromBag( const hashed_string& destination, int32 bagSlot, int32 count, bool bCollectOnDelivery );
 
         template <typename TResult>
         void setResult( TResult result )
@@ -400,7 +396,11 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _counterPlace; ///< 마지막에 연 창구가 선 곳
         PROPERTY( Transient )
+        Inventory* _pCommandBag{ nullptr }; ///< 명령을 적용하는 동안만 캐릭터 가방을 가리킨다(`run`)
+        PROPERTY( Transient )
         uint8 _bShelvesDirty : 1;
+        PROPERTY( Transient )
+        uint8 _bApplying : 1; ///< 입구를 지난 명령의 함수를 부르는 중이다(`run`)
         PROPERTY( Transient )
         GameplayContext _conditionContext{}; ///< 가게를 읽기 전마다 다시 채운다(안의 포인터는 그때의 것이다)
         PROPERTY( Interface = ICommandable )
