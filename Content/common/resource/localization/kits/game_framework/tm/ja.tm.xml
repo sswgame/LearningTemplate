@@ -1,24 +1,39 @@
 <TranslationMemory culture="ja">
 	<entries>
+		<entry source="    Claim reward: {item} x{count}" text="    報酬を受け取る: {item} x{count}" />
+		<entry source="    hits {hits}   best combo {combo}   damage {damage}   dps {dps}"
+		       text="    ヒット {hits}   最大コンボ {combo}   ダメージ {damage}   DPS {dps}" />
 		<entry source="    {label}" text="    {label}" />
+		<entry source="(after {previous})" text="({previous} の後)" />
 		<entry source="&lt; Back" text="&lt; 戻る" />
+		<entry source="???   Hidden achievement" text="???   隠し実績" />
 		<entry source="A purchase is still in progress." text="購入処理中です。" />
+		<entry source="Achievements {unlocked}/{total}" text="実績 {unlocked}/{total}" />
+		<entry source="Add {entry}" text="追加: {entry}" />
+		<entry source="Age check: enter your birth date" text="年齢確認: 生年月日を入力してください" />
+		<entry source="Age confirmed." text="年齢を確認しました。" />
 		<entry source="Already hired." text="すでに雇っています。" />
 		<entry source="Analyze  {name}" text="鑑定  {name}" />
 		<entry source="Apply" text="適用" />
 		<entry source="Arm length" text="腕の長さ" />
 		<entry source="Auto" text="オート" />
+		<entry source="Available" text="習得可能" />
 		<entry source="Bearded" text="ひげ" />
+		<entry source="Birth month: {digits}" text="生まれた月: {digits}" />
+		<entry source="Birth year: {digits}" text="生まれた年: {digits}" />
 		<entry source="Bloodstain" text="血痕" />
 		<entry source="Boot dye" text="靴の染色" />
 		<entry source="Bought." text="購入しました。" />
 		<entry source="Bright" text="明るい声" />
 		<entry source="Buns" text="お団子" />
+		<entry source="Busy with another drill" text="別の訓練中" />
 		<entry source="Buy" text="購入" />
 		<entry source="Buy {item} for {price} {currency}?" text="{item}を{price} {currency}で購入しますか?" />
 		<entry source="Buzzed" text="丸刈り" />
 		<entry source="Cancel" text="キャンセル" />
+		<entry source="Cancel drill" text="訓練を中止" />
 		<entry source="Canter" text="キャンター" />
+		<entry source="Change parental PIN" text="保護者PINを変更" />
 		<entry source="Choose where to put it." text="置く場所を選んでください。" />
 		<entry source="Cloth dye" text="布の染色" />
 		<entry source="Color {index} of {count}" text="色 {index} / {count}" />
@@ -28,8 +43,11 @@
 		<entry source="Could not reach the store. The wallet shows what the server holds."
 		       text="ストアに接続できませんでした。ウォレットにはサーバーの値が表示されます。" />
 		<entry source="Court record" text="法廷記録" />
+		<entry source="Current PIN: {digits}" text="現在のPIN: {digits}" />
 		<entry source="Deep" text="低い声" />
 		<entry source="Default" text="標準" />
+		<entry source="Delay +" text="遅延 +" />
+		<entry source="Delay -" text="遅延 -" />
 		<entry source="Disassemble" text="分解する" />
 		<entry source="Disassemble item?" text="アイテムを分解しますか?" />
 		<entry source="Done." text="完了しました。" />
@@ -42,13 +60,16 @@
 		<entry source="Enhancement failed. The level is unchanged."
 		       text="強化に失敗しました。段階はそのままです。" />
 		<entry source="Enhancement succeeded." text="強化に成功しました。" />
+		<entry source="Erase" text="消去" />
 		<entry source="Examine  {name}" text="調べる  {name}" />
 		<entry source="Examine (done)  {name}" text="調べる (済)  {name}" />
 		<entry source="Examine in 3D" text="3Dで調べる" />
+		<entry source="Extend play time (PIN)" text="プレイ時間を延長 (PIN)" />
 		<entry source="Eye color" text="目の色の指定" />
 		<entry source="Gallop" text="ギャロップ" />
 		<entry source="Game saved" text="ゲームを保存しました" />
 		<entry source="Go to  {name}" text="移動  {name}" />
+		<entry source="Group already taken" text="同グループ選択済み" />
 		<entry source="Hair length" text="髪の長さ" />
 		<entry source="Hairstyle" text="髪型" />
 		<entry source="Heterochromia" text="オッドアイ" />
@@ -65,48 +86,80 @@
 		<entry source="Leather dye" text="革の染色" />
 		<entry source="Leg length" text="脚の長さ" />
 		<entry source="Legwear dye" text="下衣の染色" />
+		<entry source="Level too low" text="レベル不足" />
 		<entry source="Load Failed" text="ロード失敗" />
+		<entry source="Load preset {slot}" text="プリセット {slot} を読み込む" />
 		<entry source="Loading Failed" text="読み込み失敗" />
 		<entry source="Log" text="ログ" />
 		<entry source="Long" text="ロング" />
 		<entry source="Look closer" text="よく見る" />
+		<entry source="Macro {name}" text="マクロ {name}" />
 		<entry source="Mark angle" text="角度" />
 		<entry source="Mark position across" text="横位置" />
 		<entry source="Mark position down" text="縦位置" />
 		<entry source="Mark size" text="大きさ" />
 		<entry source="Match  {name}" text="照合  {name}" />
+		<entry source="Max rank" text="最大ランク" />
 		<entry source="Metal dye" text="金属の染色" />
+		<entry source="Mode: {mode}" text="モード: {mode}" />
 		<entry source="Name" text="名前" />
 		<entry source="Natural" text="元の色" />
+		<entry source="New macro from {entry}" text="新規マクロ: {entry}" />
 		<entry source="Next" text="次へ" />
+		<entry source="Next macro" text="次のマクロ" />
 		<entry source="No enhancement yet." text="まだ強化していません。" />
 		<entry source="No hood" text="フードなし" />
+		<entry source="No macro" text="マクロなし" />
+		<entry source="No trainer nearby" text="近くに師匠がいない" />
+		<entry source="No training dummy" text="訓練用の的がない" />
 		<entry source="None" text="なし" />
 		<entry source="Not available for your age." text="年齢制限により利用できません。" />
+		<entry source="Not enough money" text="お金が足りない" />
 		<entry source="Not enough money to hire." text="雇うお金が足りません。" />
 		<entry source="Not enough money." text="お金が足りません。" />
+		<entry source="Not enough points" text="ポイント不足" />
+		<entry source="OK" text="OK" />
 		<entry source="Off" text="オフ" />
 		<entry source="On" text="オン" />
 		<entry source="Outfit" text="衣装" />
+		<entry source="PIN rejected." text="PINが正しくありません。" />
+		<entry source="PIN: {digits}" text="PIN: {digits}" />
+		<entry source="Parental limit: none (PIN)" text="保護者による制限: なし (PIN)" />
+		<entry source="Parental limit: {age} (PIN)" text="保護者による制限: {age} (PIN)" />
 		<entry source="Pause" text="一時停止" />
 		<entry source="Peasant clothes" text="村人の服" />
 		<entry source="Play" text="再生" />
+		<entry source="Play time is over for today." text="本日のプレイ時間は終了しました。" />
 		<entry source="Pointed" text="とがり耳" />
 		<entry source="Present  {name}" text="つきつける  {name}" />
 		<entry source="Press" text="ゆさぶる" />
 		<entry source="Previous statement" text="前の証言" />
 		<entry source="Prints" text="指紋" />
+		<entry source="Priority" text="優先順位" />
 		<entry source="Purchasing..." text="購入中..." />
+		<entry source="Put on quick slot" text="クイックスロットに登録" />
 		<entry source="Ranger gear" text="レンジャー装備" />
+		<entry source="Rank too low" text="ランク不足" />
 		<entry source="Reload" text="再読み込み" />
 		<entry source="Remove" text="削除" />
+		<entry source="Remove step" text="ステップを削除" />
+		<entry source="Repeat (idle training): off" text="繰り返し (放置訓練): オフ" />
+		<entry source="Repeat (idle training): on" text="繰り返し (放置訓練): オン" />
+		<entry source="Repeat: {count}" text="繰り返し: {count}" />
+		<entry source="Required by another skill" text="他スキルの前提" />
+		<entry source="Requires" text="前提が必要" />
+		<entry source="Reset age check (PIN)" text="年齢確認をやり直す (PIN)" />
+		<entry source="Reset {tree}   cost {cost}" text="{tree} をリセット   コスト {cost}" />
 		<entry source="Right iris color" text="右目の色" />
 		<entry source="Root color" text="根元の色" />
 		<entry source="Rough" text="しわがれ声" />
 		<entry source="Round" text="丸い耳" />
 		<entry source="Save" text="保存" />
 		<entry source="Save Failed" text="セーブ失敗" />
+		<entry source="Save preset {slot}" text="プリセット {slot} を保存" />
 		<entry source="Scar" text="傷跡" />
+		<entry source="Sequence" text="順番に" />
+		<entry source="Set parental PIN" text="保護者PINを設定" />
 		<entry source="Shoulder width" text="肩幅" />
 		<entry source="Show  {spot}  {evidence}" text="見せる  {spot}  {evidence}" />
 		<entry source="Side part" text="分け目" />
@@ -114,11 +167,18 @@
 		<entry source="Sold out." text="売り切れです。" />
 		<entry source="Split how many?" text="いくつ分けますか?" />
 		<entry source="Standing" text="停止" />
+		<entry source="Started" text="開始" />
+		<entry source="Step down" text="ステップを下へ" />
+		<entry source="Step only at HP &lt;= {ratio}" text="HP {ratio} 以下のときだけ実行" />
+		<entry source="Step only with {attribute} >= {value}" text="{attribute} が {value} 以上のときだけ実行" />
+		<entry source="Step up" text="ステップを上へ" />
+		<entry source="Stop macro below HP {ratio}" text="HP {ratio} 未満でマクロを停止" />
 		<entry source="Straight" text="まっすぐな角" />
 		<entry source="Swept" text="後ろに反った角" />
 		<entry source="Tail" text="尻尾" />
 		<entry source="Tattoo" text="タトゥー" />
 		<entry source="That amount is not possible." text="その数量は指定できません。" />
+		<entry source="That date is not valid." text="その日付は正しくありません。" />
 		<entry source="That member is not part of this job." text="この仕事にはいない仲間です。" />
 		<entry source="That role is already filled." text="その役割はもう埋まっています。" />
 		<entry source="That slot cannot take it." text="そのスロットには入れられません。" />
@@ -141,14 +201,18 @@
 		<entry source="Thin" text="細い尻尾" />
 		<entry source="This cannot be bought now." text="現在は購入できません。" />
 		<entry source="This cannot be used." text="使用できません。" />
+		<entry source="Tier locked" text="段階ロック" />
 		<entry source="Tilt" text="傾ける" />
 		<entry source="Tinted" text="色変更" />
 		<entry source="Tip color" text="毛先の色" />
+		<entry source="Too tired" text="疲労" />
 		<entry source="Top dye" text="上衣の染色" />
 		<entry source="Trim dye" text="飾りの染色" />
 		<entry source="Trot" text="トロット" />
 		<entry source="Try Again" text="もう一度試す" />
 		<entry source="Turn sideways" text="横に回す" />
+		<entry source="Unknown drill" text="不明な訓練" />
+		<entry source="Unknown skill" text="不明なスキル" />
 		<entry source="Video" text="映像" />
 		<entry source="Voice" text="声" />
 		<entry source="Walk" text="常歩" />
@@ -158,17 +222,36 @@
 		<entry source="You cannot buy this any more." text="これ以上購入できません。" />
 		<entry source="You cannot equip this there." text="そこには装備できません。" />
 		<entry source="Your bag is full." text="バッグがいっぱいです。" />
+		<entry source="[reward claimed]" text="[報酬受取済み]" />
 		<entry source="draining" text="退出中" />
 		<entry source="maintenance" text="メンテナンス中" />
 		<entry source="open" text="受付中" />
+		<entry source="points {points}   level {level}" text="ポイント {points}   レベル {level}" />
+		<entry source="rank {rank}   fatigue {fatigue}/{max}" text="ランク {rank}   疲労 {fatigue}/{max}" />
 		<entry source="starting" text="起動中" />
+		<entry source="training {drill} ({seconds}s left)" text="訓練中 {drill} (残り{seconds}秒)" />
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
+		<entry source="{category}   {name}: {value}" text="{category}   {name}: {value}" />
+		<entry source="{category}   {name}: {value}   (age limit {age})"
+		       text="{category}   {name}: {value}   (年齢制限 {age})" />
+		<entry source="{count} drills done while away" text="不在中に訓練を{count}回完了" />
+		<entry source="{drill}   cost {cost}   fatigue {fatigue}   {seconds}s"
+		       text="{drill}   費用 {cost}   疲労 {fatigue}   {seconds}秒" />
+		<entry source="{drill}   cost {cost}   fatigue {fatigue}   {seconds}s   [{reason}]"
+		       text="{drill}   費用 {cost}   疲労 {fatigue}   {seconds}秒   [{reason}]" />
+		<entry source="{indent}{skill}   {rank}/{max}   cost {cost}   [{reason}]{detail}"
+		       text="{indent}{skill}   {rank}/{max}   コスト {cost}   [{reason}]{detail}" />
+		<entry source="{indent}{skill}   {rank}/{max}   cost {cost}{detail}"
+		       text="{indent}{skill}   {rank}/{max}   コスト {cost}{detail}" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
 		<entry source="{kind} {x},{y}" text="{kind} {x},{y}" />
 		<entry source="{kind} {x},{y}  *" text="{kind} {x},{y}  *" />
+		<entry source="{marker} {index}. {entry}   delay {delay} s" text="{marker} {index}. {entry}   遅延 {delay}秒" />
+		<entry source="{name}   {percent}/100   {description}" text="{name}   {percent}/100   {description}" />
 		<entry source="{name} ({channel})" text="{name}（{channel}）" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
+		<entry source="{skill}   revert {form}" text="{skill}   元に戻す {form}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stage} G{generation}  NO JOB" text="{stage} {generation}代目  無職" />
 		<entry source="{stage} G{generation}  {career} Lv{level} {performance}/{full}"

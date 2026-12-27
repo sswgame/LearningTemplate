@@ -30,11 +30,12 @@ namespace sw
     {
         struct HubOnlineKioskComponentInternal
         {
-            static constexpr const utf8* kPostKind     = "Post";
-            static constexpr const utf8* kStashKind    = "Stash";
-            static constexpr const utf8* kGuildKind    = "Guild";
-            static constexpr const utf8* kChannelKind  = "Channel";
-            static constexpr const utf8* kLevelNames[] = { "smooth", "normal", "crowded" }; ///< `ChannelEntry::_level` 차례
+            static constexpr const utf8* kPostKind      = "Post";
+            static constexpr const utf8* kStashKind     = "Stash";
+            static constexpr const utf8* kGuildKind     = "Guild";
+            static constexpr const utf8* kChannelKind   = "Channel";
+            static constexpr const utf8* kPartSeparator = "   ";                                                                                                                                ///< 한 줄에 덧붙는 조각 사이
+            static constexpr const utf8* kLevelNames[]  = { SW_LOCKEYREF( "HubKiosk", "LevelSmooth" ), SW_LOCKEYREF( "HubKiosk", "LevelNormal" ), SW_LOCKEYREF( "HubKiosk", "LevelCrowded" ) }; ///< `ChannelEntry::_level` 차례의 현지화 키
             static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
             /** @brief 서버 설정(`Hub.online.json`)의 `_nameKey` 가 가리키는 채널 이름입니다. 글 수집이 이 자리로 원문 표에 남깁니다. */
             [[maybe_unused]] static constexpr const utf8* kChannelNameKeys[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
@@ -42,7 +43,7 @@ namespace sw
 
             static const utf8* getRoleName( GuildRole role )
             {
-                return role == GuildRole::Master ? "Master" : ( role == GuildRole::Officer ? "Officer" : "Member" );
+                return role == GuildRole::Master ? SW_LOCKEYREF( "HubKiosk", "RoleMaster" ) : ( role == GuildRole::Officer ? SW_LOCKEYREF( "HubKiosk", "RoleOfficer" ) : SW_LOCKEYREF( "HubKiosk", "RoleMember" ) );
             }
 
             static bool isLoggedIn( const OnlineSessionSubsystem* pSession )
@@ -234,7 +235,7 @@ namespace sw
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
         const HubOnlineFlow* const    pFlow    = game::findSubsystem<HubOnlineFlow>();
         if ( HubOnlineKioskComponentInternal::isLoggedIn( pSession ) == false || pFlow == nullptr )
-            addRow( "Not logged in", nullptr, 0 );
+            addRow( SW_LOCKEYREF( "HubShop", "NotLoggedIn" ), nullptr, 0 );
         else if ( isPost() )
             populatePostRows( *pSession );
         else if ( isChannelKiosk() )
@@ -255,23 +256,18 @@ namespace sw
 
     void HubOnlineKioskComponent::populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model )
     {
-        addRow( "Refresh guild", "refresh", 0 );
-        StringBuilder<constant::buffer::kMax256> line;
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 길드 · 계정 · 자산 이름은 서버가 준 글 그대로다.
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshGuild" ), "refresh", 0 );
         if ( model.getGuildID() == 0 )
         {
-            line.appendFormat( "Create guild %#", _guildName.c_str() );
-            addRow( string( line.view() ), "guildCreate", 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "CreateGuild" ).addText( "name", _guildName.c_str() ).str(), "guildCreate", 0 );
             for ( const GuildListEntry& entry : model.getBrowse()._listInvite )
             {
-                line.clear();
-                line.appendFormat( "Join %# (invited, %# members)", entry._name.c_str(), entry._memberCount );
-                addTargetRow( string( line.view() ), "guildAccept", entry._guildID );
+                addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "JoinInvited" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), "guildAccept", entry._guildID );
             }
             for ( const GuildListEntry& entry : model.getBrowse()._listOpen )
             {
-                line.clear();
-                line.appendFormat( "Apply to %# (%# members)", entry._name.c_str(), entry._memberCount );
-                addTargetRow( string( line.view() ), "guildApply", entry._guildID );
+                addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Apply" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), "guildApply", entry._guildID );
             }
             return;
         }
@@ -279,90 +275,92 @@ namespace sw
         const GuildInfo&         guild    = model.getGuild();
         const GuildActivityInfo& activity = model.getActivity();
         const bool               bRecruit = activity._bMayRecruit == SW_TRUE;
-        line.appendFormat( "%#   level %#   funds %#   experience %#   donated %# / %#", guild._name.c_str(), activity._level, activity._funds, activity._experience,
-                           activity._donatedToday, activity._dailyDonationLimit );
-        addRow( string( line.view() ), nullptr, 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "GuildStatus" )
+                    .addText( "name", guild._name.c_str() )
+                    .addInteger( "level", activity._level )
+                    .addInteger( "funds", activity._funds )
+                    .addInteger( "experience", activity._experience )
+                    .addInteger( "donated", activity._donatedToday )
+                    .addInteger( "limit", activity._dailyDonationLimit )
+                    .str(),
+                nullptr, 0 );
         if ( guild._announcement.empty() == false )
-            addRow( string( "Announcement: " ).append( guild._announcement ), nullptr, 0 ); // 공지(256 바이트)는 줄 버퍼보다 길다
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Announcement" ).addText( "text", guild._announcement ).str(), nullptr, 0 );
         if ( activity._bMayAnnounce == SW_TRUE )
-            addRow( "Set the typed text as the guild announcement", "guildAnnounce", 0 );
+            addRow( SW_LOCKEYREF( "HubKiosk", "SetAnnouncement" ), "guildAnnounce", 0 );
         if ( bRecruit )
-            addRow( "Invite the typed account name", "guildInvite", 0 );
-        addRow( "Check in", "guildCheckIn", 0 );
-        line.clear();
-        line.appendFormat( "Donate %#", _amount );
-        addRow( string( line.view() ), "guildDonate", 0 );
+            addRow( SW_LOCKEYREF( "HubKiosk", "Invite" ), "guildInvite", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "CheckIn" ), "guildCheckIn", 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Donate" ).addInteger( "amount", _amount ).str(), "guildDonate", 0 );
 
         for ( const GuildQuestView& quest : activity._listQuest )
         {
-            line.clear();
-            line.appendFormat( "Quest %#   %# / %#", quest._id.c_str(), quest._progress, quest._target );
-            addRow( string( line.view() ), nullptr, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Quest" ).addText( "id", quest._id.c_str() ).addInteger( "progress", quest._progress ).addInteger( "target", quest._target ).str(), nullptr, 0 );
         }
         for ( const GuildBuffView& buff : activity._listBuff )
         {
-            line.clear();
-            line.appendFormat( "Buff %#   +%#%%   cost %#   level %#%#", buff._id.c_str(), buff._percent, buff._cost, buff._minLevel, buff._activeUntil.count() != 0 ? "   active" : "" );
-            addTargetRow( string( line.view() ), "guildBuff", 0, buff._id );
+            vector<string> listPart;
+            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Buff" ).addText( "id", buff._id.c_str() ).addInteger( "percent", buff._percent ).addInteger( "cost", buff._cost ).addInteger( "level", buff._minLevel ).str() );
+            if ( buff._activeUntil.count() != 0 )
+                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "BuffActive" ) );
+            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), "guildBuff", 0, buff._id );
         }
         for ( const GuildBaseView& base : activity._listBase )
         {
-            line.clear();
-            const utf8* const pTier = base._tier == GuildBaseTier::Castle ? "Castle" : "Base";
-            line.appendFormat( "%# %#   +%#%%   cost %#   owner %#", pTier, base._id.c_str(), base._percent, base._cost, base._ownerGuildID );
+            vector<string> listPart;
+            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Base" )
+                                    .addKey( "tier", base._tier == GuildBaseTier::Castle ? SW_LOCKEYREF( "HubKiosk", "BaseTierCastle" ) : SW_LOCKEYREF( "HubKiosk", "BaseTierBase" ) )
+                                    .addText( "id", base._id.c_str() )
+                                    .addInteger( "percent", base._percent )
+                                    .addInteger( "cost", base._cost )
+                                    .addInteger( "owner", static_cast<int64>( base._ownerGuildID ) )
+                                    .str() );
             if ( base._attackerGuildID != 0 )
-                line.appendFormat( "   war %# (%#) vs %# (%#)", base._ownerGuildID, base._ownerScore, base._attackerGuildID, base._attackerScore );
+            {
+                listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "BaseWar" )
+                                        .addInteger( "owner", static_cast<int64>( base._ownerGuildID ) )
+                                        .addInteger( "ownerScore", base._ownerScore )
+                                        .addInteger( "attacker", static_cast<int64>( base._attackerGuildID ) )
+                                        .addInteger( "attackerScore", base._attackerScore )
+                                        .str() );
+            }
             if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )
-                line.appendFormat( "   ended (refresh to settle)" );
-            addTargetRow( string( line.view() ), "guildBase", 0, base._id );
+                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "BaseWarEnded" ) );
+            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), "guildBase", 0, base._id );
         }
 
         for ( const GuildMember& member : guild._listMember )
         {
-            line.clear();
-            line.appendFormat( "Member %#   %#", member._accountID, HubOnlineKioskComponentInternal::getRoleName( member._role ) );
-            addRow( string( line.view() ), nullptr, 0 );
+            const int64 account = static_cast<int64>( member._accountID );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Member" ).addInteger( "account", account ).addKey( "role", HubOnlineKioskComponentInternal::getRoleName( member._role ) ).str(), nullptr, 0 );
             if ( member._role >= activity._role ) // 나와 나 이상의 역할에는 할 수 있는 일이 없다
                 continue;
             if ( activity._role == GuildRole::Master )
             {
-                const bool bMember = member._role == GuildRole::Member;
-                line.clear();
-                line.appendFormat( "%# %#", bMember ? "Promote" : "Demote", member._accountID );
-                addTargetRow( string( line.view() ), bMember ? "guildPromote" : "guildDemote", member._accountID );
+                const bool       bMember = member._role == GuildRole::Member;
+                LocalizedMessage label   = bMember ? SW_LOCALIZED_MESSAGE( "HubKiosk", "Promote" ) : SW_LOCALIZED_MESSAGE( "HubKiosk", "Demote" );
+                addTargetRow( label.addInteger( "account", account ).str(), bMember ? "guildPromote" : "guildDemote", member._accountID );
             }
-            line.clear();
-            line.appendFormat( "Remove %#", member._accountID );
-            addTargetRow( string( line.view() ), "guildKick", member._accountID );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Remove" ).addInteger( "account", account ).str(), "guildKick", member._accountID );
         }
         for ( const GuildApplication& application : model.getApplications() )
         {
-            line.clear();
-            line.appendFormat( "Approve application %#", application._accountID );
-            addTargetRow( string( line.view() ), "guildApprove", application._accountID );
-            line.clear();
-            line.appendFormat( "Reject application %#", application._accountID );
-            addTargetRow( string( line.view() ), "guildReject", application._accountID );
+            const int64 account = static_cast<int64>( application._accountID );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Approve" ).addInteger( "account", account ).str(), "guildApprove", application._accountID );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Reject" ).addInteger( "account", account ).str(), "guildReject", application._accountID );
         }
         if ( bRecruit )
-            addRow( guild._bOpenToApply == SW_TRUE ? "Close applications" : "Open applications", "guildOpen", guild._bOpenToApply == SW_TRUE ? 0 : 1 );
+            addRow( guild._bOpenToApply == SW_TRUE ? SW_LOCKEYREF( "HubKiosk", "CloseApplications" ) : SW_LOCKEYREF( "HubKiosk", "OpenApplications" ), "guildOpen", guild._bOpenToApply == SW_TRUE ? 0 : 1 );
 
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
         for ( const GuildStorageItem& item : model.getStorage() )
         {
-            line.clear();
-            line.appendFormat( "Take %# %# from the guild storage (holds %#)", _amount, item._assetID.getText().c_str(), item._amount );
-            addTargetRow( string( line.view() ), "guildWithdraw", item._depositorID, item._assetID.getText() );
+            const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "StorageTake" ).addInteger( "amount", _amount ).addText( "asset", item._assetID.getText() ).addInteger( "held", item._amount ).str();
+            addTargetRow( label, "guildWithdraw", item._depositorID, item._assetID.getText() );
         }
-        line.clear();
-        line.appendFormat( "Put %# %# into the guild storage", _amount, currency.c_str() );
-        addTargetRow( string( line.view() ), "guildDeposit", 0, currency );
+        addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StoragePut" ).addInteger( "amount", _amount ).addText( "asset", currency ).str(), "guildDeposit", 0, currency );
         if ( _shareAsset.empty() == false )
-        {
-            line.clear();
-            line.appendFormat( "Put %# %# into the guild storage", _amount, _shareAsset.c_str() );
-            addTargetRow( string( line.view() ), "guildDeposit", 0, _shareAsset );
-        }
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StoragePut" ).addInteger( "amount", _amount ).addText( "asset", _shareAsset.c_str() ).str(), "guildDeposit", 0, _shareAsset );
         // 꺼내기 허용: 내 몫(맡긴 사람별 — 이전 불가 자산)마다 다른 멤버에게 준다. 준 것은 남은 한도와 함께 거둘 수 있다
         for ( const GuildStorageItem& item : model.getStorage() )
         {
@@ -372,18 +370,16 @@ namespace sw
             {
                 if ( member._accountID == model.getAccountID() )
                     continue;
-                line.clear();
-                line.appendFormat( "Let %# take up to %# %#", member._accountID, _grantLimit, item._assetID.getText().c_str() );
-                addTargetRow( string( line.view() ), "guildGrant", member._accountID, item._assetID.getText() );
+                const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "Grant" ).addInteger( "account", static_cast<int64>( member._accountID ) ).addInteger( "limit", _grantLimit ).addText( "asset", item._assetID.getText() ).str();
+                addTargetRow( label, "guildGrant", member._accountID, item._assetID.getText() );
             }
         }
         for ( const GuildStorageGrant& grant : model.getGrants() )
         {
-            line.clear();
-            line.appendFormat( "Stop %# taking %# (%# left)", grant._otherID, grant._assetID.getText().c_str(), grant._remaining );
-            addTargetRow( string( line.view() ), "guildRevoke", grant._otherID, grant._assetID.getText() );
+            const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "Revoke" ).addInteger( "account", static_cast<int64>( grant._otherID ) ).addText( "asset", grant._assetID.getText() ).addInteger( "remaining", grant._remaining ).str();
+            addTargetRow( label, "guildRevoke", grant._otherID, grant._assetID.getText() );
         }
-        addRow( "Leave the guild", "guildLeave", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "LeaveGuild" ), "guildLeave", 0 );
     }
 
     bool HubOnlineKioskComponent::guildCreate( const hashed_string& /*id*/, int32 /*argument*/ )
@@ -490,7 +486,7 @@ namespace sw
 
     void HubOnlineKioskComponent::populatePostRows( OnlineSessionSubsystem& session )
     {
-        addRow( "Refresh mail", "refresh", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshMail" ), "refresh", 0 );
         const MailboxClient* const pMailbox = session.find<MailboxClient>();
         if ( pMailbox == nullptr )
             return;
@@ -500,18 +496,18 @@ namespace sw
                 continue;
             const int32 parcel = static_cast<int32>( _listShownParcel.size() );
             _listShownParcel.push_back( mail );
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "Claim parcel from %#", mail._senderName.c_str() );
+            vector<string> listPart;
+            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ClaimParcel" ).addText( "sender", mail._senderName.c_str() ).str() );
             for ( const LedgerAssetAmount& attachment : mail._listAttachment )
             {
-                line.appendFormat( "   %# %#", attachment._amount, attachment._assetID.getText().c_str() );
+                StringBuilder<constant::buffer::kMax256> line;
+                line.appendFormat( "%# %#", attachment._amount, attachment._assetID.getText().c_str() );
+                listPart.push_back( LocalizedMessage::literal( line.view() ) );
             }
             if ( mail._feeDue._amount > 0 )
-                line.appendFormat( "   pay %#", mail._feeDue._amount );
-            addRow( string( line.view() ), "claimParcel", parcel );
-            line.clear();
-            line.appendFormat( "Return parcel to %#", mail._senderName.c_str() );
-            addRow( string( line.view() ), "returnParcel", parcel );
+                listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ParcelFee" ).addInteger( "fee", mail._feeDue._amount ).str() );
+            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), "claimParcel", parcel );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "ReturnParcel" ).addText( "sender", mail._senderName.c_str() ).str(), "returnParcel", parcel );
         }
         // 받는 이: 주소록(데이터) · 우편을 보낸 사람. 친구 목록의 접속 상태에는 표시 이름이 없다
         _listShownRecipient = _listRecipient;
@@ -522,19 +518,15 @@ namespace sw
         }
         for ( int32 index = 0; index < static_cast<int32>( _listShownRecipient.size() ); ++index )
         {
-            const string&                            name = _listShownRecipient[static_cast<size_t>( index )];
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "Send %# to %#", _amount, name.c_str() );
-            addRow( string( line.view() ), "send", index );
-            line.clear();
-            line.appendFormat( "Send %# to %#   collect on delivery", _amount, name.c_str() );
-            addRow( string( line.view() ), "sendCashOnDelivery", index );
+            const string& name = _listShownRecipient[static_cast<size_t>( index )];
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Send" ).addInteger( "amount", _amount ).addText( "name", name ).str(), "send", index );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "SendCod" ).addInteger( "amount", _amount ).addText( "name", name ).str(), "sendCashOnDelivery", index );
         }
     }
 
     void HubOnlineKioskComponent::populateChannelRows( OnlineSessionSubsystem& session )
     {
-        addRow( "Refresh channels", "refresh", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshChannels" ), "refresh", 0 );
         const ServerDirectoryClient* const pDirectory = session.find<ServerDirectoryClient>();
         if ( pDirectory == nullptr )
             return;
@@ -542,16 +534,21 @@ namespace sw
         const uint32 current = pDirectory->getChannelNumber();
         for ( const ChannelEntry& entry : pDirectory->getChannelList()._listChannel )
         {
-            const uint8                              level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "Channel %# %#   %#   experience %#%%", entry._number, LocalizedText::find( entry._nameKey.c_str(), entry._nameKey.c_str() ), HubOnlineKioskComponentInternal::kLevelNames[level], entry._experiencePercent );
+            const uint8    level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
+            vector<string> listPart;
+            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Channel" )
+                                    .addInteger( "number", entry._number )
+                                    .addKey( "name", entry._nameKey.c_str() )
+                                    .addKey( "level", HubOnlineKioskComponentInternal::kLevelNames[level] )
+                                    .addInteger( "experience", entry._experiencePercent )
+                                    .str() );
             if ( entry._bPlayerKill == SW_TRUE )
-                line.appendFormat( "   player kill" );
+                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelPlayerKill" ) );
             if ( entry._bOpen == SW_FALSE )
-                line.appendFormat( "   closed" );
+                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelClosed" ) );
             if ( entry._number == current )
-                line.appendFormat( "   (here)" );
-            addRow( string( line.view() ), entry.canEnterFrom( current ) ? "channelMove" : nullptr, static_cast<int32>( entry._number ) );
+                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelHere" ) );
+            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), entry.canEnterFrom( current ) ? "channelMove" : nullptr, static_cast<int32>( entry._number ) );
         }
     }
 
@@ -560,18 +557,12 @@ namespace sw
         const EconomyClient* const pEconomy = session.find<EconomyClient>();
         if ( pEconomy == nullptr )
             return;
-        const string&                            currency = session.getGameSettings()._onlineSoftCurrency;
-        StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "Wallet %#   shared stash %#   slots %#", pEconomy->getBalance( currency ), pEconomy->getStashAmount( currency ), pEconomy->getStashSlotCount() );
-        addRow( string( line.view() ), nullptr, 0 );
-        line.clear();
-        line.appendFormat( "Put %# into the stash", _amount );
-        addRow( string( line.view() ), "stashAdd", 0 );
-        line.clear();
-        line.appendFormat( "Take %# from the stash", _amount );
-        addRow( string( line.view() ), "stashTake", 0 );
-        addRow( "Expand the stash", "stashExpand", 0 );
-        addRow( "Refresh stash", "refresh", 0 );
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashStatus" ).addInteger( "wallet", pEconomy->getBalance( currency ) ).addInteger( "stash", pEconomy->getStashAmount( currency ) ).addInteger( "slots", pEconomy->getStashSlotCount() ).str(), nullptr, 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashPut" ).addInteger( "amount", _amount ).str(), "stashAdd", 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashTake" ).addInteger( "amount", _amount ).str(), "stashTake", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "StashExpand" ), "stashExpand", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshStash" ), "refresh", 0 );
     }
 
     void HubOnlineKioskComponent::handleRow( int32 row )

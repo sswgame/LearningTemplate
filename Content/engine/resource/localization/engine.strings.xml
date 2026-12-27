@@ -76,6 +76,358 @@
 				<item>Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="BeastHunt.BoardHelp" source="Attack: pick / place  Dodge: end turn  Potion: close">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.BoardLost" source="You lost">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.BoardScore" source="Me {hunter} : Beast {beast}  (first to {victory})">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.BoardTitle" source="Board game">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.BoardWon" source="You won">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.Breath" source="Breath {breath}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PrepareGear" source="Weapon {weapon}  Armor {armor}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PrepareNeedsCooking" source="(needs cooking)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PrepareParty" source="Meal {meal}  Helpers {allies}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PrepareTitle" source="Getting ready (potion button: board game)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptCaptured" source="Capture complete">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptCarve" source="Carve it">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptEnraged" source="Enraged">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptFailed" source="Hunt failed">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptFlee" source="It limps back to its nest">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptMounted" source="Mounted: strike, and hold on when it thrashes">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptSlain" source="Hunt complete">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptSleep" source="Asleep: the first hit lands hard">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptTrapped" source="Caught in the trap">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptTurfWar" source="Turf war">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.PromptWindUp" source="An attack is coming">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.Status" source="{monster} {percent}%  HP {health}  Faints {faints}/{limit}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.Stun" source="Stunned {seconds}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.SupplyAmmo" source="Rounds {ammo}/{reserve}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.SupplyElement" source="{element} rounds {ammo}/{reserve} buildup {gauge}/{threshold}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.SupplyHeavy" source="{name} {ammo}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.SupplyItems"
+		       source="Traps {traps}  Tranq {tranq}  Potions {potions}  Wires {wires}  Loot {loot}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.SupplySharpness" source="Sharpness {sharpness}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.WeakPart" source="{part} {percent}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.WeakPartSever" source="{part} {percent}(sever)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BeastHunt.Weakness" source="Weak points">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.ColorBlue" source="E (blue)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.ColorGreen" source="S (green)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.ColorRed" source="N (red)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.CounterWindow" source="The boss glows: counter at the head">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.Enraged" source="Berserk">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GemCooldown" source="Crimson Flame (cooldown)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GemDamage" source="Annihilation (damage)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GimmickColor" source="To the pillar of your color: {color}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GimmickOrder" source="Step in order: {order}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GimmickPosition" source="Gather at the glowing pillar">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GimmickStagger" source="Stagger the boss">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.GimmickTimed" source="{prompt}  {seconds}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.MemberAlly1" source="Ally 1">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.MemberAlly2" source="Ally 2">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.MemberAlly3" source="Ally 3">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.MemberPlayer" source="Player">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.None" source="None">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.PillarEast" source="E">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.PillarNorth" source="N">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.PillarSouth" source="S">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.PillarWest" source="W">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.PrepareRow" source="{row}/{count}  {label}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.PrepareTitle" source="Raid setup: up/down picks a row, left/right changes it">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.ResultCleared" source="Raid cleared  MVP {mvp}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.ResultRank" source="{rank}. {member} {damage}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.ResultWiped" source="Wiped out  MVP {mvp}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowClass" source="Class {name}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowEngraving" source="Engraving {name} {level}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowGate" source="Gate {name}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowGateCleared" source="Gate {name} (weekly reward claimed)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowGateItemLevel" source="Gate {name} (needs item level {level})">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowGatePrevious" source="Gate {name} (clear the previous gate first)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowGem" source="Gem {skill} {gem}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowStart" source="Set out">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.RowTripod" source="{skill} [{group}] {choice}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.Skill" source="{slot}:{name}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.SkillCooling" source="{slot}:{name}({seconds})">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.Status"
+		       source="{gate}  Boss {boss}%  Stagger {poise}  HP {health}  Class {identity}%  Summon {summon}%  Potions {potions} Flash {flash} Bombs {bombs}  Revives {revives}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="BossRaid.Wallet" source="Item level {level}  Gold {gold}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Cancel" source="Cancel" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/screens/confirm_unsaved.ui.xml</item>
@@ -1054,6 +1406,46 @@
 		<entry key="Reverting in" source="Reverting in" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/screens/confirm_countdown.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.BossWindUp" source="The giant strikes down">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.CueFeint" source="Feint">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.CueReady" source="Sheathe your blade and wait">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.CueStrike" source="Now!">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.PrepareGear" source="Gear {gear}  Roll {load}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.PrepareTitle" source="Trial setup">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.Status" source="HP {health}  Stamina {stamina}  Focus {focus}  Ash {ash}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="RuinTrial.Supply" source="Stance {stance}  Flasks {flasks}  Message {phrase} {word}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SRPG.DevelopLocked" source="-> {name}  (unit Lv {level}, locked)">

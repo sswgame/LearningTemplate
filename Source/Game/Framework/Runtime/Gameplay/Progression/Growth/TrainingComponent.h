@@ -138,14 +138,14 @@ namespace sw
     ENUM()
     enum class TrainingResult : uint8
     {
-        Started = 0,
-        UnknownDrill,
-        Busy,         ///< 다른 과정을 하고 있다
-        Tired,        ///< 피로가 끝까지 찬다
-        RankTooLow,   ///< 승급이 모자란다
-        NoTrainer,    ///< 스승 · 수련장이 가까이 없다
-        NoTrialDummy, ///< 시험 표적이 없다
-        NotEnoughMoney,
+        Started        ENUMERATOR( DisplayName = "Started" ) = 0,
+        UnknownDrill   ENUMERATOR( DisplayName = "Unknown drill" ),
+        Busy           ENUMERATOR( DisplayName = "Busy with another drill" ), ///< 다른 과정을 하고 있다
+        Tired          ENUMERATOR( DisplayName = "Too tired" ),               ///< 피로가 끝까지 찬다
+        RankTooLow     ENUMERATOR( DisplayName = "Rank too low" ),            ///< 승급이 모자란다
+        NoTrainer      ENUMERATOR( DisplayName = "No trainer nearby" ),       ///< 스승 · 수련장이 가까이 없다
+        NoTrialDummy   ENUMERATOR( DisplayName = "No training dummy" ),       ///< 시험 표적이 없다
+        NotEnoughMoney ENUMERATOR( DisplayName = "Not enough money" ),
     };
 
     /**

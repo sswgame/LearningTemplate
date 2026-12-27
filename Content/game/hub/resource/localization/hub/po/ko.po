@@ -835,6 +835,156 @@ msgctxt "Commander"
 msgid "Commander"
 msgstr "지휘관"
 
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Bank"
+msgid "Savings {savings}   Debt {debt}"
+msgstr "예금 {savings}   빚 {debt}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Borrow"
+msgid "Borrow {amount}"
+msgstr "대출 {amount}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.BoxOdds"
+msgid "{item}   {percent} percent"
+msgstr "{item}   {percent}%"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.BuyTab"
+msgid "Buy storage tab"
+msgstr "보관함 탭 구매"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Cargo"
+msgid "Cargo {percent} percent on carrier   days left {days}   to {destination}"
+msgstr "화물 상태 {percent}%   남은 날 {days}   도착지 {destination}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Checkout"
+msgid "Checkout   total {total}"
+msgstr "계산   합계 {total}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.ClaimAuctionMail"
+msgid "Claim {count} auction mail"
+msgstr "거래소 우편 {count}통 받기"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.ClaimMail"
+msgid "Claim mail"
+msgstr "우편 받기"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Commission"
+msgid "Commission: bring {item} x {count}   reward {reward}"
+msgstr "의뢰: {item} x {count} 가져오기   보상 {reward}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Deposit"
+msgid "Deposit {amount}"
+msgstr "입금 {amount}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.GuildJoin"
+msgid "Join the guild   fee {fee}"
+msgstr "길드 가입   가입비 {fee}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.GuildStatus"
+msgid "Rank {rank}/{max}   reputation {reputation}   shop discount {discount} percent"
+msgstr "등급 {rank}/{max}   평판 {reputation}   상점 할인 {discount}%"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.InBasket"
+msgid "In basket: {item} x {count}"
+msgstr "장바구니: {item} x {count}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Listing"
+msgid "{item} x {count}   bid {bid}   buyout {buyout}   avg {average}   days {days}"
+msgstr "{item} x {count}   입찰 {bid}   즉시 구매 {buyout}   평균 {average}   남은 날 {days}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.LoadCargo"
+msgid "Load cargo on {carrier}"
+msgstr "{carrier}에 화물 싣기"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.OpenBox"
+msgid "Open box   price {price}   today {today}/{limit}"
+msgstr "상자 열기   가격 {price}   오늘 {today}/{limit}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Parcel"
+msgid "Parcel {id} to {destination}   days {days}   due {fee}"
+msgstr "소포 {id} 도착지 {destination}   남은 날 {days}   낼 돈 {fee}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.ParcelReturned"
+msgid "Parcel {id} to {destination}   days {days}   due {fee}   returned"
+msgstr "소포 {id} 도착지 {destination}   남은 날 {days}   낼 돈 {fee}   반송됨"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Repay"
+msgid "Repay {amount}"
+msgstr "상환 {amount}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Run"
+msgid "Run (damages cargo)"
+msgstr "달리기 (화물이 상한다)"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Sell"
+msgid "Sell {item}   start {start}   buyout {buyout}"
+msgstr "판매 {item}   시작가 {start}   즉시 구매 {buyout}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.SendParcel"
+msgid "Send {item} x {count} to {destination}"
+msgstr "보내기 {item} x {count} 도착지 {destination}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.SendParcelCod"
+msgid "Send {item} x {count} to {destination}   collect on delivery"
+msgstr "보내기 {item} x {count} 도착지 {destination}   착불"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Stop"
+msgid "Stop"
+msgstr "멈추기"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Store"
+msgid "Store: {item} x {count}"
+msgstr "맡기기: {item} x {count}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Take"
+msgid "Take (tab {tab}): {item} x {count}"
+msgstr "꺼내기 (탭 {tab}): {item} x {count}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.TakeJob"
+msgid "Take delivery job"
+msgstr "배달 일 받기"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Transfer"
+msgid "Transfer {amount} to partner   partner savings {savings}"
+msgstr "상대에게 {amount} 송금   상대 예금 {savings}"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Walk"
+msgid "Walk {carrier}   route {percent} percent"
+msgstr "걷기 {carrier}   경로 {percent}%"
+
+#: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
+msgctxt "Commerce.Withdraw"
+msgid "Withdraw {amount}"
+msgstr "출금 {amount}"
+
 #. Context: City name
 #: game/definitions/nile_city/nile_city.city.xml
 msgctxt "Commercial"
@@ -1456,6 +1606,81 @@ msgstr "심부름 실패 - 시작한 자리로 돌아갑니다"
 msgctxt "Escaped"
 msgid "Escaped"
 msgstr "탈출했습니다"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Connect"
+msgid "Connect {node}   (cost {cost})"
+msgstr "연결 {node}   (비용 {cost})"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Disconnect"
+msgid "Disconnect {node}   (cost {cost})"
+msgstr "연결 끊기 {node}   (비용 {cost})"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Dismiss"
+msgid "    Dismiss {worker}"
+msgstr "    {worker} 해고"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Feed"
+msgid "    Feed {food}"
+msgstr "    {food} 먹이기"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Header"
+msgid "Estate   contribution {used}/{total}"
+msgstr "영지   공헌도 {used}/{total}"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Hire"
+msgid "    Hire {worker} for {price}G"
+msgstr "    {worker} 고용 {price}G"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Job"
+msgid "Job {job}   (energy {energy})"
+msgstr "일 {job}   (기력 {energy})"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Sell"
+msgid "    Sell one for {price}G"
+msgstr "    하나 팔기 {price}G"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Ship"
+msgid "    Ship all to {town}"
+msgstr "    모두 보내기: {town}"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Store"
+msgid "Store {item} x{count} in {town}"
+msgstr "{town} 창고에 {item} x{count} 맡기기"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.TakeAll"
+msgid "    Take all"
+msgstr "    모두 꺼내기"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Talk"
+msgid "Talk to {person}   affinity {affinity}"
+msgstr "대화 {person}   호감도 {affinity}"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Topic"
+msgid "    Topic {topic}   ({turns} left, interest {interest})"
+msgstr "    화제 {topic}   ({turns}번 남음, 관심 {interest})"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Warehouse"
+msgid "Warehouse {town}   {item} x{count}"
+msgstr "창고 {town}   {item} x{count}"
+
+#: Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp
+msgctxt "Estate.Worker"
+msgid "{worker} at {node}   stamina {stamina}"
+msgstr "{worker} · {node}   기력 {stamina}"
 
 #. Context: TextWidget._text
 #: game/ui/harbor_runner/hud.ui.xml
@@ -2340,6 +2565,271 @@ msgstr "섬을 신고했습니다"
 msgctxt "HubIsland.Shared"
 msgid "Island shared online"
 msgstr "섬을 온라인에 공유했습니다"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Announcement"
+msgid "Announcement: {text}"
+msgstr "공지: {text}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Apply"
+msgid "Apply to {name} ({members} members)"
+msgstr "{name} 가입 신청 ({members}명)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Approve"
+msgid "Approve application {account}"
+msgstr "가입 신청 승인 {account}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Base"
+msgid "{tier} {id}   +{percent}%   cost {cost}   owner {owner}"
+msgstr "{tier} {id}   +{percent}%   비용 {cost}   소유 {owner}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.BaseTierBase"
+msgid "Base"
+msgstr "기지"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.BaseTierCastle"
+msgid "Castle"
+msgstr "성"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.BaseWar"
+msgid "war {owner} ({ownerScore}) vs {attacker} ({attackerScore})"
+msgstr "전쟁 {owner} ({ownerScore}) 대 {attacker} ({attackerScore})"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.BaseWarEnded"
+msgid "ended (refresh to settle)"
+msgstr "종료 (새로 고쳐 정산)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Buff"
+msgid "Buff {id}   +{percent}%   cost {cost}   level {level}"
+msgstr "버프 {id}   +{percent}%   비용 {cost}   레벨 {level}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.BuffActive"
+msgid "active"
+msgstr "적용 중"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Channel"
+msgid "Channel {number} {name}   {level}   experience {experience}%"
+msgstr "채널 {number} {name}   {level}   경험치 {experience}%"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelClosed"
+msgid "closed"
+msgstr "닫힘"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelHere"
+msgid "(here)"
+msgstr "(현재)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelPlayerKill"
+msgid "player kill"
+msgstr "PK 가능"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.CheckIn"
+msgid "Check in"
+msgstr "출석"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ClaimParcel"
+msgid "Claim parcel from {sender}"
+msgstr "{sender} 의 소포 받기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.CloseApplications"
+msgid "Close applications"
+msgstr "가입 신청 닫기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.CreateGuild"
+msgid "Create guild {name}"
+msgstr "길드 만들기 {name}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Demote"
+msgid "Demote {account}"
+msgstr "강등 {account}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Donate"
+msgid "Donate {amount}"
+msgstr "기부 {amount}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Grant"
+msgid "Let {account} take up to {limit} {asset}"
+msgstr "{account} 에게 {asset} {limit} 까지 꺼내기 허용"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.GuildStatus"
+msgid "{name}   level {level}   funds {funds}   experience {experience}   donated {donated} / {limit}"
+msgstr "{name}   레벨 {level}   자금 {funds}   경험치 {experience}   기부 {donated} / {limit}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Invite"
+msgid "Invite the typed account name"
+msgstr "입력한 계정 이름 초대하기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.JoinInvited"
+msgid "Join {name} (invited, {members} members)"
+msgstr "{name} 가입 (초대받음, {members}명)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.LeaveGuild"
+msgid "Leave the guild"
+msgstr "길드 탈퇴"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.LevelCrowded"
+msgid "crowded"
+msgstr "혼잡"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.LevelNormal"
+msgid "normal"
+msgstr "보통"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.LevelSmooth"
+msgid "smooth"
+msgstr "쾌적"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Member"
+msgid "Member {account}   {role}"
+msgstr "멤버 {account}   {role}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.OpenApplications"
+msgid "Open applications"
+msgstr "가입 신청 열기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ParcelFee"
+msgid "pay {fee}"
+msgstr "요금 {fee}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Promote"
+msgid "Promote {account}"
+msgstr "승급 {account}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Quest"
+msgid "Quest {id}   {progress} / {target}"
+msgstr "퀘스트 {id}   {progress} / {target}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RefreshChannels"
+msgid "Refresh channels"
+msgstr "채널 새로 고침"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RefreshGuild"
+msgid "Refresh guild"
+msgstr "길드 새로 고침"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RefreshMail"
+msgid "Refresh mail"
+msgstr "우편 새로 고침"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RefreshStash"
+msgid "Refresh stash"
+msgstr "보관함 새로 고침"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Reject"
+msgid "Reject application {account}"
+msgstr "가입 신청 거절 {account}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Remove"
+msgid "Remove {account}"
+msgstr "추방 {account}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ReturnParcel"
+msgid "Return parcel to {sender}"
+msgstr "{sender} 에게 소포 돌려보내기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Revoke"
+msgid "Stop {account} taking {asset} ({remaining} left)"
+msgstr "{account} 의 {asset} 꺼내기 중지 (남은 {remaining})"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoleMaster"
+msgid "Master"
+msgstr "길드장"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoleMember"
+msgid "Member"
+msgstr "멤버"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.RoleOfficer"
+msgid "Officer"
+msgstr "간부"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.Send"
+msgid "Send {amount} to {name}"
+msgstr "{name} 에게 {amount} 보내기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.SendCod"
+msgid "Send {amount} to {name}   collect on delivery"
+msgstr "{name} 에게 {amount} 보내기   착불"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.SetAnnouncement"
+msgid "Set the typed text as the guild announcement"
+msgstr "입력한 글을 길드 공지로 올리기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StashExpand"
+msgid "Expand the stash"
+msgstr "보관함 확장"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StashPut"
+msgid "Put {amount} into the stash"
+msgstr "보관함에 {amount} 넣기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StashStatus"
+msgid "Wallet {wallet}   shared stash {stash}   slots {slots}"
+msgstr "지갑 {wallet}   공유 보관함 {stash}   칸 {slots}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StashTake"
+msgid "Take {amount} from the stash"
+msgstr "보관함에서 {amount} 꺼내기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StoragePut"
+msgid "Put {amount} {asset} into the guild storage"
+msgstr "길드 창고에 {asset} {amount} 넣기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.StorageTake"
+msgid "Take {amount} {asset} from the guild storage (holds {held})"
+msgstr "길드 창고에서 {asset} {amount} 꺼내기 (보유 {held})"
 
 #: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
 msgctxt "HubShop.Buy"
@@ -4777,6 +5267,21 @@ msgstr "야적장"
 msgctxt "Stranger"
 msgid "Stranger"
 msgstr "낯선 사이"
+
+#: Source/Game/Samples/Hub/MatchNet/Client/StrangerRoadViewComponent.cpp
+msgctxt "StrangerRoad.Paired"
+msgid "Walking with a stranger  My energy {mine}  Theirs {partner}"
+msgstr "낯선 사람과 동행  내 에너지 {mine}  상대 {partner}"
+
+#: Source/Game/Samples/Hub/MatchNet/Client/StrangerRoadViewComponent.cpp
+msgctxt "StrangerRoad.Pings"
+msgid "Signals exchanged {count}"
+msgstr "주고받은 신호 {count}"
+
+#: Source/Game/Samples/Hub/MatchNet/Client/StrangerRoadViewComponent.cpp
+msgctxt "StrangerRoad.Waiting"
+msgid "Waiting for a companion"
+msgstr "동행을 기다리는 중"
 
 #. Context: Crop name
 #: game/definitions/harvest_valley/harvest_valley.crops.xml

@@ -3,8 +3,8 @@
 #include "Game/Samples/Hub/Client/EstateKioskComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -104,45 +104,37 @@ namespace sw
         const EstateState&           state    = pDirector->getState();
         const vector<EstateNodeDef>& listNode = pCatalog->getNodes();
 
-        StringBuilder<constant::buffer::kMax512> builder;
+        // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 거점 · 일꾼 · 물품은 데이터의 id 그대로다.
         // `pCommand` 는 누르면 부를 줄 명령 함수 이름이고, 없으면 머리 줄이다.
-        const auto addRow = [&]( const utf8* pCommand, const hashed_string& id, int32 argument )
-        {
-            outListRow.push_back( PanelRow{ string( builder.view() ), id, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
-            builder.clear();
-        };
+        const auto addRow = [&outListRow]( const LocalizedMessage& label, const utf8* pCommand, const hashed_string& id, int32 argument )
+        { outListRow.push_back( PanelRow{ label.str(), id, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } ); };
 
-        builder.appendFormat( "Estate   contribution %#/%#", state.computeUsedContribution( *pCatalog ), pCatalog->getRoot()._contribution );
-        addRow( nullptr, hashed_string{}, 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "Estate", "Header" ).addInteger( "used", state.computeUsedContribution( *pCatalog ) ).addInteger( "total", pCatalog->getRoot()._contribution ), nullptr, hashed_string{}, 0 );
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
             const EstateNodeDef& node = listNode[static_cast<size_t>( index )];
             if ( node._town == node._id )
                 continue;
-            const bool bConnected = state.isConnected( *pCatalog, node._id );
-            builder.appendFormat( "%# %#   (cost %#)", bConnected ? "Disconnect" : "Connect", node._id.c_str(), node._cost );
-            addRow( bConnected ? "disconnectNode" : "connectNode", node._id, 0 );
+            const bool       bConnected = state.isConnected( *pCatalog, node._id );
+            LocalizedMessage link       = bConnected ? SW_LOCALIZED_MESSAGE( "Estate", "Disconnect" ) : SW_LOCALIZED_MESSAGE( "Estate", "Connect" );
+            addRow( link.addText( "node", node._id.c_str() ).addInteger( "cost", node._cost ), bConnected ? "disconnectNode" : "connectNode", node._id, 0 );
             if ( bConnected == false || node._product.empty() )
                 continue;
             for ( const EstateWorkerDef& worker : pCatalog->getWorkers() )
             {
                 if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( state._listHire, worker._id ) != nullptr )
                     continue;
-                builder.appendFormat( "    Hire %# for %#G", worker._id.c_str(), worker._hire );
-                addRow( "hireWorker", worker._id, index );
+                addRow( SW_LOCALIZED_MESSAGE( "Estate", "Hire" ).addText( "worker", worker._id.c_str() ).addInteger( "price", worker._hire ), "hireWorker", worker._id, index );
             }
         }
         for ( const EstateHiredWorker& hired : state._listHire )
         {
-            builder.appendFormat( "%# at %#   stamina %#", hired._worker.c_str(), hired._node.c_str(), hired._stamina );
-            addRow( nullptr, hired._worker, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Worker" ).addText( "worker", hired._worker.c_str() ).addText( "node", hired._node.c_str() ).addInteger( "stamina", hired._stamina ), nullptr, hired._worker, 0 );
             for ( const EstateFoodDef& food : pCatalog->getFoods() )
             {
-                builder.appendFormat( "    Feed %#", food._item.c_str() );
-                addRow( "feedWorker", food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
+                addRow( SW_LOCALIZED_MESSAGE( "Estate", "Feed" ).addText( "food", food._item.c_str() ), "feedWorker", food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
             }
-            builder.appendFormat( "    Dismiss %#", hired._worker.c_str() );
-            addRow( "dismissWorker", hired._worker, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Dismiss" ).addText( "worker", hired._worker.c_str() ), "dismissWorker", hired._worker, 0 );
         }
 
         const GameObjectManager* const  pManager    = findManager();
@@ -158,23 +150,17 @@ namespace sw
             {
                 if ( stock._town != town._id || stock._count <= 0 )
                     continue;
-                builder.appendFormat( "Warehouse %#   %# x%#", town._id.c_str(), stock._item.c_str(), stock._count );
-                addRow( nullptr, stock._item, 0 );
+                addRow( SW_LOCALIZED_MESSAGE( "Estate", "Warehouse" ).addText( "town", town._id.c_str() ).addText( "item", stock._item.c_str() ).addInteger( "count", stock._count ), nullptr, stock._item, 0 );
                 const int32 price = state.computePrice( *pCatalog, town._id, stock._item, pLifeSkill );
                 if ( price > 0 )
-                {
-                    builder.appendFormat( "    Sell one for %#G", price );
-                    addRow( "sellGoods", stock._item, index );
-                }
-                builder.appendFormat( "    Take all" );
-                addRow( "withdrawGoods", stock._item, index );
+                    addRow( SW_LOCALIZED_MESSAGE( "Estate", "Sell" ).addInteger( "price", price ), "sellGoods", stock._item, index );
+                addRow( SW_LOCALIZED_MESSAGE( "Estate", "TakeAll" ), "withdrawGoods", stock._item, index );
                 for ( int32 other = 0; other < static_cast<int32>( listNode.size() ); ++other )
                 {
                     const EstateNodeDef& target = listNode[static_cast<size_t>( other )];
                     if ( other == index || target._town != target._id )
                         continue;
-                    builder.appendFormat( "    Ship all to %#", target._id.c_str() );
-                    addRow( "shipGoods", stock._item, index * EstateKioskComponentInternal::kTownStride + other );
+                    addRow( SW_LOCALIZED_MESSAGE( "Estate", "Ship" ).addText( "town", target._id.c_str() ), "shipGoods", stock._item, index * EstateKioskComponentInternal::kTownStride + other );
                 }
             }
         }
@@ -189,27 +175,23 @@ namespace sw
                 const int32 held = EstateKioskComponentInternal::countPlain( pBag, good._item.key() ); // 창고가 받는 보통 묶음만 — 품질 묶음은 줄에 세지 않는다
                 if ( held <= 0 )
                     continue;
-                builder.appendFormat( "Store %# x%# in %#", good._item.c_str(), held, town._id.c_str() );
-                addRow( "depositGoods", good._item.key(), index );
+                addRow( SW_LOCALIZED_MESSAGE( "Estate", "Store" ).addText( "item", good._item.c_str() ).addInteger( "count", held ).addText( "town", town._id.c_str() ), "depositGoods", good._item.key(), index );
             }
         }
 
         for ( const EstateJobDef& job : pCatalog->getJobs() )
         {
-            builder.appendFormat( "Job %#   (energy %#)", job._params._id.c_str(), job._params._energy );
-            addRow( "runJob", job._params._id, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Job" ).addText( "job", job._params._id.c_str() ).addInteger( "energy", job._params._energy ), "runJob", job._params._id, 0 );
         }
         for ( const EstatePersonDef& person : pCatalog->getPeople() )
         {
-            builder.appendFormat( "Talk to %#   affinity %#", person._id.c_str(), state.getAffinity( person._id ) );
-            addRow( "startTalk", person._id, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Talk" ).addText( "person", person._id.c_str() ).addInteger( "affinity", state.getAffinity( person._id ) ), "startTalk", person._id, 0 );
         }
         if ( state._talkTurns <= 0 )
             return;
         for ( const hashed_string& topic : state._listKnowledge )
         {
-            builder.appendFormat( "    Topic %#   (%# left, interest %#)", topic.c_str(), state._talkTurns, state._talkInterest );
-            addRow( "pickTopic", topic, 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "Estate", "Topic" ).addText( "topic", topic.c_str() ).addInteger( "turns", state._talkTurns ).addInteger( "interest", state._talkInterest ), "pickTopic", topic, 0 );
         }
     }
 

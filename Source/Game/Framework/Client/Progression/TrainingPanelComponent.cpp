@@ -3,8 +3,8 @@
 #include "Game/Framework/Client/Progression/TrainingPanelComponent.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -54,38 +54,44 @@ namespace sw
         if ( pTraining == nullptr )
             return;
 
-        StringBuilder<constant::buffer::kMax256> builder;
-        builder.appendFormat( "rank %#   fatigue %#/%#", pTraining->getRank(), pTraining->getFatigue(), TrainingComponent::kMaxFatigue );
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 수련 과정은 데이터의 id 그대로다.
+        vector<string> listStatus;
+        listStatus.push_back( SW_LOCALIZED_MESSAGE( "Training", "Status" ).addInteger( "rank", pTraining->getRank() ).addInteger( "fatigue", pTraining->getFatigue() ).addInteger( "max", TrainingComponent::kMaxFatigue ).str() );
         if ( pTraining->isTraining() )
-            builder.appendFormat( "   training %# (%#s left)", pTraining->getActiveDrill().c_str(), static_cast<int32>( MathUtil::ceil( pTraining->computeRemainingSeconds() ) ) );
+        {
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "Training", "Active" )
+                                      .addText( "drill", pTraining->getActiveDrill().c_str() )
+                                      .addInteger( "seconds", static_cast<int32>( MathUtil::ceil( pTraining->computeRemainingSeconds() ) ) )
+                                      .str() );
+        }
         if ( pTraining->getOfflineCompletedCount() > 0 )
-            builder.appendFormat( "   %# drills done while away", pTraining->getOfflineCompletedCount() );
-        outListRow.push_back( PanelRow{ string( builder.view() ) } );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "Training", "Offline" ).addInteger( "count", pTraining->getOfflineCompletedCount() ).str() );
+        outListRow.push_back( PanelRow{ LocalizedMessage::join( "   ", listStatus ) } );
 
         const GameObjectManager* const pManager = findManager();
         for ( const TrainingDrillDef& drill : pTraining->getDrills() )
         {
             const TrainingResult result = pTraining->evaluateStart( drill._id );
-            builder.clear();
-            builder.appendFormat( "%#   cost %#   fatigue %#   %#s", drill._id.c_str(), drill._cost, drill._fatigue, static_cast<int32>( drill._duration.toSecondsFloat32() ) );
+            LocalizedMessage     label  = result == TrainingResult::Started ? SW_LOCALIZED_MESSAGE( "Training", "Drill" ) : SW_LOCALIZED_MESSAGE( "Training", "DrillRefused" );
+            label.addText( "drill", drill._id.c_str() ).addInteger( "cost", drill._cost ).addInteger( "fatigue", drill._fatigue ).addInteger( "seconds", static_cast<int32>( drill._duration.toSecondsFloat32() ) );
             if ( result != TrainingResult::Started )
-                builder.appendFormat( "   [%#]", getEnumName( result ) );
-            outListRow.push_back( PanelRow{ string( builder.view() ), drill._id, hashed_string( "startDrill" ), 0, result == TrainingResult::Started } );
+                label.addKey( "reason", LocalizedText::makeEnumKey( result ) );
+            outListRow.push_back( PanelRow{ label.str(), drill._id, hashed_string( "startDrill" ), 0, result == TrainingResult::Started } );
 
             const GameObject* const             pDummyObject = pManager != nullptr && drill._trialDummy.empty() == false ? pManager->findGameObjectByName( drill._trialDummy ) : nullptr;
             const TrainingDummyComponent* const pDummy       = pDummyObject != nullptr ? pDummyObject->getComponent<TrainingDummyComponent>() : nullptr;
             if ( pDummy == nullptr )
                 continue;
             // 콤보 연습 기록(격투 게임 훈련 모드의 표시)
-            builder.clear();
-            builder.appendFormat( "    hits %#   best combo %#   damage %#   dps %#", pDummy->getHitCount(), pDummy->getBestCombo(), static_cast<int32>( pDummy->getTotalDamage() ),
-                                  static_cast<int32>( pDummy->computeDamagePerSecond() ) );
-            outListRow.push_back( PanelRow{ string( builder.view() ) } );
+            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "Training", "Record" )
+                                                .addInteger( "hits", pDummy->getHitCount() )
+                                                .addInteger( "combo", pDummy->getBestCombo() )
+                                                .addInteger( "damage", static_cast<int32>( pDummy->getTotalDamage() ) )
+                                                .addInteger( "dps", static_cast<int32>( pDummy->computeDamagePerSecond() ) )
+                                                .str() } );
         }
-        builder.clear();
-        builder.appendFormat( "Repeat (idle training): %#", pTraining->isDrillRepeating() ? "on" : "off" );
-        outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, hashed_string( "toggleRepeat" ) } );
-        outListRow.push_back( PanelRow{ string( "Cancel drill" ), hashed_string{}, hashed_string( "cancelDrill" ), 0, pTraining->isTraining() } );
+        outListRow.push_back( PanelRow{ string( pTraining->isDrillRepeating() ? SW_LOCKEYREF( "Training", "RepeatOn" ) : SW_LOCKEYREF( "Training", "RepeatOff" ) ), hashed_string{}, hashed_string( "toggleRepeat" ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "Training", "Cancel" ) ), hashed_string{}, hashed_string( "cancelDrill" ), 0, pTraining->isTraining() } );
     }
 
     bool TrainingPanelComponent::pickTrainingRow( int32 row )

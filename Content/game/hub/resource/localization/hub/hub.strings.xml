@@ -728,6 +728,157 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Commerce.Bank" source="Savings {savings}   Debt {debt}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Borrow" source="Borrow {amount}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.BoxOdds" source="{item}   {percent} percent">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.BuyTab" source="Buy storage tab">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Cargo" source="Cargo {percent} percent on carrier   days left {days}   to {destination}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Checkout" source="Checkout   total {total}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.ClaimAuctionMail" source="Claim {count} auction mail">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.ClaimMail" source="Claim mail">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Commission" source="Commission: bring {item} x {count}   reward {reward}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Deposit" source="Deposit {amount}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.GuildJoin" source="Join the guild   fee {fee}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.GuildStatus"
+		       source="Rank {rank}/{max}   reputation {reputation}   shop discount {discount} percent">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.InBasket" source="In basket: {item} x {count}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Listing" source="{item} x {count}   bid {bid}   buyout {buyout}   avg {average}   days {days}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.LoadCargo" source="Load cargo on {carrier}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.OpenBox" source="Open box   price {price}   today {today}/{limit}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Parcel" source="Parcel {id} to {destination}   days {days}   due {fee}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.ParcelReturned" source="Parcel {id} to {destination}   days {days}   due {fee}   returned">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Repay" source="Repay {amount}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Run" source="Run (damages cargo)">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Sell" source="Sell {item}   start {start}   buyout {buyout}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.SendParcel" source="Send {item} x {count} to {destination}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.SendParcelCod" source="Send {item} x {count} to {destination}   collect on delivery">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Stop" source="Stop">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Store" source="Store: {item} x {count}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Take" source="Take (tab {tab}): {item} x {count}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.TakeJob" source="Take delivery job">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Transfer" source="Transfer {amount} to partner   partner savings {savings}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Walk" source="Walk {carrier}   route {percent} percent">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Commerce.Withdraw" source="Withdraw {amount}">
+			<origins>
+				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Commercial" source="Commercial" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
@@ -1264,6 +1415,81 @@
 		<entry key="Escaped" source="Escaped" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Connect" source="Connect {node}   (cost {cost})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Disconnect" source="Disconnect {node}   (cost {cost})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Dismiss" source="    Dismiss {worker}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Feed" source="    Feed {food}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Header" source="Estate   contribution {used}/{total}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Hire" source="    Hire {worker} for {price}G">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Job" source="Job {job}   (energy {energy})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Sell" source="    Sell one for {price}G">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Ship" source="    Ship all to {town}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Store" source="Store {item} x{count} in {town}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.TakeAll" source="    Take all">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Talk" source="Talk to {person}   affinity {affinity}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Topic" source="    Topic {topic}   ({turns} left, interest {interest})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Warehouse" source="Warehouse {town}   {item} x{count}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Estate.Worker" source="{worker} at {node}   stamina {stamina}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Client/EstateKioskComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Every errand run - the harbor owes you one"
@@ -2042,6 +2268,272 @@
 		<entry key="HubIsland.Shared" source="Island shared online">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/HubIslandShareComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Announcement" source="Announcement: {text}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Apply" source="Apply to {name} ({members} members)">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Approve" source="Approve application {account}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Base" source="{tier} {id}   +{percent}%   cost {cost}   owner {owner}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.BaseTierBase" source="Base">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.BaseTierCastle" source="Castle">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.BaseWar" source="war {owner} ({ownerScore}) vs {attacker} ({attackerScore})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.BaseWarEnded" source="ended (refresh to settle)">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Buff" source="Buff {id}   +{percent}%   cost {cost}   level {level}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.BuffActive" source="active">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Channel" source="Channel {number} {name}   {level}   experience {experience}%">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ChannelClosed" source="closed">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ChannelHere" source="(here)">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ChannelPlayerKill" source="player kill">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.CheckIn" source="Check in">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ClaimParcel" source="Claim parcel from {sender}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.CloseApplications" source="Close applications">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.CreateGuild" source="Create guild {name}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Demote" source="Demote {account}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Donate" source="Donate {amount}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Grant" source="Let {account} take up to {limit} {asset}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.GuildStatus"
+		       source="{name}   level {level}   funds {funds}   experience {experience}   donated {donated} / {limit}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Invite" source="Invite the typed account name">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.JoinInvited" source="Join {name} (invited, {members} members)">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.LeaveGuild" source="Leave the guild">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.LevelCrowded" source="crowded">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.LevelNormal" source="normal">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.LevelSmooth" source="smooth">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Member" source="Member {account}   {role}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.OpenApplications" source="Open applications">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ParcelFee" source="pay {fee}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Promote" source="Promote {account}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Quest" source="Quest {id}   {progress} / {target}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RefreshChannels" source="Refresh channels">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RefreshGuild" source="Refresh guild">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RefreshMail" source="Refresh mail">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RefreshStash" source="Refresh stash">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Reject" source="Reject application {account}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Remove" source="Remove {account}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ReturnParcel" source="Return parcel to {sender}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Revoke" source="Stop {account} taking {asset} ({remaining} left)">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoleMaster" source="Master">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoleMember" source="Member">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.RoleOfficer" source="Officer">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.Send" source="Send {amount} to {name}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.SendCod" source="Send {amount} to {name}   collect on delivery">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.SetAnnouncement" source="Set the typed text as the guild announcement">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StashExpand" source="Expand the stash">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StashPut" source="Put {amount} into the stash">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StashStatus" source="Wallet {wallet}   shared stash {stash}   slots {slots}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StashTake" source="Take {amount} from the stash">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StoragePut" source="Put {amount} {asset} into the guild storage">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.StorageTake" source="Take {amount} {asset} from the guild storage (holds {held})">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubShop.Buy" source="Buy {item}   {price} {currency}">
@@ -4153,6 +4645,21 @@
 				<item>game/definitions/meadow_village/meadow_village.friendship.xml</item>
 				<item>game/definitions/pixel_town/pixel_town.friendship.xml</item>
 				<item>game/definitions/valley_restore/neighbors.friendship.xml</item>
+			</origins>
+		</entry>
+		<entry key="StrangerRoad.Paired" source="Walking with a stranger  My energy {mine}  Theirs {partner}">
+			<origins>
+				<item>Source/Game/Samples/Hub/MatchNet/Client/StrangerRoadViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="StrangerRoad.Pings" source="Signals exchanged {count}">
+			<origins>
+				<item>Source/Game/Samples/Hub/MatchNet/Client/StrangerRoadViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="StrangerRoad.Waiting" source="Waiting for a companion">
+			<origins>
+				<item>Source/Game/Samples/Hub/MatchNet/Client/StrangerRoadViewComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Strawberry" source="Strawberry" context="Crop name">

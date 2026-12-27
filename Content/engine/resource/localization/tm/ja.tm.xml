@@ -5,6 +5,7 @@
 		<entry source="${amount}" text="${amount}" />
 		<entry source="(CPU only)" text="(CPU のみ)" />
 		<entry source="(None)" text="(なし)" />
+		<entry source="(needs cooking)" text="(調理が必要)" />
 		<entry source="(none)" text="(なし)" />
 		<entry source="-1s" text="-1秒" />
 		<entry source="-> {name}  (unit Lv {level}, locked)" text="-> {name}  (機体 Lv {level}, 未解放)" />
@@ -42,12 +43,16 @@
 		<entry source="Add slot" text="スロットを追加" />
 		<entry source="Aim" text="エイム" />
 		<entry source="Alias" text="エイリアス" />
+		<entry source="Ally 1" text="仲間 1" />
+		<entry source="Ally 2" text="仲間 2" />
+		<entry source="Ally 3" text="仲間 3" />
 		<entry source="Already used by" text="使用中:" />
 		<entry source="Always" text="常に" />
 		<entry source="Ambient Occlusion" text="アンビエントオクルージョン" />
 		<entry source="Ambient Volume" text="環境音の音量" />
 		<entry source="Amount" text="量" />
 		<entry source="An animal is on the loose" text="動物が逃げ出した" />
+		<entry source="An attack is coming" text="攻撃が来る" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。" />
 		<entry source="Anchor" text="アンカー" />
@@ -57,12 +62,16 @@
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
+		<entry source="Annihilation (damage)" text="滅火(ダメージ)" />
 		<entry source="Anti-Aliasing" text="アンチエイリアス" />
 		<entry source="Appearance" text="外見" />
 		<entry source="Apply" text="適用" />
 		<entry source="Apply sanction" text="制裁を適用" />
 		<entry source="Ask Each Time" text="毎回確認する" />
+		<entry source="Asleep: the first hit lands hard" text="睡眠中: 最初の一撃が大きい" />
 		<entry source="Asset id" text="アセット id" />
+		<entry source="Attack: pick / place  Dodge: end turn  Potion: close"
+		       text="攻撃: 選ぶ・置く  回避: 手番を渡す  回復薬: 閉じる" />
 		<entry source="Attributes" text="アトリビュート" />
 		<entry source="Audio" text="オーディオ" />
 		<entry source="Audio event posted when the start frame is crossed and stopped when the span ends."
@@ -81,12 +90,14 @@
 		<entry source="Base" text="基本値" />
 		<entry source="Base Color" text="ベースカラー" />
 		<entry source="Base preset" text="基準プリセット" />
+		<entry source="Berserk" text="狂暴化" />
 		<entry source="Better armor in the bag - wear it" text="バッグにより良い防具がある — 着る" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}" />
 		<entry source="Blackboard key" text="ブラックボードキー" />
 		<entry source="Blind pick {seconds}s (Q)" text="ブラインドピック {seconds}秒 (Q)" />
 		<entry source="Block" text="ブロック" />
+		<entry source="Board game" text="盤上遊戯" />
 		<entry source="Body" text="ボディ" />
 		<entry source="Body channels" text="ボディチャンネル" />
 		<entry source="Body data has unsaved edits" text="ボディデータに未保存の編集があります" />
@@ -103,6 +114,7 @@
 		<entry source="Bounds and cells of every housing plot in the scene, with its id and size"
 		       text="シーンのハウジング敷地ごとの境界とマス、ID とサイズ" />
 		<entry source="Bounty ${amount}" text="懸賞金 ${amount}" />
+		<entry source="Breath {breath}" text="息 {breath}" />
 		<entry source="Buy" text="購入" />
 		<entry source="Buy {item} for {price} {currency}?" text="{item}を{price} {currency}で購入しますか?" />
 		<entry source="CPU only (Recompute Normals)" text="CPU のみ (法線の再計算)" />
@@ -114,8 +126,11 @@
 		<entry source="Cancel" text="キャンセル" />
 		<entry source="Canter" text="キャンター" />
 		<entry source="Capacity" text="定員" />
+		<entry source="Capture complete" text="捕獲成功" />
 		<entry source="Carcasses {count}" text="獲物 {count}" />
 		<entry source="Cartridge" text="カートリッジ" />
+		<entry source="Carve it" text="剥ぎ取れ" />
+		<entry source="Caught in the trap" text="罠にかかった" />
 		<entry source="Center" text="中心" />
 		<entry source="Chains" text="チェーン" />
 		<entry source="Chat failed" text="チャットに失敗しました" />
@@ -123,6 +138,7 @@
 		<entry source="Check" text="チェック" />
 		<entry source="Choose where to put it." text="置く場所を選んでください。" />
 		<entry source="Clamped to range: {clamped}" text="範囲に収めた: {clamped}" />
+		<entry source="Class {name}" text="職業 {name}" />
 		<entry source="Clear smears" text="にじみを消す" />
 		<entry source="Clear target" text="ターゲットを解除" />
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
@@ -155,6 +171,7 @@
 		<entry source="Count (0 = until it fails)" text="回数(0 = 失敗するまで)" />
 		<entry source="Crash Reports" text="クラッシュレポート" />
 		<entry source="Crew" text="クルー" />
+		<entry source="Crimson Flame (cooldown)" text="紅炎(クールタイム)" />
 		<entry source="Crouch" text="しゃがみ" />
 		<entry source="Cue presentations" text="キュー演出" />
 		<entry source="Current" text="現在値" />
@@ -203,6 +220,8 @@
 		<entry source="Dye channels" text="染色チャンネル" />
 		<entry source="Dye sections" text="染色セクション" />
 		<entry source="Dyeable" text="染色可" />
+		<entry source="E" text="東" />
+		<entry source="E (blue)" text="東(青)" />
 		<entry source="ENEMY {health}" text="敵 {health}" />
 		<entry source="Edit" text="編集" />
 		<entry source="Edit this group's nested stack" text="このグループのネストされたスタックを編集" />
@@ -216,6 +235,8 @@
 		       text="空です。モディファイアを追加してグループにします。" />
 		<entry source="Empty drawer" text="空の引き出し" />
 		<entry source="End maintenance" text="メンテナンス終了" />
+		<entry source="Engraving {name} {level}" text="刻印 {name} {level}" />
+		<entry source="Enraged" text="怒り" />
 		<entry source="Enter / exit blend (s)" text="入り・出のブレンド(秒)" />
 		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
 		       text="編集するアビリティカタログファイル(*.abilities.xml)を入力してください。" />
@@ -232,6 +253,7 @@
 		<entry source="FISHING..." text="釣り中..." />
 		<entry source="FXAA" text="FXAA" />
 		<entry source="Face" text="顔" />
+		<entry source="Feint" text="フェイント" />
 		<entry source="Field of View" text="視野角" />
 		<entry source="File" text="ファイル" />
 		<entry source="Filter by id" text="id で絞り込み" />
@@ -259,6 +281,15 @@
 		<entry source="GameFramework" text="GameFramework" />
 		<entry source="Gamepad Sensitivity" text="ゲームパッド感度" />
 		<entry source="Gameplay" text="ゲームプレイ" />
+		<entry source="Gate {name}" text="関門 {name}" />
+		<entry source="Gate {name} (clear the previous gate first)" text="関門 {name} (前の関門を先に)" />
+		<entry source="Gate {name} (needs item level {level})"
+		       text="関門 {name} (アイテムレベル {level} が必要)" />
+		<entry source="Gate {name} (weekly reward claimed)" text="関門 {name} (今週の報酬は受取済み)" />
+		<entry source="Gather at the glowing pillar" text="光る柱に集まれ" />
+		<entry source="Gear {gear}  Roll {load}" text="装備 {gear}  ローリング {load}" />
+		<entry source="Gem {skill} {gem}" text="宝石 {skill} {gem}" />
+		<entry source="Getting ready (potion button: board game)" text="出発準備 (回復薬ボタン: 盤上遊戯)" />
 		<entry source="Go" text="移動" />
 		<entry source="Gore" text="ゴア表現" />
 		<entry source="Grant" text="付与" />
@@ -281,6 +312,8 @@
 		<entry source="HP {health}  DECK {deck}" text="HP {health}  デッキ {deck}" />
 		<entry source="HP {health}  HULL {hull}%  WATER {water}%  ENEMY {enemy}%  G {gold}"
 		       text="HP {health}  船体 {hull}%  浸水 {water}%  敵船 {enemy}%  G {gold}" />
+		<entry source="HP {health}  Stamina {stamina}  Focus {focus}  Ash {ash}"
+		       text="HP {health}  スタミナ {stamina}  集中力 {focus}  灰 {ash}" />
 		<entry source="HP {health}/{maxHealth}  Alive {alive}  Closed {closed}/{areas}"
 		       text="HP {health}/{maxHealth}  生存 {alive}  封鎖 {closed}/{areas}" />
 		<entry source="HP {health}/{maxHealth}  LV {level}  KILL {kills}  G {gold}"
@@ -301,6 +334,8 @@
 		       text="ルートと骨盤の動きの移し方(骨盤の高さ比で拡縮・コピー・その場)" />
 		<entry source="How strongly the layer covers the skin" text="レイヤーが肌を覆う強さ" />
 		<entry source="Hungry" text="空腹" />
+		<entry source="Hunt complete" text="討伐成功" />
+		<entry source="Hunt failed" text="狩猟失敗" />
 		<entry source="I am tired" text="疲れた" />
 		<entry source="I feel sick" text="気分が悪い" />
 		<entry source="I have run out of money" text="お金がなくなった" />
@@ -317,6 +352,8 @@
 		<entry source="Invert" text="反転" />
 		<entry source="Invert Vertical Look" text="上下の視点を反転" />
 		<entry source="Island save slot {slot} of {count}" text="島のセーブ枠 {slot} / {count}" />
+		<entry source="It limps back to its nest" text="足を引きずって巣へ逃げていく" />
+		<entry source="Item level {level}  Gold {gold}" text="アイテムレベル {level}  ゴールド {gold}" />
 		<entry source="Jiggle" text="揺れ" />
 		<entry source="Jiggle (m)" text="揺れ(m)" />
 		<entry source="Keep" text="維持" />
@@ -386,6 +423,9 @@
 		<entry source="Marker Slots" text="マーカースロット" />
 		<entry source="Mask" text="仮面" />
 		<entry source="Master Volume" text="マスター音量" />
+		<entry source="Me {hunter} : Beast {beast}  (first to {victory})"
+		       text="自分 {hunter} : 怪物 {beast}  (先に{victory}点)" />
+		<entry source="Meal {meal}  Helpers {allies}" text="食事 {meal}  同行 {allies}" />
 		<entry source="Medium" text="中" />
 		<entry source="Memo (ticket)" text="メモ(チケット)" />
 		<entry source="Message is empty or not valid" text="メッセージが空か正しくありません" />
@@ -402,6 +442,8 @@
 		       text="ミッション {mission}  ターン {turn}  資金 {funds}  速度 x{speed}" />
 		<entry source="Modifiers" text="モディファイア" />
 		<entry source="Motion Blur" text="モーションブラー" />
+		<entry source="Mounted: strike, and hold on when it thrashes"
+		       text="乗り状態: 攻撃し、暴れたら耐えろ" />
 		<entry source="Mouse Sensitivity" text="マウス感度" />
 		<entry source="Move row down" text="行を下へ移動" />
 		<entry source="Move row up" text="行を上へ移動" />
@@ -409,6 +451,8 @@
 		       text="シーンビューのカメラを公園の正門へ移動します" />
 		<entry source="Music Volume" text="音楽の音量" />
 		<entry source="Mute All" text="すべてミュート" />
+		<entry source="N" text="北" />
+		<entry source="N (red)" text="北(赤)" />
 		<entry source="NPCs" text="NPC" />
 		<entry source="Name" text="名前" />
 		<entry source="Nested Stack" text="ネストされたスタック" />
@@ -449,12 +493,14 @@
 		       text="スキンレイヤーがありません。上のリストからメイクやタトゥーを追加してください。" />
 		<entry source="No target" text="対象なし" />
 		<entry source="Nobody was voted out" text="誰も追放されなかった" />
+		<entry source="None" text="なし" />
 		<entry source="Normals" text="法線" />
 		<entry source="Not enough money." text="お金が足りません。" />
 		<entry source="Nothing" text="なし" />
 		<entry source="Notice id" text="お知らせ id" />
 		<entry source="Notice seconds (0 = until removed)" text="お知らせ秒(0 = 削除まで)" />
 		<entry source="Notice text" text="お知らせ本文" />
+		<entry source="Now!" text="今だ!" />
 		<entry source="OK" text="OK" />
 		<entry source="Off" text="オフ" />
 		<entry source="Offset" text="位置" />
@@ -506,6 +552,7 @@
 		<entry source="Place in Preview" text="プレビューで配置" />
 		<entry source="Play" text="再生" />
 		<entry source="PlayStation Gamepad" text="PlayStation ゲームパッド" />
+		<entry source="Player" text="プレイヤー" />
 		<entry source="Plots" text="敷地" />
 		<entry source="Point" text="点" />
 		<entry source="Position" text="位置" />
@@ -546,6 +593,9 @@
 		<entry source="Quit the game?" text="ゲームを終了しますか?" />
 		<entry source="RHI backends" text="RHI バックエンド" />
 		<entry source="RUN {run}" text="ラン {run}" />
+		<entry source="Raid cleared  MVP {mvp}" text="討伐成功  MVP {mvp}" />
+		<entry source="Raid setup: up/down picks a row, left/right changes it"
+		       text="出撃準備: 上下で項目、左右で変更" />
 		<entry source="Random" text="ランダム" />
 		<entry source="Rank {rank}" text="順位 {rank}" />
 		<entry source="Raw timeline" text="生のタイムライン" />
@@ -607,8 +657,11 @@
 		<entry source="Rotation" text="回転" />
 		<entry source="Rotation of the layer in degrees" text="レイヤーの回転(度)" />
 		<entry source="Roughness" text="ラフネス" />
+		<entry source="Rounds {ammo}/{reserve}" text="弾 {ammo}/{reserve}" />
 		<entry source="Runtime ability state exists only during play. Press Play to inspect it."
 		       text="実行中のアビリティ状態はプレイ中にのみ存在します。プレイを押して確認してください。" />
+		<entry source="S" text="南" />
+		<entry source="S (green)" text="南(緑)" />
 		<entry source="STAMINA {stamina}  {tool}" text="スタミナ {stamina}  {tool}" />
 		<entry source="Safe" text="金庫" />
 		<entry source="Same id as {name}" text="{name}と ID が同じ" />
@@ -649,6 +702,7 @@
 		<entry source="Send Automatically" text="自動で送信" />
 		<entry source="Send usage data to help improve the game."
 		       text="ゲームの改善に役立てるため、利用データを送信します。" />
+		<entry source="Set out" text="出撃" />
 		<entry source="Set the source and target skeletons to see them overlaid here."
 		       text="ソースとターゲットのスケルトンを設定するとここに重ねて表示されます。" />
 		<entry source="Shade the target mesh with the stack result. Runs on a compute shader when every enabled modifier supports it, otherwise the CPU result is uploaded as vertices. Off leaves the original mesh and the wire preview."
@@ -664,6 +718,8 @@
 		<entry source="Shared timeline time - every role follows the anchor clock"
 		       text="共有タイムラインの時間 — すべての役割がアンカーの時計に従います" />
 		<entry source="Sharp" text="くっきり" />
+		<entry source="Sharpness {sharpness}" text="斬れ味 {sharpness}" />
+		<entry source="Sheathe your blade and wait" text="刀を納めて待て" />
 		<entry source="Sheriff" text="シェリフ" />
 		<entry source="Shop (Q next, W buy, E sell, recommended {recommended}):{items}"
 		       text="ショップ (Q 次, W 購入, E 売却, おすすめ {recommended}):{items}" />
@@ -699,6 +755,9 @@
 		<entry source="Sprint" text="ダッシュ" />
 		<entry source="Stacks" text="スタック" />
 		<entry source="Stage" text="ステージ" />
+		<entry source="Stagger the boss" text="無力化せよ" />
+		<entry source="Stance {stance}  Flasks {flasks}  Message {phrase} {word}"
+		       text="構え {stance}  フラスコ {flasks}  メッセージ {phrase} {word}" />
 		<entry source="Standing" text="停止" />
 		<entry source="Start (s)" text="開始(秒)" />
 		<entry source="Start Game" text="ゲーム開始" />
@@ -709,6 +768,7 @@
 		<entry source="Started" text="開始" />
 		<entry source="Stash {count}" text="保管庫 {count}個" />
 		<entry source="Stash {count}  Selected {item} x{amount}" text="保管庫 {count}個  選択 {item} x{amount}" />
+		<entry source="Step in order: {order}" text="順番に踏め: {order}" />
 		<entry source="Stereo" text="ステレオ" />
 		<entry source="Stick Dead Zone" text="スティックのデッドゾーン" />
 		<entry source="Stop" text="停止" />
@@ -716,6 +776,7 @@
 		<entry source="Stopped" text="停止" />
 		<entry source="Stores the Preview tab's picture in the user data slot of the preset of this name (save the preset first)"
 		       text="プレビュータブの画像をこの名前のプリセットのユーザーデータ枠に保存します(先にプリセットを保存してください)" />
+		<entry source="Stunned {seconds}" text="気絶 {seconds}" />
 		<entry source="Subject prefix" text="サブジェクト接頭辞" />
 		<entry source="Subtitle Background" text="字幕の背景" />
 		<entry source="Subtitle Size" text="字幕のサイズ" />
@@ -750,12 +811,14 @@
 		<entry source="That ride looks too tame" text="あれは物足りない" />
 		<entry source="That ride was great" text="最高の乗り物だった" />
 		<entry source="That slot cannot take it." text="そのスロットには入れられません。" />
+		<entry source="The boss glows: counter at the head" text="ボスが光る: 頭でカウンター" />
 		<entry source="The camera is under water. Underwater fog has no volume."
 		       text="カメラが水中にあります。水中フォグにはボリュームがありません。" />
 		<entry source="The catalog file the game reads. Edits keep its comments and layout."
 		       text="ゲームが読むカタログファイルです。編集してもコメントと配置は残ります。" />
 		<entry source="The game could not be saved. Try again, or keep playing without saving."
 		       text="ゲームをセーブできませんでした。もう一度試すか、セーブせずに続けてください。" />
+		<entry source="The giant strikes down" text="巨人が振り下ろす" />
 		<entry source="The lights are back" text="照明が復旧した" />
 		<entry source="The lights are out" text="照明が落ちた" />
 		<entry source="The node editor could not be created" text="ノードエディタを作成できませんでした" />
@@ -797,6 +860,7 @@
 		<entry source="Time {time}  Rounds {rounds}  Visible {visible}"
 		       text="残り時間 {time}  弾 {rounds}  見える敵 {visible}" />
 		<entry source="To" text="宛先" />
+		<entry source="To the pillar of your color: {color}" text="自分の色の柱へ: {color}" />
 		<entry source="Toggle" text="切り替え" />
 		<entry source="Too fast, try again soon" text="速すぎます。少し待ってください" />
 		<entry source="Too fast, wait {milliseconds} ms" text="速すぎます。{milliseconds}ms待ってください" />
@@ -804,10 +868,14 @@
 		<entry source="Total cost {cost}  ·  starting cash {cash}  ·  entry fee {fee}  ·  layout issues {issues}"
 		       text="総費用 {cost}  ·  初期資金 {cash}  ·  入場料 {fee}  ·  配置の問題 {issues}" />
 		<entry source="Translation" text="移動" />
+		<entry source="Traps {traps}  Tranq {tranq}  Potions {potions}  Wires {wires}  Loot {loot}"
+		       text="罠 {traps}  麻酔 {tranq}  回復薬 {potions}  仕掛け線 {wires}  戦利品 {loot}" />
 		<entry source="Travel" text="移動" />
+		<entry source="Trial setup" text="試練の準備" />
 		<entry source="Tritanopia" text="3 型色覚 (青)" />
 		<entry source="Trot" text="トロット" />
 		<entry source="Try Again" text="もう一度試す" />
+		<entry source="Turf war" text="縄張り争い" />
 		<entry source="Turn a target bone in its parent space (degrees) so the target reference matches the source reference, e.g. lower the arms of a T-pose source onto an A-pose target"
 		       text="ターゲットの基準ポーズがソースと合うよう、ターゲットのボーンを親空間で回します(度) — 例: T ポーズのソースを A ポーズのターゲットに合わせて腕を下げる" />
 		<entry source="UI Scale" text="UI の拡大率" />
@@ -854,11 +922,13 @@
 		<entry source="Vote: P{seat}" text="投票: P{seat}" />
 		<entry source="Vote: skip" text="投票: スキップ" />
 		<entry source="Vulture" text="ハゲタカ" />
+		<entry source="W" text="西" />
 		<entry source="Walk" text="常歩" />
 		<entry source="Wanted {level}" text="手配 {level}" />
 		<entry source="Warp File (.mfwarp)" text="ワープファイル (.mfwarp)" />
 		<entry source="Warp end (s)" text="ワープ終了(秒)" />
 		<entry source="Watering can" text="じょうろ" />
+		<entry source="Weak points" text="弱点" />
 		<entry source="Weapon {weapon}  Armor {armor}" text="武器 {weapon}  防具 {armor}" />
 		<entry source="Wearing {slot} on base preset ''{basePresetID}'' (assembled {appearance} times)"
 		       text="基準プリセット ''{basePresetID}'' に {slot} を装着(組み立て {appearance} 回)" />
@@ -870,6 +940,7 @@
 		<entry source="Why this activity now" text="今この行動をする理由" />
 		<entry source="Window Mode" text="ウィンドウモード" />
 		<entry source="Windowed" text="ウィンドウ" />
+		<entry source="Wiped out  MVP {mvp}" text="全滅  MVP {mvp}" />
 		<entry source="Wireframe" text="ワイヤーフレーム" />
 		<entry source="Wires" text="ワイヤー" />
 		<entry source="Won" text="クリア" />
@@ -885,6 +956,8 @@
 		<entry source="You did not make it back - the bag is lost" text="戻れなかった — バッグを失った" />
 		<entry source="You have changes that are not applied." text="適用していない変更があります。" />
 		<entry source="You have not joined this channel" text="このチャンネルに参加していません" />
+		<entry source="You lost" text="負けた" />
+		<entry source="You won" text="勝った" />
 		<entry source="Your" text="自分の" />
 		<entry source="Your bag is full." text="バッグがいっぱいです。" />
 		<entry source="Zone modules" text="ゾーンモジュール" />
@@ -939,14 +1012,20 @@
 		<entry source="{displayName}  (id {accountID})  {presence, select, online {online} other {offline}}"
 		       text="{displayName}  (id {accountID})  {presence, select, online {オンライン} other {オフライン}}" />
 		<entry source="{displayName}  (id {accountID})  {sW_TRUE}" text="{displayName}  (id {accountID})  {sW_TRUE}" />
+		<entry source="{element} rounds {ammo}/{reserve} buildup {gauge}/{threshold}"
+		       text="{element}弾 {ammo}/{reserve} 蓄積 {gauge}/{threshold}" />
 		<entry source="{focused}Client {worldIndex}" text="{focused}クライアント {worldIndex}" />
 		<entry source="{focused}Server" text="{focused}サーバー" />
+		<entry source="{gate}  Boss {boss}%  Stagger {poise}  HP {health}  Class {identity}%  Summon {summon}%  Potions {potions} Flash {flash} Bombs {bombs}  Revives {revives}"
+		       text="{gate}  ボス {boss}%  無力化 {poise}  HP {health}  職業 {identity}%  召喚 {summon}%  ポーション {potions} 閃光 {flash} 爆弾 {bombs}  復活 {revives}" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="問題 {issueCount} 個" />
 		<entry source="{issueCount} problems" text="問題 {issueCount} 個" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
 		<entry source="{item}: atk {attack} hp {health} owned {owned}"
 		       text="{item}: 攻撃 {attack} 体力 {health} 所持 {owned}" />
+		<entry source="{monster} {percent}%  HP {health}  Faints {faints}/{limit}"
+		       text="{monster} {percent}%  HP {health}  力尽き {faints}/{limit}" />
 		<entry source="{moves} LOSE" text="{moves} 敗北" />
 		<entry source="{moves} WIN" text="{moves} 勝利" />
 		<entry source="{name}  HP {hp}/{maxHp}  EN {en}  Morale {morale} (tier {tier})"
@@ -959,6 +1038,7 @@
 		<entry source="{name} - {nodesCount} nodes, {wiresCount} wires, {issueCount} problems"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
 		<entry source="{name} x{count}" text="{name} x{count}" />
+		<entry source="{name} {ammo}" text="{name} {ammo}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"
 		       text="{name}: カット {cutTriangleCount}/{triangleCount}({cutRatio}%)、頂点 {movedVertexCount} 個移動、最大押し出し {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
@@ -968,21 +1048,29 @@
 		<entry source="{nodeCount} nodes | {issueCount} problems"
 		       text="ノード {nodeCount} 個 | 問題 {issueCount} 個" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
+		<entry source="{part} {percent}" text="{part} {percent}" />
+		<entry source="{part} {percent}(sever)" text="{part} {percent}(切断)" />
 		<entry source="{phase}  HP {health}  Mana {mana}  Gold {gold}  {combo} {spell}"
 		       text="{phase}  HP {health}  マナ {mana}  ゴールド {gold}  {combo} {spell}" />
+		<entry source="{prompt}  {seconds}" text="{prompt}  {seconds}" />
+		<entry source="{rank}. {member} {damage}" text="{rank}位 {member} {damage}" />
 		<entry source="{region}  {fill}%  {state}" text="{region}  {fill}%  {state}" />
 		<entry source="{role, select, anchor {anchor} required {required} other {optional}}  clip {clip}  {stage} {clipSeconds} s{clipLength, select, unknown {  (clip length unknown - pick a prefab)} other {}}"
 		       text="{role, select, anchor {アンカー} required {必須} other {任意}}  クリップ {clip}  {stage} {clipSeconds} 秒{clipLength, select, unknown {  (クリップの長さ不明 - プレハブを選んでください)} other {}}" />
 		<entry source="{role}  TASKS {done}/{total}  ALIVE {alive}" text="{role}  タスク {done}/{total}  生存 {alive}" />
+		<entry source="{row}/{count}  {label}" text="{row}/{count}  {label}" />
 		<entry source="{side} {action} {seconds}s: &lt; {choice} >  Bans:{bans}"
 		       text="{side} {action} {seconds}秒: &lt; {choice} >  バン:{bans}" />
 		<entry source="{site}  {bearing} deg  {distance} m" text="{site}  {bearing}度  {distance} m" />
+		<entry source="{skill} [{group}] {choice}" text="{skill} [{group}] {choice}" />
 		<entry source="{slotsCount, plural, one {# slot} other {# slots}}, {setsCount, plural, one {# set} other {# sets}}, {presetsCount, plural, one {# preset} other {# presets}}"
 		       text="スロット {slotsCount} 個、セット {setsCount} 個、プリセット {presetsCount} 個" />
 		<entry source="{slotsCount} slots, {setsCount} sets, {presetsCount} presets"
 		       text="スロット {slotsCount} 個、セット {setsCount} 個、プリセット {presetsCount} 個" />
 		<entry source="{slot}. {choice}" text="{slot}. {choice}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
+		<entry source="{slot}:{name}" text="{slot}:{name}" />
+		<entry source="{slot}:{name}({seconds})" text="{slot}:{name}({seconds})" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 		<entry source="{title}  ({count, plural, one {# pending request} other {# pending requests}})"
 		       text="{title}  (保留中の申請 {count}件)" />

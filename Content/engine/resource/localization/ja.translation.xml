@@ -21,6 +21,100 @@
 		<entry key="AreaSurvival.Status"
 		       text="HP {health}/{maxHealth}  生存 {alive}  封鎖 {closed}/{areas}"
 		       sourceHash="e57d72b62b8f663f" />
+		<entry key="BeastHunt.BoardHelp"
+		       text="攻撃: 選ぶ・置く  回避: 手番を渡す  回復薬: 閉じる"
+		       sourceHash="865dde77f9d7a6e4" />
+		<entry key="BeastHunt.BoardLost" text="負けた" sourceHash="d052d16ce4204a62" />
+		<entry key="BeastHunt.BoardScore"
+		       text="自分 {hunter} : 怪物 {beast}  (先に{victory}点)"
+		       sourceHash="478eb40a83ab2ddf" />
+		<entry key="BeastHunt.BoardTitle" text="盤上遊戯" sourceHash="7c415181aaa42f1b" />
+		<entry key="BeastHunt.BoardWon" text="勝った" sourceHash="55adc746795f7f24" />
+		<entry key="BeastHunt.Breath" text="息 {breath}" sourceHash="3f4456bdd850e603" />
+		<entry key="BeastHunt.PrepareGear" text="武器 {weapon}  防具 {armor}" sourceHash="1f1b490807047ef1" />
+		<entry key="BeastHunt.PrepareNeedsCooking" text="(調理が必要)" sourceHash="0d9a06501b96864f" />
+		<entry key="BeastHunt.PrepareParty" text="食事 {meal}  同行 {allies}" sourceHash="702ac26cdbfb3506" />
+		<entry key="BeastHunt.PrepareTitle"
+		       text="出発準備 (回復薬ボタン: 盤上遊戯)"
+		       sourceHash="54a5b10896591d54" />
+		<entry key="BeastHunt.PromptCaptured" text="捕獲成功" sourceHash="bc775e09c1119f30" />
+		<entry key="BeastHunt.PromptCarve" text="剥ぎ取れ" sourceHash="5b14b5731699fa9d" />
+		<entry key="BeastHunt.PromptEnraged" text="怒り" sourceHash="9cb6e645957d22b5" />
+		<entry key="BeastHunt.PromptFailed" text="狩猟失敗" sourceHash="883d5a73d6338e21" />
+		<entry key="BeastHunt.PromptFlee" text="足を引きずって巣へ逃げていく" sourceHash="b43c85f09aaa0631" />
+		<entry key="BeastHunt.PromptMounted"
+		       text="乗り状態: 攻撃し、暴れたら耐えろ"
+		       sourceHash="e216472a3c98e583" />
+		<entry key="BeastHunt.PromptSlain" text="討伐成功" sourceHash="96288f10d3c7c503" />
+		<entry key="BeastHunt.PromptSleep" text="睡眠中: 最初の一撃が大きい" sourceHash="760fd151ea6c2aa2" />
+		<entry key="BeastHunt.PromptTrapped" text="罠にかかった" sourceHash="0e585b936a6ae38a" />
+		<entry key="BeastHunt.PromptTurfWar" text="縄張り争い" sourceHash="9d93bba281e05d1c" />
+		<entry key="BeastHunt.PromptWindUp" text="攻撃が来る" sourceHash="77e5bc53d321e085" />
+		<entry key="BeastHunt.Status"
+		       text="{monster} {percent}%  HP {health}  力尽き {faints}/{limit}"
+		       sourceHash="3600757c03de2833" />
+		<entry key="BeastHunt.Stun" text="気絶 {seconds}" sourceHash="65173e5ee0542285" />
+		<entry key="BeastHunt.SupplyAmmo" text="弾 {ammo}/{reserve}" sourceHash="c009eea23bef10eb" />
+		<entry key="BeastHunt.SupplyElement"
+		       text="{element}弾 {ammo}/{reserve} 蓄積 {gauge}/{threshold}"
+		       sourceHash="5e61618ee11daf63" />
+		<entry key="BeastHunt.SupplyHeavy" text="{name} {ammo}" sourceHash="29affdc409136376" />
+		<entry key="BeastHunt.SupplyItems"
+		       text="罠 {traps}  麻酔 {tranq}  回復薬 {potions}  仕掛け線 {wires}  戦利品 {loot}"
+		       sourceHash="d0a4e6e111ba7c7b" />
+		<entry key="BeastHunt.SupplySharpness" text="斬れ味 {sharpness}" sourceHash="a9d19140adf747fb" />
+		<entry key="BeastHunt.WeakPart" text="{part} {percent}" sourceHash="a674a16c05ecb103" />
+		<entry key="BeastHunt.WeakPartSever" text="{part} {percent}(切断)" sourceHash="1fa325dc99fa9705" />
+		<entry key="BeastHunt.Weakness" text="弱点" sourceHash="1677a4c7942eed20" />
+		<entry key="BossRaid.ColorBlue" text="東(青)" sourceHash="f83d4f00377c7a77" />
+		<entry key="BossRaid.ColorGreen" text="南(緑)" sourceHash="a9f1c4fc08979c6c" />
+		<entry key="BossRaid.ColorRed" text="北(赤)" sourceHash="6735a394b19b04db" />
+		<entry key="BossRaid.CounterWindow" text="ボスが光る: 頭でカウンター" sourceHash="c19acc4106856a2f" />
+		<entry key="BossRaid.Enraged" text="狂暴化" sourceHash="5c693a8ba90502ed" />
+		<entry key="BossRaid.GemCooldown" text="紅炎(クールタイム)" sourceHash="be4ef387d9495fa3" />
+		<entry key="BossRaid.GemDamage" text="滅火(ダメージ)" sourceHash="e1bcedee281abfd7" />
+		<entry key="BossRaid.GimmickColor" text="自分の色の柱へ: {color}" sourceHash="33a57d98be8f6d97" />
+		<entry key="BossRaid.GimmickOrder" text="順番に踏め: {order}" sourceHash="e31498a028b6324a" />
+		<entry key="BossRaid.GimmickPosition" text="光る柱に集まれ" sourceHash="93fa1ca98eb3a069" />
+		<entry key="BossRaid.GimmickStagger" text="無力化せよ" sourceHash="0838b60e1adcedcc" />
+		<entry key="BossRaid.GimmickTimed" text="{prompt}  {seconds}" sourceHash="1d594a2a5925525c" />
+		<entry key="BossRaid.MemberAlly1" text="仲間 1" sourceHash="5c8eb51c8a92c17c" />
+		<entry key="BossRaid.MemberAlly2" text="仲間 2" sourceHash="5c8eb81c8a92c695" />
+		<entry key="BossRaid.MemberAlly3" text="仲間 3" sourceHash="5c8eb71c8a92c4e2" />
+		<entry key="BossRaid.MemberPlayer" text="プレイヤー" sourceHash="333dc56ddffd8ea0" />
+		<entry key="BossRaid.None" text="なし" sourceHash="669b18c6d2d9c95b" />
+		<entry key="BossRaid.PillarEast" text="東" sourceHash="af63f84c86021c20" />
+		<entry key="BossRaid.PillarNorth" text="北" sourceHash="af64034c86022ed1" />
+		<entry key="BossRaid.PillarSouth" text="南" sourceHash="af640e4c86024182" />
+		<entry key="BossRaid.PillarWest" text="西" sourceHash="af640a4c86023ab6" />
+		<entry key="BossRaid.PrepareRow" text="{row}/{count}  {label}" sourceHash="b3c222ee8821b2f7" />
+		<entry key="BossRaid.PrepareTitle"
+		       text="出撃準備: 上下で項目、左右で変更"
+		       sourceHash="1b20e2bd1de5fae5" />
+		<entry key="BossRaid.ResultCleared" text="討伐成功  MVP {mvp}" sourceHash="cfebe4e55ea6bda3" />
+		<entry key="BossRaid.ResultRank" text="{rank}位 {member} {damage}" sourceHash="27e8d98f5fccbd72" />
+		<entry key="BossRaid.ResultWiped" text="全滅  MVP {mvp}" sourceHash="b9bbe1d4557364ca" />
+		<entry key="BossRaid.RowClass" text="職業 {name}" sourceHash="8f054e4ee0b86cfc" />
+		<entry key="BossRaid.RowEngraving" text="刻印 {name} {level}" sourceHash="f7613e389c787f09" />
+		<entry key="BossRaid.RowGate" text="関門 {name}" sourceHash="27dae71c0854fa2b" />
+		<entry key="BossRaid.RowGateCleared"
+		       text="関門 {name} (今週の報酬は受取済み)"
+		       sourceHash="c91d2047af4146d1" />
+		<entry key="BossRaid.RowGateItemLevel"
+		       text="関門 {name} (アイテムレベル {level} が必要)"
+		       sourceHash="f2cac488a074c0d0" />
+		<entry key="BossRaid.RowGatePrevious" text="関門 {name} (前の関門を先に)" sourceHash="d17e41c56fda8298" />
+		<entry key="BossRaid.RowGem" text="宝石 {skill} {gem}" sourceHash="36278a1df45c13be" />
+		<entry key="BossRaid.RowStart" text="出撃" sourceHash="ec8de8e638994253" />
+		<entry key="BossRaid.RowTripod" text="{skill} [{group}] {choice}" sourceHash="2ffe09e4f6eebc22" />
+		<entry key="BossRaid.Skill" text="{slot}:{name}" sourceHash="ed53bcb6b4648288" />
+		<entry key="BossRaid.SkillCooling" text="{slot}:{name}({seconds})" sourceHash="11a1dfd922aa63e0" />
+		<entry key="BossRaid.Status"
+		       text="{gate}  ボス {boss}%  無力化 {poise}  HP {health}  職業 {identity}%  召喚 {summon}%  ポーション {potions} 閃光 {flash} 爆弾 {bombs}  復活 {revives}"
+		       sourceHash="453a09ebfd44d42e" />
+		<entry key="BossRaid.Wallet"
+		       text="アイテムレベル {level}  ゴールド {gold}"
+		       sourceHash="54015a06a4bd6068" />
 		<entry key="Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
 		<entry key="CardRun.Enemy" text="敵 {health}" sourceHash="b4e37e04f9115233" />
 		<entry key="CardRun.Heal" text="回復" sourceHash="351c1bd86108da7b" />
@@ -283,6 +377,18 @@
 		<entry key="Return to Title" text="タイトルに戻る" sourceHash="6769de3e1eac7922" />
 		<entry key="Revert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="Reverting in" text="元に戻すまで" sourceHash="9cef80c4c43e7e14" />
+		<entry key="RuinTrial.BossWindUp" text="巨人が振り下ろす" sourceHash="9e642b7ad59ccfda" />
+		<entry key="RuinTrial.CueFeint" text="フェイント" sourceHash="0f96cc46d74b844d" />
+		<entry key="RuinTrial.CueReady" text="刀を納めて待て" sourceHash="f079d2a359901a56" />
+		<entry key="RuinTrial.CueStrike" text="今だ!" sourceHash="668350c6d2c596a2" />
+		<entry key="RuinTrial.PrepareGear" text="装備 {gear}  ローリング {load}" sourceHash="ebee9d30e8261d44" />
+		<entry key="RuinTrial.PrepareTitle" text="試練の準備" sourceHash="c8dc219ced13390a" />
+		<entry key="RuinTrial.Status"
+		       text="HP {health}  スタミナ {stamina}  集中力 {focus}  灰 {ash}"
+		       sourceHash="d5282dbb7c63403f" />
+		<entry key="RuinTrial.Supply"
+		       text="構え {stance}  フラスコ {flasks}  メッセージ {phrase} {word}"
+		       sourceHash="bd4d4fbf6e189d55" />
 		<entry key="SRPG.DevelopLocked" text="-> {name}  (機体 Lv {level}, 未解放)" sourceHash="f0f51b22be71cf30" />
 		<entry key="SRPG.DevelopReady" text="-> {name}  (機体 Lv {level}, 可能)" sourceHash="4236db893e20fbc5" />
 		<entry key="SRPG.DevelopUnit" text="{name}  機体 Lv {level}" sourceHash="1675055b3591e0cc" />
