@@ -20,6 +20,7 @@
 
 ## 2. 개명 · 구조 정리
 
+- 묘비가 생기기 전에 탈퇴한 계정의 귓속말 채널(받기만 한 것 포함)도 탈퇴 정리가 지우게 백필한다(상용 서비스의 삭제권 기준).
 - 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`, GameFramework 층 재정리와 같은 차에 옮긴다). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 거기서 쓰지 않는 이름 규칙은 규칙부터 바꾼다.
 - TU 이름과 다른 `XxxInternal` 219 개를 맞춘다: Test 159 개는 `<대상>TestInternal` 꼴을 규칙 문서에 적고, Source 60 개는 한 TU 의 도우미 구조체를 합친다.
 - 고친 테스트 형식의 지역 변수 `rig` · `bench` · `probe`(ImGui 창 id `##EditorSelfTestProbe` · `kProbeWindowName` 포함)와 줄임말 `Fqn`(`typeFqn` · `findEnumByTypeFqn` · `_pTypeFqn`)을 고친다(`w-nfuncs` 병합 뒤).
@@ -230,6 +231,3 @@
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.
 - 연령 정보를 서버에 모을지 정한다(확률 상품 검사).
 - 캐시 상점의 실제 결제 연동 여부.
-- 이미 탈퇴한 계정이 받기만 한 귓속말 채널 기록을 소급해 지울지 정한다(묘비가 생기기 전에 지운 계정은 지금 정리가 닿지 않는다).
-- GM `SetRole` 에서 Super 가 다른 Super 를 강등할 수 있게 둘지 정한다.
-- 영수증 검증의 2 선 방어(`IReceiptValidator::isDevelopmentOnly` 와 `EconomyService` 의 개발 여부 깃발)를 지울지 정한다.
