@@ -460,6 +460,7 @@ namespace sw
         _body             = GameObjectHandle{};
         _bodyEyeHeight    = 0.0f;
         _bodyLegLift      = 0.0f;
+        _bodyArmRatio     = 1.0f;
         _bBodyMuzzleFound = SW_FALSE;
         _bBodyRequested   = SW_TRUE;
     }
@@ -817,6 +818,8 @@ namespace sw
     void ShooterPlayerComponent::placeViewCamera( FirstPersonCameraComponent& camera ) const
     {
         camera.setViewModelKick( computeGunKick() );
+        // 짧은 팔만 당긴다 — 긴 팔은 팔꿈치를 더 굽혀 닿으므로 총을 밀어 조준 그림을 바꾸지 않는다.
+        camera.setViewModelReach( MathUtil::min( _bodyArmRatio, 1.0f ) );
         camera.setEyePosition( getEyePosition() );
     }
 
@@ -1904,10 +1907,13 @@ namespace sw
         if ( legLift.has_value() )
             _bodyLegLift = *legLift;
         float4x4                          muzzle;
-        const ShooterViewComponent* const pAvatar      = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
-        const bool                        bMuzzleFound = pAppearance != nullptr && pAvatar != nullptr &&
-                                                         pAppearance->tryGetSocketWorldTransform( ResolvedSocketTable::makeFullName( pAvatar->getWeaponSlot(), _muzzleSocket ), muzzle );
-        _bBodyMuzzleFound                              = bMuzzleFound ? SW_TRUE : SW_FALSE;
+        const ShooterViewComponent* const pAvatar  = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+        const optional<float32>           armRatio = pAvatar != nullptr ? pAvatar->findViewArmLengthRatio() : nullopt;
+        if ( armRatio.has_value() )
+            _bodyArmRatio = *armRatio;
+        const bool bMuzzleFound = pAppearance != nullptr && pAvatar != nullptr &&
+                                  pAppearance->tryGetSocketWorldTransform( ResolvedSocketTable::makeFullName( pAvatar->getWeaponSlot(), _muzzleSocket ), muzzle );
+        _bBodyMuzzleFound       = bMuzzleFound ? SW_TRUE : SW_FALSE;
         if ( _bBodyMuzzleFound == SW_TRUE )
             _bodyMuzzle = muzzle.getTranslation();
     }

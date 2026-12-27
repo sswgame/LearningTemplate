@@ -108,6 +108,13 @@ namespace sw
         FUNCTION( Watch = "Shooter.StrideScale", Tooltip = "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound" )
         optional<float32> findStrideScale() const { return _strideAppliedCount != 0 ? optional<float32>( _lastStrideScale ) : nullopt; }
 
+        /**
+         * @brief 시점 총을 잡는 팔의 체형 길이 비입니다(1 = 기본 체형) — 몸 리그에서 슬롯 `_firstPersonHandsSlot` 의 2 본 IK 노드가 낸 `length_ratio` 가운데 가장 작은 값이다.
+         * @details 리그가 아직 묶이지 않았거나 그 출력을 내는 노드가 없으면 값이 없다. 노드는 평가한 프레임에만 다시 재므로 3인칭 동안은 마지막 1인칭의 값이다
+         *          (시점만 오가면 체형이 그대로라 총이 튀지 않는다).
+         */
+        optional<float32> findViewArmLengthRatio() const;
+
         /** @brief 몸이 무기를 드는 외형 슬롯(`_weaponSlot`)에 아이템 @p itemID 를 끼웁니다. 외형이 없는 몸이면 아무것도 하지 않습니다. */
         void setWeaponItem( const hashed_string& itemID );
         /** @brief 몸이 든 무기 부품 오브젝트입니다. 아직 조립하지 않았거나 든 것이 없으면 nullptr 입니다. */

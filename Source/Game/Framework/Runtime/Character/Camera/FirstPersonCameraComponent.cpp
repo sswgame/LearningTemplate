@@ -143,6 +143,16 @@ namespace sw
         _viewModelKick = MathUtil::clamp( kick, 0.0f, 1.0f );
     }
 
+    void FirstPersonCameraComponent::setViewModelReach( float32 reach )
+    {
+        _viewModelReach = MathUtil::max( reach, 0.0f ); // 음수면 뷰 모델이 눈 뒤로 넘어간다
+    }
+
+    float3 FirstPersonCameraComponent::computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick )
+    {
+        return offset * reach + kickOffset * kick;
+    }
+
     void FirstPersonCameraComponent::setMagnification( float32 magnification )
     {
         _magnification        = MathUtil::max( magnification, 1.0f );
@@ -190,7 +200,7 @@ namespace sw
         // 요만큼 돌린 모델 축으로 나눠 넣는다(요 180° 면 피치 +, 0° 면 피치 −, 그 사이는 롤이 받는다).
         const float32 yawOffset = _viewModelYawOffset.radians();
         const float32 kickPitch = -_viewModelKickPitch.radians() * _viewModelKick;
-        pViewModel->setLocalPosition( _viewModelOffset + _viewModelKickOffset * _viewModelKick );
+        pViewModel->setLocalPosition( computeViewModelLocalPosition( _viewModelOffset, _viewModelReach, _viewModelKickOffset, _viewModelKick ) );
         pViewModel->setLocalRotation( float3{ kickPitch * MathUtil::cos( yawOffset ), yawOffset, kickPitch * MathUtil::sin( yawOffset ) } );
     }
 

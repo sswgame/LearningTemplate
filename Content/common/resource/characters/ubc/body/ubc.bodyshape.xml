@@ -25,11 +25,11 @@
       <Bone name="lowerarm_l" scale="1 1.08 1"/>
       <Bone name="lowerarm_r" scale="1 1.08 1"/>
     </Positive>
-    <Negative> <!-- 짧은 쪽 3 % 는 1인칭 뒷걸음에서 두 손이 시점 총에 닿는 범위다(6 % 는 3.6 cm 모자랐다 — shooter_3d_body_shape_hands) -->
-      <Bone name="upperarm_l" scale="1 0.97 1"/>
-      <Bone name="upperarm_r" scale="1 0.97 1"/>
-      <Bone name="lowerarm_l" scale="1 0.97 1"/>
-      <Bone name="lowerarm_r" scale="1 0.97 1"/>
+    <Negative> <!-- 1인칭은 시점 총을 팔 길이 비만큼 눈 쪽으로 당겨 짧은 팔도 닿는다(FirstPersonCameraComponent::setViewModelReach — shooter_3d_body_shape_hands ⑸) -->
+      <Bone name="upperarm_l" scale="1 0.94 1"/>
+      <Bone name="upperarm_r" scale="1 0.94 1"/>
+      <Bone name="lowerarm_l" scale="1 0.94 1"/>
+      <Bone name="lowerarm_r" scale="1 0.94 1"/>
     </Negative>
   </Axis>
   <Axis name="Leg.Length" min="-1" max="1" default="0">

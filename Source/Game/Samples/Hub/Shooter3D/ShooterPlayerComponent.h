@@ -368,7 +368,7 @@ namespace sw
         float3 computeAimOrigin() const;
         /** @brief 절대 발 자리 @p feet 위의 눈 자리입니다(씬). */
         float3 computeEyeAbove( const AbsolutePosition& feet ) const;
-        /** @brief 걸음 뒤의 눈 자리와 총의 반동 정도를 @p camera 에 넣어 카메라와 시점 총을 다시 둡니다. */
+        /** @brief 걸음 뒤의 눈 자리와 총의 반동 정도 · 몸의 팔 길이 비를 @p camera 에 넣어 카메라와 시점 총을 다시 둡니다. */
         void placeViewCamera( FirstPersonCameraComponent& camera ) const;
         /** @brief 같은 오브젝트의 몸 이동입니다. 없으면 nullptr 입니다. */
         ShooterBodyMovementComponent* findMovement() const;
@@ -435,7 +435,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetMuzzlePosition( float3& outMuzzle );
         /**
-         * @brief 몸(남의 오브젝트)에서 읽는 값(눈높이 · 다리 올림 · 3인칭 총구)을 사본으로 받습니다. 틱 뒤(게임 스레드)에 매 프레임 부른다.
+         * @brief 몸(남의 오브젝트)에서 읽는 값(눈높이 · 다리 올림 · 팔 길이 비 · 3인칭 총구)을 사본으로 받습니다. 틱 뒤(게임 스레드)에 매 프레임 부른다.
          * @details 몸의 리그 · 포즈 · 외형은 같은 틱 그룹에서 몸의 틱이 쓰므로 플레이어 틱(워커)에서 읽지 않는다 — 틱은 지난 프레임의 사본을 쓴다.
          */
         void refreshBodySnapshot();
@@ -626,6 +626,9 @@ namespace sw
         float32 _bodyEyeHeight{ 0.0f }; ///< 몸 소켓 Eyes 의 높이(0은 아직 모른다는 뜻).
         PROPERTY( RuntimeState )
         float32 _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
+        // 그림에만 닿는 값이라 싣지 않는다 — 되살린 뒤 몸 리그가 한 번 풀리면 다시 받는다.
+        PROPERTY( Transient )
+        float32 _bodyArmRatio{ 1.0f }; ///< 체형의 팔 길이 비(`ShooterViewComponent::findViewArmLengthRatio`) — 짧으면 시점 총을 그만큼 당긴다
         PROPERTY( Transient )
         float3 _bodyMuzzle; ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
         PROPERTY( RuntimeState )
