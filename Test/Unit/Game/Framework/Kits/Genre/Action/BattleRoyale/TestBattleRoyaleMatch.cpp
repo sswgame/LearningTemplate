@@ -621,7 +621,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target._match->readState( truncated ) );
 
-    // 반사 블록의 상자 끝에서: 상자 위치(8), 무더기의 죽은 사람 상자(4), 내구(4), 지점(4), 개수(4). 자리는 바이트 끝에서 사람들 몫을 지나 센다.
+    // 반사 블록의 상자 끝에서: 상자 위치(8), 무더기의 죽은 사람 상자(4), 내구(4), 지점(4), 품질(4), 개수(4). 자리는 바이트 끝에서 사람들 몫을 지나 센다.
     MatchBench withDrop;
     SW_REQUIRE_TRUE( withDrop.setUp( kMatchXML, 1 ) );
     withDrop.stepFrames( 3 );
@@ -630,8 +630,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     withDrop._match->writeState( dropWritten );
     const size_t kDropEnd = static_cast<size_t>( dropWritten.getSize() ) - sw::StateIOTestUtil::computeReflectedBytes( *withDrop._match ) + kTailEnd;
     expectRejected( dropWritten, kDropEnd + 8, nan );
-    expectRejected( dropWritten, kDropEnd + 24, static_cast<int32>( 0 ) );
-    expectRejected( dropWritten, kDropEnd + 24, static_cast<int32>( -3 ) );
+    expectRejected( dropWritten, kDropEnd + 28, static_cast<int32>( 0 ) );
+    expectRejected( dropWritten, kDropEnd + 28, static_cast<int32>( -3 ) );
+    expectRejected( dropWritten, kDropEnd + 24, static_cast<int32>( -1 ) ); // 품질은 0 이상
 
     sw::Archive whole( dropWritten.getData(), dropWritten.getSize() );
     SW_EXPECT_TRUE( target._match->readState( whole ) );
