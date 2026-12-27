@@ -3,10 +3,10 @@
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">
-			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="900,76" />
 			</TextWidget>
-			<TextWidget _name="PingCount" _text="{bind:_choice}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="PingCount" _text="{bind:_choice}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="900,116" />
 			</TextWidget>
 			<TextWidget _name="PingHint" _text="[action=Stranger.Ping] 신호" _bRichText="true" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">

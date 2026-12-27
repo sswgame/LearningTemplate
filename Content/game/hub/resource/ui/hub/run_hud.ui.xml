@@ -1,15 +1,15 @@
-<!-- 로그라이트 · 덱 빌딩 한 판의 HUD — RunHUDViewModel. 이름 · 수 · 대사는 데이터 글이라 문자열 표 키가 없다. -->
+<!-- 로그라이트 · 덱 빌딩 한 판의 HUD — RunHUDViewModel. 세 줄은 뷰가 넣은 현지화 키 · 메시지를 글 위젯이 그릴 때 푼다(표에 없는 데이터 글은 그대로 보인다). `_bLocalized="false"` 를 적으면 메시지의 구분 문자가 그대로 그려진다. -->
 <UIDocument _schemaVersion="0">
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">
-			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="900,76" />
 			</TextWidget>
-			<TextWidget _name="Choice" _text="{bind:_choice}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Choice" _text="{bind:_choice}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="900,116" />
 			</TextWidget>
-			<TextWidget _name="Dialogue" _text="{bind:_dialogue}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Dialogue" _text="{bind:_dialogue}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="1200,156" />
 			</TextWidget>
 		</CanvasPanel>

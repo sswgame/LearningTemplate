@@ -19,7 +19,7 @@
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-60,36" _offsetMax="60,76" />
 				<_style _alignment="Center" />
 			</TextWidget>
-			<TextWidget _name="DraftText" _text="{bind:_draftText}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="DraftText" _text="{bind:_draftText}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-500,96" _offsetMax="500,136" />
 				<_style _alignment="Center" />
 			</TextWidget>

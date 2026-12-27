@@ -30,7 +30,7 @@ namespace sw
      * @class ExtractionRaidViewComponent
      * @brief 출격 · 탈출 판의 클라이언트 쪽입니다. 입력을 디렉터에 내고 땅 · 기지 · 탈출구 · 벽 · 상자 · 플레이어와 시야 원뿔의 가장자리, 시야 안의 봇, 전리품이 남은 주검을 보입니다.
      * @details 시야 밖이거나 벽에 가린 산 봇은 그리지 않는다(규칙이 겨눌 수 없는 것과 같은 판정 `ExtractionRaidRun::isBotVisible`). 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둡니다.
-     *          HUD 글은 현지화 메시지(`ExtractionRaid.*`, 엔진 표)다. 공용 HUD 문서 `run_hud` 의 글 위젯은 키를 풀지 않아(`_bLocalized="false"`, 다른 키트가 데이터 글을 그대로 넣는다) 여기서 지금 언어로 풀어 넣는다.
+     *          HUD 글은 현지화 메시지(`ExtractionRaid.*`, 엔진 표)이고 공용 HUD 문서 `run_hud` 의 글 위젯이 그릴 때 푼다.
      */
     REFLECT( Category = "ExtractionRaid", DisplayName = "Extraction Raid View", Tooltip = "Client side of an extraction raid: shows the base, exits, crates, the player's vision cone and the bots inside it, and sends input" )
     class ExtractionRaidViewComponent : public GameModeViewComponent
@@ -256,7 +256,7 @@ namespace sw
                 break;
             }
         }
-        hud.setLines( LocalizedText::resolveNow( status.str() ), LocalizedText::resolveNow( choice ), LocalizedText::resolveNow( prompt ) );
+        hud.setLines( status.str(), choice, prompt );
     }
 } // namespace sw
 

@@ -1,4 +1,4 @@
-<!-- 클론다이크 HUD — KlondikeHUDViewModel. 모두 기호 글이라 문자열 표 키가 없다: 위 줄(스톡 장수 · 웨이스트 · 파운데이션 넷), 열 일곱 줄(N# 은 뒤집힌 장수, > 는 고른 출발 자리), 옮긴 수와 결과. -->
+<!-- 클론다이크 HUD — KlondikeHUDViewModel. 위 줄(스톡 장수 · 웨이스트 · 파운데이션 넷)과 열 일곱 줄(N# 은 뒤집힌 장수, > 는 고른 출발 자리)은 기호 글이라 문자열 표 키가 없다. 맨 아래 줄은 옮긴 수이고, 판이 끝나면 결과를 붙인 현지화 메시지(`Klondike.Won` · `Klondike.Lost`)라 글 위젯이 푼다. -->
 <UIDocument _schemaVersion="0">
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
@@ -27,7 +27,7 @@
 			<TextWidget _name="Column6" _text="{bind:_column6}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,320" _offsetMax="760,356" />
 			</TextWidget>
-			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,360" _offsetMax="760,396" />
 			</TextWidget>
 		</CanvasPanel>
