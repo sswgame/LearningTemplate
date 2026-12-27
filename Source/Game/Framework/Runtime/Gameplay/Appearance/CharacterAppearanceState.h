@@ -38,7 +38,7 @@ namespace sw
          *        해석은 늘 부르는 쪽이 그 프레임에 찾은 데이터베이스를 넘겨 한다(`update`).
          */
         void initialize( const AppearanceDatabase& database, const ExpandedAppearance& spec );
-        /** @brief 프리셋을 바꿔 입힙니다. 런타임에 프리셋을 교체하는 것이며, 같은 해석 경로를 씁니다. */
+        /** @brief 프리셋을 바꿔 입힙니다. 런타임에 프리셋을 교체하는 것이며, 같은 해석 경로를 씁니다. 지금 사양과 값이 같으면 아무것도 하지 않습니다(다음 `update` 가 다시 해석하지 않는다). */
         void setSpec( const ExpandedAppearance& spec );
         /** @brief 슬롯의 보이는 외형을 덮어씁니다(형상 변경). 비우면 아이템 자신의 외형을 씁니다. */
         void setVisibleVisual( const hashed_string& slot, const hashed_string& visualID );

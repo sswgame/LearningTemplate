@@ -32,9 +32,15 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     params._pListFailure = &listFailure;
     params._pListRecord  = &listRecord;
     params._backendName  = "dx12";
+    params._outputFolder = "probe-output-folder-41";
 
     const AbsolutePath reportPath = test::makeScratchPath( "stage.report.json" );
     params.write( reportPath );
+    // 산출물 폴더는 스크립트(결정성 판정 · golden-review)가 읽는 칸이다 — 빠지면 그쪽이 폴더를 시각 · 개수로 짐작하던 때로 돌아간다.
+    string reportText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( reportPath, reportText ).has_value() );
+    SW_EXPECT_TRUE( reportText.find( "\"outputFolder\"" ) != string::npos );
+    SW_EXPECT_TRUE( reportText.find( "probe-output-folder-41" ) != string::npos );
     const expected<AutomationStageReport> read = AutomationStageReport::load( reportPath );
     SW_REQUIRE_TRUE( read.has_value() );
     SW_EXPECT_EQUAL( string( "game.probe" ), read->_name );

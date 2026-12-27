@@ -249,6 +249,8 @@ namespace sw
         hashed_string getPendingEntry() const;
         /** @brief 살아 있는 개체의 스폰 id 를 낸 순서로 @p outListSpawnID 에 채웁니다. */
         void collectAliveSpawnIDs( vector<uint32>& outListSpawnID ) const;
+        /** @brief 살아 있는 개체 @p spawnID 의 표 항목입니다. 모르는 id 이거나 사라졌다고 이미 알린 id 면 nullptr 입니다. 쓰러뜨린 종류는 `notifyDespawned` 앞에 이것으로 읽는다. */
+        [[nodiscard]] const SpawnEntryDef* findAliveEntry( uint32 spawnID ) const;
         /**
          * @brief 살아 있는 것, 항목별 수, 허용 태그, 난수, 간격 타이머, 예산, 시간, 골라 둔 것, 다음 id, 환불(리플렉션 상태 칸)을 씁니다. 표는 `initialize` 의 것이라 싣지 않으며, 읽을 때 항목 수가 지금 표와 다르면 거절합니다. 알림은 읽을 때 비웁니다(읽은 뒤 처리기).
          *        `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 테이블의 항목 수 · 동시 상한과 맞지 않거나 끝까지 읽지 못하면 false 를 반환하고 상태는 그대로입니다.

@@ -500,4 +500,25 @@ SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
     SW_EXPECT_EQUAL( 5u, def.getSafeStride() );
 }
 
+// 구역 차례는 처음 나온 순서이고 구역 없는 매개변수가 있으면 빈 글이 맨 앞이다. 같은 이름은 글의 주소가 달라도(다른 버퍼의 같은 글) 한 구역이고,
+// 낸 이름은 선언의 글을 그대로 가리켜 '\0' 으로 끝난다(패널이 위젯에 그대로 넘긴다).
+SW_TEST_CASE( MeshModifierParamEditTest, GroupOrderKeepsFirstSeenOrderAndMergesSameText )
+{
+    const utf8                   arrShapeCopy[] = "Shape"; // 리터럴 "Shape" 와 글은 같고 주소는 다르다
+    vector<MeshModifierParamDef> listDef( 5 );
+    listDef[0]._pGroup = "Falloff";
+    listDef[1]._pGroup = "Shape";
+    listDef[2]._pGroup = nullptr;
+    listDef[3]._pGroup = arrShapeCopy;
+    listDef[4]._pGroup = "";
+    vector<const utf8*> listGroup{ "stale" };
+    MeshModifierParamUtil::makeGroupOrder( listDef, listGroup );
+    SW_REQUIRE_TRUE( listGroup.size() == 3 );
+    SW_EXPECT_TRUE( string_view( listGroup[0] ).empty() );
+    SW_EXPECT_TRUE( listGroup[1] == listDef[0]._pGroup );
+    SW_EXPECT_TRUE( listGroup[2] == listDef[1]._pGroup );
+    SW_EXPECT_TRUE( MeshModifierParamUtil::isInGroup( listDef[3], listGroup[2] ) );
+    SW_EXPECT_TRUE( MeshModifierParamUtil::isInGroup( listDef[2], listGroup[0] ) );
+}
+
 SW_TEST_FILE_END()

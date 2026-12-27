@@ -110,4 +110,31 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
     restoredManager.endPlay();
 }
 
+/** @brief [KinematicVehicleTeleportTest] 버튼 이름은 튜닝이 켠 모듈의 것만 요구한다 — 공중 제어를 끈 탈것은 점프 버튼 없이 시작하고, 켠 채로 이름이 비면 오류를 남기고 시작하지 않는다 */
+SW_TEST_CASE( KinematicVehicleTeleportTest, ButtonIsNeededOnlyForAnEnabledModule )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE(
+        FileUtil::writeFile( domain.makeDiskPath( "trike.vehicle.xml" ), R"(<KinematicVehicleSettings _maxSpeed="12" _maxDriveForce="1400"><_airControl _bEnabled="false" /></KinematicVehicleSettings>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "cart.vehicle.xml" ), R"(<KinematicVehicleSettings _maxSpeed="30" _maxDriveForce="3600"/>)" ).has_value() );
+    const auto addVehicle = []( GameObjectManager& manager, const utf8* pName, const utf8* pTuningFile )
+    {
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "<KinematicVehicleComponent _tuning=\"%#\" _driftButton=\"Drift\" _boostButton=\"Boost\" _bUsePhysicsGround=\"false\"/>", test::ScopedScratchDomain::makeID( pTuningFile ).str() );
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        (void)pObject->addComponent<SceneComponent>();
+        KinematicVehicleComponent* pVehicle = pObject->addComponent<KinematicVehicleComponent>();
+        SW_EXPECT_TRUE( XMLSerializer::deserialize( pVehicle, *KinematicVehicleComponent::StaticType(), text.view() ).isRead() );
+        return pVehicle;
+    };
+    GameObjectManager          manager;
+    KinematicVehicleComponent* pGrounded = addVehicle( manager, "Trike", "trike.vehicle.xml" );
+    KinematicVehicleComponent* pCart  = addVehicle( manager, "Cart", "cart.vehicle.xml" );
+    SW_EXPECT_LOG( "KinematicVehicle.ModuleButtonMissing" );
+    manager.beginPlay();
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<bool>( *pGrounded, kVehicleReadyField ) );
+    SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pCart, kVehicleReadyField ) );
+    manager.endPlay();
+}
+
 SW_TEST_FILE_END()

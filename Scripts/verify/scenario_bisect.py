@@ -390,9 +390,13 @@ IMAGE_SUFFIXES = frozenset({".ppm", ".png"})
 
 
 class SequenceResult(NamedTuple):
-    """묶음 실행 하나의 판정. `problem` 은 진 까닭(통과면 빈 글), `skip_reason` 은 대상 단계가 모두 건너뛴 까닭(`<SkipUnless>` · 백엔드 없음, 돌았으면 빈 글)."""
+    """
+    묶음 실행 하나의 판정. `problem` 은 진 까닭(통과면 빈 글), `skip_reason` 은 대상 단계가 모두 건너뛴 까닭(`<SkipUnless>` · 백엔드 없음, 돌았으면 빈 글).
+    `list_output_folder` 는 대상 단계가 돈 차례대로 그 단계 보고가 적은 산출물 폴더(`outputFolder`)다.
+    """
     problem: str = ""
     skip_reason: str = ""
+    list_output_folder: tuple[Path, ...] = ()
 
 
 class DeterminismResult(NamedTuple):
@@ -417,10 +421,13 @@ def make_stage_runs(list_path: Sequence[str], target_index: int) -> tuple[list[s
     return [target, target], ["혼자", "두 번 이어"]
 
 
-def _list_output_folders(automation_dir: Path, scenario_name: str) -> set[Path]:
-    """시나리오 산출물 폴더들(`Automation/<이름>/<프로세스>…`) — 실행 하나에 하나씩 생긴다(`AutomationRunner` 의 `makeOutputFolder`)."""
-    root = automation_dir / scenario_name
-    return {path for path in root.iterdir() if path.is_dir() and not path.name.startswith("per-backend-")} if root.is_dir() else set()
+def list_stage_output_folders(list_report: Sequence[dict], stage_name: str) -> tuple[Path, ...]:
+    """
+    그 단계 보고들이 적은 산출물 폴더(`outputFolder`, `AutomationRunner` 의 `makeOutputFolder`)를 돈 차례대로. 건너뛴 단계와 폴더를 적지 않은 보고(행 감시 · 옛 앱)는 뺀다.
+    폴더를 시나리오 산출물 폴더에 새로 생긴 것으로 세면 같은 시나리오를 도는 다른 실행(손으로 띄운 `--determinism` 과 묶음 검증)의 폴더가 섞인다.
+    """
+    list_stage = [report for report in list_report if report.get(ReportKey.name) == stage_name and report.get(ReportKey.result) != 'Skipped' and report.get(ReportKey.outputFolder)]
+    return tuple(Path(report[ReportKey.outputFolder]) for report in sorted(list_stage, key=lambda report: report.get(ReportKey.startedAtUnixMs, 0)))
 
 
 def _read_images(folder: Path) -> dict[str, str]:
@@ -469,28 +476,26 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, ru
         list_report = read_reports([run_dir])
         if stage_failed_in_reports(list_report, target_name):
             return SequenceResult(problem=describe_stage_failures(list_report, target_name))
-        return SequenceResult(skip_reason=describe_stage_skip(list_report, target_name))
+        return SequenceResult(skip_reason=describe_stage_skip(list_report, target_name), list_output_folder=list_stage_output_folders(list_report, target_name))
 
     return run
 
 
-def find_determinism_problems(list_path: Sequence[str], target_index: int, scenario_name: str, automation_dir: Path, run: SequenceRunner) -> DeterminismResult:
+def find_determinism_problems(list_path: Sequence[str], target_index: int, run: SequenceRunner) -> DeterminismResult:
     """
     시나리오 하나의 판정. 진 실행은 문제다. 대상 단계가 모두 건너뛰었으면(이 기기 · 백엔드가 받지 않는다) 견줄 것이 없어 통과로 두고 까닭을 남긴다.
     돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`_run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
-    대상의 산출물 폴더(@p automation_dir 아래 @p scenario_name)에 도는 사이 생긴 것을 이 실행의 것으로 센다. 같은 시나리오를 도는 다른 실행과 겹치면 수가 어긋나므로
-    부르는 쪽이 단계가 겹치는 판정을 함께 돌리지 않는다(changed 의 `DeterminismRun.item` 잠금).
+    견주는 폴더는 이 실행의 단계 보고가 적은 것뿐이다(`SequenceResult.list_output_folder`). 같은 시나리오를 도는 다른 실행이 겹쳐도 그 폴더를 읽지 않는다.
     """
     list_stage, list_name = make_stage_runs(list_path, target_index)
-    before = _list_output_folders(automation_dir, scenario_name)
     result = run(list_stage)
     if result.problem:
         return DeterminismResult([f"'{' → '.join(list_name)}' 실행이 졌다: {result.problem}"])
     if result.skip_reason:
         return DeterminismResult([], f"건너뜀(견줄 사진 없음): {result.skip_reason}")
-    list_folder = sorted(_list_output_folders(automation_dir, scenario_name) - before, key=lambda path: (path.stat().st_mtime_ns, len(path.name), path.name))
+    list_folder = result.list_output_folder
     if len(list_folder) != len(list_name):
-        return DeterminismResult([f"실행의 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번, {automation_dir / scenario_name})"])
+        return DeterminismResult([f"대상 단계의 보고가 적은 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번) — 단계 보고의 `{ReportKey.outputFolder}` 칸을 본다"])
     list_run = [(name, _read_images(folder)) for name, folder in zip(list_name, list_folder)]
     if not any(images for _, images in list_run):
         return DeterminismResult(["돌았는데 사진을 하나도 남기지 않았다 — 견줄 것이 없다"])
@@ -584,7 +589,7 @@ class ScenarioBisectCommand(Command):
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
             runner = make_runner(command, target_name, args.backend, make_run_report_folder(build_dir, 1), build_dir / 'Bin')
-            verdict = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / DIR_AUTOMATION, runner)
+            verdict = find_determinism_problems(paths, target_index, runner)
             for problem in verdict.problems:
                 print(f'{args.backend} {target_name}: {problem}')
             runs = '혼자 · 두 번 이어 · 앞 단계 하나' if len(paths) > 1 else '혼자 · 두 번 이어'

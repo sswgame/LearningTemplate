@@ -184,6 +184,24 @@ SW_TEST_CASE_F( AppearanceResolverTest, StateResolvesAgainAfterEquipmentChange )
     SW_EXPECT_TRUE( state.update( _database, nullptr ) );
 }
 
+// 같은 사양을 다시 넣으면 다시 해석하지 않는다(조립은 바뀐 것이 없어도 사양을 다시 펼쳐 넣는다). 칸 하나가 달라지면 다시 해석한다.
+SW_TEST_CASE_F( AppearanceResolverTest, StateKeepsTheResolveForTheSameSpec )
+{
+    CharacterAppearanceState state;
+    state.initialize( _database, _spec );
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
+    const uint32 resolvedSerial = state.getResolvedSerial();
+    state.setSpec( _spec );
+    state.setCustomization( _spec._customization );
+    SW_EXPECT_FALSE( state.update( _database, nullptr ) );
+    SW_EXPECT_EQUAL( resolvedSerial, state.getResolvedSerial() );
+
+    ExpandedAppearance changed = _spec;
+    changed._seed += 1;
+    state.setSpec( changed );
+    SW_EXPECT_TRUE( state.update( _database, nullptr ) );
+}
+
 // 아이템 표를 거쳐 외형을 고르고, 표에 없으면 "외형 없음" 을 설명에 남긴다.
 SW_TEST_CASE_F( AppearanceResolverTest, ItemCatalogPicksTheVisual )
 {

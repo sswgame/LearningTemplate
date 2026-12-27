@@ -34,17 +34,17 @@ from common.content_layout import (GOLDEN_ROOT, GoldenImageName, GoldenMetaError
                                    parse_golden_image, parse_mismatched_goldens, parse_mismatched_shots, parse_recorded_goldens, read_meta_scenario,
                                    read_scenario_name_text)  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
-from common.key_tables import ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from verify import golden_review as inspect_module  # noqa: E402
 from verify.golden_review import (REPLAY_SCRIPT, REQUEST_VARIABLE, Region, RenderDocInspectCommand, find_expect_image, find_latest_capture, find_replay_program,
-                                  format_report, make_regen_command, make_row, read_golden_source, read_ppm, record_mismatched_goldens, reduce_box, resolve_golden,
-                                  run_replay, to_golden_path, write_png)  # noqa: E402
+                                  find_shot_path, format_report, make_regen_command, make_row, read_golden_source, read_ppm, record_mismatched_goldens, reduce_box,
+                                  resolve_golden, run_replay, to_golden_path, write_png)  # noqa: E402
 from verify.verify_record import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
-from verify.scenario_bisect import SequenceResult, find_determinism_problems, make_sequence_command, make_stage_runs  # noqa: E402
+from verify.scenario_bisect import SequenceResult, find_determinism_problems, list_stage_output_folders, make_sequence_command, make_stage_runs  # noqa: E402
 from verify.scenario_bisect import (bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, describe_stage_skip,
                                      find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order,
                                      read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins)  # noqa: E402
@@ -252,17 +252,22 @@ class ScenarioRunsTest(unittest.TestCase):
 # scenario_bisect 회귀 검사 — 돌릴 차례, 바이트 비교, 진 실행 · 사진 없는 시나리오를 통과로 치지 않는 것.
 # ------------------------------------------------------------------------------
 class FakeApp:
-    """단계마다 산출물 폴더 하나를 만드는 가짜 앱 — `contents` 가 그 단계에서 찍는 사진의 내용을 정한다. `skip_reason` 이 있으면 대상 단계가 모두 건너뛴다(`<SkipUnless>`)."""
+    """
+    단계마다 산출물 폴더 하나를 만드는 가짜 앱 — `contents` 가 그 단계에서 찍는 사진의 내용을 정한다. `skip_reason` 이 있으면 대상 단계가 모두 건너뛴다(`<SkipUnless>`).
+    `stray` 가 있으면 도는 사이 같은 시나리오 폴더에 다른 실행의 산출물 폴더가 하나 생긴다(그 내용의 사진과 함께).
+    """
 
-    def __init__(self, root: Path, contents: list[bytes | None], skip_reason: str = "") -> None:
+    def __init__(self, root: Path, contents: list[bytes | None], skip_reason: str = "", stray: bytes | None = None) -> None:
         self._root = root
         self._contents = list(contents)
         self._count = 0
         self._skip_reason = skip_reason
+        self._stray = stray
         self.launches = 0
 
     def run(self, list_stage: Sequence[str]) -> SequenceResult:
         self.launches += 1
+        list_folder: list[Path] = []
         for stage in list_stage:
             if stage != "target":
                 continue
@@ -272,14 +277,18 @@ class FakeApp:
             content = self._contents.pop(0)
             if content is not None:
                 (folder / "view.ppm").write_bytes(content)
-        return SequenceResult(skip_reason=self._skip_reason)
+            if not self._skip_reason:
+                list_folder.append(folder)
+        if self._stray is not None:
+            write_fixture_file(self._root / "name" / "other-run" / "view.ppm", self._stray.decode())
+        return SequenceResult(skip_reason=self._skip_reason, list_output_folder=tuple(list_folder))
 
 
 class ScenarioDeterminismTest(unittest.TestCase):
-    def list_problems(self, contents: list[bytes | None], skip_reason: str = "") -> list[str]:
+    def list_problems(self, contents: list[bytes | None], skip_reason: str = "", stray: bytes | None = None) -> list[str]:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            return find_determinism_problems(["before", "target"], 1, "name", root, FakeApp(root, contents, skip_reason).run).problems
+            return find_determinism_problems(["before", "target"], 1, FakeApp(root, contents, skip_reason, stray).run).problems
 
     def test_stage_runs_place_the_chain_neighbor_before_the_last(self) -> None:
         self.assertEqual(make_stage_runs(["a", "b", "c"], 1), (["b", "b", "a", "b"], ["혼자", "두 번 이어", "앞 단계 하나"]))
@@ -289,7 +298,7 @@ class ScenarioDeterminismTest(unittest.TestCase):
     def test_one_launch_per_scenario(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             app = FakeApp(Path(temporary), [b"x", b"x", b"x"])
-            self.assertEqual(find_determinism_problems(["before", "target"], 1, "name", Path(temporary), app.run).problems, [])
+            self.assertEqual(find_determinism_problems(["before", "target"], 1, app.run).problems, [])
             self.assertEqual(app.launches, 1, "혼자 · 두 번 이어 · 앞 단계 하나를 한 기동으로 돈다")
 
     def test_same_bytes_pass(self) -> None:
@@ -301,13 +310,29 @@ class ScenarioDeterminismTest(unittest.TestCase):
         self.assertIn("view.ppm", list_problem[0])
         self.assertIn("앞 단계 하나", list_problem[0])
 
+    def test_folder_of_another_run_is_not_read(self) -> None:
+        """도는 사이 같은 시나리오 폴더에 다른 실행(손으로 띄운 판정 · 묶음 검증)이 폴더를 만들어도 판정은 제 보고가 적은 폴더만 본다."""
+        self.assertEqual(self.list_problems([b"x", b"x", b"x"], stray=b"y"), [])
+
+    def test_report_without_output_folder_is_a_problem(self) -> None:
+        """보고가 폴더를 적지 않았으면(옛 앱 · 행 감시) 폴더를 짐작하지 않고 진다."""
+        list_problem = find_determinism_problems(["before", "target"], 1, lambda list_stage: SequenceResult()).problems
+        self.assertEqual(len(list_problem), 1)
+        self.assertIn(ReportKey.outputFolder, list_problem[0])
+
+    def test_output_folders_follow_the_run_order(self) -> None:
+        def report(name: str, started: int, folder: str, result: str = "Passed") -> dict:
+            return {ReportKey.name: name, ReportKey.result: result, ReportKey.startedAtUnixMs: started, ReportKey.outputFolder: folder}
+        list_report = [report("target", 30, "c"), report("before", 20, "x"), report("target", 10, "a"), report("target", 15, "", "Failed"), report("target", 40, "s", "Skipped")]
+        self.assertEqual(list_stage_output_folders(list_report, "target"), (Path("a"), Path("c")))
+
     def test_scenario_without_images_is_not_a_pass(self) -> None:
         self.assertEqual(len(self.list_problems([None, None, None])), 1)
 
     def test_skipped_scenario_passes_with_its_reason(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            verdict = find_determinism_problems(["before", "target"], 1, "name", root, FakeApp(root, [None, None, None], "no HDR10").run)
+            verdict = find_determinism_problems(["before", "target"], 1, FakeApp(root, [None, None, None], "no HDR10").run)
         self.assertEqual(verdict.problems, [], "이 기기가 받지 않아 건너뛴 시나리오는 견줄 사진이 없어도 지지 않는다")
         self.assertIn("no HDR10", verdict.note)
 
@@ -327,7 +352,7 @@ class ScenarioDeterminismTest(unittest.TestCase):
 
     def test_failed_run_is_not_compared(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            verdict = find_determinism_problems(["target"], 0, "name", Path(temporary), lambda list_stage: SequenceResult(problem="GoldenMismatch"))
+            verdict = find_determinism_problems(["target"], 0, lambda list_stage: SequenceResult(problem="GoldenMismatch"))
             self.assertIn("GoldenMismatch", verdict.problems[0])
 
 
@@ -380,6 +405,22 @@ class GoldenReviewTest(unittest.TestCase):
         line = f"step 3: differs from its golden: shots/sky.ppm vs {GOLDEN}: 2.1% differing (at most 0.5%)"
         self.assertEqual(parse_mismatched_shots(line), {GOLDEN: "shots/sky.ppm"})
         self.assertEqual(parse_mismatched_goldens(line), {GOLDEN})
+
+    def test_shot_is_read_from_the_golden_run(self) -> None:
+        """그림은 그 골든을 견준 실행의 산출물 폴더에서 읽는다 — 같은 시나리오를 더 늦게 돈 다른 백엔드의 같은 이름 그림을 고르지 않는다."""
+        root = get_project_root()
+        with tempfile.TemporaryDirectory() as temp:
+            def report(backend: str, started: int) -> dict:
+                folder = Path(temp) / backend
+                write_fixture_file(folder / "shots/sky.ppm", backend)
+                return {ReportKey.startedAtUnixMs: started, ReportKey.outputFolder: str(folder), ReportKey.goldenSamples: [{ReportKey.golden: GOLDEN.replace(".dx12.", f".{backend}.")}]}
+            list_report = [report("dx12", 10), report("vk", 20), {ReportKey.startedAtUnixMs: 30, ReportKey.outputFolder: "", ReportKey.goldenSamples: [{ReportKey.golden: GOLDEN}]}]
+            self.assertEqual(find_shot_path(root, list_report, GOLDEN_PATH, "shots/sky.ppm").read_text(encoding="utf-8"), "dx12")
+            self.assertEqual(find_shot_path(root, list_report, GOLDEN_PATH.replace(".dx12.", ".vk."), "shots/sky.ppm").read_text(encoding="utf-8"), "vk")
+            with self.assertRaises(CommandError):   # 견준 보고가 없는 골든은 다른 실행의 그림으로 때우지 않는다
+                find_shot_path(root, list_report, GOLDEN_PATH.replace(".dx12.", ".gl."), "shots/sky.ppm")
+            with self.assertRaises(CommandError):
+                find_shot_path(root, list_report, GOLDEN_PATH, "shots/missing.ppm")
 
     def test_expect_image_ignores_case(self) -> None:
         self.assertEqual(find_expect_image(SCENARIO, "sky"), {"golden": "sky", "file": "shots/sky.ppm", "region": "0.25, 0, 0.75 ,0.5"})

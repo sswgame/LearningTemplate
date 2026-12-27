@@ -94,10 +94,11 @@ class ItemInputsTest(unittest.TestCase):
         return f"{GOLDEN_ROOT}/{scenario.removesuffix('.scenario.xml')}.view.dx12.golden.json"
 
     @staticmethod
-    def make_stage_report(name: str, failed: bool) -> dict:
+    def make_stage_report(name: str, failed: bool, output_folder: Path | None = None) -> dict:
         return make_scenario_report({
             ReportKey.name: name, ReportKey.backend: "dx12", ReportKey.result: "Failed" if failed else "Passed", ReportKey.exitCode: 0, ReportKey.milliseconds: 1,
-            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureKind: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: []})
+            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureKind: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: [],
+            ReportKey.outputFolder: str(output_folder) if output_folder else ""})
 
     def fake_determinism(self, command: Sequence[str], working: Path) -> ProcessResult:
         """결정성 실행의 흉내 — 단계마다 실제 앱처럼 시나리오 이름 아래 산출물 폴더 하나와 사진, 단계 보고를 남긴다."""
@@ -123,7 +124,7 @@ class ItemInputsTest(unittest.TestCase):
                 self.folder_count += 1
                 folder = working / DIR_AUTOMATION / name / f"{self.folder_count:04d}"
             write_fixture_file(folder / "view.ppm", str(index) if scenario in self.unstable else "같은 사진")
-            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_stage)), self.make_stage_report(name, False))
+            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_stage)), self.make_stage_report(name, False, folder))
         with self.lock:
             self.determinism_running -= 1
             self.list_live_output.remove(set_output)
