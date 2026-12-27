@@ -61,6 +61,7 @@ namespace sw::editor
         static constexpr float32         kMarkerRadius   = 1.0f;                                     ///< 지도에 그리는 표지 원의 반지름(m)
         static constexpr float64         kLapSnap        = 0.005;                                    ///< 한 바퀴 시간축의 맞춤 걸음(비율 — 280 m 코스에서 1.4 m)
         static constexpr float32         kMinSurfaceSpan = 0.005f;                                   ///< 노면 구간의 가장 짧은 길이(비율)
+        static constexpr float32         kNewSurfaceSpan = 0.05f;                                    ///< 노면 행의 빈 자리를 눌러 놓는 새 구간의 길이(비율 — 280 m 코스에서 14 m)
         static constexpr int32           kLapCellCount   = 10;                                       ///< 시나리오 표시가 한 바퀴를 나누는 칸 수(칸 하나가 0.1)
         static constexpr float32         kKeyMarkRatio   = 0.25f;                                    ///< 표지 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
         static constexpr float32         kViewportLift   = 0.1f;                                     ///< 씬 뷰에 겹쳐 그리는 선을 바닥에서 띄우는 높이(m)
@@ -92,15 +93,19 @@ namespace sw::editor
         {
             const KartTrackRow&   _track;
             optional<uint32>      _selectedMarker;
+            optional<uint32>      _selectedSurface;
             vector<uint32>        _listRowKeyMarker{}; ///< 지금 행의 키 → 표지 번호(`collectRow` 순서)
             optional<uint32>      _pressedMarker{};    ///< 누른 표지(고른다)
+            optional<uint32>      _pressedSurface{};   ///< 누른 노면 구간(고른다)
             optional<MarkerPress> _place{};            ///< 표지 행의 빈 자리를 눌렀다(놓는다)
+            optional<float32>     _placeSurfaceAt{};   ///< 노면 행의 빈 자리를 눌렀다(그 비율에서 시작하는 구간을 놓는다)
             optional<SurfaceDrag> _drag{};             ///< 노면 구간을 끌어 놓았다
             float32               _keysDelta{ 0.0f };  ///< 고른 표지를 끌어 놓았다(0 이면 없다)
 
-            LapTrack( const KartTrackRow& track, const optional<uint32>& selectedMarker )
+            LapTrack( const KartTrackRow& track, const optional<uint32>& selectedMarker, const optional<uint32>& selectedSurface )
                 : _track{ track }
                 , _selectedMarker{ selectedMarker }
+                , _selectedSurface{ selectedSurface }
             {
             }
 
@@ -120,9 +125,11 @@ namespace sw::editor
                 if ( row == kSurfaceRow )
                 {
                     const uint32 color = ImGui::GetColorU32( ImGuiCol_Header );
-                    for ( const KartSurfaceRow& surface : _track._listSurface )
+                    for ( uint32 surface = 0; surface < static_cast<uint32>( _track._listSurface.size() ); ++surface )
                     {
-                        outListSection.emplace_back( static_cast<float64>( surface._from ), static_cast<float64>( surface._to ), color, nullptr, false );
+                        const KartSurfaceRow& item      = _track._listSurface[surface];
+                        const bool            bSelected = _selectedSurface.has_value() && *_selectedSurface == surface;
+                        outListSection.emplace_back( static_cast<float64>( item._from ), static_cast<float64>( item._to ), color, nullptr, bSelected );
                     }
                     return;
                 }
@@ -169,7 +176,15 @@ namespace sw::editor
             void onRowPressed( int32 row, const EditorTimelinePress& press ) override
             {
                 if ( row == kSurfaceRow )
-                    return; // 구간은 끌기만 한다(누르면 위젯이 끌기를 시작한다)
+                {
+                    // 구간을 누르면 고르고(위젯이 끌기도 시작한다) 빈 자리를 누르면 새 구간을 놓는다
+                    const bool bSurface = 0 <= press._sectionIndex && static_cast<size_t>( press._sectionIndex ) < _track._listSurface.size();
+                    if ( bSurface )
+                        _pressedSurface = static_cast<uint32>( press._sectionIndex );
+                    else
+                        _placeSurfaceAt = static_cast<float32>( press._time );
+                    return;
+                }
                 const bool bKey = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _listRowKeyMarker.size();
                 if ( bKey )
                     _pressedMarker = _listRowKeyMarker[static_cast<size_t>( press._keyIndex )];
@@ -236,17 +251,18 @@ namespace sw::editor
         void                 drawLapTimeline( uint32 track );
         /** @brief 시간축이 적어 둔 누름 · 끌기를 모델 명령으로 넘깁니다. */
         void applyLapInput( uint32 track, const LapTrack& lapTrack );
-        /** @brief 고른 표지의 값과 빼기 단추입니다. */
+        /** @brief 고른 표지 · 노면 구간의 빼기 단추와 나머지 칸(옆 비킴 · 패드 크기 · 노면 성질 — 반사 칸 줄)입니다. */
         void drawMarkerBar( uint32 track );
 
     private:
         KartTrackEditModel     _model;
-        EditorTimelineState    _timelineState;  ///< 한 바퀴 시간축의 끌기 · 입력 칸 상태
-        EditorPlaneCanvasState _mapState;       ///< 코스 지도의 끄는 손잡이
-        optional<uint32>       _selectedMarker; ///< 고른 표지(고른 트랙 안). 없으면 비어 있다
-        float64                _previewAt;      ///< 시간축의 재생 머리(보기 상태)
-        int32                  _selectedTrack;  ///< 고른 트랙 번호. 없으면 `constant::invalid_index::kInt32`
-        uint32                 _selectedPoint;  ///< 고른 조절점 번호(고른 트랙 안)
+        EditorTimelineState    _timelineState;   ///< 한 바퀴 시간축의 끌기 · 입력 칸 상태
+        EditorPlaneCanvasState _mapState;        ///< 코스 지도의 끄는 손잡이
+        optional<uint32>       _selectedMarker;  ///< 고른 표지(고른 트랙 안). 없으면 비어 있다
+        optional<uint32>       _selectedSurface; ///< 고른 노면 구간(고른 트랙 안). 표지와 함께 고르지 않는다
+        float64                _previewAt;       ///< 시간축의 재생 머리(보기 상태)
+        int32                  _selectedTrack;   ///< 고른 트랙 번호. 없으면 `constant::invalid_index::kInt32`
+        uint32                 _selectedPoint;   ///< 고른 조절점 번호(고른 트랙 안)
     };
 
     namespace
@@ -291,6 +307,7 @@ namespace sw::editor
         , _timelineState{}
         , _mapState{}
         , _selectedMarker{}
+        , _selectedSurface{}
         , _previewAt{ 0.0 }
         , _selectedTrack{ constant::invalid_index::kInt32 }
         , _selectedPoint{ 0 }
@@ -397,6 +414,7 @@ namespace sw::editor
         _selectedPoint = 0;
         _previewAt     = 0.0;
         _selectedMarker.reset();
+        _selectedSurface.reset();
     }
 
     void KartTrackPanel::drawCatalogList()
@@ -410,6 +428,7 @@ namespace sw::editor
                 _selectedTrack = static_cast<int32>( track );
                 _selectedPoint = 0;
                 _selectedMarker.reset();
+                _selectedSurface.reset();
             }
             EditorAutomationTags::recordFormat( "kartTrack.track.%#", def._id.c_str() ); // 시나리오가 트랙을 고른다
         }
@@ -521,15 +540,23 @@ namespace sw::editor
             return;
         }
         EditorAutomationTags::record( "kartTrack.addPoint" );
-        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( listPoint.size() <= KartTrackEditModel::kMinPointCount );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemovePoint" ) } ) )
         {
-            reportEdit( _model.removePoint( track, _selectedPoint ) );
-            return;
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( listPoint.size() <= KartTrackEditModel::kMinPointCount );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemovePoint" ) } ) )
+            {
+                reportEdit( _model.removePoint( track, _selectedPoint ) );
+                return;
+            }
+            EditorAutomationTags::record( "kartTrack.removePoint" );
         }
-        EditorAutomationTags::record( "kartTrack.removePoint" );
         ImGui::SameLine();
-        ImGui::TextDisabled( "%u  (%.2f, %.2f)", _selectedPoint, static_cast<float64>( selected._x ), static_cast<float64>( selected._z ) );
+        ImGui::TextDisabled( "%u", _selectedPoint );
+        // 고른 조절점의 자리 칸(x · y · z) — 높이(y)는 지도에서 끌 수 없어 여기서 적는다. 런타임 값은 float3 라 정의 꼴로 옮겨 넘긴다(칸 줄은 부른 동안만 읽는다).
+        KartTrackPointDef pointValue;
+        pointValue._x = selected._x;
+        pointValue._y = selected._y;
+        pointValue._z = selected._z;
+        drawFieldRows( "pointValue", pTrack->_listPoint[_selectedPoint], *KartTrackPointDef::StaticType(), &pointValue );
     }
 
     void KartTrackPanel::drawLapTimeline( uint32 track )
@@ -545,7 +572,7 @@ namespace sw::editor
         timeline._pValueFormat     = "%.2f";
         timeline._pTimeLabelFormat = "%.3f";
         timeline._pMark            = "kartTrack.ruler";
-        LapTrack                    lapTrack{ *pTrack, _selectedMarker };
+        LapTrack                    lapTrack{ *pTrack, _selectedMarker, _selectedSurface };
         const EditorTimelineResult  rulerResult = timeline.drawRuler( _timelineState );
         const EditorTimelineResult  trackResult = timeline.drawTracks( _timelineState, lapTrack );
         const EditorTimelineResult& result      = rulerResult._bTimeChanged != SW_FALSE ? rulerResult : trackResult;
@@ -556,14 +583,37 @@ namespace sw::editor
 
     void KartTrackPanel::applyLapInput( uint32 track, const LapTrack& lapTrack )
     {
+        // 고르기는 보기만 바꾼다 — 기록하지 않는다. 표지와 구간은 하나만 고른다(아래 칸 줄이 고른 것 하나의 값이다).
         if ( lapTrack._pressedMarker.has_value() )
-            _selectedMarker = *lapTrack._pressedMarker; // 보기만 바꾼다 — 기록하지 않는다
+        {
+            _selectedMarker = *lapTrack._pressedMarker;
+            _selectedSurface.reset();
+        }
+        if ( lapTrack._pressedSurface.has_value() )
+        {
+            _selectedSurface = *lapTrack._pressedSurface;
+            _selectedMarker.reset();
+        }
         if ( lapTrack._place.has_value() )
         {
             const optional<uint32> placed = _model.addMarker( track, lapTrack._place->_kind, lapTrack._place->_at );
             reportEdit( placed.has_value() );
             if ( placed.has_value() )
+            {
                 _selectedMarker = *placed;
+                _selectedSurface.reset();
+            }
+            return;
+        }
+        if ( lapTrack._placeSurfaceAt.has_value() )
+        {
+            const optional<uint32> placed = _model.addSurface( track, *lapTrack._placeSurfaceAt, kNewSurfaceSpan );
+            reportEdit( placed.has_value() );
+            if ( placed.has_value() )
+            {
+                _selectedSurface = *placed;
+                _selectedMarker.reset();
+            }
             return;
         }
         const bool bKeysMoved = lapTrack._keysDelta != 0.0f && _selectedMarker.has_value();
@@ -577,21 +627,61 @@ namespace sw::editor
     {
         if ( findSelectedMarker() == nullptr )
             _selectedMarker.reset(); // 되돌리기 · 다른 트랙으로 사라진 표지
+        const KartTrackRow* pTrack        = _model.findTrack( track );
+        const bool          bSurfaceAlive = pTrack != nullptr && _selectedSurface.has_value() && *_selectedSurface < pTrack->_listSurface.size();
+        if ( bSurfaceAlive == false )
+            _selectedSurface.reset();
         const KartMarkerRow* pMarker = findSelectedMarker();
-        if ( pMarker == nullptr )
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdKartTrack", "PickMarkerHint" ) );
+        // 원소 · 칸 이름은 데이터 철자다
+        if ( pMarker != nullptr )
+            ImGui::Text( "%s   at %.3f", getEnumName( pMarker->_kind ), static_cast<float64>( pMarker->_at ) );
+        else if ( bSurfaceAlive )
+            ImGui::Text( "Surface   %.3f - %.3f", static_cast<float64>( pTrack->_listSurface[*_selectedSurface]._from ), static_cast<float64>( pTrack->_listSurface[*_selectedSurface]._to ) );
         else
-            ImGui::Text( "%s   at %.3f   offset %.2f", getEnumName( pMarker->_kind ), static_cast<float64>( pMarker->_at ), static_cast<float64>( pMarker->_offset ) ); // 원소 · 칸 이름은 데이터 철자다
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdKartTrack", "PickMarkerHint" ) );
 
-        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pMarker == nullptr );
-        const bool               bRemove       = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemoveMarker" ) } );
-        EditorAutomationTags::record( "kartTrack.removeMarker" );
-        if ( bRemove && _selectedMarker.has_value() )
+        bool bRemoveMarker  = false;
+        bool bRemoveSurface = false;
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pMarker == nullptr );
+            bRemoveMarker                          = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemoveMarker" ) } );
+            EditorAutomationTags::record( "kartTrack.removeMarker" );
+        }
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSurfaceAlive == false );
+            bRemoveSurface                         = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemoveSurface" ) } );
+            EditorAutomationTags::record( "kartTrack.removeSurface" );
+        }
+        // 뺀 것 뒤의 번호가 하나씩 당겨진다 — 고름을 푼다. 명령이 행을 다시 지었으니 이 프레임에는 칸 줄을 그리지 않는다.
+        if ( bRemoveMarker && _selectedMarker.has_value() )
         {
             const bool bRemoved = _model.removeMarker( track, *_selectedMarker );
             reportEdit( bRemoved );
             if ( bRemoved )
-                _selectedMarker.reset(); // 뺀 표지 뒤의 번호가 하나씩 당겨진다
+                _selectedMarker.reset();
+            return;
+        }
+        if ( bRemoveSurface && _selectedSurface.has_value() )
+        {
+            const bool bRemoved = _model.removeSurface( track, *_selectedSurface );
+            reportEdit( bRemoved );
+            if ( bRemoved )
+                _selectedSurface.reset();
+            return;
+        }
+
+        // 나머지 칸은 런타임 정의의 반사 칸 줄이다 — 정의에 칸을 더하면 줄이 생긴다(체크포인트는 `at` 하나라 줄이 없다)
+        if ( _selectedMarker.has_value() )
+        {
+            const optional<KartFieldSource> params = _model.findMarkerParams( track, *_selectedMarker );
+            if ( params.has_value() )
+                drawFieldRows( "markerValue", params->_element, *params->_pType, params->_pValue );
+        }
+        else if ( _selectedSurface.has_value() )
+        {
+            const optional<KartFieldSource> params = _model.findSurfaceParams( track, *_selectedSurface );
+            if ( params.has_value() )
+                drawFieldRows( "surfaceValue", params->_element, *params->_pType, params->_pValue );
         }
     }
 } // namespace sw::editor

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Editor/Model/KartTrackEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -27,7 +28,36 @@ namespace sw::editor
             /** @brief 한 바퀴 비율은 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게). */
             static constexpr float32 kAtPrecision = 1000.0f;
 
-            static constexpr KartMarkerKind kArrMarkerKind[] = { KartMarkerKind::Checkpoint, KartMarkerKind::Coin, KartMarkerKind::ItemBox, KartMarkerKind::BoostPad };
+            /**
+             * @brief 표지 종류 하나의 반사 정의와 그 값을 든 런타임 목록입니다. 행은 이 표의 차례(종류 순)로 선다.
+             * @details 체크포인트의 런타임 값은 비율 하나(`vector<float32>`)라 반사 칸 줄이 읽을 정의 값이 없다 — 칸이 `at` 하나이고 시간축에서 끈다.
+             */
+            struct MarkerKindRow
+            {
+                using TypeFunction  = const TypeInfo* ( * )();
+                using ValueFunction = const void* ( * )( const KartTrackDef& def, uint32 index );
+
+                KartMarkerKind _kind;
+                TypeFunction   _pFindType;  ///< 없으면 반사 칸 줄이 없는 종류다
+                ValueFunction  _pFindValue; ///< 런타임 목록의 @p index 번째 값(없으면 nullptr)
+            };
+
+            template <auto Member>
+            static const void* findListValue( const KartTrackDef& def, uint32 index )
+            {
+                return VectorUtil::findAt( def.*Member, static_cast<int32>( index ) );
+            }
+
+            static span<const MarkerKindRow> getMarkerKindRows()
+            {
+                static constexpr MarkerKindRow kArrMarkerKind[] = {
+                    {KartMarkerKind::Checkpoint,                      nullptr,                                      nullptr},
+                    {      KartMarkerKind::Coin,     &KartCoinDef::StaticType,     &findListValue<&KartTrackDef::_listCoin>},
+                    {   KartMarkerKind::ItemBox,  &KartItemBoxDef::StaticType,  &findListValue<&KartTrackDef::_listItemBox>},
+                    {  KartMarkerKind::BoostPad, &KartBoostPadDef::StaticType, &findListValue<&KartTrackDef::_listBoostPad>},
+                };
+                return span<const MarkerKindRow>( kArrMarkerKind );
+            }
 
             static float32 roundAt( float32 at ) { return MathUtil::round( at * kAtPrecision ) / kAtPrecision; }
 
@@ -92,32 +122,35 @@ namespace sw::editor
         outRow._listSurface.clear();
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listElement;
-        for ( const KartMarkerKind kind : Internal::kArrMarkerKind )
+        for ( const Internal::MarkerKindRow& kindRow : Internal::getMarkerKindRows() )
         {
+            const KartMarkerKind kind = kindRow._kind;
             collectChildren( trackElement, getEnumName( kind ), listElement );
-            for ( const int32 element : listElement )
+            for ( uint32 index = 0; index < static_cast<uint32>( listElement.size() ); ++index )
             {
-                const CatalogXMLElement& marker = parsed.getElement( element );
-                const optional<float32>  at     = findNumber( marker, Internal::kAtAttribute );
+                const int32              element = listElement[index];
+                const CatalogXMLElement& marker  = parsed.getElement( element );
+                const optional<float32>  at      = findNumber( marker, Internal::kAtAttribute );
                 if ( at.has_value() == false )
                     continue; // 로더가 읽은 문서라 `at` 은 있다(Required) — 없으면 그 원소를 행으로 보이지 않는다
                 KartMarkerRow row;
                 row._at      = *at;
                 row._offset  = findNumber( marker, Internal::kOffsetAttribute ).value_or( 0.0f );
                 row._element = element;
+                row._index   = index;
                 row._kind    = kind;
                 outRow._listMarker.push_back( row );
             }
         }
         collectChildren( trackElement, Internal::kSurfaceElement, listElement );
-        for ( const int32 element : listElement )
+        for ( uint32 zone = 0; zone < static_cast<uint32>( listElement.size() ); ++zone )
         {
-            const CatalogXMLElement& surface = parsed.getElement( element );
+            const CatalogXMLElement& surface = parsed.getElement( listElement[zone] );
             const optional<float32>  from    = findNumber( surface, Internal::kFromAttribute );
             const optional<float32>  to      = findNumber( surface, Internal::kToAttribute );
             const bool               bSpan   = from.has_value() && to.has_value() && *from < *to;
             if ( bSpan )
-                outRow._listSurface.push_back( KartSurfaceRow{ *from, *to, element } );
+                outRow._listSurface.push_back( KartSurfaceRow{ *from, *to, listElement[zone], zone } );
         }
     }
 
@@ -202,6 +235,61 @@ namespace sw::editor
     {
         const KartTrackRow* pTrack = findTrack( track );
         return pTrack != nullptr && marker < pTrack->_listMarker.size() && removeElement( pTrack->_listMarker[marker]._element );
+    }
+
+    optional<KartFieldSource> KartTrackEditModel::findMarkerParams( uint32 track, uint32 marker ) const
+    {
+        using Internal             = KartTrackEditModelInternal;
+        const KartTrackRow* pTrack = findTrack( track );
+        if ( pTrack == nullptr || marker >= pTrack->_listMarker.size() )
+            return nullopt;
+        const KartMarkerRow& row = pTrack->_listMarker[marker];
+        for ( const Internal::MarkerKindRow& kindRow : Internal::getMarkerKindRows() )
+        {
+            if ( kindRow._kind != row._kind || kindRow._pFindType == nullptr )
+                continue;
+            const void* pValue = kindRow._pFindValue( _catalog.getAt( track ), row._index );
+            if ( pValue == nullptr )
+                return nullopt;
+            return KartFieldSource{ kindRow._pFindType(), pValue, row._element };
+        }
+        return nullopt;
+    }
+
+    optional<KartFieldSource> KartTrackEditModel::findSurfaceParams( uint32 track, uint32 surface ) const
+    {
+        const KartTrackRow* pTrack = findTrack( track );
+        if ( pTrack == nullptr || surface >= pTrack->_listSurface.size() )
+            return nullopt;
+        const KartSurfaceRow&     row   = pTrack->_listSurface[surface];
+        const KartSurfaceZoneDef* pZone = VectorUtil::findAt( _catalog.getAt( track )._listSurfaceZone, static_cast<int32>( row._zone ) );
+        if ( pZone == nullptr )
+            return nullopt;
+        return KartFieldSource{ KartSurfaceZoneDef::StaticType(), pZone, row._element };
+    }
+
+    optional<uint32> KartTrackEditModel::addSurface( uint32 track, float32 at, float32 length )
+    {
+        using Internal             = KartTrackEditModelInternal;
+        const KartTrackRow* pTrack = findTrack( track );
+        const bool          bSpan  = 0.0f < length && length <= 1.0f;
+        if ( pTrack == nullptr || bSpan == false )
+            return nullopt;
+        const float32 from = Internal::roundAt( MathUtil::clamp( at, 0.0f, 1.0f - length ) );
+        const float32 to   = Internal::roundAt( from + length );
+        if ( addElement( pTrack->_element, Internal::kSurfaceElement, { makeNumber( Internal::kFromAttribute, from ), makeNumber( Internal::kToAttribute, to ) } ) == false )
+            return nullopt;
+        // 행을 다시 지었다 — 새 구간은 트랙의 마지막 `<Surface>` 이고 행도 문서 순서다
+        const KartTrackRow* pRebuilt = findTrack( track );
+        if ( pRebuilt == nullptr || pRebuilt->_listSurface.empty() )
+            return nullopt;
+        return static_cast<uint32>( pRebuilt->_listSurface.size() ) - 1;
+    }
+
+    bool KartTrackEditModel::removeSurface( uint32 track, uint32 surface )
+    {
+        const KartTrackRow* pTrack = findTrack( track );
+        return pTrack != nullptr && surface < pTrack->_listSurface.size() && removeElement( pTrack->_listSurface[surface]._element );
     }
 
     bool KartTrackEditModel::moveSurfaceEdge( uint32 track, uint32 surface, KartSurfaceEdge edge, float32 deltaAt, float32 minLength )

@@ -109,7 +109,12 @@ namespace sw
     float32 KartItemCatalog::computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const
     {
         const KartRankTable* pRank = findRankTable( place, racerCount );
-        return pRank != nullptr ? _lootCatalog.computeDropChance( pRank->_tableID, itemID ) : 0.0f;
+        return pRank != nullptr ? computeTableChance( *pRank, itemID ) : 0.0f;
+    }
+
+    float32 KartItemCatalog::computeTableChance( const KartRankTable& rank, const hashed_string& itemID ) const
+    {
+        return _lootCatalog.computeDropChance( rank._tableID, itemID );
     }
 
     XMLElementReadResult KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

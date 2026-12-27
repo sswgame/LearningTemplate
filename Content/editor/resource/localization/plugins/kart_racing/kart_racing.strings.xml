@@ -1,5 +1,51 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="EdKartItems.AddEntry" source="Add item">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.AddRank" source="Add rank range">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.Entries" source="Items of one box">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.NoFileHint"
+		       source="Open a kart item table file (*.kartitems.xml) with Open... to edit its rank ranges.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.PickRankHint" source="Pick a rank range on the left.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.Rank" source="Rank range">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.RemoveEntry" source="Remove item">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.RemoveRank" source="Remove rank range">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartItems.Table" source="Table">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdKartTrack.AddPoint" source="Add point">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
@@ -22,7 +68,7 @@
 			</origins>
 		</entry>
 		<entry key="EdKartTrack.PickMarkerHint"
-		       source="Click a row to place a marker; click a marker to select it and drag it to move.">
+		       source="Click a row to place a marker or a surface zone; click one to select it and drag it to move.">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
 			</origins>
@@ -43,6 +89,11 @@
 			</origins>
 		</entry>
 		<entry key="EdKartTrack.RemovePoint" source="Remove point">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdKartTrack.RemoveSurface" source="Remove surface">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
 			</origins>
