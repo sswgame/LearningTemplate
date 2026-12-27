@@ -328,8 +328,8 @@ namespace sw::editor
         _bConfirmStopEditing = SW_FALSE;
         // 저장이 거절되면 사본을 그대로 둔다. Don't Save 는 고치기를 끝내며 사본을 버린다(`stopEditing`).
         (void)EditorSessionPolicy::applyUnsavedChoice(
-            choice, [this]()
-        { return saveDocumentAndClearDirty(); }, []() {}, [this]()
+            choice, [this]
+        { return saveDocumentAndClearDirty(); }, [] {}, [this]
         { stopEditing(); } );
     }
 

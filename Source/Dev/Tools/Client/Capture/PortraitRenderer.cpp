@@ -237,7 +237,7 @@ namespace sw
         vector<PortraitCapture> listCapture;
         vector<string>          listPath;
         size_t                  heldBytes   = 0;
-        const auto              flushWrites = [&]()
+        const auto              flushWrites = [&]
         {
             vector<AbsolutePath> listBase;
             listBase.reserve( listPath.size() );

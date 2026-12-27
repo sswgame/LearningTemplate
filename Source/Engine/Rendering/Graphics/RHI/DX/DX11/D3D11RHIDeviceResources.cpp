@@ -421,7 +421,7 @@ namespace sw
 
     AsyncLoadState D3D11RHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
             if ( _immediateContext.isValid() == false )
                 return false;

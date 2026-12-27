@@ -353,7 +353,7 @@ namespace sw
             return kInvalidDescriptorIndex;
         const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
 
-        const SharedConstantBufferTable::Entry entry = table.getOrCreate( tableKey, [&]()
+        const SharedConstantBufferTable::Entry entry = table.getOrCreate( tableKey, [&]
         {
             SharedConstantBufferTable::Entry made{};
             const EngineConstantRing::Slot   slot = ring.acquire();

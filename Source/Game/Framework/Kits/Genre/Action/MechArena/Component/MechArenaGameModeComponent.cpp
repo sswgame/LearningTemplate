@@ -457,7 +457,7 @@ namespace sw
         if ( io.validateFilled( _simulation ) == false )
             return;
         // 판은 같은 설정 · 카탈로그로 새로 열어 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터 손놀림은 상태 칸이고, 손놀림 수는 판의 조종사 수와 견준다. 입력 명령은 싣지 않는다.
-        if ( io.optionalValue( _simulation, [this]()
+        if ( io.optionalValue( _simulation, [this]
         { return makeWorld(); } ) == false )
             return;
         io.validate( io.isWriting() || static_cast<int32>( _listAIState.size() ) == requireSimulation().getPilotCount() );

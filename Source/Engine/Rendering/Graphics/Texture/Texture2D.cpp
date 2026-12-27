@@ -336,7 +336,7 @@ namespace sw
         RHITransferSubmit submit{};
         if ( asyncWait == AsyncWait::Block )
         {
-            const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]()
+            const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]
             { return device.submitTextureUpload( handle, upload ); }, submit );
             if ( bCompleted == false )
             {

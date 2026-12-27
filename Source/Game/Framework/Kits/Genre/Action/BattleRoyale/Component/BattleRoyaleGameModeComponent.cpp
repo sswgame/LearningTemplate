@@ -864,7 +864,7 @@ namespace sw
             return;
         if ( io.isReading() && io.validate( makeFlightPath() ) == false )
             return;
-        if ( io.optionalValue( _match, [this]()
+        if ( io.optionalValue( _match, [this]
         { return makeMatch(); } ) == false )
             return;
         io.list( _listPerson, BattleRoyaleGameModeComponentInternal::kMinPersonBytes, [&]( Person& person )

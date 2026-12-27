@@ -233,7 +233,7 @@ namespace sw::editor
                     (void)pOwner->moveComponent( pComponent, direction );
                     return;
                 }
-                transaction.modify( pOwner, direction < 0 ? "Move Component Up" : "Move Component Down", [pOwner, pComponent, direction]()
+                transaction.modify( pOwner, direction < 0 ? "Move Component Up" : "Move Component Down", [pOwner, pComponent, direction]
                 { return pOwner->moveComponent( pComponent, direction ); } );
             }
 

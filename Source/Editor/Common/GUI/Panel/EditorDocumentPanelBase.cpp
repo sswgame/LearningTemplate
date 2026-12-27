@@ -124,9 +124,9 @@ namespace sw::editor
             return;
         _bConfirmClose = SW_FALSE;
         (void)EditorSessionPolicy::applyUnsavedChoice(
-            choice, [this]()
-        { return saveDocumentAndClearDirty(); }, [this]()
-        { discardDirtyDocument(); }, [this]()
+            choice, [this]
+        { return saveDocumentAndClearDirty(); }, [this]
+        { discardDirtyDocument(); }, [this]
         { closeNow(); } );
     }
 

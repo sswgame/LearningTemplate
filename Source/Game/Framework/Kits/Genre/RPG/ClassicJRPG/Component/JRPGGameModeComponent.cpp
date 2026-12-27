@@ -1097,7 +1097,7 @@ namespace sw
             return;
         }
         const bool bInBattle = isInBattle();
-        if ( io.optionalValue( _bag, [this]()
+        if ( io.optionalValue( _bag, [this]
         { return optional<Inventory>{
               Inventory{ *_pItemCatalog, _bagSlotCount }
  }; } ) == false )

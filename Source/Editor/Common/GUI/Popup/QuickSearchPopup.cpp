@@ -321,7 +321,7 @@ namespace sw::editor
         resultsDesc._pID = "##qlResults";
         return Internal::drawResultList(
             resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
-            [this]()
+            [this]
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
             // (VS Code Quick Open · 언리얼 팔레트도 열을 입력과 무관하게 고정). 고정 x 는 배율 · 글꼴이 바뀌면 겹친다.
@@ -338,7 +338,7 @@ namespace sw::editor
         resultsDesc._flags = editor::EditorSectionFlags::Border;
         return QuickSearchPopupInternal::drawResultList(
             resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
-            [overlayWidth]()
+            [overlayWidth]
         { return overlayWidth - QuickSearchPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x; },
             [bEnterPressed]( const EditorSearchItem& item, bool bSelected, float32 detailX )
         {

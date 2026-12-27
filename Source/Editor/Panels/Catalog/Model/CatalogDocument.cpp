@@ -196,7 +196,7 @@ namespace sw::editor
     {
         if ( isUnsaved() == false )
             return;
-        (void)_state.getEditRecorder().edit( "Revert", [this]()
+        (void)_state.getEditRecorder().edit( "Revert", [this]
         {
             _text = _state.getSaved();
             rebuildFromText();
@@ -207,7 +207,7 @@ namespace sw::editor
 
     void CatalogDocument::replaceSavedText( string_view text )
     {
-        (void)_state.getEditRecorder().edit( "Reload", [this, text]()
+        (void)_state.getEditRecorder().edit( "Reload", [this, text]
         {
             _text = string( text );
             _inheritance.clearParentFiles();
@@ -379,7 +379,7 @@ namespace sw::editor
 
     bool CatalogDocument::replaceTextChecked( string_view text )
     {
-        return _state.getEditRecorder().edit( "Edit Catalog", [this, text]()
+        return _state.getEditRecorder().edit( "Edit Catalog", [this, text]
         { return applyParsedText( text ); } );
     }
 
@@ -546,7 +546,7 @@ namespace sw::editor
     {
         if ( string_view( _text ) == text )
             return;
-        (void)_state.getEditRecorder().edit( "Edit Text", [this, text]()
+        (void)_state.getEditRecorder().edit( "Edit Text", [this, text]
         {
             _text = string( text );
             rebuildFromText();
@@ -557,7 +557,7 @@ namespace sw::editor
     bool CatalogDocument::commitChildEdit( string_view text )
     {
         const bool bHadError = _inheritance.getError().empty() == false;
-        return _state.getEditRecorder().edit( "Edit Child", [this, text, bHadError]()
+        return _state.getEditRecorder().edit( "Edit Child", [this, text, bHadError]
         {
             const string before = _text; // 펼치지 못하는 글이면 돌린다 — 끄는 구간을 쥔 동안 맨 위 단계를 되돌려 거절할 수 없다
             if ( applyParsedText( text ) == false )

@@ -182,7 +182,7 @@ namespace sw::editor
             return;
 
         // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
-        const auto save = [&ws]()
+        const auto save = [&ws]
         {
             if ( editor::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
             {
@@ -203,12 +203,12 @@ namespace sw::editor
             EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
             return false;
         };
-        const auto discard = [&ws]()
+        const auto discard = [&ws]
         {
             ws.markSceneSaved();
             editor::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
         };
-        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []()
+        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []
         { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
         if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
             ws.clearPendingSceneAction();

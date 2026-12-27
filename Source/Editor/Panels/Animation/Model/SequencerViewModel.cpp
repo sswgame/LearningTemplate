@@ -121,7 +121,7 @@ namespace sw::editor
         if ( pOwner == nullptr || pTarget == nullptr )
             return false;
         // 묶음은 씬의 데이터(플레이어의 바인딩 표)다 — 오브젝트 수정으로 되돌리기에 남긴다.
-        return transaction.modify( pOwner, "Bind Sequence Object", [pContext, bindingID, pTarget]()
+        return transaction.modify( pOwner, "Bind Sequence Object", [pContext, bindingID, pTarget]
         {
             pContext->setBinding( bindingID, pTarget->getHandle() );
             return true;

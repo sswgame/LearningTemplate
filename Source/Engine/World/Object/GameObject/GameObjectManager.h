@@ -470,7 +470,7 @@ namespace sw
         void deferFrameSystemPass( TPass pass )
         {
             GameObjectManager* pManager = this;
-            const auto         task     = [pManager, pass]()
+            const auto         task     = [pManager, pass]
             {
                 TSystem* pSystem = pManager->findFrameSystem<TSystem>();
                 if ( pSystem != nullptr )

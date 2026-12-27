@@ -160,7 +160,7 @@ namespace sw
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
             (void)services.registerBorrowed( pStateStore ); // 새 범위라 겹치지 않는다
-        const auto linkSubsystemSlots = [&api, &services]()
+        const auto linkSubsystemSlots = [&api, &services]
         { api.registerService( &services ); };
         const auto initializeHeadless = [&api]( EditorHandle editor )
         { return api.initializeHeadless( editor ); };
@@ -171,7 +171,7 @@ namespace sw
             bPassed = UnitTestRun::run( commandLine, "/Editor/", "editorApp" ); // 에디터 모듈은 모두 `Editor/` 폴더다(확장 · 플러그인도)
             api.requestBackgroundStop( editor );
         }
-        ModuleInstanceUtil::destroyInstance( api, editor, false, []() {} ); // 타입 등록 · 라이브러리는 세션이 내린다(`_editorModule.unload`)
+        ModuleInstanceUtil::destroyInstance( api, editor, false, [] {} ); // 타입 등록 · 라이브러리는 세션이 내린다(`_editorModule.unload`)
         return bPassed;
     }
 #else

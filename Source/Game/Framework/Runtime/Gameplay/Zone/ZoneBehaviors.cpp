@@ -115,7 +115,7 @@ namespace sw
                 ZoneBehaviorMemory&   memory = *context._pMemory;
                 if ( on == ZoneActionEvent::Stay )
                 {
-                    const bool bPeriodEnded = memory.updatePeriod( deltaTime, [&context]()
+                    const bool bPeriodEnded = memory.updatePeriod( deltaTime, [&context]
                     { return context._pModule->evaluateNumber( Interval, context._world ); } );
                     if ( bPeriodEnded == false )
                         return;
@@ -576,7 +576,7 @@ namespace sw
                     return;
                 ZoneBehaviorMemory&         memory = *context._pMemory;
                 const ZoneCompiledBehavior& module = *context._pModule;
-                if ( memory.updatePeriod( deltaTime, [&module, &context]()
+                if ( memory.updatePeriod( deltaTime, [&module, &context]
                 { return module.evaluateNumber( Interval, context._world ); } ) == false )
                     return;
                 if ( memory._bRejected == SW_TRUE )

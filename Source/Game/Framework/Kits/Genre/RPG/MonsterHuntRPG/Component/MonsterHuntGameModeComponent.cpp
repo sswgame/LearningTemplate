@@ -900,12 +900,12 @@ namespace sw
         {
             io.value( run._haggle );
             io.value( run._investigation );
-            const bool bQuestLogRead = io.optionalValue( _questLog, [this]()
+            const bool bQuestLogRead = io.optionalValue( _questLog, [this]
             { return optional<QuestLog>{ QuestLog{ _pQuests != nullptr ? *_pQuests : QuestCatalog::getEmpty() } }; } );
             io.value( run._bestiary );
             io.value( run._combat );
             io.value( run._alchemy );
-            const bool bBagRead = io.optionalValue( _bag, [this]()
+            const bool bBagRead = io.optionalValue( _bag, [this]
             { return optional<Inventory>{
                   Inventory{ *_pItemCatalog, _bagSlotCount }
  }; } );

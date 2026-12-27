@@ -2487,7 +2487,7 @@ namespace sw
         };
         vector<JPH::BodyID> listCreatedID;         // 다시 지어 시스템에 넣은 바디의 새 번호
         size_t              rebuiltJointCount = 0; // 다시 지어 시스템에 넣은 관절 수(`listMovedJoint` 앞쪽)
-        const auto          rollbackRebuild   = [&]()
+        const auto          rollbackRebuild   = [&]
         {
             for ( size_t jointIndex = 0; jointIndex < rebuiltJointCount; ++jointIndex )
             {
@@ -2594,7 +2594,7 @@ namespace sw
             record._pCharacter->SaveState( characterRecorder );
             listCharacterRollback.push_back( CharacterRollback{ &record, characterRecorder.GetData(), record._state, record._carriedVelocity, record._groundYawRate } );
         }
-        const auto rollBack = [&]()
+        const auto rollBack = [&]
         {
             rollbackRecorder.Rewind();
             // 방금 이 씬에서 뜬 바이트라 지지 않아야 한다. 지면 되돌릴 길이 없으므로 반쯤 되돌린 씬이라고 알린다.

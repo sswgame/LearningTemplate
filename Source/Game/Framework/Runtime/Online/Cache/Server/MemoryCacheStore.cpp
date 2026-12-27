@@ -368,7 +368,7 @@ namespace sw
     void MemoryCacheDatabase::executePublish( const CacheRequest& request, CacheReply& outReply )
     {
         // 데이터 잠금을 쥔 채 브로커 잠금을 잡는다(브로커는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
-        outReply._integer = _messageBroker.deliver( request._key, [&request]()
+        outReply._integer = _messageBroker.deliver( request._key, [&request]
         {
             CacheMessage message;
             message._bytes.assign( request._value.reveal().data(), request._value.size() );

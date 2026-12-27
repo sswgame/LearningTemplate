@@ -449,7 +449,7 @@ namespace sw::editor
         {
             if ( object.getName().isEqual( newName, TextCase::Exact ) )
                 return;
-            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Rename GameObject", [&object, newName]()
+            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Rename GameObject", [&object, newName]
             { object.setName( newName ); } );
         } );
     }
@@ -466,7 +466,7 @@ namespace sw::editor
     {
         InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& transaction, GameObject& object )
         {
-            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Unparent GameObject", [&object]()
+            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Unparent GameObject", [&object]
             { object.detachFromParent(); } );
         } );
     }
@@ -480,7 +480,7 @@ namespace sw::editor
             Component*  pComp   = pObject != nullptr ? pObject->findComponentByID( componentID ) : nullptr;
             if ( pComp != nullptr )
             {
-                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Toggle Component Active", [pComp, bActive]()
+                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Toggle Component Active", [pComp, bActive]
                 { pComp->setActive( bActive ); } );
             }
         } );
@@ -621,7 +621,7 @@ namespace sw::editor
     void InspectorViewModel::gatherPresets( const EditorCommandTarget& target, vector<InspectorPresetRow>& outListPreset )
     {
         outListPreset.clear();
-        (void)_presetFiles.poll( []()                                                                                                                                                             // 훑는 동안은 지난 목록을 보인다
+        (void)_presetFiles.poll( []                                                                                                                                                               // 훑는 동안은 지난 목록을 보인다
         { return EditorFileCollectInput{ EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), string{ EditorTransformCommands::kComponentPresetSuffix }, ScanDepth::TopOnly }; } ); // 게임이 싣는 팩마다의 프리셋
         Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
         if ( pComp == nullptr )

@@ -55,7 +55,7 @@ namespace sw
         [[nodiscard]] RHISubmitResult allocate( uint64 sizeBytes, const RHITransferSerials& serials, const utf8* pBackend, const utf8* pCaller, FnRetire&& fnRetire, FnCreate&& fnCreate,
                                                 FnDestroy&& fnDestroy, RHIStagingSpan& outSpan )
         {
-            const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( _allocator, serials, sizeBytes, pBackend, pCaller, [&fnRetire]()
+            const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( _allocator, serials, sizeBytes, pBackend, pCaller, [&fnRetire]
             {
                 fnRetire();
                 return true;

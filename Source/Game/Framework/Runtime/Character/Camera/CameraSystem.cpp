@@ -35,7 +35,7 @@ namespace sw
     {
         // 첫 일은 `ApplyPrePhysics` 의 비우기에서 돌고, 거기서 넣은 일은 다음 비우기(`ApplyPostPhysics`)의 맨 앞에 선다 — 늦은 틱이 끝나고 그 틱이 미룬 일보다 앞이다.
         GameObjectManager* pManager = &manager;
-        manager.deferPostTick( [pManager]()
+        manager.deferPostTick( [pManager]
         { pManager->deferFrameSystemPass<CameraSystem>( []( CameraSystem& system, GameObjectManager& owner )
           { system.runFramePass( owner ); } ); } );
     }

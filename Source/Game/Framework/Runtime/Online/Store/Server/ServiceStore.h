@@ -573,7 +573,7 @@ namespace sw
         template <typename TIsIdle>
         void flushUntilIdle( TIsIdle&& isIdle )
         {
-            flushUntilIdle( isIdle, []()
+            flushUntilIdle( isIdle, []
             { return 0; } );
         }
 

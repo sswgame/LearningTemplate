@@ -49,8 +49,8 @@ namespace sw
     void AdminService::shutdown()
     {
         // 넘긴 점검 · 공지 · 라이브 이벤트 명령은 그 키트의 저장 완료(같은 저장소, 이 스레드)가 끝내므로 회수할 때마다 그 완료도 거둔다
-        _store.flushUntilIdle( [this]()
-        { return getOpenJobCount() == 0; }, [this]()
+        _store.flushUntilIdle( [this]
+        { return getOpenJobCount() == 0; }, [this]
         { return pollForwardedCompletions(); } );
         _calls.abandonAll();
         _localCalls.clear();

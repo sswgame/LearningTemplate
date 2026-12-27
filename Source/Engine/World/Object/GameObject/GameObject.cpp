@@ -301,7 +301,7 @@ namespace sw
         {
             const uint64 childID  = _objectID;
             const uint64 parentID = pParent->getObjectID();
-            pManager->deferHierarchyChange( [pManager, childID, parentID, rule]()
+            pManager->deferHierarchyChange( [pManager, childID, parentID, rule]
             {
                 GameObject* pChildObject  = pManager->findGameObjectByID( childID );
                 GameObject* pParentObject = pManager->findGameObjectByID( parentID );
@@ -333,7 +333,7 @@ namespace sw
         if ( pManager != nullptr && pManager->isStructuralMutationFrozen() )
         {
             const uint64 childID = _objectID;
-            pManager->deferHierarchyChange( [pManager, childID, rule]()
+            pManager->deferHierarchyChange( [pManager, childID, rule]
             {
                 GameObject* pChildObject = pManager->findGameObjectByID( childID );
                 if ( pChildObject != nullptr )

@@ -70,7 +70,7 @@ namespace sw
             const string&      relativePath = source.getAssetID();
             const string       outputID     = NavMeshAsset::makeCookedPath( relativePath );
             const AbsolutePath cookedPath   = cookedDir.join( outputID );
-            inoutPass.addOutput( cookCache.cookFile( desc, outputID, cookedPath, [&]()
+            inoutPass.addOutput( cookCache.cookFile( desc, outputID, cookedPath, [&]
             {
                 // 표면은 지은 씬에서 찾는다. 프리팹 · 중첩 씬 안에만 있는 표면은 씬 글에 이름이 없다. 작업 안에서 지어 씬과 그 프리팹이 이 작업의 입력이 된다.
                 NavMeshAsset asset;

@@ -1021,7 +1021,7 @@ namespace sw
         {
             body.initialize( *_pCatalog );
             return true;
-        } ) && io.optionalValue( _run, [this]()
+        } ) && io.optionalValue( _run, [this]
         { return optional<ActionStageRun>{ ActionStageRun{ *_pCatalog } }; } ) &&
                            io.valueInitialized( _respawn, [this]( RespawnFlow& respawn )
         { return requireRun().getStage() != nullptr && respawn.initialize( requireRun().getStage()->_respawn ); } ); // 점프 키 깃발 · 부활 셈은 상태 칸이다(`GameModeComponent::serializeState`)
@@ -1041,7 +1041,7 @@ namespace sw
         if ( _comboID.empty() == false )
         {
             // 싸움은 같은 콤보 · 총으로 새로 세워 읽고, 적은 씬 배치로 다시 세운 뒤 두뇌 · 자리 · 체력을 덮는다(수는 배치가 정한다).
-            if ( io.optionalValue( _combat, [this]()
+            if ( io.optionalValue( _combat, [this]
             { return makeCombat(); } ) == false )
                 return;
             if ( io.isReading() && io.validate( populateAreaEnemies() ) == false )

@@ -770,7 +770,7 @@ namespace sw
 
     AsyncLoadState VulkanRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
             retireFinishedTransfers();
             return true;
@@ -871,7 +871,7 @@ namespace sw
             region.imageSubresource.layerCount     = 1;
             region.imageExtent                     = { outLayout._width, outLayout._height, 1 };
             const VkBuffer readbackBuffer          = ring.getSpanBuffer( span )._buffer;
-            VulkanRHIDevice::recordReadbackCopy( job._commandBuffer, readbackBuffer, ringOffset, outLayout._sizeBytes, [&]()
+            VulkanRHIDevice::recordReadbackCopy( job._commandBuffer, readbackBuffer, ringOffset, outLayout._sizeBytes, [&]
             { vkCmdCopyImageToBuffer( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readbackBuffer, 1, &region ); } );
 
             // 읽기 뒤에는 샘플링 레이아웃으로 둔다. 한 번도 안 올린 텍스처(UNDEFINED)도 이제부터는 정의된 레이아웃을 갖는다.

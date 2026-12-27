@@ -463,7 +463,7 @@ namespace sw
 
     void NetSimulationHarness::updateNetwork()
     {
-        const auto updateEndpoints = [this]()
+        const auto updateEndpoints = [this]
         {
             _pServer->_host.update( _time );
             for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )

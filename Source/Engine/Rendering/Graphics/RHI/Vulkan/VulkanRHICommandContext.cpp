@@ -513,7 +513,7 @@ namespace sw
         VkBufferCopy region{};
         region.size = sizeBytes;
         // 텍스처 되읽기와 같은 길이다 — 복사 뒤 TRANSFER → HOST 장벽까지 한 함수가 기록한다(`readReadbackBuffer` 가 프레임 펜스 뒤에 호스트에서 읽는다).
-        VulkanRHIDevice::recordReadbackCopy( cmd, pTarget->_buffer, 0, sizeBytes, [&]()
+        VulkanRHIDevice::recordReadbackCopy( cmd, pTarget->_buffer, 0, sizeBytes, [&]
         { vkCmdCopyBuffer( cmd, pSource->_buffer, pTarget->_buffer, 1, &region ); } );
     }
 

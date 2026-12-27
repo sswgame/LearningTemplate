@@ -100,7 +100,7 @@ namespace sw
                                              TextGatherReport& inoutReport )
             {
                 // 문제가 없는 번역이 대부분이라 위치 글은 문제를 적을 때만 만든다.
-                const auto makeLocation = [&]()
+                const auto makeLocation = [&]
                 {
                     StringBuilder<constant::buffer::kMax256> locationBuilder;
                     locationBuilder.appendFormat( "%#:%#", culture, key );
@@ -358,11 +358,11 @@ namespace sw
                 if ( transaction.begin() == false )
                     return path;
                 optional<DiskPath> failedPath;
-                if ( bWriteTable && transaction.writeFile( writer, path, [&]()
+                if ( bWriteTable && transaction.writeFile( writer, path, [&]
                 { return writer.saveAsset( path, translation ); } ) == false )
                     failedPath = path;
                 const bool bWritesMemory = failedPath.has_value() == false && bWriteMemory;
-                if ( bWritesMemory && transaction.writeFile( writer, memoryPath, [&]()
+                if ( bWritesMemory && transaction.writeFile( writer, memoryPath, [&]
                 { return writer.saveAsset( memoryPath, memory ); } ) == false )
                     failedPath = memoryPath;
                 // 되돌리지 못한 것은 `finish` 가 알리고 저널이 남아 다음 기동이 다시 한다.

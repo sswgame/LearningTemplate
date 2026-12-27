@@ -306,7 +306,7 @@ namespace sw::editor
             return; // 까닭은 routeSceneEdit 가 남겼다
         RTSMapEditResult  result = RTSMapEditResult::Nothing;
         EditorTransaction transaction;
-        const bool        bChanged = transaction.modify( &pDirector->getOwner(), "Edit RTS map", [this, pDirector, &cell, &result]()
+        const bool        bChanged = transaction.modify( &pDirector->getOwner(), "Edit RTS map", [this, pDirector, &cell, &result]
         {
             result = apply( pDirector->getMutableMap(), *_catalog, *_pTileMap, cell );
             return result == RTSMapEditResult::Ok;

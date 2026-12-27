@@ -99,7 +99,7 @@ namespace sw::editor
                     ImU32   runColor = 0;
                     float32 runFrom  = 0.0f;
                     float32 runTo    = 0.0f;
-                    auto    flushRun = [&]()
+                    auto    flushRun = [&]
                     {
                         if ( runColor == 0 )
                             return;

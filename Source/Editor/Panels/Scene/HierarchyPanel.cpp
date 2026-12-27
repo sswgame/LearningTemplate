@@ -299,7 +299,7 @@ namespace sw::editor
         float32       pendingHeight   = 0.0f;
         uint32        drawnRootCount  = 0;
         uint64        lastDrawnRootID = 0;
-        auto          flushPending    = [&pendingHeight, rowSpacing]()
+        auto          flushPending    = [&pendingHeight, rowSpacing]
         {
             if ( pendingHeight <= 0.0f )
                 return;

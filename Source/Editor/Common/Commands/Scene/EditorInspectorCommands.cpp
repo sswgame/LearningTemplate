@@ -269,7 +269,7 @@ namespace sw::editor
             }
             for ( GameObject* pInstance : listInstance )
             {
-                if ( transaction.modify( pInstance, "Update Prefab Instance", [&]()
+                if ( transaction.modify( pInstance, "Update Prefab Instance", [&]
                 {
                     // 고치기 전 판에서 나온 인스턴스만 새 판이 된다. 더 옛 판의 인스턴스는 그 사이 바뀐 칸이 덮어쓴 값으로 남으므로, 새 판으로 적으면 그 적용이 바깥 변경을 말없이 되돌린다.
                     const bool bFromOldVersion = oldSourceHash != 0 && EditorWorkspaceSubsystem::findPrefabSourceHash( *pInstance ) == oldSourceHash;
@@ -306,7 +306,7 @@ namespace sw::editor
             return false;
         }
 
-        return transaction.modify( pObject, "Revert to Prefab", [pAssetManager, pObject, prefabPath]()
+        return transaction.modify( pObject, "Revert to Prefab", [pAssetManager, pObject, prefabPath]
         { return EditorInspectorCommandsInternal::revertInstance( pAssetManager->getAssetCache<PrefabCache>(), pObject, prefabPath ); } );
     }
 
