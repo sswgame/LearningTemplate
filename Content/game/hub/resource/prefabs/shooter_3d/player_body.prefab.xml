@@ -69,6 +69,7 @@
 			                        _firstPersonHandsSlot="FirstPersonHands"
 			                        _thirdPersonHandsSlot="ThirdPersonHands"
 			                        _twoHandHoldSlot="TwoHandHold"
+			                        _gunKickSlot="GunKick"
 			                        _strideNode="Stride"
 			                        _lookSourceObject="LookSource" />
 		</_listComponent>

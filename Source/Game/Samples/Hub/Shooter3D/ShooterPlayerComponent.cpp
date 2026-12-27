@@ -520,7 +520,7 @@ namespace sw
         {
             // 쓰러짐 클립이 도는 동안 멈춰 있다가 판을 처음부터 다시 시작한다.
             _downTimer += step;
-            pCamera->setEyePosition( getEyePosition() );
+            placeViewCamera( *pCamera );
             scheduleFlush(); // HUD 갱신을 예약한다. 쓰러짐 클립이 끝나면 판도 다시 시작한다.
             return;
         }
@@ -534,7 +534,7 @@ namespace sw
             runIntent( *pGameMode, *pCamera, *pPawn, pPawn->getIntent(), step, 0u );
 
         _lookYaw = pCamera->getLook().getYaw();
-        pCamera->setEyePosition( getEyePosition() );
+        placeViewCamera( *pCamera );
         _arrWeapon[_weaponIndex].queueSound( _soundQueue ); // 무기 표의 소리 — 플레이어 자신의 총이라 2D 다
         // HUD 는 틱이 끝난 뒤 넣는다(위젯은 게임 스레드만 고친다). 탄약, 체력, 맞음 표시가 거의 매 프레임 바뀐다.
         scheduleFlush();
@@ -675,7 +675,12 @@ namespace sw
         resolveShots( manager );
         resolveMelee( manager );
         stepBullets( manager, step );
-        pCamera->setEyePosition( getEyePosition() ); // 걸음 뒤의 자리로 이번 프레임을 그린다
+        placeViewCamera( *pCamera ); // 걸음 뒤의 자리로 이번 프레임을 그린다
+        // 몸은 이 걸음 앞(제 틱)에 발을 읽었다 — 걸음 뒤의 발로 다시 둔다. 애니메이션 단계가 이 자리의 몸으로 손을 시점 총에 붙인다.
+        GameObject* const           pBody   = manager.resolveGameObject( _body );
+        ShooterViewComponent* const pAvatar = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+        if ( pAvatar != nullptr )
+            pAvatar->placeAtFeet( getDisplayFeetPosition() );
     }
 
     void ShooterPlayerComponent::takeDamage( float32 amount )
@@ -792,6 +797,27 @@ namespace sw
         const float32                       height    = chooseEyeHeight( _eyeHeight, _bodyEyeHeight, _bodyLegLift, pMovement != nullptr && pMovement->isNetDriven() );
         const bool                          bCrouched = _bInCover == SW_TRUE && _handling.getAimBlend() < ShooterPlayerComponentInternal::kPeekBlend;
         return bCrouched ? height * ShooterPlayerComponentInternal::kCoverEyeScale : height;
+    }
+
+    float32 ShooterPlayerComponent::computeKickAmount( float32 recoil, float32 fullRecoil, float32 timeSinceShot, float32 recoverTime )
+    {
+        const bool bKicked = fullRecoil > 0.0f && recoverTime > 0.0f && 0.0f <= timeSinceShot && timeSinceShot < recoverTime;
+        if ( bKicked == false )
+            return 0.0f;
+        const float32 left = 1.0f - timeSinceShot / recoverTime; // 돌아올 길의 남은 몫 — 제곱해 처음에 빠르게 돌아온다
+        return MathUtil::clamp( recoil / fullRecoil, 0.0f, 1.0f ) * left * left;
+    }
+
+    float32 ShooterPlayerComponent::computeGunKick() const
+    {
+        // 반동의 크기는 든 총의 정의에서 읽는다(부착물이 줄인 값) — 마지막 발의 값(`_lastShotRecoil`)은 싣지 않는 칸이라 되살린 판의 그림이 기록과 갈린다.
+        return computeKickAmount( getCurrentWeapon().getDef()._recoilPitch.radians(), _fullKickRecoil.radians(), _timeSinceShot, _kickRecover.toSecondsFloat32() );
+    }
+
+    void ShooterPlayerComponent::placeViewCamera( FirstPersonCameraComponent& camera ) const
+    {
+        camera.setViewModelKick( computeGunKick() );
+        camera.setEyePosition( getEyePosition() );
     }
 
     float3 ShooterPlayerComponent::computeAimOrigin() const
