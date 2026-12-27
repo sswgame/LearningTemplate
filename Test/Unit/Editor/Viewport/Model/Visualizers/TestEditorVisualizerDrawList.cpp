@@ -1,17 +1,30 @@
-// 시각화 도형 값 목록 — 상자 12 모서리 · 닫힌 꺾은선 · 물리 선 출구의 통계 칸 · 비우기(그리는 쪽이 값만 받는다) · 한 박자 늦어도 되는 시각화의 도형 다시 쓰기.
+// 시각화 도형 값 목록 — 상자 12 모서리 · 닫힌 꺾은선 · 물리 선 출구의 통계 칸 · 비우기(그리는 쪽이 값만 받는다) · 한 박자 늦어도 되는 시각화의 도형 다시 쓰기(내비메시 시각화의 입력 요약 포함).
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/AABB.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/IClock.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
+#include "Engine/World/Navigation/INavMesh.h"
+#include "Engine/World/Navigation/NavMeshGeometry.h"
+#include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestEditorVisualizerDrawList )
 
@@ -105,6 +118,39 @@ namespace
             drawList.gatherOne( 0, &gatherRetained, args );
             return args._pStats->_debugDraw._segmentCount;
         }
+
+        /** @brief 등록된 시각화 @p visualizerID 의 모으기 함수입니다. 없으면 nullptr 입니다. */
+        static sw::editor::EditorVisualizerRetainedShapes::GatherFunction findGather( sw::string_view visualizerID )
+        {
+            const uint32 count = sw::editor::EditorViewportVisualizer::getCount();
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                const sw::editor::EditorVisualizerRegistration& registration = sw::editor::EditorViewportVisualizer::getAt( index );
+                if ( sw::string_view{ registration._pID } == visualizerID )
+                    return registration._pGather;
+            }
+            return nullptr;
+        }
+    };
+
+    /** @brief 원점에 놓인 16 m × 16 m 바닥 상자 하나를 내는 내비 기하입니다. */
+    class EditorVisualizerTestFloorSource final : public sw::INavGeometrySource
+    {
+    public:
+        explicit EditorVisualizerTestFloorSource( const sw::GameObject* pOwner )
+            : _pOwner{ pOwner }
+        {
+        }
+
+        const sw::GameObject* getNavGeometryOwner() const override { return _pOwner; }
+        bool                  shouldOverrideOwnerGeometry() const override { return true; }
+        void                  collectNavGeometry( sw::NavMeshGeometry& outGeometry, uint8 area ) const override
+        {
+            SW_EXPECT_TRUE( outGeometry.addBox( sw::float3{ 8.0f, 0.5f, 8.0f }, sw::float4x4::makeTranslation( sw::float3{} ), area ) );
+        }
+
+    private:
+        const sw::GameObject* _pOwner;
     };
 } // namespace
 
@@ -179,6 +225,65 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, DeterministicRunGathersRetainedVisua
     }
     SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listRetained.size() );
     SW_EXPECT_TRUE( drawList._listRetained[0]._listLine.empty() );
+}
+
+/**
+ * @brief [EditorVisualizerDrawListTest] 내비메시 시각화는 창 예산이 찬 동안에도 베이크로 내비메시가 서면 그 프레임에 다시 모은다 — 입력 요약에 마련한 내비메시의 판이 든다.
+ *        요약이 씬뿐이면 지난번(내비메시 없음)의 빈 도형을 다시 써 선이 나오지 않는다
+ */
+SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavMeshIsBaked )
+{
+    using Internal = EditorVisualizerDrawListTestInternal;
+    const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
+    sw::GlobalVariableInfo* const                pBudget = sw::editor::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_editorRefreshBudgetMicroseconds" );
+    SW_REQUIRE_NOT_NULL( pBudget );
+    const sw::test::ScopedGlobalVariableValue budget{ *pBudget, "1" };
+    SW_REQUIRE_TRUE( budget.isApplied() );
+    const sw::editor::EditorVisualizerRetainedShapes::GatherFunction pGather = Internal::findGather( "navmesh" );
+    SW_REQUIRE_TRUE( pGather != nullptr );
+
+    const sw::NavMeshSettings navMeshDef = sw::test::NavTestSettings::makeSingleAgent();
+    const sw::hashed_string   agentName  = navMeshDef._listAgentType[0]._name;
+    sw::SceneDocument         document{};
+    document._name   = "NavVisualizer";
+    document._bValid = true;
+    document._listGameObjectNode.push_back( sw::test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
+    sw::Scene scene{ "NavVisualizer" };
+    SW_REQUIRE_TRUE( scene.instantiate( document ) );
+    sw::GameObjectManager&          objects    = *scene.getObjectManager();
+    sw::SceneNavigationSubsystem&   navigation = objects.getSubsystem<sw::SceneNavigationSubsystem>();
+    EditorVisualizerTestFloorSource floor{ objects.findGameObjectByName( sw::hashed_string{ "Ground" } ) };
+    const sw::Subscription          floorSubscription = navigation.registerGeometrySource( &floor );
+    navigation.setSettings( navMeshDef );
+
+    sw::ManualClock                      clock{ sw::MonotonicMilliseconds{ 0 } }; // 밀지 않는다 — 창이 넘어가 예산이 다시 차는 일이 없다
+    sw::editor::EditorVisualizerDrawList drawList;
+    drawList._clock = clock;
+    sw::editor::EditorViewportVisualizerArgs args{};
+    args._pObjectManager = &objects;
+
+    // 내비메시가 없는 동안 예산을 채운다(빈 모으기도 1 ns 이상을 쓴다)
+    drawList.gatherOne( 0, pGather, args );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listRetained.size() );
+    sw::FrameTimeBudget& refreshBudget = drawList._listRetained[0]._refreshBudget.getBudget();
+    for ( uint32 frame = 1; frame < Internal::kMaxGatherCountUntilSpent && refreshBudget.isExhausted() == false; ++frame )
+    {
+        drawList.clear();
+        drawList.gatherOne( 0, pGather, args );
+    }
+    SW_REQUIRE_TRUE( refreshBudget.isExhausted() );
+    SW_EXPECT_TRUE( drawList._listLine.empty() );
+
+    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    drawList.clear();
+    drawList.gatherOne( 0, pGather, args );
+    const size_t bakedLineCount = drawList._listLine.size();
+    SW_EXPECT_TRUE( bakedLineCount > 0 );
+
+    // 내비메시가 그대로면 찬 예산 동안 지난 선을 다시 싣는다
+    drawList.clear();
+    drawList.gatherOne( 0, pGather, args );
+    SW_EXPECT_EQUAL( bakedLineCount, drawList._listLine.size() );
 }
 
 SW_TEST_FILE_END()
