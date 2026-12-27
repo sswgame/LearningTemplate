@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -63,10 +64,12 @@ namespace sw
 
     bool ScenePreloadList::write( const AbsolutePath& diskPath, const vector<string>& listPath )
     {
-        JSONDocument document;
-        JSONValue    root = document.makeObject();
-        root.set( "version" ).setUint( kFormat._version );
-        JSONValue paths = root.set( "paths" );
+        // 키 이름은 읽는 형식의 칸 이름이다 — 칸을 고치면 읽기와 쓰기가 함께 따라온다.
+        const ScenePreloadListFile fileShape{};
+        JSONDocument               document;
+        JSONValue                  root = document.makeObject();
+        root.set( XMLFields::getFieldAttributeName( fileShape, fileShape._version ) ).setUint( kFormat._version );
+        JSONValue paths = root.set( XMLFields::getFieldAttributeName( fileShape, fileShape._listPath ) );
         paths.setArray();
         for ( const string& path : listPath )
         {
