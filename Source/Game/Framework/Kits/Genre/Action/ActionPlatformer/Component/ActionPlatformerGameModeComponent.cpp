@@ -844,7 +844,7 @@ namespace sw
             if ( action._bFire == SW_TRUE )
             {
                 const float2 velocity{ static_cast<float32>( enemy._brain.getFacing() ) * action._fireSpeed, 0.0f };
-                (void)combat.spawnProjectile( ActionPlatformerCombatSimulation::makeProjectile( enemy._position, velocity, ActionPlatformerCombatSimulation::kEnemyTeam, _enemyShotDamage, _enemyShotLifetime ) );
+                (void)combat.spawnProjectile( ActionPlatformerCombatSimulation::makeProjectile( enemy._position, velocity, kEnemyTeam, _enemyShotDamage, _enemyShotLifetime ) );
             }
             const bool bStrike = action._bAttack == SW_TRUE && action._bStateChanged == SW_TRUE && distance <= _enemyReach; // 근접은 공격 상태에 들어선 프레임에 한 번
             if ( bStrike )
@@ -870,7 +870,7 @@ namespace sw
                 const float2 position{ shot->_position._x, shot->_position._y };
                 _hook.attachShot( position, shot->_damage );
                 vector<ProjectileState> listTaken;
-                (void)combat.takeProjectileHits( ActionPlatformerCombatSimulation::kEnemyTeam, position, MathUtil::kCoarseEpsilon, listTaken );
+                (void)combat.takeProjectileHits( kEnemyTeam, position, MathUtil::kCoarseEpsilon, listTaken );
                 SW_LOG_INFO_ID( "ActionPlatformer.HookedShot", "[ActionPlatformer] chain caught a shot" );
             }
             else if ( enemy.has_value() )
@@ -930,7 +930,7 @@ namespace sw
         vector<const ProjectileState*> listShot;
         for ( const ProjectileState& projectile : _combat->getProjectiles() )
         {
-            if ( projectile._team != ActionPlatformerCombatSimulation::kEnemyTeam )
+            if ( projectile._team != kEnemyTeam )
                 continue;
             listPosition.push_back( float2{ projectile._position._x, projectile._position._y } );
             listShot.push_back( &projectile );
@@ -954,7 +954,7 @@ namespace sw
         }
         else
         {
-            (void)_combat->spawnProjectile( ActionPlatformerCombatSimulation::makeProjectile( _hook.getPosition(), float2{ velocity, 0.0f }, ActionPlatformerCombatSimulation::kPlayerTeam,
+            (void)_combat->spawnProjectile( ActionPlatformerCombatSimulation::makeProjectile( _hook.getPosition(), float2{ velocity, 0.0f }, kPlayerTeam,
                                                                                               _hook.getShotDamage(), _enemyShotLifetime ) );
         }
         SW_LOG_INFO_ID( "ActionPlatformer.Thrown", "[ActionPlatformer] chain threw what it held" );
@@ -1012,14 +1012,14 @@ namespace sw
         {
             if ( enemy._bAlive == SW_FALSE )
                 continue;
-            const int32 hitCount = combat.takeProjectileHits( ActionPlatformerCombatSimulation::kPlayerTeam, enemy._position, _enemyRadius, listHit );
+            const int32 hitCount = combat.takeProjectileHits( kPlayerTeam, enemy._position, _enemyRadius, listHit );
             for ( int32 hit = 0; hit < hitCount && enemy._bAlive == SW_TRUE; ++hit )
             {
                 hurtEnemy( enemy );
             }
         }
         stepEnemies();
-        const int32 playerHitCount = combat.takeProjectileHits( ActionPlatformerCombatSimulation::kEnemyTeam, _body.getPosition(), _playerRadius, listHit );
+        const int32 playerHitCount = combat.takeProjectileHits( kEnemyTeam, _body.getPosition(), _playerRadius, listHit );
         for ( int32 hit = 0; hit < playerHitCount; ++hit )
         {
             hurtPlayer();
