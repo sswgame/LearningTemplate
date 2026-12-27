@@ -102,40 +102,44 @@ namespace sw
         const float32 trace = matrix._11 + matrix._22 + matrix._33;
         if ( trace > 0.f )
         {
-            const float32 s    = MathUtil::sqrt( MathUtil::max( 0.0f, trace + 1.0f ) ) * 2.f;
+            const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, trace + 1.0f ) ); // 가장 큰 성분의 두 배
+            const float32 s    = root * 2.f;
             const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
             return quaternion{
                 ( matrix._23 - matrix._32 ) * invS,
                 ( matrix._31 - matrix._13 ) * invS,
                 ( matrix._12 - matrix._21 ) * invS,
-                0.25f * s };
+                root * 0.5f };
         }
         if ( matrix._11 >= matrix._22 && matrix._11 >= matrix._33 )
         {
-            const float32 s    = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._11 - matrix._22 - matrix._33 ) ) * 2.f;
+            const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._11 - matrix._22 - matrix._33 ) );
+            const float32 s    = root * 2.f;
             const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
             return quaternion{
-                0.25f * s,
+                root * 0.5f,
                 ( matrix._12 + matrix._21 ) * invS,
                 ( matrix._13 + matrix._31 ) * invS,
                 ( matrix._23 - matrix._32 ) * invS };
         }
         if ( matrix._22 >= matrix._33 )
         {
-            const float32 s    = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._22 - matrix._11 - matrix._33 ) ) * 2.f;
+            const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._22 - matrix._11 - matrix._33 ) );
+            const float32 s    = root * 2.f;
             const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
             return quaternion{
                 ( matrix._12 + matrix._21 ) * invS,
-                0.25f * s,
+                root * 0.5f,
                 ( matrix._23 + matrix._32 ) * invS,
                 ( matrix._31 - matrix._13 ) * invS };
         }
-        const float32 s    = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._33 - matrix._11 - matrix._22 ) ) * 2.f;
+        const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._33 - matrix._11 - matrix._22 ) );
+        const float32 s    = root * 2.f;
         const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
         return quaternion{
             ( matrix._13 + matrix._31 ) * invS,
             ( matrix._23 + matrix._32 ) * invS,
-            0.25f * s,
+            root * 0.5f,
             ( matrix._12 - matrix._21 ) * invS };
     }
 

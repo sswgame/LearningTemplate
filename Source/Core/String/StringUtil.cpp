@@ -306,11 +306,9 @@ namespace sw
                     if ( c1 != c2 )
                         return c1 - c2;
                 }
-                if ( lhs.size() < rhs.size() )
-                    return -1;
-                if ( lhs.size() > rhs.size() )
-                    return 1;
-                return 0;
+                if ( lhs.size() == rhs.size() )
+                    return 0;
+                return lhs.size() < rhs.size() ? -1 : 1;
             }
 
             /**
@@ -726,10 +724,8 @@ namespace sw
     {
         if ( pLhs == pRhs )
             return 0;
-        if ( pLhs == nullptr )
-            return -1;
-        if ( pRhs == nullptr )
-            return 1;
+        if ( pLhs == nullptr || pRhs == nullptr )
+            return pLhs == nullptr ? -1 : 1; // 널이 앞선다
         return StringUtilInternal::compareView( string_view( pLhs ), string_view( pRhs ), textCase );
     }
 
@@ -737,10 +733,8 @@ namespace sw
     {
         if ( pLhs == pRhs )
             return 0;
-        if ( pLhs == nullptr )
-            return -1;
-        if ( pRhs == nullptr )
-            return 1;
+        if ( pLhs == nullptr || pRhs == nullptr )
+            return pLhs == nullptr ? -1 : 1; // 널이 앞선다
         return StringUtilInternal::compareView( wstring_view( pLhs ), wstring_view( pRhs ), textCase );
     }
 

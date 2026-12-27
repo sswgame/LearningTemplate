@@ -361,10 +361,8 @@ namespace sw
     {
         if ( pLhs == pRhs || size == 0 )
             return 0;
-        if ( pLhs == nullptr )
-            return -1;
-        if ( pRhs == nullptr )
-            return 1;
+        if ( pLhs == nullptr || pRhs == nullptr )
+            return pLhs == nullptr ? -1 : 1; // 널이 앞선다
         return std::memcmp( pLhs, pRhs, size );
     }
 

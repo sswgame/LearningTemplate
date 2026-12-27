@@ -44,10 +44,10 @@ namespace sw
         /** @brief SipHash-2-4 입니다. 같은 키와 입력이면 어느 플랫폼에서도 같은 값이다(바이트는 리틀 엔디언으로 읽는다). */
         [[nodiscard]] static uint64 sipHash24( const SipHashKey& key, const uint8* pData, size_t size )
         {
-            uint64       v0     = key._k0 ^ 0x736f6d6570736575ULL;
-            uint64       v1     = key._k1 ^ 0x646f72616e646f6dULL;
-            uint64       v2     = key._k0 ^ 0x6c7967656e657261ULL;
-            uint64       v3     = key._k1 ^ 0x7465646279746573ULL;
+            uint64       v0     = key._k0 ^ kInitialState0;
+            uint64       v1     = key._k1 ^ kInitialState1;
+            uint64       v2     = key._k0 ^ kInitialState2;
+            uint64       v3     = key._k1 ^ kInitialState3;
             const size_t blocks = size / 8;
             for ( size_t block = 0; block < blocks; ++block )
             {
@@ -71,24 +71,37 @@ namespace sw
         }
 
     private:
-        static uint64 rotateLeft( uint64 value, int32 bits ) { return ( value << bits ) | ( value >> ( 64 - bits ) ); }
+        // SipHash 명세의 초기 상태 — "somepseudorandomlygeneratedbytes" 를 여덟 글자씩 자른 값이다.
+        static constexpr uint64 kInitialState0 = 0x736f6d6570736575ULL;
+        static constexpr uint64 kInitialState1 = 0x646f72616e646f6dULL;
+        static constexpr uint64 kInitialState2 = 0x6c7967656e657261ULL;
+        static constexpr uint64 kInitialState3 = 0x7465646279746573ULL;
+        // SipRound 의 회전 수(명세 값) — 반 라운드마다 v1 · v3 를 돌리고 v0 · v2 는 반 낱말을 돌린다.
+        static constexpr int32 kWordBits         = 64;
+        static constexpr int32 kHalfWordBits     = 32;
+        static constexpr int32 kFirstHalfV1Bits  = 13;
+        static constexpr int32 kFirstHalfV3Bits  = 16;
+        static constexpr int32 kSecondHalfV3Bits = 21;
+        static constexpr int32 kSecondHalfV1Bits = 17;
+
+        static uint64 rotateLeft( uint64 value, int32 bits ) { return ( value << bits ) | ( value >> ( kWordBits - bits ) ); }
 
         static void sipRound( uint64& v0, uint64& v1, uint64& v2, uint64& v3 )
         {
             v0 += v1;
-            v1 = rotateLeft( v1, 13 );
+            v1 = rotateLeft( v1, kFirstHalfV1Bits );
             v1 ^= v0;
-            v0 = rotateLeft( v0, 32 );
+            v0 = rotateLeft( v0, kHalfWordBits );
             v2 += v3;
-            v3 = rotateLeft( v3, 16 );
+            v3 = rotateLeft( v3, kFirstHalfV3Bits );
             v3 ^= v2;
             v0 += v3;
-            v3 = rotateLeft( v3, 21 );
+            v3 = rotateLeft( v3, kSecondHalfV3Bits );
             v3 ^= v0;
             v2 += v1;
-            v1 = rotateLeft( v1, 17 );
+            v1 = rotateLeft( v1, kSecondHalfV1Bits );
             v1 ^= v2;
-            v2 = rotateLeft( v2, 32 );
+            v2 = rotateLeft( v2, kHalfWordBits );
         }
 
         /** @brief @p count(0..8) 바이트를 리틀 엔디언 정수로 읽습니다. */

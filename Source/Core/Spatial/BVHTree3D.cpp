@@ -15,7 +15,8 @@ namespace sw
     {
         struct BVHTree3DInternal
         {
-            static constexpr float32 kSurfaceAreaFactor = 2.0f;
+            static constexpr int32   kMaxHeightDifference = 1; ///< 두 자식의 높이 차가 이보다 크면 회전한다(AVL)
+            static constexpr float32 kSurfaceAreaFactor   = 2.0f;
             /**
              * @brief 순회 스택의 칸 수입니다. 트리는 삽입 · 삭제마다 회전으로 균형을 잡으므로 높이는 원소 수의 로그로 자라고,
              *        깊이 우선 스택은 높이 + 1 을 넘지 않습니다. 256 이면 원소 수와 상관없이 남습니다.
@@ -404,12 +405,12 @@ namespace sw
         const int32 iB            = A._leftChild;
         const int32 iC            = A._rightChild;
         const int32 balanceFactor = _listNode[static_cast<size_t>( iC )]._height - _listNode[static_cast<size_t>( iB )]._height;
-        if ( balanceFactor > 1 )
+        if ( balanceFactor > BVHTree3DInternal::kMaxHeightDifference )
         {
             rotateUp( nodeIndex, iC, iB, true ); // C 를 위로 회전한다
             return iC;
         }
-        if ( balanceFactor < -1 )
+        if ( balanceFactor < -BVHTree3DInternal::kMaxHeightDifference )
         {
             rotateUp( nodeIndex, iB, iC, false ); // B 를 위로 회전한다
             return iB;

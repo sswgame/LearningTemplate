@@ -81,9 +81,8 @@ namespace sw
             if ( hTimer != nullptr )
             {
                 LARGE_INTEGER dueTime{};
-                dueTime.QuadPart = -( remaining / kNanosecondsPerTimerTick ); // 음수 = 상대, 100 ns 단위
-                if ( dueTime.QuadPart == 0 )
-                    dueTime.QuadPart = -1;
+                const int64   ticks = remaining / kNanosecondsPerTimerTick;
+                dueTime.QuadPart    = -( ticks > 0 ? ticks : 1 ); // 음수 = 상대, 100 ns 단위. 한 틱보다 짧으면 한 틱을 기다린다
                 if ( SetWaitableTimer( hTimer, &dueTime, 0, nullptr, nullptr, FALSE ) != FALSE )
                 {
                     (void)WaitForSingleObject( hTimer, INFINITE );

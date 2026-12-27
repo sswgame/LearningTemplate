@@ -61,11 +61,9 @@ namespace sw
             static int32 getBracketDelta( const string_view spelling ) noexcept
             {
                 const bool bOpeningBracket = spelling == "(" || spelling == "[" || spelling == "{" || spelling == "<";
-                if ( bOpeningBracket )
-                    return 1;
                 const bool bClosingBracket = spelling == ")" || spelling == "]" || spelling == "}" || spelling == ">";
-                if ( bClosingBracket )
-                    return -1;
+                if ( bOpeningBracket || bClosingBracket )
+                    return bOpeningBracket ? 1 : -1;
                 if ( spelling == ">>" )
                     return -2;
                 return 0;

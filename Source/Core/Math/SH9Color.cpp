@@ -12,14 +12,19 @@ namespace sw
         /** @brief 실수 SH 기저의 정규화 상수와 코사인 로브 컨볼루션 비율입니다. π 계열은 MathUtil 에서만 가져온다. */
         struct SH9ColorInternal
         {
+            static constexpr float32 kBand1RatioSquare      = 3.0f;  ///< L1 기저는 L0 기저의 √3 배다
+            static constexpr float32 kBand2CrossRatioSquare = 15.0f; ///< L2 의 xy · yz · xz 기저는 L0 기저의 √15 배다
+            static constexpr float32 kBand2ZonalRatioSquare = 5.0f;  ///< L2 의 (3z² − 1) 기저는 L0 기저의 √5 / 2 배다
+            static constexpr float32 kZonalZSquareScale     = 3.0f;  ///< L2 띠 기저 다항식 3z² − 1 의 3
+
             /** @brief 1 / (2√π) — L0 기저입니다. */
             static float32 computeBand0() { return 0.5f / MathUtil::sqrt( MathUtil::kPi ); }
             /** @brief √3 / (2√π) — L1 기저입니다. */
-            static float32 computeBand1() { return MathUtil::sqrt( 3.0f ) * computeBand0(); }
+            static float32 computeBand1() { return MathUtil::sqrt( kBand1RatioSquare ) * computeBand0(); }
             /** @brief √15 / (2√π) — L2 의 xy · yz · xz 기저입니다. */
-            static float32 computeBand2Cross() { return MathUtil::sqrt( 15.0f ) * computeBand0(); }
+            static float32 computeBand2Cross() { return MathUtil::sqrt( kBand2CrossRatioSquare ) * computeBand0(); }
             /** @brief √5 / (4√π) — L2 의 (3z² − 1) 기저입니다. */
-            static float32 computeBand2Zonal() { return MathUtil::sqrt( 5.0f ) * computeBand0() * 0.5f; }
+            static float32 computeBand2Zonal() { return MathUtil::sqrt( kBand2ZonalRatioSquare ) * computeBand0() * 0.5f; }
             /** @brief √15 / (4√π) — L2 의 (x² − y²) 기저입니다. */
             static float32 computeBand2Square() { return computeBand2Cross() * 0.5f; }
 
@@ -51,7 +56,7 @@ namespace sw
         outArrBasis[3]      = band1 * dirX;
         outArrBasis[4]      = cross * dirX * dirY;
         outArrBasis[5]      = cross * dirY * dirZ;
-        outArrBasis[6]      = Internal::computeBand2Zonal() * ( 3.0f * dirZ * dirZ - 1.0f );
+        outArrBasis[6]      = Internal::computeBand2Zonal() * ( SH9ColorInternal::kZonalZSquareScale * dirZ * dirZ - 1.0f );
         outArrBasis[7]      = cross * dirX * dirZ;
         outArrBasis[8]      = Internal::computeBand2Square() * ( dirX * dirX - dirY * dirY );
     }
@@ -60,7 +65,7 @@ namespace sw
     {
         // 상수 함수는 L0 만 있다 — ∫ c · Y0 dω = c · 4π · Y0 = c · 2√π.
         SH9Color      result{};
-        const float32 scale       = 4.0f * MathUtil::kPi * SH9ColorInternal::computeBand0();
+        const float32 scale       = MathUtil::kSphereSolidAngle * SH9ColorInternal::computeBand0();
         result._arrCoefficient[0] = radiance._x * scale;
         result._arrCoefficient[1] = radiance._y * scale;
         result._arrCoefficient[2] = radiance._z * scale;
@@ -154,7 +159,7 @@ namespace sw
         {
             const float32* pBasis      = _arrCoefficient + channel; // 계수 k 의 이 채널은 pBasis[k * 3]
             outArrElement[channel]     = float4{ pBasis[3 * stride] * band1, pBasis[1 * stride] * band1, pBasis[2 * stride] * band1, pBasis[0] * band0 - pBasis[6 * stride] * zonal };
-            outArrElement[3 + channel] = float4{ pBasis[4 * stride] * cross, pBasis[5 * stride] * cross, pBasis[6 * stride] * zonal * 3.0f, pBasis[7 * stride] * cross };
+            outArrElement[3 + channel] = float4{ pBasis[4 * stride] * cross, pBasis[5 * stride] * cross, pBasis[6 * stride] * zonal * SH9ColorInternal::kZonalZSquareScale, pBasis[7 * stride] * cross };
         }
         outArrElement[6] = float4{ _arrCoefficient[8 * stride] * square, _arrCoefficient[8 * stride + 1] * square, _arrCoefficient[8 * stride + 2] * square, 0.0f };
     }
