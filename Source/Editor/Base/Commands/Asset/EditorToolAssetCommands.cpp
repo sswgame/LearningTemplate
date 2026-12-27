@@ -17,7 +17,7 @@
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Shell/Widgets/Model/EditorDisplayNameUtil.h"
+#include "Editor/Shell/Widget/Model/EditorDisplayNameUtil.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Data/Asset/AssetManager.h"

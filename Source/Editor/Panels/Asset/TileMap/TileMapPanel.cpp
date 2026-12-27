@@ -20,8 +20,8 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Input/Model/EditorInputActionNames.h"
-#include "Editor/Shell/Widgets/EditorVirtualList.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorVirtualList.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"

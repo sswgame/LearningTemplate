@@ -18,7 +18,7 @@
 #include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/System/Config/GameSelection.h"
 

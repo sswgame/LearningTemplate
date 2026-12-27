@@ -8,7 +8,7 @@
 #include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"

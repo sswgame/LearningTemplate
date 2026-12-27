@@ -1,7 +1,7 @@
 // ShooterWeaponReloadTest — 무기 표가 다시 읽히면 든 총의 정의와 패드 방아쇠 효과가 새 표를 따르고 탄약은 남는 것(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"

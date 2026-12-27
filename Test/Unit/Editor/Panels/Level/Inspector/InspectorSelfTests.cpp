@@ -3,7 +3,7 @@
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"

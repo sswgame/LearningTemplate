@@ -15,7 +15,7 @@
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/System/Config/ConfigSubsystem.h"

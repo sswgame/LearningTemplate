@@ -9,7 +9,7 @@
 
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"

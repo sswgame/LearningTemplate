@@ -20,7 +20,7 @@
 
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
-#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
+#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"

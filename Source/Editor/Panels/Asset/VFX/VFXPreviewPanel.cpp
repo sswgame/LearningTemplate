@@ -16,8 +16,8 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"

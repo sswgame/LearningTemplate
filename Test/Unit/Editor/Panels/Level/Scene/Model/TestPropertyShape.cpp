@@ -4,10 +4,10 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"

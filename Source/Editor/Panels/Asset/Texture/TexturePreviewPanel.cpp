@@ -17,7 +17,7 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Text/Localization/LocalizedText.h"

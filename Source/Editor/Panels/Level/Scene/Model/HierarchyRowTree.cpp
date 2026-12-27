@@ -12,7 +12,7 @@
 
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSiblingOrder.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Object/Component/Component.h"

@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/Layout/OverlayPanel.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"

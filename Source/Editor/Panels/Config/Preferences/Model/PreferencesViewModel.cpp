@@ -9,8 +9,8 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
 
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 

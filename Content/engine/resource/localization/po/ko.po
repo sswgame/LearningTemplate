@@ -625,22 +625,22 @@ msgctxt "Enum.FogVolumeState.Underwater"
 msgid "The camera is under water. Underwater fog has no volume."
 msgstr "카메라가 물속입니다. 물속 안개에는 볼륨이 없습니다."
 
-#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Device/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Empty"
 msgid "Empty"
 msgstr "없음"
 
-#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Device/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Full"
 msgid "Full (100%)"
 msgstr "가득(100%)"
 
-#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Device/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Low"
 msgid "Low"
 msgstr "낮음"
 
-#: Source/Engine/Platform/Input/Devices/GamepadDevice.h
+#: Source/Engine/Platform/Input/Device/GamepadDevice.h
 msgctxt "Enum.GamepadBatteryLevel.Medium"
 msgid "Medium"
 msgstr "중간"
@@ -1348,7 +1348,7 @@ msgctxt "Main Menu"
 msgid "Main Menu"
 msgstr "메인 메뉴"
 
-#: Source/Engine/UI/Widgets/TextInputWidget.cpp
+#: Source/Engine/UI/Widget/TextInputWidget.cpp
 msgctxt "Notification.ClipboardWriteFailed"
 msgid "Could not copy to the clipboard."
 msgstr "클립보드에 복사하지 못했습니다."

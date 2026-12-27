@@ -13,9 +13,9 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
-#include "Engine/Platform/Input/Devices/KeyboardDevice.h"
-#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/KeyboardDevice.h"
+#include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Window/GenericWindow.h"

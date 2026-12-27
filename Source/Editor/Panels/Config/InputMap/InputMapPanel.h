@@ -10,7 +10,7 @@
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
+#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 namespace sw::editor
 {

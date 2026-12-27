@@ -16,9 +16,9 @@
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/Widgets/BorderPanel.h"
-#include "Engine/UI/Widgets/ImageWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/BorderPanel.h"
+#include "Engine/UI/Widget/ImageWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Framework/TestCaseRegistration.h"

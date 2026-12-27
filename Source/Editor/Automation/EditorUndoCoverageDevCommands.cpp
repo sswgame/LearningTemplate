@@ -19,9 +19,9 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridBuiltinValue.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

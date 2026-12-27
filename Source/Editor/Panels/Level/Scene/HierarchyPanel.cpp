@@ -18,9 +18,9 @@
 #include "Editor/Shell/Input/EditorCommandGUI.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Input/Model/EditorInputActionNames.h"
-#include "Editor/Shell/Widgets/EditorComponentMenu.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/EditorComponentMenu.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/Text/Localization/LocalizedText.h"

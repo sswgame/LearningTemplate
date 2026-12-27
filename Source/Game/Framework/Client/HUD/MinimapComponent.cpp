@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/Layout/CanvasPanel.h"
-#include "Engine/UI/Widgets/BorderPanel.h"
+#include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

@@ -18,8 +18,8 @@
 
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
-#include "Editor/Shell/Widgets/EditorNodeGraph.h"
-#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Shell/Widget/EditorNodeGraph.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"

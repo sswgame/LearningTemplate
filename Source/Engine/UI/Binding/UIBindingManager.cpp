@@ -15,9 +15,9 @@
 #include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Widget/ChoiceButtonWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
-#include "Engine/UI/Widgets/ChoiceButtonWidget.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"

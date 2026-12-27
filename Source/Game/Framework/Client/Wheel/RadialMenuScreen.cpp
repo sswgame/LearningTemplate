@@ -5,16 +5,16 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/ButtonWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

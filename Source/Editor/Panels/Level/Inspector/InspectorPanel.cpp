@@ -14,9 +14,9 @@
 #include "Editor/Shell/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Widgets/EditorComponentMenu.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/PropertyGrid/PropertyGridUndo.h"
+#include "Editor/Shell/Widget/EditorComponentMenu.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/PropertyGrid/PropertyGridUndo.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Text/Localization/LocalizedText.h"

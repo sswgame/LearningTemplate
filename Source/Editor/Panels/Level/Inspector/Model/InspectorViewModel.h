@@ -15,8 +15,8 @@
 
 #include "Editor/Base/Job/EditorFileCollectJob.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorImportEditModel.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
 namespace sw
 {

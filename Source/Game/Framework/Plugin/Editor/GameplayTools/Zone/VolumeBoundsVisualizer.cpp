@@ -9,7 +9,7 @@
 #include "Core/Math/AABB.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"

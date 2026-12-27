@@ -13,7 +13,7 @@
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

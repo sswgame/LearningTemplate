@@ -19,7 +19,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 

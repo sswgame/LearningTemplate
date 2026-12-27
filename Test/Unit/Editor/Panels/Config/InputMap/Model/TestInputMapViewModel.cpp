@@ -4,7 +4,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 

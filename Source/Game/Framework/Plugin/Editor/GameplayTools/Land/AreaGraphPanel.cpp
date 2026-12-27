@@ -18,8 +18,8 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorPlaneCanvas.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorPlaneCanvas.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

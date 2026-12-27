@@ -16,7 +16,7 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"

@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #if defined( SW_PLATFORM_LINUX )

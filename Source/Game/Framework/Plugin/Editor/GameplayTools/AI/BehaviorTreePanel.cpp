@@ -10,9 +10,9 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Widgets/EditorNodeGraphID.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widget/EditorNodeGraphID.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"

@@ -21,7 +21,7 @@
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
-#include "Engine/UI/Widgets/UIBrush.h"
+#include "Engine/UI/Widget/UIBrush.h"
 
 namespace sw
 {

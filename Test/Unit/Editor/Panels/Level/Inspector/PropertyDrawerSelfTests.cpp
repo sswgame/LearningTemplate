@@ -5,8 +5,8 @@
 #include "pch.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
-#include "Editor/Shell/Widgets/PropertyGrid/IPropertyDrawer.h"
-#include "Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
+#include "Editor/Shell/Widget/PropertyGrid/IPropertyDrawer.h"
+#include "Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor

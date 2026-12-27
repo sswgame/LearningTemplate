@@ -29,11 +29,11 @@
 #include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

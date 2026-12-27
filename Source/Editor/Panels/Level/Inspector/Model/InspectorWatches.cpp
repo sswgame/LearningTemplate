@@ -17,7 +17,7 @@
 #include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridComponentChoice.h"
 
 #include "Engine/Data/Curve/FloatCurve.h"
 #include "Engine/World/Object/Component/Component.h"

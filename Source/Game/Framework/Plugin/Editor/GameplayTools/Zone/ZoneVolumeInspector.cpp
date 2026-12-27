@@ -18,8 +18,8 @@
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridObjectEdit.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Text/Localization/LocalizedText.h"

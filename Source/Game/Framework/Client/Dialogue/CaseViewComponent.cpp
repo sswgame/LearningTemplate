@@ -11,7 +11,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

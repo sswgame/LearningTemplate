@@ -16,11 +16,11 @@
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/BorderPanel.h"
+#include "Engine/UI/Widget/ImageWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/BorderPanel.h"
-#include "Engine/UI/Widgets/ImageWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestUiWidgets, 0, "UI 벤치 — 격자 셀 수(셀마다 테두리 · 아이콘 · 글, 대부분 스크롤 밖) (0=사용 안 함)", 0, sw::MathUtil::kMaxInt32 );
 SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestUiChurn, 0, "UI 벤치 — 프레임마다 글을 바꾸는 셀 수(앞쪽 보이는 셀 안에서 돈다)", 0, sw::MathUtil::kMaxInt32 );

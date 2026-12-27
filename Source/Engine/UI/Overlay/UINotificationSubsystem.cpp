@@ -15,8 +15,8 @@
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include <utility>
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Platform/Input/Devices/KeyboardDevice.h"
+#include "Engine/Platform/Input/Device/KeyboardDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"

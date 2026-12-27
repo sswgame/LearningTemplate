@@ -11,7 +11,7 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorThemeColorKey.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/SystemFontLocator.h"

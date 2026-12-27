@@ -19,7 +19,7 @@ namespace sw
 namespace sw::editor
 {
     struct EditorIconGlyphTable;
-    struct EditorStyleFont; // Shell/Widgets/EditorWidgets.h
+    struct EditorStyleFont; // Shell/Widget/EditorWidgets.h
 
     /**
      * @class EditorFontSetup

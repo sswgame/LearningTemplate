@@ -7,7 +7,7 @@
 #include "Core/String/Name/TagID.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"

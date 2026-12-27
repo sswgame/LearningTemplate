@@ -9,7 +9,7 @@
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 

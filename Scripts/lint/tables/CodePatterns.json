@@ -43,7 +43,7 @@
         "Source/Editor/Shell/GUI/Theme/EditorThemeUtil.h": "EditorPx::toScreen 이 배율을 곱하는 자리다",
         "Source/Editor/Shell/GUI/Theme/EditorThemeUtil.cpp": "배율의 정의다",
         "Source/Editor/Shell/GUI/Theme/EditorThemeWatches.cpp": "테마 감시 값이 배율 자체를 내보인다",
-        "Source/Editor/Shell/Widgets/EditorWidgets.cpp": "위젯 안이다(표 고정 열 폭 · 이름표 열 토큰 PropertyLabelWidth 는 96 DPI 값이라 여기서 곱한다)",
+        "Source/Editor/Shell/Widget/EditorWidgets.cpp": "위젯 안이다(표 고정 열 폭 · 이름표 열 토큰 PropertyLabelWidth 는 96 DPI 값이라 여기서 곱한다)",
         "Source/Editor/ImGuiEditor.cpp": "모니터 DPI 를 받아 배율을 정하고 그 값을 기록하는 쪽이다"
     },
     "_imguiSize": {},
@@ -61,14 +61,14 @@
         "Source/Editor/Shell/GUI/Popup/QuickSearchPopup.h|_widestBadgeWidth": "잰 배지 폭을 든 비공개 상태다",
         "Source/Editor/Shell/GUI/Popup/QuickSearchPopup.h|overlayWidth": "비공개 함수가 이번 프레임에 잰 오버레이 폭을 받는다",
         "Source/Editor/Shell/GUI/Theme/EditorFontSetup.h|emSize": "글꼴 크기(em)다 — 배치 크기가 아니다",
-        "Source/Editor/Shell/Widgets/EditorTimeline.h|width": "drawRowLabel 은 위젯이 잰 이름 열 화면 px 를 패널에 내주는 콜백 인자다",
-        "Source/Editor/Shell/Widgets/EditorWidgets.h|_size": "EditorStyleFont 의 글꼴 기준 크기(ImGui::PushFont 인자)다 — 배치 크기가 아니다",
-        "Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h|minHeight": "비공개 함수가 지난 프레임에 잰 행 높이를 받는다",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h|defaultHeight": "잰 적 없는 행에 쓸, 이번 프레임에 잰 높이다",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h|height": "그린 뒤 잰 행 높이를 기록한다(가상화용 잰 값)",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewState.h|_headerHeight": "잰 카테고리 머리 높이를 든 상태다",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewState.h|_height": "건너뛴 행의 지난 프레임에 잰 높이를 든 상태다",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewState.h|_rowHeight": "잰 적 없는 행의 높이(잰 값)를 든 상태다"
+        "Source/Editor/Shell/Widget/EditorTimeline.h|width": "drawRowLabel 은 위젯이 잰 이름 열 화면 px 를 패널에 내주는 콜백 인자다",
+        "Source/Editor/Shell/Widget/EditorWidgets.h|_size": "EditorStyleFont 의 글꼴 기준 크기(ImGui::PushFont 인자)다 — 배치 크기가 아니다",
+        "Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h|minHeight": "비공개 함수가 지난 프레임에 잰 행 높이를 받는다",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h|defaultHeight": "잰 적 없는 행에 쓸, 이번 프레임에 잰 높이다",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h|height": "그린 뒤 잰 행 높이를 기록한다(가상화용 잰 값)",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h|_headerHeight": "잰 카테고리 머리 높이를 든 상태다",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h|_height": "건너뛴 행의 지난 프레임에 잰 높이를 든 상태다",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h|_rowHeight": "잰 적 없는 행의 높이(잰 값)를 든 상태다"
     },
     "_editorContentScan": {
         "Source/Editor/Base/Asset/EditorContentScan.cpp|folder": "입구 자신이다(훑은 뒤 원본 곁 서술을 뺀다)",
@@ -96,7 +96,7 @@
         "Source/Game/Framework/Runtime/Online/Bus/ServerBus.cpp": "LogOnce 키(버린 메시지 경고를 한 번)다 — 겹쳐도 거절 수는 그대로 센다",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.cpp": "무작위 씨앗에 섞는 값이다(pickUnit) — 겹쳐도 같은 씨앗일 뿐 표가 아니다",
         "Source/Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.cpp": "저장 상태의 노드 id 해시다 — 만들기(populateNodes)가 NameHashIndex 로 같은 해시의 두 id 를 거절해 회로 안에서는 하나로 정해진다",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp": "인스펙터 행 높이 기억 키다 — 겹치면 한 행의 높이 추정이 섞일 뿐 데이터는 바뀌지 않는다"
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.cpp": "인스펙터 행 높이 기억 키다 — 겹치면 한 행의 높이 추정이 섞일 뿐 데이터는 바뀌지 않는다"
     },
     "_frameIntern": {
         "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.cpp|updateEnemies": "적이 죽는 순간에만 지난다",
@@ -259,8 +259,8 @@
         "Source/Host/Server/Windows/WindowsServiceHost.cpp|s_hStatus": "Windows 서비스 제어 관리자 콜백(ServiceMain · 처리기)은 문맥 인자 없이 불린다 — 프로세스에 하나인 서비스 상태다.",
         "Source/Host/Server/Windows/WindowsServiceHost.cpp|s_ppArgv": "Windows 서비스 제어 관리자 콜백(ServiceMain · 처리기)은 문맥 인자 없이 불린다 — 프로세스에 하나인 서비스 상태다.",
         "Source/Host/Server/Windows/WindowsServiceHost.cpp|s_statusMutex": "Windows 서비스 제어 관리자 콜백(ServiceMain · 처리기)은 문맥 인자 없이 불린다 — 서비스 스레드와 처리기 스레드가 함께 고치는 s_status · s_exitCode 를 묶는 잠금이다.",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.cpp|s_listRow": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
-        "Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.cpp|s_mapIndex": "지연 상수 표 — `s_listRow` 의 이름 → 자리 색인이라 입력이 코드 상수뿐이고 어느 스레드가 먼저 지어도 같은 값이다. 자리가 `ReflectBuiltinIndex` 차례라 표를 이름순으로 정렬할 수 없어 따로 둔다.",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridBuiltinValue.cpp|s_listRow": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
+        "Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridBuiltinValue.cpp|s_mapIndex": "지연 상수 표 — `s_listRow` 의 이름 → 자리 색인이라 입력이 코드 상수뿐이고 어느 스레드가 먼저 지어도 같은 값이다. 자리가 `ReflectBuiltinIndex` 차례라 표를 이름순으로 정렬할 수 없어 따로 둔다.",
         "Source/Engine/Animation/Codec/IAnimationCodec.cpp|s_arrCodec": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/Animation/Component/SkeletalMeshComponent.cpp|s_skeleton": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/World/Environment/Terrain/TerrainComponent.cpp|s_arrName": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",

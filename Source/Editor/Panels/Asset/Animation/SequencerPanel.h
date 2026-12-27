@@ -8,8 +8,8 @@
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Asset/Animation/Model/SequencerViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Shell/Widgets/EditorCurveEditorState.h"
-#include "Editor/Shell/Widgets/EditorTimeline.h"
+#include "Editor/Shell/Widget/EditorCurveEditorState.h"
+#include "Editor/Shell/Widget/EditorTimeline.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"

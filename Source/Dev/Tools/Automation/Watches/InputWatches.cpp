@@ -14,8 +14,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
-#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/Feedback/HapticEffectDef.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 

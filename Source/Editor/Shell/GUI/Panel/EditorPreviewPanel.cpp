@@ -28,9 +28,9 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Input/Model/EditorInputActionNames.h"
-#include "Editor/Shell/Widgets/EditorTimeline.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorDisplayNameUtil.h"
+#include "Editor/Shell/Widget/EditorTimeline.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorDisplayNameUtil.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"

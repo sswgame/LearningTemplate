@@ -18,7 +18,7 @@
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
-#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"

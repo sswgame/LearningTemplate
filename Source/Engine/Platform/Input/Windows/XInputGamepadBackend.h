@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/Windows/HidGamepad.h"
 
 namespace sw

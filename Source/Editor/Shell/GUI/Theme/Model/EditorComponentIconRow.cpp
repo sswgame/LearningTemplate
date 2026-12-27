@@ -9,7 +9,7 @@
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Shell/Widgets/Model/EditorWidgetStateSubsystem.h"
+#include "Editor/Shell/Widget/Model/EditorWidgetStateSubsystem.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

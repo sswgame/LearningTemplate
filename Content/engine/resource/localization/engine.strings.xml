@@ -617,22 +617,22 @@
 		</entry>
 		<entry key="Enum.GamepadBatteryLevel.Empty" source="Empty">
 			<origins>
-				<item>Source/Engine/Platform/Input/Devices/GamepadDevice.h</item>
+				<item>Source/Engine/Platform/Input/Device/GamepadDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.GamepadBatteryLevel.Full" source="Full (100%)">
 			<origins>
-				<item>Source/Engine/Platform/Input/Devices/GamepadDevice.h</item>
+				<item>Source/Engine/Platform/Input/Device/GamepadDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.GamepadBatteryLevel.Low" source="Low">
 			<origins>
-				<item>Source/Engine/Platform/Input/Devices/GamepadDevice.h</item>
+				<item>Source/Engine/Platform/Input/Device/GamepadDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.GamepadBatteryLevel.Medium" source="Medium">
 			<origins>
-				<item>Source/Engine/Platform/Input/Devices/GamepadDevice.h</item>
+				<item>Source/Engine/Platform/Input/Device/GamepadDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.HiddenRoleRole.Crew" source="Crew">
@@ -1337,7 +1337,7 @@
 		</entry>
 		<entry key="Notification.ClipboardWriteFailed" source="Could not copy to the clipboard.">
 			<origins>
-				<item>Source/Engine/UI/Widgets/TextInputWidget.cpp</item>
+				<item>Source/Engine/UI/Widget/TextInputWidget.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Notification.RestartRequired" source="Some changes take effect after a restart.">

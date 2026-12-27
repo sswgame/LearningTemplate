@@ -20,9 +20,9 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorVirtualList.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Shell/Widget/EditorVirtualList.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Audio/AudioPublishedState.h"

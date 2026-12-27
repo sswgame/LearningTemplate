@@ -272,7 +272,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 6) ScopedEditorChrome · EditorChrome 클래스
     // ------------------------------------------------------------------------------
-    class ScopedEditorChild; // Shell/Widgets/EditorWidgets.h
+    class ScopedEditorChild; // Shell/Widget/EditorWidgets.h
 
     /**
      * @class ScopedEditorChrome

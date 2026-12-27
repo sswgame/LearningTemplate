@@ -23,7 +23,7 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewModel.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Text/Localization/LocalizedText.h"

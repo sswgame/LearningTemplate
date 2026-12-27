@@ -6,7 +6,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Workspace/View/GizmoOperation.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerToggles.h"
 
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"

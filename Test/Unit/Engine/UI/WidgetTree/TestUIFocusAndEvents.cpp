@@ -7,8 +7,8 @@
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
-#include "Engine/UI/Widgets/ButtonWidget.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"

@@ -10,7 +10,7 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include <imgui.h>
 

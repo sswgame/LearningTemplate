@@ -22,9 +22,9 @@
 #include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorTimeline.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Shell/Widget/EditorTimeline.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"

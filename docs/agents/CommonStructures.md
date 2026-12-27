@@ -340,16 +340,16 @@
 | --- | --- | --- | --- |
 | 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Base/EditorNaming.h | 번호 붙이기 루프 |
 | 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/config_headers.py` → `sw/config/Editor*.gen.h`) | Editor/Base/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
-| 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Shell/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
-| 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Shell/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
+| 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Shell/Widget/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
+| 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Shell/Widget/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
 | 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |
 | 콘텐츠 · 설정 파일 하나 쓰기 | `AssetWriter{ AssetWriteBaseline }`(고쳐 쓰면 `Captured`: `AssetReadBaseline` 을 읽기 앞에 재고 `acceptRead` · `readText` · `captureLoaded`. 새 산출물만 `None`) | Editor/Base/Asset/AssetWriter.h | 저장 때 기준 새로 재기(바뀐 내용을 덮는다), 저장마다 새 쓰기 문 |
 | 여러 파일 한 번에 쓰기(옮기기 · 참조 · 현지화 · 임포트) | `EditorFileTransaction`(`writeFile`, 끝은 `finish( 다 했나 )` 하나). 결과 `Finish` | Editor/Base/Asset/EditorFileTransaction.h | 차례로 쓰고 중간 실패 방치, 손 `prepareOverwrite` · `commit` · `rollback`, 손 `captureWritten` · `isOpen` |
 | 씬 오브젝트 편집의 길(기록 · 플레이 사본 · 잠금) | `EditorPlaySessionSubsystem::routeSceneEdit` → `EditorSceneEditRoute`(인스펙터는 `PropertyGridObjectEdit::applyObjectEdit`) | Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h | `allowsSceneEdits()` 거짓 = 플레이 중으로 읽고 기록 없이 변경, bool 로 넘기기 |
-| 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Shell/Widgets/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
+| 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Shell/Widget/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
 | 에셋 대상 에디터 명령 만들기 · 부르기 | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Base/Commands/EditorCommandSubsystem.h | 위젯 층 대상 사본 |
 | 미리보기 씬에 피사체 하나 | `editor::spawnPreviewSubject( Scene& )` | Editor/Base/Workspace/EditorSubsystems.h | 패널마다 상수 |
-| ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Shell/Widgets/EditorWidgets.h | 손 뺄셈 |
+| ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Shell/Widget/EditorWidgets.h | 손 뺄셈 |
 
 ## 개발 · 자동화 · 스크립트
 

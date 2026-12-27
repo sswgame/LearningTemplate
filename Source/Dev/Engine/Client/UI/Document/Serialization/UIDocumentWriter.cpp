@@ -12,9 +12,9 @@
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Widget/UserWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
-#include "Engine/UI/Widgets/UserWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"

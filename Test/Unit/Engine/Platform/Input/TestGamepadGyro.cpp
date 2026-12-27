@@ -2,11 +2,11 @@
 // Sony 출력 보고(진동 · 적응형 방아쇠)의 바이트, evdev 코드 표, 입력 맵의 `<gyro>` 축(nogpu).
 #include "pch.h"
 
-#include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
+#include "Engine/Platform/Input/Device/EvdevGamepadLayout.h"
 #include "Engine/Platform/Input/Core/HidPadState.h"
 #include "Engine/Platform/Input/Core/SonyPadProtocol.h"
 #include "Engine/Platform/Input/Core/SwitchPadProtocol.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"

@@ -15,7 +15,7 @@
 
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
-#include "Editor/Shell/Widgets/EditorCurveEditorState.h"
+#include "Editor/Shell/Widget/EditorCurveEditorState.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifiersViewModel.h"
 

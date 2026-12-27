@@ -38,7 +38,7 @@
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Shell/Widgets/EditorNodeGraph.h"
+#include "Editor/Shell/Widget/EditorNodeGraph.h"
 
 namespace sw::editor
 {

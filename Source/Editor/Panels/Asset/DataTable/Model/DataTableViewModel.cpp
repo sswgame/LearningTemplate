@@ -21,7 +21,7 @@
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Text/Localization/LocalizedText.h"

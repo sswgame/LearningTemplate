@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
-#include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
+#include "Engine/Platform/Input/Device/EvdevGamepadLayout.h"
 
 #include <cerrno>
 #include <fcntl.h>

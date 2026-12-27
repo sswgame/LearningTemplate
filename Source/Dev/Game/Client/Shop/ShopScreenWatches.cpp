@@ -11,9 +11,9 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/ListViewWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/ListViewWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Shop/ShopScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

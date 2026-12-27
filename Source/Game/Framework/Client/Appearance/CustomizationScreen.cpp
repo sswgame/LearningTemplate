@@ -12,10 +12,10 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/RotatorWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/RotatorWidget.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"

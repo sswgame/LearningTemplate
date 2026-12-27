@@ -32,7 +32,7 @@ Base = 0
 "Shell/GUI" = 4
 # 에디터 입력 어댑터 — 엔진 입력 맵(editor.input.xml)의 소유 · 포커스 레이어, 맥락 메뉴 · 끌어 놓기. 패널 층의 ImGui 입력 함수 금지(린트 code-patterns)를 받지 않는 자리다.
 "Shell/Input" = 4
-"Shell/Widgets" = 4
+"Shell/Widget" = 4
 # 뷰포트 클라이언트 · 시각화.
 Viewport = 5
 # 구체 패널 · 에셋 종류별 동작(열기 · 썸네일 · 뷰포트에 놓기).
@@ -49,7 +49,7 @@ Automation = 7
 "Editor/Base/Workspace/EditorSubsystems.h" = "호스트(엔진) 서브시스템 창구와 활성 씬 바로가기 — Core · 모듈 계약(`Engine/Base/Module`)만 include 하는 잎 헤더라 어느 층에서나 쓴다"
 "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h" = "토스트 알림 목록 — Core · EditorSubsystem · 알림 값만 include 하는 잎 헤더라 UI 없는 도구 층의 쓰기 문(AssetWriter)이 저장 거절을 알린다"
 "Editor/Base/Workspace/Notification/NotificationItem.h" = "알림 하나의 값 — Core 만 include(알림 목록이 품는다)"
-"Editor/Shell/Widgets/Model/EditorDisplayNameUtil.h" = "프로퍼티 표시 이름 규칙(makeDisplayName · chooseLabel) — Core 만 include 하는 잎 헤더라 프리팹 오버라이드 목록(커맨드 층)도 쓴다"
+"Editor/Shell/Widget/Model/EditorDisplayNameUtil.h" = "프로퍼티 표시 이름 규칙(makeDisplayName · chooseLabel) — Core 만 include 하는 잎 헤더라 프리팹 오버라이드 목록(커맨드 층)도 쓴다"
 "Editor/Viewport/Model/EditorOrbitMath.h" = "궤도 카메라 수식(dolly · computePanWorldPerPixel) — Core 만 include 하는 순수 수학 잎 헤더라 미리보기 뷰포트(4층)와 씬 뷰가 함께 쓴다"
 
 # MVVM View 가 include 하지 못하는 모델 · 씬 헤더(Source 기준 경로의 정규식). docs/agents/EditorUI.md 'MVVM' 절.
@@ -116,7 +116,7 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Shell/Input/EditorInputActionSubsystem.cpp" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager)라 입력 서브시스템을 쥔다"
 "Shell/Input/EditorInputGUI.cpp" = "입력 어댑터라 입력 서브시스템을 쥔다"
 "Shell/Input/EditorAutomationInput.cpp" = "자동화 입력을 ImGuiIO 에 넣는 어댑터(EditorInputGUI 와 같은 자리)이고 표식 · 대기 입력을 자기 서브시스템(EditorAutomationInputSubsystem)이 든다"
-"Shell/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
+"Shell/Widget/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 
 # 에디터 확장 모듈(종류 `EditorExtension`)에서 View 가드를 받지 않는 폴더 · .cpp(Source 기준) → 까닭. 확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고
 # (`<확장>PanelView` 부분이 짓는다) 여기 오른 것만 확장 본체가 짓는다. 파일을 하나도 빼지 않는 줄은 구성이 멈춘다.
@@ -174,11 +174,11 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 "Editor/Shell/GUI/Panel/EditorDocumentPanel.h" = "문서 패널 기반 클래스. EditorPreviewPanel 이 상속해 거쳐 오고 Model 쪽 테스트(TestEditorDocumentPanel)가 문서 수명을 본다. ImGui 형식은 품지 않는다"
 "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h" = "패널 등록 표(언리얼 FGlobalTabmanager). Model 이 패널을 id 로 열고 찾는다(SceneViewModel · 빠른 찾기 항목)"
 "Editor/Shell/GUI/Panel/EditorViewSurface.h" = "뷰 렌더 타깃 창구와 ImGui 이미지 등록 칸(EditorViewImageRegistration) · CPU 이미지(EditorViewCPUImage) — Core · 값 헤더(EditorViewRect.h) · RHI 핸들 · 텍스처 핸들만 include 하고 ImGui 는 .cpp 만 쓴다. 이미지를 든 ViewModel(렌더 타깃 · 텍스처 미리보기 창)이 값으로 든다"
-"Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizers 에서 그리기 목록에 쌓는다"
-"Editor/Shell/Widgets/EditorWidgets.h" = "공용 위젯 선언, ImGui 형식은 앞 선언뿐이다. EditorDocumentPanel.h 가 include 해 Model 쪽 테스트(TestEditorDocumentPanel)로 거쳐 온다"
+"Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizer 에서 그리기 목록에 쌓는다"
+"Editor/Shell/Widget/EditorWidgets.h" = "공용 위젯 선언, ImGui 형식은 앞 선언뿐이다. EditorDocumentPanel.h 가 include 해 Model 쪽 테스트(TestEditorDocumentPanel)로 거쳐 온다"
 "Editor/Shell/GUI/EditorChrome.h" = "틀 크기 값(EditorTextExtent · EditorSizeCond)과 Panel · Section 선언, ImGui 헤더 없음. EditorWidgets.h 가 크기 값을 매개변수로 써 거쳐 온다"
 "Editor/Shell/GUI/Theme/EditorThemeUtil.h" = "논리 px 값(EditorPx)과 테마 색 도우미, ImGui 헤더 없음(Core · Config 만). EditorChrome.h 의 크기 값이 EditorPx 로 적혀 거쳐 온다"
-"Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyDrawerSubsystem 로 등록 표를 찾는다"
+"Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyDrawerSubsystem 로 등록 표를 찾는다"
 "Editor/Shell/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
