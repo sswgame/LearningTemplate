@@ -58,6 +58,13 @@ struct TestAutoHuntComponentInternal
     };
 };
 
+/** @brief [AutoHuntTest] 토글 액션 이름은 코드 기본값이 없다 — 입력 맵에 적힌 이름을 씬이 준다(코드에 사본이 있으면 맵의 이름을 바꿔도 조용히 어긋난다) */
+SW_TEST_CASE( AutoHuntTest, ToggleActionHasNoCodeDefault )
+{
+    TestAutoHuntComponentInternal::World world;
+    SW_EXPECT_TRUE( world._pHunt->getToggleAction().empty() );
+}
+
 /** @brief [AutoHuntTest] 토글로 켜고, 이동 · 버튼 조작은 수동으로 돌리며, 꺼져 있을 때의 조작은 아무것도 바꾸지 않는다 */
 SW_TEST_CASE( AutoHuntTest, ManualInputReturnsControl )
 {

@@ -249,14 +249,11 @@ namespace sw
         REFLECT_BODY();
         /** @brief 믹서 그래프 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".audiomixer.xml";
-        /** @brief 엔진이 아는 버스 이름입니다. 기본 그래프가 이 이름들을 듭니다. */
-        static constexpr utf8 kBusMaster[]  = "master";
-        static constexpr utf8 kBusMusic[]   = "music";
-        static constexpr utf8 kBusSFX[]     = "sfx";
-        static constexpr utf8 kBusVoice[]   = "voice";
-        static constexpr utf8 kBusAmbient[] = "ambient";
-        static constexpr utf8 kBusUI[]      = "ui";
-        static constexpr utf8 kBusReverb[]  = "reverb";
+        /** @brief 엔진 코드가 소리를 보내는 버스 이름입니다(루트, 버스를 고르지 않은 음악 · 클립, 에디터 미리 듣기). 그 밖의 버스(voice · ambient · reverb …)는 믹서 파일과 사운드 이벤트만 적는다. */
+        static constexpr utf8 kBusMaster[] = "master";
+        static constexpr utf8 kBusMusic[]  = "music";
+        static constexpr utf8 kBusSFX[]    = "sfx";
+        static constexpr utf8 kBusUI[]     = "ui";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },

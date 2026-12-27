@@ -37,7 +37,7 @@ namespace sw::test
             AudioBusDef   master;
             master._name = hashed_string( AudioMixerDef::kBusMaster );
             desc._listBus.push_back( master );
-            const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
+            const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, "voice", "ambient", AudioMixerDef::kBusUI };
             for ( const utf8* pName : arrChildName )
             {
                 AudioBusDef child;
