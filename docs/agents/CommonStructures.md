@@ -168,6 +168,7 @@
 | 글로 받은 참조(`guid:` · 경로)를 경로로 풀기(`AssetRef<T>` · `DataPath` 밖) | `AssetIndex::readReferenceText` · `expandReferenceTexts` · `AssetRefBase::readTarget`, 전역 변수 `GlobalAssetPath`(`getPath` · `readPath`), 개발 명령 `readAssetArgument` · `readSourceFileArgument`, 기믹 `GimmickParamKind::Asset`. `DevCommandRegistrySubsystem` · `EditorAssetFileCommands`, 기믹 `Gimmick::getParamAsset`, 글 속 참조는 시나리오 `ExpectLog` · `EditorText` | Engine/Data/Content/AssetIndex.h · GlobalAssetPath.h · Dev/Engine/System/Console/DevCommandRegistrySubsystem.h | 에셋 전역 변수를 `GlobalString` 으로, 인자를 `AssetID{ … }` 로 바로(`guid:` 를 못 받는다), 손 `parseReferenceText` → `resolve`, 32 자만 자르기(`takeReferenceToken`) |
 | 실행 · 도구가 붙이는 id 도메인 이름(작업 사본 · 녹화 · 자동 저장 · 픽스처) | `AssetDomainRole` · `AssetPaths::getDomainName`(파이썬 `load_domain_roles`), 이름은 `_domainRoles`(`common.content_layout`) | Engine/Data/Content/AssetPaths.h | `"scratch/…"` 리터럴 |
 | 쿠킹 작업의 쿠커 · 코드 지문 | `CookerID` · `CookCodeDigest`, 작업은 `CookJobDesc::make` · `makeShader` | Engine/Data/Content/CookCodeDigest.h · Engine/Data/Content/CookJob.h | 쿠커 이름 글 상수, `CookJobDesc` 손 채우기 |
+| 쿠킹 축 태그(`platform.*` · `target.*`)가 작업 키에 드는 조건 | `CookCache::cookFile` 의 끝 인자 `CookTagUse`. 기본 `Always`(오브젝트를 짓는 쿠커 · 팩), 입력 글을 옮기기만 하는 쿠커(번역 표)만 `InputCondition` | Dev/Tools/Cook/CookCache.h | 쿠커마다 대상별 재사용 판정, 덮어쓰기 층 · 큰 바이너리를 읽는 쿠커에 `InputCondition` |
 | 다시 읽힌 카탈로그를 따라가는 상태(항목 포인터를 쥔 일지 · 가방) | `SharedAssetBinding<T>`(`bind` · `findBound` · `isStale` · `relink`) | Engine/Data/Asset/Cache/SharedAssetRef.h | `SharedAssetRef<T>` + `_pBound` 두 칸과 손 비교 |
 | 없을 수 있는 에셋 매니저(바인딩 전 · 종료 뒤)의 캐시 | `AssetManager::findAssetCache<TCache>( 부르는 층의 findSubsystem )` | Engine/Data/Asset/AssetManager.h | 손 널 삼항, `isEveryEngineSubsystemBound`, 파일마다 `findTextureCache()`, `getAssetCache<T>()` 손 삼항 |
 
@@ -227,6 +228,8 @@
 | 규칙 상태가 카탈로그 · 지갑 · 그래프를 빌릴 때, 판이 열리기 전의 읽기 | 참조를 받는 생성자로만 만든다(실패할 수 있으면 `static optional<T> make`). 주인은 `PROPERTY( CustomState ) optional<Run>`, getter 는 `requireRun()`, 감시는 `find…`. 저장 읽기는 `make` 뒤 `StateIO::optionalValue`, `serializeGameState` 첫머리에 `io.validateFilled( _run )`(`io.check` 는 쓰기에서 통과해 빈 칸 역참조). 결정성 `isDeterministicMade`. 빌리는 상태는 `REFLECT( Abstract )`. 저장 읽기 성공 뒤 `emplace` | Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h | 메서드마다 `_pCatalog == nullptr`, 기본 생성 뒤 `initialize`, 열기 전 0 반환, `REFLECT()`(`$ctor` 가 나온다) |
 | 널일 수 있는 씬의 오브젝트 관리자 | `Scene::findObjectManager( const Scene* )` | Engine/World/Scene/Scene.h | 에디터의 동명 자유 함수 |
 | 2D 4방향, 한 칸 변위 · 좌우 고르기 | `FacingDirection` · `FacingDirectionInfo`(`getStepX` · `getStepY` · `turnByAxisX` · `kAxisDeadZone`) | Game/Framework/Runtime/Character/Movement/FacingDirection.h | 키트 방향 열거 · `switch` · 축 문턱 |
+| 3D 장면에 선 2D 스프라이트가 카메라에서 본 몸의 방향으로 클립 고르기 · 카메라 마주 보기 | `DirectionalSpriteComponent`(`face`, 고르기 `pickDirection`). 클립 이름은 `<클립>_<FacingDirection 이름>`. 모습을 프레임마다 다시 놓는 쪽은 놓은 뒤 `face` | Game/Framework/Client/View/DirectionalSpriteComponent.h | 뷰마다 요 차이로 방향 고르기, 손 빌보드 회전, 방향 클립 이름 손 잇기 |
+| 걸음 조우(주기 · 걸음마다 확률 · 걸은 거리 범위) | `StepEncounterRule`(`StepEncounterMode::Period` · `Chance` · `Range`) + 셈 `StepEncounterCounter`(`advance` → `roll` → `markEncounter`). 방식은 데이터가 고른다 | Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h | 키트마다 조우 판정 · 걸음 셈, 새 방식을 키트 옆에 따로 |
 | 방 그래프의 바닥 · 문 표식 | `PrefabViewPool::showAreaFloor` · `showAreaDoor` | Game/Framework/Client/View/PrefabViewPool.h | 뷰마다 크기 셈 |
 | 컴포넌트가 리플렉션 인터페이스를 내보내는 포트 | `XxxPort<TOwner>`(`InterfacePortOwner<TOwner>`), `PROPERTY( Interface = I ) XxxPort<주인> _xxxPort{ *this };` | Foundation/Reflection/ReflectionMacros.h · 각 `I…` 헤더 | 중첩 `Port` 와 오프셋으로 주인 되짚기 |
 | `IItemCollector` 가 가방에 전부 아니면 없음 | `IItemCollector::addItemToBag` · `addStackToBag`(가방 없으면 `NoRoom`) | Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h | 포트마다 자리 검사 + 넣기 |
@@ -246,7 +249,7 @@
 | 명령을 걸음과 기록 · 다시 흘리기 | `ReplayUtil::record` · `run` | Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h | 손 `_step` 새김 · 재생 루프 |
 | 열 때 만드는 상태(`optional<Run>`) 싣기, 카탈로그가 없으면 복원 미루기 | `DeferredStateRestore::serializeSlot` | Engine/World/Object/Component/DeferredStateRestore.h | 손 있음 표지 · 읽기 |
 | 적 상태 게이지(체간 · 강인도 · 실드), 방향 · 부위 배율, 카운터 · 파괴 · 일격 | `HealthStateMachine` 의 poise, `StrikeRules`(`<Strike>`) · `StrikeState`(`plan` → `record`) | Game/Framework/Runtime/Character/Combat/StrikeState.h · Health/HealthStateMachine.h | 키트 게이지, 손 피해 배율 |
-| 디렉터의 진행 파일 이름 | 씬 칸 `_progressFile`(기반 디렉터), `readProgress` · `writeProgress` 에는 디렉터를 넘긴다 | Game/Framework/Runtime/Base/GameMode | 키트의 파일 이름 상수, 정의 id 로 이름 잇기 |
+| 판을 넘는 진행 파일의 이름 · 읽고 쓰기 | 씬 칸 `GameModeComponent::_progressFile`(`getProgressFile`), `PlayerStatsSubsystem::readProgress` · `writeProgress` 에는 이름 글 대신 디렉터를 넘긴다 | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h · Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h | 키트의 파일 이름 상수(같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다), 정의 id 로 이름 잇기 |
 
 ## UI · 입력
 

@@ -71,7 +71,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 | 쓰는 곳 | 둘 곳 |
 | --- | --- |
-| `.cpp` 하나 | 그 파일 `XxxInternal` 구조체의 `static constexpr`(또는 함수). 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
+| `.cpp` 하나 | 그 파일의 TU 전용 자리(꼴은 [Internal 규칙](#internal-규칙) 하나가 정한다): 도우미가 상수뿐이면 익명 네임스페이스의 `constexpr`, `XxxInternal` 구조체가 있으면 그 `static constexpr`. 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
 | 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
@@ -116,16 +116,16 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
    - 자유 함수는 넷뿐: (1) 딸린 형식이 없는 열거만의 함수(`findKeyByName`, 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std · 기본형 · 서드파티), (3) ADL · 연산자 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(주인을 정한 선례가 있으면 그쪽).
    - 헤더의 그 밖 자유 함수는 `cpp-style` 규칙 33 이 막는다. (2) · (4) 와 서비스 창구 · 언어 시설(`castTo` 류)은 예외 `_freeFunction` 에 까닭을 적는다. 주인 헤더가 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
 2. **주인 없음, TU 여럿**: 헤더의 `XxxUtil` 정적 구조체(`Internal` 이 아니다). 이름의 정본은 이 줄이다. 도메인 명사 하나로 된 기존 묶음(`Memory` · `AssetPaths`)은 두되 새로 만들지 않는다.
-3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스.
+3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스(안의 꼴은 [Internal 규칙](#internal-규칙)).
 
 - 구조체를 더하기 전에 낮은 층에 같은 꼴이 있는지 찾는다(`Ray`, `HTTPHeader`). 인자가 많지 않으면 인자만 담는 구조체를 만들지 않는다.
 - 둘째 사용자 · 등록 매크로 · 테스트가 헤더를 요구하기 전에는 `.h`/`.cpp` 쌍을 새로 만들지 않는다. 헤더 없는 `.cpp` 는 스스로 등록하는 단위 · 플랫폼 구현 · 모듈 진입점뿐. 다른 파일이 이름을 부르지 않는 반사 형식은 `.cpp` 에 두고 끝에서 전역 범위로 `<name>.cpp.gen.inl` 을 include 한다(없으면 파서가 멈춘다).
 
 ### Internal 규칙
 
-- TU 전용 도우미: 상수뿐이면 익명 네임스페이스, 함수 하나면 거기의 자유 함수(파일에서 유일한 이름), 더 있으면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`). 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 그 클래스의 private 정적 멤버로 둔다(사용자 결정).
+- TU 전용 도우미는 익명 네임스페이스 안에 두고 꼴은 함수 수로 고른다: 상수뿐이면 맨 `constexpr`, 함수 하나면 자유 함수(파일에서 유일한 이름, 상수는 그 옆에 맨 `constexpr`), 함수가 둘 이상이면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`)에 함수와 상수를 함께 둔다. 상수만 담은 `XxxInternal` 은 만들지 않는다(언리얼도 TU 상수는 익명 · `Private` 네임스페이스에 두고 상수용 구조체를 세우지 않는다). 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 그 클래스의 private 정적 멤버로 둔다(사용자 결정).
 - 파일마다 `namespace sw` 블록 하나(사용자 결정, `cpp-style` 규칙 32): 클래스 여럿을 한 블록에 두고 구역을 나누려고 다시 열지 않는다(`sw::editor` 같은 이름의 블록, 안쪽 `namespace internal` 도 한 번). `#if` 갈래는 블록 안에 두고, include · 전역 매크로 · `std` 특수화 · 앞 선언만 든 블록은 순서를 바꿔 합친다. 못 합치는 자리는 같은 `.cpp` 의 생성 코드(`.gen.inl`) 특수화를 뒤 블록이 쓰는 곳뿐이고 예외 `_splitNamespace` 에 까닭을 적는다. 순서를 바꾸지 않아도 되는 틈은 `py -3 -m Scripts merge-namespaces` 가 합친다.
-- `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고 자유 `static` 함수는 쓰지 않는다(`cpp-style` 규칙 3 강제).
+- `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고(`#if` 갈래가 갈리면 갈래마다 하나) 자유 `static` 함수는 쓰지 않는다. `cpp-style` 규칙 3 이 강제하는 것은 빈 블록뿐이고, 블록 수와 자유 `static` 은 검토가 본다(clang-tidy `misc-use-anonymous-namespace` 는 등록 매크로가 펼친 `static` 때문에 껐다, `.clang-tidy`).
 
 ## Includes and layers
 
