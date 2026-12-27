@@ -876,8 +876,13 @@ namespace sw
         /** @brief `<WaitRenderStable/>` — 화면 덮개와 렌더 정착(`holdForRenderStable`, 사진 `stability="Render"` 와 같은 대기)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
         static AutomationStepReadiness holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
-            AutomationRunner&             runner = asRunner( context );
-            const AutomationStepReadiness hold   = holdForRenderStable( runner, step, input );
+            AutomationRunner& runner = asRunner( context );
+            // 바로 뒤 단계(기본 `<Screenshot>`)가 렌더 정착을 다시 기다리면 여기서는 기다리지 않는다. 뒤 단계가 뷰 기록을 새로 시작해(`restartViewHistory`) 덮개 · 에셋 일 · 정착 조건을
+            // 처음부터 다시 보므로 이 대기가 그린 프레임은 버려진다(사진마다 같은 정착을 두 번 그렸다). 단계의 프레임은 그대로라 앞 단계의 변경은 전과 같은 수의 틱을 받는다.
+            // 차례 함수는 `_nextStepIndex` 의 단계로 불린다(`AutomationRunner::onFrameEnd`).
+            if ( runner._scenario.isFollowedByRenderStableStep( runner._run._nextStepIndex ) )
+                return AutomationStepReadiness::Run;
+            const AutomationStepReadiness hold = holdForRenderStable( runner, step, input );
             if ( hold != AutomationStepReadiness::Wait )
                 runner._renderStablePause.reset(); // 뒤 단계는 다음 프레임부터 흐르는 시간에서 돈다
             return hold;

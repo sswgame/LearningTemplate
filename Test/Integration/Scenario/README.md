@@ -36,7 +36,7 @@
 |---|---|
 | 무언가 끝나기(로드 · 정착 · 도크 · 애니메이션 끝 · 물리 잠듦 · 입력 반영) | `<WaitUntil watch=…>`. 시한은 넘으면 실패일 뿐 통과를 정하지 않는다. 필요한 감시 값이 없으면 엔진 · 게임에 더한다 |
 | 결정적 시뮬레이션의 사진 순간 | 가능하면 사건 조건(래그돌 잠듦 · N 번째 적중 · 파편 착지) |
-| 사진 앞 정착 | `<Screenshot stability>`: `render`(기본 — 에셋 · 화면 덮개 + 렌더 정착), `assets`(카메라가 움직이는 장면), `none`(화면 덮개만 걷히면 그 프레임 그대로). 사진이 아닌 단계 앞은 `<WaitRenderStable/>`(화면 덮개 + 렌더 정착, `render` 사진과 같은 대기) |
+| 사진 앞 정착 | `<Screenshot stability>`: `render`(기본 — 에셋 · 화면 덮개 + 렌더 정착), `assets`(카메라가 움직이는 장면), `none`(화면 덮개만 걷히면 그 프레임 그대로). 사진이 아닌 단계 앞은 `<WaitRenderStable/>`(화면 덮개 + 렌더 정착, `render` 사진과 같은 대기). 바로 뒤 단계가 렌더 정착을 다시 기다리면(`render` 사진) 그 `<WaitRenderStable/>` 은 기다리지 않고 프레임 경계만 남긴다 |
 | 시간 자체가 내용(누른 채인 구간 · 이동 거리 · "다음 프레임에" 단언 · 프레임 경계) | `<AdvanceSimulation frames="N"/>`. 루트에 `fixedDelta` 가 있어야 한다. 그리지 않고 진행한다. 그린 결과를 읽는 단계(Render 감시 값 · 단계, 사진, 렌더 정착) 바로 앞 구간이거나 부하를 재는 실행일 때만 마지막 `_advanceDrawnFrames`(`Config/Dev/DevConfig.json:_goldenImage`) 프레임을 그린다. 읽는 단계 앞에 그 수 이상인 구간이 또 있으면 앞 구간은 모두 그리지 않는다 |
 | 그린 프레임 자체가 내용(`<BeginFrameStats>` ~ `<EndFrameStats>` · `<Load>` 측정 창 · 에디터 UI 가 그려야 도는 입력) | `<AdvanceSimulation frames="N" render="true"/>`. 뒤에 읽는 단계도 `<Load>` 도 없으면 읽기 오류 |
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |

@@ -484,6 +484,17 @@ namespace sw
         return false;
     }
 
+    bool AutomationScenario::isFollowedByRenderStableStep( size_t stepIndex ) const
+    {
+        if ( stepIndex + 1 >= _listStep.size() )
+            return false;
+        const AutomationStep&             next            = _listStep[stepIndex + 1];
+        const AutomationStepRegistration* pRegistration   = AutomationStepRegistry::find( next._kind );
+        const bool                        bNextFrame      = next._frameIndex == _listStep[stepIndex]._frameIndex + 1u;
+        const bool                        bWaitsForRender = pRegistration != nullptr && pRegistration->needsRenderStable( next );
+        return bNextFrame && bWaitsForRender;
+    }
+
     const AutomationStep* AutomationScenario::findOtherStepAtSameFrame( const AutomationStep& step ) const
     {
         for ( const AutomationStep& otherStep : _listStep )

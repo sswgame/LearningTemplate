@@ -388,6 +388,12 @@ namespace sw
          *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다. 스스로 자리 잡는 단계(`_bWaitsUntilStable`, 에디터 클릭)도 같다.
          */
         [[nodiscard]] bool needsDrawnFramesFrom( size_t firstStepIndex ) const;
+        /**
+         * @brief 단계 순번 @p stepIndex 바로 다음 단계가 다음 프레임에서 렌더 정착을 기다리면(`AutomationStepRegistration::needsRenderStable` — 기본 `<Screenshot>` · `<WaitRenderStable/>`) true 입니다.
+         * @details 렌더 정착 대기(`<WaitRenderStable/>`)가 묻는다. 뒤 단계가 뷰 기록을 새로 시작해 덮개 · 에셋 일 · 정착 조건을 처음부터 다시 보므로 앞 대기가 그린 프레임은 버려진다.
+         *          사이에 다른 단계(판정 · 입력)나 진행 구간이 있으면 false 다 — 그 단계는 앞 대기가 세운 화면을 읽는다.
+         */
+        [[nodiscard]] bool isFollowedByRenderStableStep( size_t stepIndex ) const;
         /** @brief @p step 과 같은 프레임에 있는 다른 단계 하나를 반환합니다. 없으면 nullptr 입니다(`WaitUntil` 은 그 프레임에 혼자 있어야 한다 — 실행기 준비와 실행기 없는 검사가 함께 쓴다). */
         const AutomationStep* findOtherStepAtSameFrame( const AutomationStep& step ) const;
         /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestParams`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */

@@ -300,6 +300,29 @@ SW_TEST_CASE( ScenarioFilesTest, OnlyTheAdvanceBeforeARenderReaderDrawsItsTail )
     SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( scenario.getSteps()[0]._frameIndex + 1u, kTailFrames ) );
 }
 
+// `<WaitRenderStable/>` 바로 뒤 단계가 렌더 정착을 다시 기다리면(기본 `<Screenshot>`) 앞 대기는 기다리지 않는다 - 뒤 단계가 뷰 기록을 새로 시작해 같은 정착을 두 번 그렸다(사진마다 17 프레임).
+// 뒤 사진이 정착하지 않거나(`Assets` · `None`) 사이에 판정 · 입력 · 진행 구간이 있으면 앞 대기가 세운 화면을 쓰므로 기다린다(변이: 뒤 단계의 종류만 보면 `Assets` · `None` 줄이, 프레임을 안 보면 진행 구간 줄이 진다).
+SW_TEST_CASE( ScenarioFilesTest, RenderStableWaitYieldsToTheStableStepRightAfter )
+{
+    const auto isFollowed = []( string_view stepsAfterWait )
+    {
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "<Scenario name=\"test.repeat\" fixedDelta=\"0.0166667\"><WaitRenderStable/>%#<Pass/></Scenario>", stepsAfterWait );
+        AutomationScenario scenario;
+        SW_EXPECT_TRUE( scenario.parse( text.view(), "test.scenario.xml" ).has_value() );
+        return scenario.isFollowedByRenderStableStep( 0 );
+    };
+    SW_EXPECT_TRUE( isFollowed( "<Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_TRUE( isFollowed( "<Screenshot file=\"a.ppm\" stability=\"Render\"/>" ) );
+    SW_EXPECT_TRUE( isFollowed( "<WaitRenderStable/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Screenshot file=\"a.ppm\" stability=\"Assets\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Expect watch=\"Scene.Transitioning\" equals=\"0\"/><Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Press slot=\"Key.D\"/><Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<AdvanceSimulation frames=\"3\"/><Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "" ) ); // 뒤가 `<Pass/>` 다
+}
+
 namespace ScenarioFilesTestUtil
 {
     /** @brief `<WaitUntil>` 한 줄(@p attributes 는 watch · 시한 뒤에 붙는 비교)을 읽어 실행기와 같은 단계 검사에 넣습니다. */
