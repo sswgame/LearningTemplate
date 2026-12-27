@@ -23,9 +23,9 @@ from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
 from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
-from verify.gpu_scope import GpuPlan, read_gpu_plan
-from verify.history_store import make_ctest_name_regex
-from verify.load_scope import LoadPlan, add_seconds, mark_failed, read_load_plan
+from verify.stage_scope import GpuPlan, read_gpu_plan
+from verify.verify_record import make_ctest_name_regex
+from verify.stage_scope import LoadPlan, add_seconds, mark_failed, read_load_plan
 from verify.verify_record import (LoadGroupRecord, VerifyFailure, append_failures, find_resume_point, find_scope_base, format_progress_line, format_remaining, list_resume_records, make_one_line,
                                             read_load_groups, read_stages, update_load_groups)
 
@@ -511,11 +511,11 @@ class StageContext:
         return frozenset(sha for sha, _ in list_resume_records(self.root, self.sha, stage, self.find_scope_base(stage)).values())
 
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
-        """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
+        """gpu-release 가 돌 항목(`stage_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
 
     def plan_load(self, preset: str, base: str | None, seconds: float) -> LoadPlan:
-        """load 가 @p seconds 안에 돌 부하 항목(`load_scope.read_load_plan`). 테스트는 이것만 갈아 끼운다."""
+        """load 가 @p seconds 안에 돌 부하 항목(`stage_scope.read_load_plan`). 테스트는 이것만 갈아 끼운다."""
         return read_load_plan(self.root, preset, self.sha, base, seconds, read_load_groups(self.root))
 
     def update_load_groups(self, change: Callable[[dict[str, LoadGroupRecord]], None]) -> None:

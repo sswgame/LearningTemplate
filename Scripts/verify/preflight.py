@@ -15,9 +15,9 @@
   다음 실행이 시작에서 그 줄과 진 줄을 찍는다. App 을 띄우는 단계라 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(build/Verify/periodic.lock.stop, 결과 INTERRUPTED). 통과한 항목은 남아 다시 띄운 실행이 잇는다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Scripts/verify/LoadBudgets.json 과 견준다(규모마다의 예산 · 증가율 · 메모리 기울기).
-  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`load_scope.py`). --full 이면 미루지 않는다.
+  첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`stage_scope.py`). --full 이면 미루지 않는다.
 - changed 는 새 · 바뀐 · 옮긴 시나리오를 체인의 백엔드 나누기대로 돈다(`changed_tests.py` — 판정이 백엔드에 달린 시나리오는 나누기에서도 모든 백엔드다). 나머지 백엔드는 주기 검증이 돈다. --full 이면 모두 네 백엔드다.
-- gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
+- gpu-release 는 바뀐 것만 돈다(`stage_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
   그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
@@ -51,7 +51,7 @@ from common.run_process import ExitCode, wait_until
 from common.git import list_tree_changes, read_head_commit
 from common.host_platform import is_windows_host
 from common.key_tables import read_script_time_limit
-from verify.history_store import make_ctest_exclude, read_quarantine
+from verify.verify_record import make_ctest_exclude, read_quarantine
 from verify.preflight_run import STOP_POLL_SECONDS, BackgroundStage, PreflightRun, list_start_names
 from verify.stage_context import SHOW_WINDOWS_VARIABLE, PreflightParams, StageContext, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages

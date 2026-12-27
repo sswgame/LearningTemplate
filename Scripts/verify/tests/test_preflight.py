@@ -40,8 +40,8 @@ from verify.preflight_stages import (  # noqa: E402
     DebugBuildJob, PackCookJob, PeriodicStage, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import FAILED_ROW_HEAD  # noqa: E402
-from verify.gpu_scope import GpuPlan  # noqa: E402
-from verify.load_scope import LoadPlan  # noqa: E402
+from verify.stage_scope import GpuPlan  # noqa: E402
+from verify.stage_scope import LoadPlan  # noqa: E402
 from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
 from verify.verify_record import VERIFY_FOLDER, LoadGroupRecord, read_failures, reset_failures  # noqa: E402
 

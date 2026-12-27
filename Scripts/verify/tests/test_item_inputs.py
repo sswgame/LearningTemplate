@@ -28,10 +28,10 @@ from common.fixture_files import run_fixture_git, write_fixture_file, write_fixt
 from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
-from verify import changed_tests, scenario_reports  # noqa: E402
+from verify import changed_tests, scenario_bisect  # noqa: E402
 from verify.changed_tests import UnitScope, run_changed  # noqa: E402
-from verify.affected_unit_tests import DependentSelection  # noqa: E402
-from verify.history_store import DEFAULT_DATABASE, find_flaky, open_database  # noqa: E402
+from verify.affected_tests import DependentSelection  # noqa: E402
+from verify.verify_record import DEFAULT_DATABASE, find_flaky, open_database  # noqa: E402
 
 PRESET = "Ninja-Release"
 SCENARIOS = [f"game/automation/s{index}.scenario.xml" for index in range(4)]
@@ -165,7 +165,7 @@ class ItemInputsTest(unittest.TestCase):
         with mock.patch.object(changed_tests, "run_process", self.fake_process), mock.patch.object(changed_tests, "require_preset_build"), \
                 mock.patch.object(changed_tests, "select_unit_scope", select_units), mock.patch.object(changed_tests, "read_verify_number", lambda key, _: self.failure_stop if key == "_changedFailureStop" else 1), \
                 mock.patch.object(changed_tests, "read_net_items", return_value=[]), mock.patch.object(changed_tests, "count_memory_jobs", lambda *_: self.slot_count), \
-                mock.patch("common.run_process.run_process", self.fake_process), mock.patch.object(scenario_reports, "REPO", self.root), \
+                mock.patch("common.run_process.run_process", self.fake_process), mock.patch.object(scenario_bisect, "REPO", self.root), \
                 contextlib.redirect_stdout(io.StringIO()) as output:
             try:
                 self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full, every_scenario=every_scenario)

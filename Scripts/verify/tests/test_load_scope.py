@@ -1,5 +1,5 @@
 """
-load 단계가 돌 부하 항목 고르기(`load_scope.py`) — 첫 측정 몫에 드는 시나리오만 돌고 나머지는 미룬다. 차례 · 규모 묶음 · 걸린 초 어림, 진 것과 미룬 것의 기록.
+load 단계가 돌 부하 항목 고르기(`stage_scope.py`) — 첫 측정 몫에 드는 시나리오만 돌고 나머지는 미룬다. 차례 · 규모 묶음 · 걸린 초 어림, 진 것과 미룬 것의 기록.
 
 실행: python -X utf8 Scripts/verify/tests/test_load_scope.py. git · 빌드 폴더를 읽지 않는다.
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.changed_tests import CtestItem  # noqa: E402
-from verify.gpu_scope import ContentReach  # noqa: E402
-from verify.load_scope import CTEST_COST_FILE, LoadPlan, add_seconds, decide_load_plan, find_group, mark_failed, mark_passed, read_ctest_costs  # noqa: E402
+from verify.stage_scope import ContentReach  # noqa: E402
+from verify.stage_scope import CTEST_COST_FILE, LoadPlan, add_seconds, decide_load_plan, find_group, mark_failed, mark_passed, read_ctest_costs  # noqa: E402
 from verify.stage_context import list_unfinished_ctest, read_ctest_seconds  # noqa: E402
 from verify.verify_record import LoadGroupRecord  # noqa: E402
 

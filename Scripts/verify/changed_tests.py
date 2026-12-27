@@ -3,7 +3,7 @@
 
 `changed`. push 는 검증한 커밋만 하므로 `origin/main` 에 있는 것은 돈 적이 있고, 그 뒤에 더해지거나 바뀐 것은 돈 적이 없다 — 상태 파일 없이
 `git diff --name-status <base>...HEAD` 로 가른다(이력 DB 는 기계마다 달라 쓰지 않는다). 묶음 검증이 build 와 cpu 사이에 부른다(`preflight.sh` 의 `changed` 단계).
-  (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`affected_unit_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
+  (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`affected_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor/resource` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
   (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목으로 돈다. 새것 · 바뀐 것 · 옮긴 것 · 닿은 것 모두
@@ -22,7 +22,7 @@
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
   끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
-  묶음 · 결정성 실행의 보고는 실행이 끝나는 대로 이력(`history_store`)에 이 커밋으로 쌓는다. 묶음은 `verify`, 같은 시나리오를 일부러 되풀이하는 결정성 실행은 `rerun` 이다(흔들림 판정은 `verify` 만 본다).
+  묶음 · 결정성 실행의 보고는 실행이 끝나는 대로 이력(`verify_record`)에 이 커밋으로 쌓는다. 묶음은 `verify`, 같은 시나리오를 일부러 되풀이하는 결정성 실행은 `rerun` 이다(흔들림 판정은 `verify` 만 본다).
 
 `changed --every-scenario`. 주기 검증(`preflight_stages.PeriodicStage`)이 떼어 띄운다. 바뀐 것이 아니라 추적하는 시나리오 전부를 새것처럼 돈다: 모든 백엔드, 사진을 찍는 것은 결정성까지.
   단위 테스트는 돌지 않는다. 묶음 끝의 기록(못 끝낸 몫 · `passed.json` · 실패 요약)은 건드리지 않고(`ChangedRecords`), 결과 폴더는 `Periodic`, 통과 항목의 이름은 `every-backend:` 다.
@@ -57,9 +57,9 @@ from common.git import list_tracked_files, read_head_commit, run_git, run_git_or
 from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.script_command import CommandError, require_preset_build
 from common.verify_config import count_memory_jobs, read_verify_number
-from verify.history_store import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
-from verify.affected_scenarios import read_reach, select_reached
-from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, find_include_index_cache, select_nearest
+from verify.verify_record import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
+from verify.affected_tests import read_reach, select_reached
+from verify.affected_tests import DEPENDENT_TEST_LIMIT, DependentSelection, UnitReach, find_dependent_tests, find_include_index_cache, select_nearest
 from common.include_graph import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, LAYOUT, find_asset_id, make_source_disk_path
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_duration, format_progress_line, format_remaining, make_one_line,
@@ -71,7 +71,7 @@ from network_sessions.network_test_items import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음에서 항목이 정한 백엔드로 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,
-# 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
+# 그 시나리오는 체인 안에서 단계로 뺀다(stage_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
 CHANGED_RECORD = "changed"   # 진 · 끊긴 몫을 `build/Verify/failed_tests.json` 에 적는 칸(`verify_record.find_resume_point` — 다른 단계와 같은 이어 돌기 기록)
 CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage` 가 이 상수를 제 이름으로 쓴다(그 단계의 줄로 묶인다)
@@ -229,12 +229,12 @@ def _is_disabled_only(path: str, read_text: Callable[[str], str]) -> bool:
     return bool(list_head) and all("_disabledReason" in head for head in list_head)
 
 
-def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[str, Reach], read_text: Callable[[str], str],
+def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[str, UnitReach], read_text: Callable[[str], str],
                       limit: int = DEPENDENT_TEST_LIMIT) -> tuple[dict[str, list[ChangedFile]], DependentSelection]:
     """
     단위 실행의 `--test-source` 항목(모듈 폴더 꼴 `Source/…`, TestRunner 가 케이스 파일 경로에서 찾는 글) → 그 항목을 고른 바뀐 파일.
     바뀐 테스트 TU 와 바뀐 스냅숏의 폴더(TestRunner 가 케이스 파일 옆 `Snapshots/` 에 둔다)는 그대로 돈다. 바뀐 소스에 닿는 테스트 TU(@p map_reach,
-    `affected_unit_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
+    `affected_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
     케이스가 모두 꺼진 TU(`_is_disabled_only`, 저장소 기준 경로를 @p read_text 로 읽는다)는 고르지 않는다.
     """
     map_changed_file = {changed.path: changed for changed in list_changed}
@@ -865,7 +865,7 @@ def run_in_slots(list_job: Sequence[_Job], find_item: Callable[[_Job], CtestItem
 def select_determinism_stages(item: CtestItem, scenario: str, name: str, build_dir: Path) -> tuple[list[str], int, str]:
     """결정성 판정에 넘길 (단계 경로들, 대상 번호, 출력에 적을 말). 나눠 주는 체인(`-scenario-backend-split`)은 ctest 목록의 이웃이 그 백엔드에서 앞서 돈 단계가 아니다.
     그래서 백엔드 체인 로그(`Testing/Logs/<항목>.<백엔드>.log`)의 순서를 쓰고, 로그에서 대상을 못 찾으면 대상 하나만 넘긴다(`choose_split_chain_stages`)."""
-    from verify.scenario_reports import choose_split_chain_stages, read_backend_chain_order, read_scenario_name
+    from verify.scenario_bisect import choose_split_chain_stages, read_backend_chain_order, read_scenario_name
     list_path = (read_value(item.command, "scenario") or "").split(",")
     if not any("scenario-backend-split" in part for part in item.command):
         return list_path, list_path.index(scenario), ""
@@ -895,8 +895,8 @@ def _select_new_scenario_runs(list_item: Sequence[CtestItem], map_scenario: Mapp
 
 def _make_determinism_run(item: CtestItem, scenario: str, build_dir: Path, output: Path) -> DeterminismRun:
     """새 시나리오 @p scenario 의 결정성 실행. 보고 폴더는 @p output 아래 시나리오마다 하나다."""
-    from verify.scenario_determinism import make_stage_runs
-    from verify.scenario_reports import read_scenario_name
+    from verify.scenario_bisect import make_stage_runs
+    from verify.scenario_bisect import read_scenario_name
     name = read_scenario_name(scenario)
     list_path, target_index, note = select_determinism_stages(item, scenario, name, build_dir)
     list_stage = make_stage_runs(list_path, target_index)[0]
@@ -906,7 +906,7 @@ def _make_determinism_run(item: CtestItem, scenario: str, build_dir: Path, outpu
 
 def _run_new_scenario_determinism(run: DeterminismRun, list_changed: Sequence[ChangedFile], build_dir: Path, find_branch: Callable[[str], str]) -> ChangedRow:
     """새 시나리오 하나를 혼자 · 앞 단계 하나 · 두 번 이어 돌려 사진을 바이트로 견준 줄."""
-    from verify.scenario_determinism import find_determinism_problems, make_runner
+    from verify.scenario_bisect import find_determinism_problems, make_runner
     working = Path(run.item.working_directory) if run.item.working_directory else build_dir
     run.folder.mkdir(parents=True)   # 이미 있으면 멈춘다 — 두 실행이 한 폴더에 보고를 쓰면 서로의 판정을 읽는다
     runner = make_runner(run.item.command, run.name, DETERMINISM_BACKEND, run.folder, working)
@@ -1010,7 +1010,7 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     unit_scope = select_unit_scope(project_root, list_dirty)
     map_folder, unit_selection, list_editor_file = unit_scope.map_folder, unit_scope.selection, unit_scope.list_editor_file
     map_scenario = select_scenarios(list_changed, lambda golden: find_golden_scenario(project_root, golden))
-    # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_scenarios).
+    # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_tests).
     list_reach = read_reach(project_root, [changed.path for changed in list_dirty], list_content_file)
     map_reached, list_reach_line = select_reached(list_reach, set(map_scenario),
                                                   int(read_verify_number("_changedReachPerFile", project_root)), int(read_verify_number("_changedReachTotal", project_root)))

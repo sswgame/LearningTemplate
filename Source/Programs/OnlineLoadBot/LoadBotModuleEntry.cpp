@@ -16,7 +16,7 @@
  *          - `--store-config` 는 로컬 서버가 쓸 저장소 · 캐시를 전용 서버의 서버 설정(`Hub.external.json` — PostgreSQL · RESP, 비밀은 환경 변수)에서 고른다. 없으면 메모리.
  *          - 로컬 서버면 끝에 원장 감사(재화 총량 보존 — `LedgerAuditReport`)와 저장소 커밋 · 충돌 수를 읽어 보고서에 싣는다.
  *          - 끝에 동작별 지연 백분위 표를 로그로, `--report` 면 JSON 을 그 파일로, `--automation-report` 면 실행 산출물 아래 `Automation/online.<시나리오>/<프로세스 id>/loadbot.report.json` 으로 쓴다
- *            (부하 예산 비교기 `Scripts/verify/load_report.py` 가 읽는 자리, 실행마다 새 폴더). 종료 코드의 뜻은 `PFN_RunOnlineLoadBot` 한 곳에 적는다.
+ *            (부하 예산 비교기 `Scripts/verify/load_budget.py` 가 읽는 자리, 실행마다 새 폴더). 종료 코드의 뜻은 `PFN_RunOnlineLoadBot` 한 곳에 적는다.
  */
 #include "pch.h"
 
@@ -98,7 +98,7 @@ namespace sw
             static constexpr string_view kArgumentClients          = "clients";
             static constexpr string_view kArgumentAutomationReport = "automation-report";
 
-            // 부하 예산 비교기(`Scripts/verify/load_report.py` 의 `ONLINE_PREFIX` · `ONLINE_REPORT_NAME`)가 이 이름으로 찾는다
+            // 부하 예산 비교기(`Scripts/verify/load_budget.py` 의 `ONLINE_PREFIX` · `ONLINE_REPORT_NAME`)가 이 이름으로 찾는다
             static constexpr string_view kReportFolderPrefix = "online.";
             static constexpr string_view kReportFileName     = "loadbot.report.json";
 

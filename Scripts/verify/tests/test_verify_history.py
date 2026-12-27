@@ -1,5 +1,5 @@
 """
-테스트 이력(`history_store.py` · `changed_tests.py`) — 실행 종류 · 표지(--since) · 흔들림 판정 · 단계 시간 · changed 단계.
+테스트 이력(`verify_record.py` · `changed_tests.py`) — 실행 종류 · 표지(--since) · 흔들림 판정 · 단계 시간 · changed 단계.
 
 실행: python -X utf8 Scripts/verify/tests/test_verify_history.py (CTest `Scripts.VerifyHistory`). 빌드 · git 을 띄우지 않는다.
 """
@@ -25,8 +25,8 @@ from common.content_layout import GoldenMetaError, find_golden_scenario, make_me
 from common.run_process import ProcessResult  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
-from verify.affected_unit_tests import Reach  # noqa: E402
-from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
+from verify.affected_tests import UnitReach  # noqa: E402
+from verify.verify_record import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
 def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -49,10 +49,10 @@ class VerifyHistoryTest(unittest.TestCase):
                                        "C100\tContent/game/hub/dev/automation/old/c.scenario.xml\tContent/game/hub/dev/automation/new/c.scenario.xml\n")
         assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content/game/hub/dev/automation/new/a.scenario.xml"), ("M", "Content/game/hub/dev/automation/new/b.scenario.xml"),
                                                                              ("M", "Content/game/hub/dev/automation/new/c.scenario.xml")], list_moved
-        # 닿음(`affected_unit_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
-        map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
-                     "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
-                     "Test/Unit/Engine/Foo/TestFooBench.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
+        # 닿음(`affected_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
+        map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": UnitReach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
+                     "Test/Unit/Editor/Panel/TestPanel2.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
+                     "Test/Unit/Engine/Foo/TestFooBench.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False)}
         # 케이스가 모두 꺼진 벤치 TU 는 `--test-run-disabled` 없이 아무것도 돌지 않아(NO_TESTS) 바뀌어도 · 닿아도 고르지 않는다. 하나라도 켜진 TU 는 고른다.
         bench_case = 'SW_TEST_CASE( FooBench, Cost, ._tags = "bench", ._disabledReason = "bench" )\n{\n}\n'
         map_text = {"Test/Unit/Engine/Foo/TestFooBench.cpp": bench_case, "Test/Unit/Engine/Foo/TestFooMixed.cpp": bench_case + "SW_TEST_CASE( FooMixed, Runs )\n{\n}\n"}

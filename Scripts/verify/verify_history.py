@@ -45,7 +45,7 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
 from common.project_constants import PUSHED_BASE  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
-from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_marker_time, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
+from verify.verify_record import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_marker_time, read_quarantine, read_reports, read_scenario_renames, record_stage  # noqa: E402
 from common.verify_config import read_verify_number  # noqa: E402
 from verify.verify_record import clear_stage, run_failures, run_pre_push, run_skip, write_failed_tests, write_ok, write_stage  # noqa: E402
 

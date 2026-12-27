@@ -1,5 +1,5 @@
 """
-부하 예산 비교기(`load_budget.py` · `load_report.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
+부하 예산 비교기(`load_budget.py` · `load_budget.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
 온라인 보고, 표 · 보고 결함, 미룬 항목, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
 
 실행: python -X utf8 Scripts/verify/tests/test_load_budget.py. 게임 · 빌드를 띄우지 않는다.
@@ -32,8 +32,8 @@ from verify.load_budget import (  # noqa: E402
     BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_failed_groups, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
     make_preset_user_settings, make_report_lines, read_device_profile,
 )
-from verify.history_store import read_marker_time  # noqa: E402
-from verify.load_report import (  # noqa: E402
+from verify.verify_record import read_marker_time  # noqa: E402
+from verify.load_budget import (  # noqa: E402
     ONLINE_TEST_PREFIX, ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
 )
 

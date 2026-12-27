@@ -1,7 +1,15 @@
 """
 Scripts/verify/load_budget.py
 
-부하 측정(ctest 라벨 load)의 보고를 예산 표(`Scripts/verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다. 보고 읽기는 `load_report.py` 다.
+부하 측정의 선언과 보고 읽기 — 시나리오 파일의 `<Load>`(프레임 수 · 규모 · 스코프)와, 실행이 `Bin/Saved/Automation/<이름>/<pid>/` 에 남긴 보고. 판정은 아래 예산 구획이 한다.
+
+  profile.report.json   App 의 측정 창 하나(C++ `FrameProfileReport`). 폴더 이름은 `<Scenario name>` 이고 규모는 보고 안의 `_scale` 이다
+  <이름>.json           그 실행의 구간 기록(`<EndFrameStats file="…"/>`). `p50Ms` 칸이 있는 것만 구간으로 본다
+  loadbot.report.json   온라인 부하 봇의 실행 하나(C++ `LoadBotReport`). 폴더 이름은 `online.<시나리오>` 이고 규모는 봇 수(`_botCount`)다
+
+보고의 칸 이름은 `Config/Dev/ScriptReadKeys.json`(`common/key_tables.py`)이다.
+
+부하 측정(ctest 라벨 load)의 보고를 예산 표(`Scripts/verify/LoadBudgets.json`)와 견준다. 묶음 검증의 load 단계가 부른다.
 
 문턱은 모두 예산 표의 머리 칸이고 여기에는 식만 있다. 예산은 `fill` 이 이 기계에서 여러 번 돌린 중앙값이다. 언리얼 CSV Profiler · PerfReportTool 의 스탯별 예산,
 유니티 Performance Testing 의 중앙값 · 기준선과 같은 자리다. 증가율은 그 둘이 주지 않지만, 제곱 비용이 작은 규모의 예산 안에 숨으므로 본다.
@@ -23,31 +31,243 @@ Scripts/verify/load_budget.py
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass, field, replace
 import itertools
 import json
 import math
+from pathlib import Path
 import re
+import statistics
 import tempfile
 import time
+from typing import Iterable, Mapping, Sequence, Any, Callable, TypeVar
 import xml.etree.ElementTree as ElementTree
-from dataclasses import dataclass, replace
-from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping, Sequence, TypeVar
 
+from common.content_layout import AUTOMATION, DEVELOPMENT, SCENARIO_SUFFIX, get_content_layout, load_domain_roles
+from common.script_command import CommandError, Command, ScriptContext
+from common.key_tables import ScriptMember
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.run_process import ExitCode, run_process
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
-from common.script_command import Command, CommandError, ScriptContext
-from common.key_tables import ScriptMember
 from common.app_run import LOAD_FAILED_LINE, OVER_BUDGET_LINE, replace_value, variable
 from common.host_platform import limit_process_memory
 from common.verify_config import get_machine_slots
 from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, CtestItem, parse_ctest_items
-from verify.history_store import make_ctest_name_regex, read_marker_time
-from verify.load_report import (BYTES_PER_MEGABYTE, ONLINE_PREFIX, ONLINE_REPORT_NAME, ONLINE_TEST_PREFIX, REPORT_NAME, LoadSample, LoadScenario, OnlineSample,
-                                          list_load_scenarios, list_new_reports, make_median_online_sample, make_median_sample, read_load_sample, read_online_sample)
+from verify.verify_record import make_ctest_name_regex, read_marker_time
 
+
+# ------------------------------------------------------------------------------
+# 부하 측정의 선언과 보고 읽기
+# ------------------------------------------------------------------------------
+REPORT_NAME = "profile.report.json"
+ONLINE_REPORT_NAME = "loadbot.report.json"
+ONLINE_PREFIX = "online."                       # 온라인 보고 폴더 · 예산 줄의 앞머리
+ONLINE_TEST_PREFIX = "OnlineLoadBot.load."      # 온라인 부하 ctest 항목의 앞머리(`OnlineLoadBot.load.<시나리오>.x<봇 수>`)
+SEGMENT_KEY = "p50Ms"                           # `AutomationFrameStats::toJSON` 의 중앙값 칸
+ReportField = ScriptMember.FrameProfileReport   # 보고의 칸 이름
+TagField = ScriptMember.FrameProfileMemoryTag
+ScopeField = ScriptMember.FrameProfileScopeSummary
+OnlineField = ScriptMember.LoadBotReport
+ConnectionField = ScriptMember.LoadBotConnectionReport
+ActionField = ScriptMember.LoadBotActionSummary
+# 부하 시나리오 자리(자동화 폴더 기준) — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
+LOAD_SCENARIO_GLOBS = (f"*/load/*{SCENARIO_SUFFIX}", f"engine/editor/load/*{SCENARIO_SUFFIX}")
+BYTES_PER_MEGABYTE = 1024 * 1024
+MICROSECONDS_PER_MILLISECOND = 1000
+
+
+@dataclass(frozen=True)
+class LoadScenario:
+    """시나리오 파일이 선언한 부하 하나(C++ `AutomationLoad` 와 같은 칸)."""
+
+    name: str                  # `<Scenario name>` — 보고 폴더와 예산 표의 키
+    test: str                  # ctest 항목 이름(`Scenario.testbed.load.townsfolk`). 항목 하나가 규모를 모두 잰다
+    scales: tuple[int, ...]    # 오름차순. 하나면 증가율을 보지 않는다
+    scopes: tuple[str, ...]    # 재려는 스코프 — 보고에 없으면 측정 경로를 타지 않은 것이다
+    steady_memory: bool = True
+
+
+@dataclass(frozen=True)
+class ScopeSample:
+    p50_ms: float
+    calls_per_frame: float
+
+
+@dataclass(frozen=True)
+class MemorySample:
+    peak_megabytes: float
+    budget_megabytes: float = 0.0    # 엔진 설정 예산(0 이면 없음)
+    slope_bytes: float = 0.0         # 회차마다 늘어난 바이트
+    slope_blocks: float = 0.0
+
+
+@dataclass(frozen=True)
+class LoadSample:
+    """측정 창 하나, 또는 여럿의 칸마다 중앙값(`_make_median_sample`)."""
+
+    # (빌드, 플랫폼, RHI) — 예산을 잰 조건과 다르면 견주지 않는다.
+    # shortcut: 기계 · CPU 는 키에 없어 다른 기계도 같은 조건으로 본다, 두 번째 기계에서 묶음 검증을 돌리게 되면 호스트를 더한다
+    condition: tuple[str, str, str]
+    frame_p50_ms: float
+    p95_frame_ms: float
+    frame_mean_ms: float
+    worst_frame_ms: tuple[float, ...]   # 가장 긴 프레임(큰 순, C++ `kWorstFrameCount` 개)
+    peak_resident_megabytes: float      # 프로세스가 뜬 뒤 물리 메모리 최고치(태그 밖의 드라이버 · 코드 이미지도 든다)
+    allocations_per_frame: float
+    memory_baseline: bool            # 거짓이면 할당 추적이 창에서야 켜졌다 — 태그 값을 예산과 견줄 수 없다
+    scopes: Mapping[str, ScopeSample]
+    memory: Mapping[str, MemorySample]
+    segments: Mapping[str, float] = field(default_factory=dict)   # 구간 이름 → 프레임 중앙값(ms)
+
+
+@dataclass(frozen=True)
+class OnlineSample:
+    error_count: float
+    dropped_arrival_count: float
+    p95_ms: Mapping[str, float]      # 동작 이름 → 지연 p95
+    failed_connection_count: float = 0
+
+
+def read_load_scenario(path: Path, automation_folder: str) -> LoadScenario:
+    """시나리오 파일 하나의 선언. @automation_folder 는 도메인마다 개발 전용 폴더 아래의 시나리오 폴더 이름이다. 칸이 없거나 규모가 오름차순이 아니면 ValueError 다(파일의 나머지는 C++ 읽기 `AutomationScenario::parseLoad` 가 본다)."""
+    root = ElementTree.parse(path).getroot()
+    name = root.get("name")
+    load = root.find("Load")
+    if not name or load is None:
+        raise ValueError("<Scenario name=\"…\"> 이나 <Load/> 가 없다")
+    missing = [attribute for attribute in ("frames", "scales", "scope") if not load.get(attribute)]
+    if missing:
+        raise ValueError(f"<Load> 에 {' · '.join(missing)} 가 없다")
+    scales = tuple(int(text) for text in load.get("scales", "").split(","))
+    if min(scales) < 1 or list(scales) != sorted(set(scales)):
+        raise ValueError(f"<Load scales=\"{load.get('scales')}\"> 는 1 이상 오름차순이어야 한다")
+    scopes = tuple(text.strip() for text in load.get("scope", "").split(","))
+    relative = path.as_posix().rpartition(f"/{automation_folder}/")[2].removesuffix(SCENARIO_SUFFIX)
+    return LoadScenario(name, f"Scenario.{relative.replace('/', '.')}", scales, scopes, load.get("steadyMemory", "true") != "false")
+
+
+def _list_load_scenarios(project_root: Path) -> list[LoadScenario]:
+    """개발 전용 콘텐츠의 부하 시나리오 전부(이름 차례). 읽지 못한 파일을 모두 모아 멈추고, 이름이 겹쳐도 멈춘다."""
+    list_scenario: list[LoadScenario] = []
+    list_error: list[str] = []
+    automation_folder = load_domain_roles(project_root)[AUTOMATION]
+    for folder, pattern in itertools.product(get_content_layout(project_root).list_kind_folders(project_root, DEVELOPMENT), LOAD_SCENARIO_GLOBS):
+        for path in sorted((project_root / folder / automation_folder).glob(pattern)):
+            try:
+                list_scenario.append(read_load_scenario(path, automation_folder))
+            except (ValueError, ElementTree.ParseError) as error:
+                list_error.append(f"{path.relative_to(project_root).as_posix()}: {error}")
+    names = [scenario.name for scenario in list_scenario]
+    list_error += [f"부하 시나리오 이름이 겹친다: {name}" for name in sorted({name for name in names if names.count(name) > 1})]
+    if list_error:
+        raise CommandError(f"부하 시나리오 {len(list_error)} 개를 읽지 못했다:\n  " + "\n  ".join(list_error))
+    return sorted(list_scenario, key=lambda scenario: scenario.name)
+
+
+def _read_segments(folder: Path) -> dict[str, float]:
+    """실행 폴더의 구간 기록(파일 줄기 → 중앙값)."""
+    segments: dict[str, float] = {}
+    for path in sorted(folder.glob("*.json")):
+        if path.name == REPORT_NAME:
+            continue
+        document = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(document, dict) and SEGMENT_KEY in document:
+            segments[path.stem] = float(document[SEGMENT_KEY])
+    return segments
+
+
+def _read_scopes(rows: Iterable[Mapping[str, object]]) -> dict[str, ScopeSample]:
+    """스코프 줄. 같은 이름이 두 줄이면(그룹이 다르거나 두 스레드가 함께 등록했다) 호출은 더하고 시간은 긴 쪽을 쓴다."""
+    scopes: dict[str, ScopeSample] = {}
+    for row in rows:
+        name = str(row[ScopeField._name])
+        previous = scopes.get(name, ScopeSample(0.0, 0.0))
+        scopes[name] = ScopeSample(max(previous.p50_ms, int(row[ScopeField._p50Micro]) / MICROSECONDS_PER_MILLISECOND),
+                                   previous.calls_per_frame + int(row[ScopeField._callsPerFrameX10]) / 10)
+    return scopes
+
+
+def _read_load_sample(path: Path) -> tuple[int, LoadSample]:
+    """(규모, 보고 하나). 칸이 없거나 할당을 세지 않은 실행(메모리 프로파일러 없음) · 프로세스 메모리를 모르는 실행이면 ValueError · KeyError."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if report.get(ReportField._allocationTracked) != 1:
+        raise ValueError(f"{path}: 메모리 태그를 세지 않은 실행이다({ReportField._allocationTracked} != 1)")
+    peak_resident_bytes = int(report[ReportField._peakResidentBytes])
+    if peak_resident_bytes <= 0:
+        raise ValueError(f"{path}: 프로세스 메모리 최고치를 재지 못했다({ReportField._peakResidentBytes} = {peak_resident_bytes})")
+    memory = {str(row[TagField._name]): MemorySample(int(row[TagField._peakBytes]) / BYTES_PER_MEGABYTE, int(row[TagField._budgetBytes]) / BYTES_PER_MEGABYTE,
+                                                     int(row[TagField._slopeBytesPerRound]), int(row[TagField._slopeBlocksPerRound]))
+              for row in report[ReportField._listMemoryTag]}
+    return int(report[ReportField._scale]), LoadSample(
+        condition=(str(report[ReportField._build]), str(report[ReportField._platform]), str(report[ReportField._rhiBackend])),
+        frame_p50_ms=int(report[ReportField._pacingMedianMicro]) / MICROSECONDS_PER_MILLISECOND,
+        p95_frame_ms=int(report[ReportField._p95FrameMicro]) / MICROSECONDS_PER_MILLISECOND,
+        frame_mean_ms=int(report[ReportField._microPerFrame]) / MICROSECONDS_PER_MILLISECOND,
+        worst_frame_ms=tuple(int(micro) / MICROSECONDS_PER_MILLISECOND for micro in report[ReportField._listWorstFrameMicro]),
+        peak_resident_megabytes=peak_resident_bytes / BYTES_PER_MEGABYTE,
+        allocations_per_frame=int(report[ReportField._allocationsPerFrameX10]) / 10,
+        memory_baseline=report[ReportField._bMemoryBaseline] is True,
+        scopes=_read_scopes(report[ReportField._listScope]),
+        memory=memory,
+        segments=_read_segments(path.parent))
+
+
+def _read_online_sample(path: Path) -> tuple[int, OnlineSample]:
+    """(봇 수, 온라인 부하 봇의 보고 하나)."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    rows = report[OnlineField._listAction]
+    return int(report[OnlineField._botCount]), OnlineSample(
+        error_count=sum(int(row[ActionField._errorCount]) for row in rows),
+        dropped_arrival_count=int(report[OnlineField._droppedArrivalCount]),
+        p95_ms={str(row[ActionField._actionName]): int(row[ActionField._p95Us]) / MICROSECONDS_PER_MILLISECOND for row in rows},
+        failed_connection_count=int(report[OnlineField._connection][ConnectionField._failed]))
+
+
+def _list_new_reports(automation_dir: Path, pattern: str, since: float) -> list[Path]:
+    """@p since(초, mtime) 뒤에 쓴 보고(오래된 차례)."""
+    list_path = [path for path in automation_dir.glob(pattern) if path.stat().st_mtime >= since]
+    return sorted(list_path, key=lambda path: path.stat().st_mtime)
+
+
+def _median_by_name(list_table: Sequence[Mapping[str, float]]) -> dict[str, float]:
+    """이름마다 중앙값. 어느 실행에 없는 이름은 빠진다."""
+    names = set.intersection(*(set(table) for table in list_table))
+    return {name: statistics.median(table[name] for table in list_table) for name in sorted(names)}
+
+
+def _make_median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
+    """칸마다 중앙값. 조건은 첫 보고의 것이다(조건이 섞이면 부르는 쪽이 먼저 거른다). 기준선은 하나라도 없으면 없다."""
+    def median_scopes(read: str) -> dict[str, float]:
+        return _median_by_name([{name: getattr(scope, read) for name, scope in sample.scopes.items()} for sample in list_sample])
+
+    def median_memory(read: str) -> dict[str, float]:
+        return _median_by_name([{name: getattr(tag, read) for name, tag in sample.memory.items()} for sample in list_sample])
+
+    p50, calls = median_scopes("p50_ms"), median_scopes("calls_per_frame")
+    peak, budget, slope_bytes, slope_blocks = (median_memory(read) for read in ("peak_megabytes", "budget_megabytes", "slope_bytes", "slope_blocks"))
+    return LoadSample(condition=list_sample[0].condition,
+                      frame_p50_ms=statistics.median(sample.frame_p50_ms for sample in list_sample),
+                      p95_frame_ms=statistics.median(sample.p95_frame_ms for sample in list_sample),
+                      frame_mean_ms=statistics.median(sample.frame_mean_ms for sample in list_sample),
+                      worst_frame_ms=tuple(statistics.median(ranked) for ranked in zip(*(sample.worst_frame_ms for sample in list_sample))),
+                      peak_resident_megabytes=statistics.median(sample.peak_resident_megabytes for sample in list_sample),
+                      allocations_per_frame=statistics.median(sample.allocations_per_frame for sample in list_sample),
+                      memory_baseline=all(sample.memory_baseline for sample in list_sample),
+                      scopes={name: ScopeSample(p50[name], calls[name]) for name in p50},
+                      memory={name: MemorySample(peak[name], budget[name], slope_bytes[name], slope_blocks[name]) for name in peak},
+                      segments=_median_by_name([sample.segments for sample in list_sample]))
+
+
+def _make_median_online_sample(list_sample: Sequence[OnlineSample]) -> OnlineSample:
+    """지연은 중앙값, 오류 · 버린 도착 · 접속 실패는 가장 많은 실행의 것(한 번이라도 나면 결함이다)."""
+    return OnlineSample(max(sample.error_count for sample in list_sample), max(sample.dropped_arrival_count for sample in list_sample),
+                        _median_by_name([sample.p95_ms for sample in list_sample]), max(sample.failed_connection_count for sample in list_sample))
+
+
+# ------------------------------------------------------------------------------
+# 예산 판정과 load-budget 명령
+# ------------------------------------------------------------------------------
 BUDGETS_PATH = Path("Scripts/verify/LoadBudgets.json")
 ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 SETTINGS_SCHEMA_PATH = Path("Content/engine/resource/settings/engine.settings.xml")
@@ -136,7 +356,7 @@ def _collect(automation_dir: Path, pattern: str, since: float, read: Callable[[P
     """@p since 뒤 보고를 폴더 이름 · 규모마다 모은다. 읽지 못한 보고는 문제다."""
     measured: dict[str, dict[int, list[Sample]]] = {}
     list_problem: list[Problem] = []
-    for path in list_new_reports(automation_dir, pattern, since):
+    for path in _list_new_reports(automation_dir, pattern, since):
         name = path.parents[1].name
         try:
             scale, sample = read(path)
@@ -149,13 +369,13 @@ def _collect(automation_dir: Path, pattern: str, since: float, read: Callable[[P
 
 def collect_load_samples(automation_dir: Path, list_scenario: Sequence[LoadScenario], since: float) -> tuple[dict[str, dict[int, list[LoadSample]]], list[Problem]]:
     """부하 시나리오의 보고. 부하가 아닌 실행의 보고(손으로 연 프로파일)는 뺀다."""
-    measured, list_problem = _collect(automation_dir, f"*/*/{REPORT_NAME}", since, read_load_sample)
+    measured, list_problem = _collect(automation_dir, f"*/*/{REPORT_NAME}", since, _read_load_sample)
     names = {scenario.name for scenario in list_scenario}
     return {name: by_scale for name, by_scale in measured.items() if name in names}, [problem for problem in list_problem if problem.subject in names]
 
 
 def collect_online_samples(automation_dir: Path, since: float) -> tuple[dict[str, dict[int, list[OnlineSample]]], list[Problem]]:
-    return _collect(automation_dir, f"{ONLINE_PREFIX}*/*/{ONLINE_REPORT_NAME}", since, read_online_sample)
+    return _collect(automation_dir, f"{ONLINE_PREFIX}*/*/{ONLINE_REPORT_NAME}", since, _read_online_sample)
 
 
 # ------------------------------------------------------------------------------
@@ -330,7 +550,7 @@ def _find_scenario_problems(table: Mapping[str, Any], scenario: LoadScenario, by
         if len(conditions) != 1:
             list_problem.append(Problem(subject, f"잰 조건이 섞였다: {sorted(conditions)}"))
             continue
-        medians[scale] = make_median_sample(list_sample)
+        medians[scale] = _make_median_sample(list_sample)
         row = rows.get(str(scale))
         if not _is_budget_row(row, scenario, tags):
             list_problem.append(Problem(subject, "예산이 비었거나 시나리오의 `scope` · 엔진 설정의 태그와 다르다 - `load-budget fill` 로 채운다"))
@@ -351,7 +571,7 @@ def find_online_problems(table: Mapping[str, Any], measured: Measured[OnlineSamp
             map_test_scale.setdefault(ONLINE_PREFIX + match.group(1), set()).add(int(match.group(2)))
     list_problem: list[Problem] = []
     for name in sorted({*map_rows, *measured, *map_test_scale}):
-        rows, medians = map_rows.get(name, {}), {scale: make_median_online_sample(samples) for scale, samples in measured.get(name, {}).items()}
+        rows, medians = map_rows.get(name, {}), {scale: _make_median_online_sample(samples) for scale, samples in measured.get(name, {}).items()}
         for scale in sorted({int(text) for text in rows} | set(medians) | map_test_scale.get(name, set())):
             subject, row, sample = f"{name} x{scale}", rows.get(str(scale)), medians.get(scale)
             test = _make_online_test_name(name, scale)
@@ -371,7 +591,7 @@ def find_online_problems(table: Mapping[str, Any], measured: Measured[OnlineSamp
 
 def find_budget_problems(table: Mapping[str, Any], list_scenario: Sequence[LoadScenario], measured: Measured[LoadSample], tags: Sequence[str],
                          set_deferred: frozenset[str] = frozenset()) -> list[Problem]:
-    """부하 시나리오 전부의 판정. @p set_deferred 는 이번 실행이 시한 때문에 미룬 ctest 항목이다(`load_scope.py`)."""
+    """부하 시나리오 전부의 판정. @p set_deferred 는 이번 실행이 시한 때문에 미룬 ctest 항목이다(`stage_scope.py`)."""
     names = {scenario.name for scenario in list_scenario}
     list_problem = [Problem(name, "예산 표에 있는데 부하 시나리오가 없다 - 표에서 지운다") for name in sorted(table["_scenarios"]) if name not in names and not name.startswith(ONLINE_PREFIX)]
     for scenario in list_scenario:
@@ -389,7 +609,7 @@ def make_report_lines(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
     list_growth: list[tuple[float, str]] = []
     list_slow: list[tuple[float, str]] = []
     for scenario in list_scenario:
-        medians = {scale: make_median_sample(samples) for scale, samples in measured.get(scenario.name, {}).items()}
+        medians = {scale: _make_median_sample(samples) for scale, samples in measured.get(scenario.name, {}).items()}
         first = medians.get(scenario.scales[0])
         list_slow += [(scope.p50_ms, f"{name} {scope.p50_ms:.2f} ms · {scenario.name} x{scenario.scales[0]}") for name, scope in (first.scopes.items() if first else ()) if scope.p50_ms > slow]
         for small_scale, large_scale in itertools.pairwise(scenario.scales):
@@ -448,14 +668,14 @@ def make_filled_table(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
         if failed or any(len(by_scale.get(scale, ())) < runs for scale in scenario.scales):
             list_problem.append(Problem(scenario.name, f"ctest 가 졌거나({scenario.test if failed else '없음'}) 규모마다 보고 {runs} 개가 없다 - 고친 뒤 다시 채운다"))
             continue
-        list_found = _find_sample_problems(scenario, medians := {scale: make_median_sample(by_scale[scale]) for scale in scenario.scales}, tags, limits)
+        list_found = _find_sample_problems(scenario, medians := {scale: _make_median_sample(by_scale[scale]) for scale in scenario.scales}, tags, limits)
         if list_found:
             list_problem += list_found
             continue
         conditions.update(sample.condition for samples in by_scale.values() for sample in samples)
         map_row[scenario.name] = {str(scale): make_budget_row(scenario, sample, tags) for scale, sample in medians.items()}
     for name, by_scale in online.items():
-        medians_online = {scale: make_median_online_sample(samples) for scale, samples in sorted(by_scale.items())}
+        medians_online = {scale: _make_median_online_sample(samples) for scale, samples in sorted(by_scale.items())}
         map_row.pop(name, None)
         list_found = _find_online_growth_problems(name, medians_online, limits)
         if list_found or set_failed & {_make_online_test_name(name, scale) for scale in medians_online}:
@@ -469,7 +689,7 @@ def make_filled_table(table: Mapping[str, Any], list_scenario: Sequence[LoadScen
 
 
 def list_failed_groups(list_problem: Iterable[Problem], list_scenario: Sequence[LoadScenario]) -> list[str]:
-    """문제가 있는 부하 묶음(규모를 뗀 ctest 이름 — `load_scope.find_group` 과 같은 꼴). 시나리오가 없는 표 줄의 문제는 돌 항목이 없어 빠진다."""
+    """문제가 있는 부하 묶음(규모를 뗀 ctest 이름 — `stage_scope.find_group` 과 같은 꼴). 시나리오가 없는 표 줄의 문제는 돌 항목이 없어 빠진다."""
     map_group = {scenario.name: scenario.test for scenario in list_scenario}
     names = {problem.subject.split(" ")[0] for problem in list_problem}
     return sorted({map_group.get(name) or ONLINE_TEST_PREFIX + name.removeprefix(ONLINE_PREFIX) for name in names if name in map_group or name.startswith(ONLINE_PREFIX)})
@@ -544,7 +764,7 @@ class LoadBudgetCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         table = require_table(context.root / BUDGETS_PATH)
         tags = _read_engine_tags(context.root)
-        list_scenario = list_load_scenarios(context.root)
+        list_scenario = _list_load_scenarios(context.root)
         automation_dir = get_bin_dir(args.preset, context.main_root) / DIR_AUTOMATION
         build_dir = get_build_dir(args.preset, context.main_root)
         if args.action == "soak":
@@ -602,7 +822,7 @@ class LoadBudgetCommand(Command):
                 if scenario.test in list_failed:
                     list_problem.append(Problem(f"{scenario.name} x{scale}", f"실행이 졌다 - 메모리 상한 {profile.max_process_megabytes:.0f} MB 를 넘는 할당은 실패한다. 실행 로그(Testing/Logs)를 본다"))
                 elif samples:
-                    list_problem += find_profile_problems(scenario, make_median_sample(samples), profile)
+                    list_problem += find_profile_problems(scenario, _make_median_sample(samples), profile)
                 else:
                     list_problem.append(Problem(f"{scenario.name} x{scale}", f"이번 실행의 {REPORT_NAME} 이 없다"))
             return list_problem
@@ -630,7 +850,7 @@ class LoadBudgetCommand(Command):
             list_problem.append(Problem("soak", f"이번 실행의 {REPORT_NAME} 이 없다 - Config/Verify/ScenarioChains.json 의 `_soak` 에 시나리오가 있나 본다"))
         for scenario in list_scenario:
             for scale, samples in measured.get(scenario.name, {}).items():
-                list_problem += _find_memory_problems(f"{scenario.name} x{scale}", scenario, make_median_sample(samples), tags, Limits(table))
+                list_problem += _find_memory_problems(f"{scenario.name} x{scale}", scenario, _make_median_sample(samples), tags, Limits(table))
         for problem in list_problem:
             print(f"[load-budget] {problem.subject}: {problem.text}")
         print(f"[load-budget] 긴 실행 {len(measured)} 개 · 문제 {len(list_problem)} 건")
