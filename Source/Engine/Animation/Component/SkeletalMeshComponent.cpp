@@ -193,6 +193,7 @@ namespace sw
         , _boneRequirementIDAllocator{}
         , _interpolationFrom{}
         , _interpolationTarget{}
+        , _listInterpolationTargetModel{}
         , _updatePhase{ 0 }
         , _framesSinceEvaluation{ 0 }
         , _effectiveDivisor{ 1 }
@@ -1022,8 +1023,9 @@ namespace sw
                 _bInterpolationReady = SW_FALSE;
                 return;
             }
-            _interpolationTarget = _localPose;
-            _bInterpolationReady = SW_TRUE;
+            _interpolationTarget          = _localPose;
+            _listInterpolationTargetModel = _listModelSpace; // 포즈 단계가 방금 이 포즈로 구한 것이다(보간하지 않는 유닛은 이것으로 팔레트를 만든다)
+            _bInterpolationReady          = SW_TRUE;
         }
         else
         {
@@ -1031,7 +1033,17 @@ namespace sw
                 return;
             ++_framesSinceEvaluation;
         }
-        const float32 alpha = MathUtil::min( static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor ), 1.0f );
+        // 주기의 마지막 건너뛴 프레임은 가중치가 1 이라 답이 평가한 포즈 그대로다 — 섞지도 본마다 행렬을 다시 짓지도 않고 평가 때 구한 것을 옮긴다.
+        // 주기 2 는 건너뛴 프레임이 모두 여기다. 평가한 프레임은 주기가 2 이상이라 여기 오지 않는다.
+        const bool bReachedTarget = _framesSinceEvaluation + 1 >= _effectiveDivisor;
+        if ( bReachedTarget )
+        {
+            _localPose      = _interpolationTarget;
+            _listModelSpace = _listInterpolationTargetModel;
+            ++_modelSpaceRevision;
+            return;
+        }
+        const float32 alpha = static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor );
         Pose::blend( _interpolationFrom, _interpolationTarget, alpha, _localPose );
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
