@@ -87,12 +87,7 @@ namespace sw
 
     MonsterHuntBestiary::Entry& MonsterHuntBestiary::getOrCreateEntry( const hashed_string& monsterID )
     {
-        Entry* pEntry = VectorUtil::findBy<&Entry::_monsterID>( _listEntry, monsterID );
-        if ( pEntry != nullptr )
-            return *pEntry;
-        Entry& entry     = _listEntry.emplace_back();
-        entry._monsterID = monsterID;
-        return entry;
+        return VectorUtil::getOrCreateBy<&Entry::_monsterID>( _listEntry, monsterID );
     }
 
     const MonsterHuntBestiary::Entry* MonsterHuntBestiary::findEntry( const hashed_string& monsterID ) const

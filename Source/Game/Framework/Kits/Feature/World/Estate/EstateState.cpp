@@ -257,9 +257,8 @@ namespace sw
     {
         if ( count <= 0 || getStock( town, item ) < count )
             return EstateResult::NoItems;
-        if ( bag.hasRoomFor( item, count ) == false )
+        if ( bag.tryAddItem( item, count ) == false )
             return EstateResult::NoRoom;
-        (void)bag.addItem( item, count ); // 위에서 자리를 봤다
         addStock( town, item, -count );
         return EstateResult::Ok;
     }

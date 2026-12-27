@@ -12,13 +12,7 @@ namespace sw
 {
     PassiveLoadout& JRPGStoryProgress::editLoadout( const hashed_string& memberID )
     {
-        JRPGPassiveMastery* pMastery = VectorUtil::findBy<&JRPGPassiveMastery::_memberID>( _listMastery, memberID );
-        if ( pMastery == nullptr )
-        {
-            _listMastery.push_back( JRPGPassiveMastery{ memberID, PassiveLoadout{} } );
-            pMastery = &_listMastery.back();
-        }
-        return pMastery->_loadout;
+        return VectorUtil::getOrCreateBy<&JRPGPassiveMastery::_memberID>( _listMastery, memberID )._loadout;
     }
 
     void JRPGStoryProgress::serializeState( StateIO& io )

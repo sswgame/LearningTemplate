@@ -268,6 +268,23 @@ SW_TEST_CASE( VectorUtilTest, UpsertByReplacesInPlaceOrAppends )
 }
 
 /**
+ * @brief [VectorUtilTest] getOrCreateBy 는 키가 같은 원소를 그대로 돌려주고, 없으면 키만 채운 기본 원소를 끝에 더한다
+ */
+SW_TEST_CASE( VectorUtilTest, GetOrCreateByKeepsFoundOrAppendsKeyed )
+{
+    sw::vector<KeyedItem> listItem{
+        {1, 0, 4},
+    };
+    SW_EXPECT_EQUAL( 4, ( sw::VectorUtil::getOrCreateBy<&KeyedItem::_id>( listItem, 1 )._order ) ); // 있던 원소는 건드리지 않는다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listItem.size() );
+    sw::VectorUtil::getOrCreateBy<&KeyedItem::_id>( listItem, 7 )._order = 9;
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listItem.size() );
+    SW_EXPECT_EQUAL( 7, listItem[1]._id );
+    SW_EXPECT_EQUAL( 9, listItem[1]._order );
+    SW_EXPECT_EQUAL( 0, listItem[1]._layer );
+}
+
+/**
  * @brief [VectorUtilTest] addUniqueBy 는 키가 같은 원소가 없을 때만 끝에 넣고, 있으면 먼저 있던 원소를 그대로 둔다
  * @details 변이: 키 대신 원소 전체를 견주면 둘째 호출(`_order` 만 다름)이 들어가 크기가 3 이 된다.
  */

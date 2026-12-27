@@ -378,6 +378,21 @@ namespace sw
             return list.back();
         }
 
+        /**
+         * @brief 키 `Member` 가 @p value 와 같은 첫 원소를 돌려주고, 없으면 그 키만 채운 기본 원소를 끝에 더해 돌려줍니다(언리얼 `TMap::FindOrAdd` 를 배열 순서로 — id 마다 한 줄인 상태 목록).
+         * @details 있던 원소는 건드리지 않는다(`upsertBy` 는 덮어쓴다). 돌려준 참조는 목록에 다음 원소를 더하기 전까지만 쓴다.
+         */
+        template <auto Member, typename TVector, typename TValue>
+        [[nodiscard]] static typename TVector::value_type& getOrCreateBy( TVector& list, const TValue& value )
+        {
+            const optional<size_t> index = findIndexBy<Member>( list, value );
+            if ( index.has_value() )
+                return list[*index];
+            typename TVector::value_type& added = list.emplace_back();
+            std::invoke( Member, added )        = value;
+            return added;
+        }
+
         /** @brief 키 `Member` 가 `value` 와 같은 원소가 있으면 true 입니다. */
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static bool containsBy( const TVector& list, const TValue& value )

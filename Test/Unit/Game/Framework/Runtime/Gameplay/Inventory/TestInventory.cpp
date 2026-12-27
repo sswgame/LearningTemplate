@@ -1330,6 +1330,27 @@ SW_TEST_CASE( ItemStackListTest, AddRefusesACountOverflow )
     SW_EXPECT_EQUAL( kMax, items.getTotalCount() );
 }
 
+/** @brief [ItemStackListTest] 재료 묶음은 모두 있을 때만 모두 빠진다 — 하나라도 모자라면 앞 재료도 그대로다 */
+SW_TEST_CASE( ItemStackListTest, RemoveAllTakesEveryCostOrNothing )
+{
+    const sw::hashed_string kGem{ "gem" };
+    const sw::hashed_string kOre{ "ore" };
+    sw::ItemStackList       items;
+    SW_REQUIRE_TRUE( items.addItem( kGem, 3 ) );
+    SW_REQUIRE_TRUE( items.addItem( kOre, 1 ) );
+    sw::ItemStackList cost;
+    SW_REQUIRE_TRUE( cost.addItem( kGem, 2 ) );
+    SW_REQUIRE_TRUE( cost.addItem( kOre, 2 ) );
+    SW_EXPECT_FALSE( items.tryRemoveAll( cost ) );
+    SW_EXPECT_EQUAL( 3, items.getItemCount( kGem ) );
+    SW_EXPECT_EQUAL( 1, items.getItemCount( kOre ) );
+
+    SW_REQUIRE_TRUE( items.addItem( kOre, 1 ) );
+    SW_EXPECT_TRUE( items.tryRemoveAll( cost ) );
+    SW_EXPECT_EQUAL( 1, items.getItemCount( kGem ) );
+    SW_EXPECT_EQUAL( 0, items.getItemCount( kOre ) );
+}
+
 /** @brief [ItemStackListTest] 같은 종류 · 개수면 추가한 순서가 달라도 같고, 개수 하나나 종류 하나가 다르면 다르다 */
 SW_TEST_CASE( ItemStackListTest, SameItemsIgnoresOrder )
 {

@@ -144,12 +144,11 @@ namespace sw
                 if ( item.has_value() == false )
                     return false;
                 const int32 count = computeYield( LifeSkillKind::Gathering );
-                if ( pBag->hasRoomFor( *item, count ) == false )
+                if ( pBag->tryAddItem( *item, count ) == false )
                 {
                     FarmLifeGameModeComponentInternal::logBagFull( *item );
                     return false;
                 }
-                (void)pBag->addItem( *item, count ); // 위에서 자리를 봤다
                 _state.markForaged( spotID, day );
                 gainLifeXP( LifeSkillKind::Gathering );
                 SW_LOG_INFO_ID( "FarmLife.Foraged", "[Farm] %# 을(를) 땄다", item->c_str() );

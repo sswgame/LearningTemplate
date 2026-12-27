@@ -94,6 +94,24 @@ namespace sw
         return true;
     }
 
+    bool ItemStackList::tryRemoveAll( const ItemStackList& cost )
+    {
+        SW_ASSERT( &cost != this );
+        for ( const ItemStack& stack : cost._listStack )
+        {
+            if ( hasItem( stack._itemID, stack._count ) == false )
+                return false;
+        }
+        // 목록은 아이템마다 한 줄이라 위에서 본 수가 그대로 빠진다.
+        for ( const ItemStack& stack : cost._listStack )
+        {
+            const bool bRemoved = removeItem( stack._itemID, stack._count );
+            SW_ASSERT( bRemoved );
+            (void)bRemoved;
+        }
+        return true;
+    }
+
     bool ItemStackList::moveItemTo( ItemStackList& target, const hashed_string& itemID, int32 count )
     {
         if ( &target == this || removeItem( itemID, count ) == false )

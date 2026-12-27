@@ -27,9 +27,8 @@ namespace sw
 
     ItemGrantResult IItemCollector::addItemToBag( Inventory* pBag, const hashed_string& item, int32 count )
     {
-        if ( pBag == nullptr || pBag->hasRoomFor( item, count ) == false )
+        if ( pBag == nullptr || pBag->tryAddItem( item, count ) == false )
             return ItemGrantResult::NoRoom;
-        (void)pBag->addItem( item, count ); // 자리를 먼저 봤으므로 모두 들어간다
         return ItemGrantResult::Granted;
     }
 
