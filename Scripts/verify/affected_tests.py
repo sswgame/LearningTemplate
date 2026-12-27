@@ -9,10 +9,12 @@ Scripts/verify/affected_tests.py
          커밋한 파일에 없는 임포트 산출물(아직 임포트하지 않은 자리)은 같은 콘텐츠 경로의 원본(`iterate_imported_sources`)으로 푼다(`Config/Dev/AssetIdentity.json`).
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
-  소스   바뀐 .cpp · 헤더가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
+  소스   바뀐 .cpp · 헤더의 형식(같은 폴더 · 같은 이름의 헤더 · .inl · .cpp, `_read_type_text`)이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를
+         시나리오가 `watch=` · `<단계` · `line="명령 …"` · `<ExpectLog | AllowLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
          글자 리터럴만 받으므로(`"" pType` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
+         보지 못하는 것: 다른 파일이 등록한 감시 값이 읽는 형식(Dev 의 감시 값 파일 → 런타임 형식), 도우미를 거쳐 나가는 로그 id, 씬에 놓인 컴포넌트 형식.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
-         (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
+         (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다(에셋은 전부, 소스는 `select_source_scenarios`).
   캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
          changed · gpu-release · load 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
 
@@ -36,7 +38,7 @@ from assets import asset_guid
 from common import content_layout, include_graph
 from common.include_graph import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex
 from common.config_file import read_json
-from common.cpp_text import DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries
+from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries
 from common.git import get_main_working_tree
 from common.content_layout import SCENARIO_SUFFIX, SCENARIO_WATCH_USE
 from common.project_constants import CPP_TEXT_SUFFIXES
@@ -56,11 +58,17 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
+#: `FUNCTION( …, Exec )` 가 붙은 메서드의 이름 — 시나리오가 `exec <오브젝트> <이름> …` 으로 부른다(`ExecFunctionCommand::run` 이 메서드 이름으로 찾는다). 글 안의 `Exec` 은 건너뛴다.
+EXEC_FUNCTION = re.compile(r'\bFUNCTION\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\bExec\s*(?:,(?:[^()"]|"(?:[^"\\\n]|\\.)*")*)?\)[^;{(]*?\b(\w+)\s*\(')
 STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
-LOG_USE = re.compile(r'<ExpectLog\b[^>]*\bid="([^"]+)"')
-#: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 종류는 소스 쪽 정의(`find_source_reach`)와 짝을 짓는 글이다.
-USE_PATTERNS = ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), ("log", LOG_USE))
+LOG_USE = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*\bid="([^"]+)"')
+COMMAND_LINE_USE = re.compile(r'\bline="([^"]+)"')
+LOG = "log"
+#: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 맞은 글의 낱말마다 이름 하나다(명령 줄 `line="exec Shop pickRow 2"` 은 낱말 넷 — 넘기는 줄 `netplay.command clients hud.print x` 의 뒤 낱말도 명령이다).
+USE_PATTERNS = ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), (LOG, LOG_USE), (DEV_COMMAND, COMMAND_LINE_USE))
+#: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`USE_PATTERNS`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
+REGISTRATION_USES = {DEV_WATCH: DEV_WATCH, DEV_STEP: DEV_STEP, DEV_COMMAND: DEV_COMMAND, DEV_HUD: DEV_COMMAND}
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
 #: 글에서 낱말을 뽑는 코드(`extract_tokens` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 낱말 캐시의 지문에 든다. 메타 칸 이름은 `ScriptMember.<형식>.<칸>` 의
 #: 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
@@ -95,7 +103,7 @@ def extract_tokens(path: str, text: str) -> FileTokens:
         meta = parse_meta(text)
         return FileTokens((), () if meta is None else (meta[0], *(output_guid for _, output_guid in meta[3])), (), ())
     plain = _strip_comments(text)
-    list_use = [(kind, name) for kind, pattern in USE_PATTERNS for name in pattern.findall(plain)] if path.endswith(SCENARIO_SUFFIX) else []
+    list_use = [(kind, name) for kind, pattern in USE_PATTERNS for found in pattern.findall(plain) for name in found.split()] if path.endswith(SCENARIO_SUFFIX) else []
     return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),
                       tuple(QUOTED_INCLUDE.findall(plain)) if path.endswith(SHADER_SUFFIXES) else (), tuple(dict.fromkeys(list_use)))
 
@@ -185,7 +193,7 @@ def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, se
 
 
 def find_source_reach(map_source: Mapping[str, str], map_scenario_use: Mapping[str, Iterable[tuple[str, str]]]) -> list[Reach]:
-    """바뀐 소스(경로 → 글)마다 그 파일이 정의한 감시 값 · 단계 · 로그 id 를 쓰는 시나리오. @p map_scenario_use 는 시나리오 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`)이다."""
+    """바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를 쓰는 시나리오. @p map_scenario_use 는 시나리오 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`)이다."""
     map_use: dict[tuple[str, str], set[str]] = {}
     for scenario, list_use in map_scenario_use.items():
         for use in list_use:
@@ -193,10 +201,11 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_use: Mapping[s
     list_reach: list[Reach] = []
     for path, text in map_source.items():
         set_scenario: set[str] = set()
-        # 감시 값 · 단계의 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값은 런타임 헤더의 `PROPERTY | FUNCTION( Watch = "…" )` 다.
-        list_name = [(registration.kind, registration.name) for registration in find_dev_registrations(text) if registration.kind in (DEV_WATCH, DEV_STEP)]
+        # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령 · Exec 메서드는 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
+        list_name = [(REGISTRATION_USES[registration.kind], registration.name) for registration in find_dev_registrations(text)]
         list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
-        list_name += [("log", name) for name in LOG_DEFINITION.findall(text)]
+        list_name += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]
+        list_name += [(LOG, name) for name in LOG_DEFINITION.findall(text)]
         for kind, name in list_name:
             set_scenario |= map_use.get((kind, name), set())
         if set_scenario:
@@ -219,7 +228,7 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
         list_rest = [scenario for scenario in reach.list_scenario if scenario not in set_selected]
         list_picked = _sample(list_rest, per_file)
         if len(list_picked) < len(list_rest):
-            list_line.append(f"{reach.path} → 시나리오 {len(list_rest)} 개 가운데 {len(list_picked)} 개(나머지는 gpu-release)")
+            list_line.append(f"{reach.path} → 시나리오 {len(list_rest)} 개 가운데 {len(list_picked)} 개(나머지는 gpu-release, 넓게 닿는 소스는 거기서도 표본)")
         for scenario in list_picked:
             if scenario in map_chosen:
                 map_chosen[scenario].append(reach.path)
@@ -231,13 +240,37 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
     return map_chosen, list_line
 
 
+def select_source_scenarios(list_reach: Sequence[Reach], wide: int, sample: int) -> set[str]:
+    """
+    gpu-release 가 바뀐 소스 때문에 돌 시나리오. 닿는 수가 @p wide 이하인 파일(제 시나리오를 가진 형식)은 전부고, 넘는 파일(자동화 단계 · 공용 감시 값처럼
+    어느 시나리오나 쓰는 이름)은 changed 와 같이 고르게 뽑은 @p sample 개다 — 넓은 파일까지 전부 고르면 파일 하나가 전체 실행이 된다.
+    """
+    return {scenario for reach in list_reach for scenario in (reach.list_scenario if len(reach.list_scenario) <= wide else _sample(reach.list_scenario, sample))}
+
+
+def _read_type_text(project_root: Path, path: str) -> str:
+    """
+    바뀐 소스 @p path 와 같은 형식의 파일(같은 폴더 · 같은 이름의 헤더 · .inl · .cpp)의 글을 이은 것 — 닿음은 파일이 아니라 형식 단위로 센다.
+    반사 감시 값 · 개발 명령은 헤더의 메타데이터 한 줄이고(`FUNCTION( Watch = "…" )`) 몸통은 .cpp 에 있어, 바뀐 파일의 글만 읽으면 몸통만 바꾼 커밋이 그 이름을 쓰는 시나리오에 닿지 않았다.
+    이름이 다른 파일(그 헤더를 포함하는 .cpp)로는 넓히지 않는다 — 공용 헤더 하나가 거의 모든 시나리오에 닿는다.
+    """
+    file = project_root / path
+    list_file = [file, *(sibling for suffix in CPP_TEXT_SUFFIXES if (sibling := file.with_suffix(suffix)) != file and sibling.is_file())]
+    return "\n".join(sibling.read_text(encoding="utf-8", errors="replace") for sibling in list_file)
+
+
+def read_source_reach(project_root: Path, list_changed: Sequence[str], map_scenario_use: Mapping[str, Iterable[tuple[str, str]]]) -> list[Reach]:
+    """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스마다 그 형식(`_read_type_text`)이 정의한 이름을 쓰는 시나리오."""
+    map_source = {path: _read_type_text(project_root, path)
+                  for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
+    return find_source_reach(map_source, map_scenario_use)
+
+
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     map_scenario_use, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
-    map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
-                  for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
-    return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_use)
+    return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_scenario_use)
 
 
 def find_token_cache(project_root: Path) -> Path:
