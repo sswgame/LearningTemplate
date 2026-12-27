@@ -36,10 +36,7 @@
   - `MaterialPacking.cpp` 의 크기 → 셰이더 타입 갈래
   - 열거와 표를 따로 적는 곳, CMake 명단, 띠 구조 버퍼, 손 표 단언, `kFeaturePassTable`, `XMLCatalog` 키트의 카탈로그 원소
 - 리플렉션 칸 밖에서 끝 표식 `Count` 를 "없음" 으로 쓰는 곳을 `optional` 로 바꾼다: 멤버 9 곳, 모르는 버튼을 `Count` 로 돌려주는 조회 함수 7 개(목록은 `af4bb42be7b` 본문의 남은 것).
-- 진행 파일: BossRaid · Survivors · BeastHunt · MechArena · ActionPlatformer · ExtractionRaid 디렉터의 시작 검사 테스트를 넣는다.
-- 진행 파일: 저장소 열기를 `GameInstance` 로 올리거나 테스트만 쓰는 생성자를 지운다.
-- 진행 파일: 깨진 파일(상태 머리가 다른 바이트)을 읽는 테스트를 넣고 `CommonStructures.md` 에 저장하는 디렉터의 규칙을 적는다.
-- `EconomyBalanceSyncUtil::applyToInventory`(테스트만 부른다)를 지우거나 잇는다.
+- 진행 파일: 읽기를 거절했거나 읽지 못한 파일을 다음 저장이 덮지 않게 한다. `readProgress` 결과를 없음 · 읽음 · 못 읽음 셋으로 가르고 덮는 디렉터 5 곳(BossRaid · BeastHunt · MechArena · JRPG · MonsterHunt)을 맞춘다(`436265eec4f` 본문의 남은 것).
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
