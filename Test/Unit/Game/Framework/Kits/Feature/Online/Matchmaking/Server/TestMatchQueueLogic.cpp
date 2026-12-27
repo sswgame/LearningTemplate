@@ -412,6 +412,7 @@ SW_TEST_CASE( MatchQueueLogicTest, JoinAndLeave )
 /** @brief [MatchQueueLogicTest] 모르는 모드의 줄 서기 · 로비는 거절하고 모드 표에 그 모드를 더하지 않는다(결함: 모드 표의 `operator[]` 가 기본 규칙의 모드를 끼워 넣었다) */
 SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
 {
+    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueNoServerLobby" );
     SoloWorld world;
     world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     MatchQueueLogic& queue = world._server._queue;
@@ -863,6 +864,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillFillsRunningMatchFirst )
 SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
 {
     SW_EXPECT_LOG( "MatchQueueLogic.MatchRecordWriteFailed" );
+    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueNoServerLobby" );
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     MatchServerRoster agent;
@@ -997,6 +999,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
 /** @brief [MatchQueueLogicTest] 로비 배정: 팀은 로비 그대로이고 멤버마다 알린다. 서버가 없거나 모르는 모드면 NoServer 다. 경기 id 는 매처의 것과 겹치지 않는다 */
 SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
 {
+    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueNoServerLobby" );
     SoloWorld world;
     world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
 
