@@ -2,20 +2,13 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 
-#include "Core/Container/EnumArray.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
     const utf8* toString( AdminRole role )
     {
-        static constexpr auto kArrName = EnumArray<AdminRole, const utf8*>::makeKeyed( {
-            {    AdminRole::None,     "none"},
-            {  AdminRole::Viewer,   "viewer"},
-            { AdminRole::Support,  "support"},
-            {AdminRole::Operator, "operator"},
-            {   AdminRole::Super,    "super"},
-        } );
-        return role < AdminRole::Count ? kArrName[role] : "unknown";
+        return role < AdminRole::Count ? getEnumText( role ) : "unknown";
     }
 
     AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind, const AdminSanctionRoleTable& table )

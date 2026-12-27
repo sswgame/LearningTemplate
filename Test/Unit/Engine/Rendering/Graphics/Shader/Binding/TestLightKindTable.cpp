@@ -25,7 +25,6 @@ namespace
     using Util = LightKindTableTestUtil;
 
     static_assert( LightKindTable::kArrFeatureBits.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
-    static_assert( LightKindTable::kArrMaskMacroName.size() == kEnumCount<LightFeatureFlags>, "처리마다 마스크 매크로 이름이 하나다" );
     static_assert( LightKindTable::computeTypeMask( LightFeatureFlags::Lit ) == ( LightKindTableTestUtil::kDirectional | LightKindTableTestUtil::kPoint | LightKindTableTestUtil::kSpot | LightKindTableTestUtil::kRect ),
                    "표는 상수식으로 읽힌다 — 셰이더 마스크와 같은 값을 컴파일 때 맞춘다" );
 } // namespace

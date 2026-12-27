@@ -14,6 +14,7 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -108,16 +109,6 @@ namespace sw
                 uint32             _allowedTextCount;
             };
 
-            /** @brief 보내기 방식 · 실행기의 철자입니다. 읽기(`loadFromDetachedText`)와 보고서 쓰기(`toString`)가 이 표를 씁니다. */
-            static constexpr auto kArrPacingName   = EnumArray<LoadBotPacing, string_view>::makeKeyed( {
-                {LoadBotPacing::Closed, "closed"},
-                {  LoadBotPacing::Open,   "open"},
-            } );
-            static constexpr auto kArrExecutorName = EnumArray<LoadBotExecutor, string_view>::makeKeyed( {
-                {  LoadBotExecutor::PerUserIterations,     "per_vu_iterations"},
-                {LoadBotExecutor::ConstantArrivalRate, "constant_arrival_rate"},
-            } );
-
             /** @brief 동작 표 — 이름 찾기 · 칸 읽기 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
             static constexpr auto kArrAction = EnumArray<LoadBotAction, ActionRow>::makeKeyed( {
                 {             LoadBotAction::Login,                        { "login", &readStepParams<LoadBotModeParams>, LoadBotStep::kArrLoginMode, SW_COUNT_OF( LoadBotStep::kArrLoginMode ) }},
@@ -199,12 +190,12 @@ namespace sw
 
     const utf8* toString( LoadBotPacing pacing )
     {
-        return LoadBotScenarioInternal::kArrPacingName[pacing].data();
+        return getEnumText( pacing );
     }
 
     const utf8* toString( LoadBotExecutor executor )
     {
-        return LoadBotScenarioInternal::kArrExecutorName[executor].data();
+        return getEnumText( executor );
     }
 
     expected<void> LoadBotScenarioInternal::readStepList( const vector<LoadBotStepHeader>& listHeader, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
@@ -284,11 +275,12 @@ namespace sw
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
     {
-        if ( EnumTableUtil::tryGetEnumIf<LoadBotExecutor>( [&root]( LoadBotExecutor key )
-        { return kArrExecutorName[key] == root._executor; }, inoutScenario._executor ) == false )
+        const optional<LoadBotExecutor> executor = tryParseEnumText<LoadBotExecutor>( root._executor );
+        if ( executor.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
-        const bool bArrival   = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
-        const bool bRateGiven = root._arrivalRatePerSecond.has_value() || root._gracefulStop.has_value();
+        inoutScenario._executor = *executor;
+        const bool bArrival     = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
+        const bool bRateGiven   = root._arrivalRatePerSecond.has_value() || root._gracefulStop.has_value();
         if ( bArrival == false )
         {
             if ( bRateGiven )
@@ -334,9 +326,10 @@ namespace sw
         scenario._seed     = head._seed;
         scenario._region   = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
-        if ( EnumTableUtil::tryGetEnumIf<LoadBotPacing>( [&head]( LoadBotPacing key )
-        { return LoadBotScenarioInternal::kArrPacingName[key] == head._pacing; }, scenario._pacing ) == false )
+        const optional<LoadBotPacing> pacing = tryParseEnumText<LoadBotPacing>( head._pacing );
+        if ( pacing.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
+        scenario._pacing              = *pacing;
         const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );
         if ( executor.has_value() == false )
             return unexpected( executor.error() );

@@ -56,18 +56,22 @@ namespace sw
         Count,
     };
 
-    /** @brief 권한 등급입니다. 큰 등급이 작은 등급을 포함합니다. 저장 값이므로 순서를 바꾸지 않습니다. `Count` 는 누구도 가질 수 없는 등급이며 와이어에 오르지 않습니다. */
+    /**
+     * @brief 권한 등급입니다. 큰 등급이 작은 등급을 포함합니다. 저장 값이므로 순서를 바꾸지 않습니다. `Count` 는 누구도 가질 수 없는 등급이며 와이어에 오르지 않습니다.
+     * @details 열거자 옆 글(`Text`)은 감사 기록에 남는 등급 이름이다(`toString`). 등급을 더할 때 고치는 곳은 그 열거자 한 줄이다.
+     */
     ENUM()
     enum class AdminRole : uint8
     {
-        None = 0,
-        Viewer,   ///< 조회, 감사 기록과 신고 열람이 가능하다
-        Support,  ///< Viewer 권한에 채팅 금지와 신고 처리가 더해진다
-        Operator, ///< Support 권한에 지급, 회수, 정지, 매칭 제한, 우편이 더해진다
-        Super,    ///< Operator 권한에 영구 정지, 일괄 지급, 전체 우편, 권한 부여가 더해진다
+        None     ENUMERATOR( Text = "none" ) = 0,
+        Viewer   ENUMERATOR( Text = "viewer" ),   ///< 조회, 감사 기록과 신고 열람이 가능하다
+        Support  ENUMERATOR( Text = "support" ),  ///< Viewer 권한에 채팅 금지와 신고 처리가 더해진다
+        Operator ENUMERATOR( Text = "operator" ), ///< Support 권한에 지급, 회수, 정지, 매칭 제한, 우편이 더해진다
+        Super    ENUMERATOR( Text = "super" ),    ///< Operator 권한에 영구 정지, 일괄 지급, 전체 우편, 권한 부여가 더해진다
         Count,
     };
 
+    /** @brief 감사 기록에 남는 등급 이름(`ENUMERATOR( Text )`)입니다. 등급이 아닌 값(`Count` 부터)은 `"unknown"` 입니다. */
     SW_KIT_API const utf8* toString( AdminRole role );
 
     /**

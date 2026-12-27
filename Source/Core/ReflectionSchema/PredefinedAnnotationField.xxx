@@ -85,6 +85,9 @@ REGISTER_ANNOTATION_FIELD( Enumerator, Hidden, _bHidden, Display )
 // 에디터가 그 값을 그릴 색 · 단위(`Color = "Signal.Error"` 는 테마 색 토큰 이름, `Unit = "B/s"`). 값마다 고르는 switch 를 두지 않는다(언리얼 UMETA 의 임의 키 자리)
 REGISTER_ANNOTATION_FIELD( Enumerator, Color, _color, Display )
 REGISTER_ANNOTATION_FIELD( Enumerator, Unit, _unit, Display )
+// 열거자 이름과 철자가 다른 고정 글(와이어 · 데이터 · 표준 철자: `Viewer ENUMERATOR( Text = "viewer" )`). 배포에도 실리고 `getEnumText` · `tryParseEnumText` 가 읽는다.
+// 열거자 옆 손 표(`EnumArray::makeKeyed`)를 대신한다 — 열거자를 더할 때 고치는 곳이 이 한 줄이다. 하나라도 적으면 끝 표식을 뺀 모든 열거자가 서로 다른 글을 적는다(아니면 파서 오류)
+REGISTER_ANNOTATION_FIELD( Enumerator, Text, _text, Manual )
 REGISTER_ANNOTATION_FIELD_FN( Enumerator, Meta, _listCustomMeta, appendCustomMeta, Display )
 
 // ── PROPERTY ─────────────────────────────────────────────────────

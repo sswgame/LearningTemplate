@@ -2,7 +2,6 @@
 
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -15,6 +14,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -349,13 +350,6 @@ namespace sw::editor
 
     const utf8* RenderTargetViewParams::getChannelLabel( RenderTargetChannel channel )
     {
-        static constexpr auto kArrChannelLabel = EnumArray<RenderTargetChannel, const utf8*>::makeKeyed( {
-            { RenderTargetChannel::RGBA, "RGBA"},
-            {  RenderTargetChannel::Red,    "R"},
-            {RenderTargetChannel::Green,    "G"},
-            { RenderTargetChannel::Blue,    "B"},
-            {RenderTargetChannel::Alpha,    "A"},
-        } );
-        return channel < RenderTargetChannel::Count ? kArrChannelLabel[channel] : "";
+        return channel < RenderTargetChannel::Count ? getEnumText( channel ) : "";
     }
 } // namespace sw::editor

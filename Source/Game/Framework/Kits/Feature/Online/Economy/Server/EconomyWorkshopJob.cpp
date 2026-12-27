@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyWorkshopJob.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -18,6 +17,8 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -25,15 +26,6 @@ namespace sw
         struct EconomyWorkshopJobInternal
         {
             static constexpr const utf8* kIdempotencyScope = "item";
-
-            // 분개 사유다. 모두 `LedgerStore::kWorkshopReasonPrefix` 로 시작해 운영 롤백이 값만 되돌리지 못한다. 마모는 값이 없어 분개를 쓰지 않는다
-            static constexpr EnumArray<EconomyWorkshopAction, const utf8*> kArrReason = EnumArray<EconomyWorkshopAction, const utf8*>::makeKeyed( {
-                {EconomyWorkshopAction::Enhance, "item.enhance"},
-                { EconomyWorkshopAction::Evolve,  "item.evolve"},
-                {EconomyWorkshopAction::Devolve, "item.devolve"},
-                {   EconomyWorkshopAction::Wear,    "item.wear"},
-                { EconomyWorkshopAction::Repair,  "item.repair"},
-            } );
 
             /** @brief 한 번의 시도가 함께 보는 것들입니다. 상태(`_item`)는 이 시도의 연결로 읽어 커밋 조건이 된다. */
             struct Target
@@ -80,7 +72,7 @@ namespace sw
             {
                 LedgerTransferRequest request{ target._issuer };
                 request._journalKey     = target._input._journalKey;
-                request._reason         = kArrReason[target._input._request._action];
+                request._reason         = getEnumText( target._input._request._action ); // 분개 사유는 열거자 옆 글이다(`EconomyWorkshopAction`)
                 request._memo           = target._item._assetID.getText();
                 request._time           = target._input._now;
                 request._instigatorID   = target._input._accountID;

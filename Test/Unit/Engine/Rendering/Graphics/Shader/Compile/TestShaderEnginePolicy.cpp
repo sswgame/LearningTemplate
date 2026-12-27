@@ -138,7 +138,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
     for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
     {
         string value;
-        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, LightKindTable::kArrMaskMacroName[ability], value ) );
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, getEnumText( ability ), value ) );
         StringBuilder<constant::buffer::kMax32> expected;
         expected.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
         SW_EXPECT_EQUAL( string( expected.view() ), value );

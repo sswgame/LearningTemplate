@@ -59,6 +59,7 @@ namespace sw
         string                       _tooltip;
         string                       _color; ///< 테마 색 토큰 이름(`ENUMERATOR( Color = "Signal.Error" )`)
         string                       _unit;
+        string                       _text; ///< 열거자 이름과 다른 고정 글(`ENUMERATOR( Text = "viewer" )`). 런타임 `EnumInfoDesc::_listText` 로 실린다
         vector<pair<string, string>> _listCustomMeta;
         uint8                        _bHidden  : 1; ///< 에디터 선택지에서 숨긴다(`ENUMERATOR( Hidden )`)
         [[maybe_unused]] uint8       _reserved : 7;

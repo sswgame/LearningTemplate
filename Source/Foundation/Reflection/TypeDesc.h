@@ -421,5 +421,6 @@ namespace sw
         bool                          _bSigned;            ///< 밑바탕 타입이 부호 있는 정수다
         const utf8* const*            _ppAlias{ nullptr }; ///< `ENUM( Alias = … )` 의 옛 이름 `_aliasCount` 개
         uint32                        _aliasCount{ 0 };
+        span<const NamedValue<int64>> _listText{}; ///< 열거자 고정 글 → 값(`ENUMERATOR( Text = … )`). 적은 열거형만 있고, 있으면 끝 표식을 뺀 열거자 전부다(생성기가 본다)
     };
 } // namespace sw

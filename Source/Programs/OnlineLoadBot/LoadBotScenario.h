@@ -26,11 +26,12 @@
 
 namespace sw
 {
-    /** @brief 시나리오의 보내기 방식입니다. 시나리오 `_pacing` 칸(`closed` · `open`, 필수). */
+    /** @brief 시나리오의 보내기 방식입니다. 시나리오 `_pacing` 칸(필수)이고, 열거자 옆 글(`Text`)이 그 칸과 보고서의 철자입니다. */
+    ENUM()
     enum class LoadBotPacing : uint8
     {
-        Closed = 0, ///< 응답을 받은 뒤부터 기다림을 센다
-        Open,       ///< 보내려던 시각부터 기다림을 센다 — 지연은 보내려던 시각 기준
+        Closed ENUMERATOR( Text = "closed" ) = 0, ///< 응답을 받은 뒤부터 기다림을 센다
+        Open   ENUMERATOR( Text = "open" ),       ///< 보내려던 시각부터 기다림을 센다 — 지연은 보내려던 시각 기준
         Count,
     };
 
@@ -321,15 +322,16 @@ namespace sw
         }
     };
 
-    /** @brief 봇을 띄우는 실행기입니다. 시나리오 `_executor` 칸(필수). */
+    /** @brief 봇을 띄우는 실행기입니다. 시나리오 `_executor` 칸(필수)이고, 열거자 옆 글(`Text`)이 그 칸과 보고서의 철자입니다. */
+    ENUM()
     enum class LoadBotExecutor : uint8
     {
-        PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
-        ConstantArrivalRate,   ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
+        PerUserIterations   ENUMERATOR( Text = "per_vu_iterations" ) = 0, ///< 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
+        ConstantArrivalRate ENUMERATOR( Text = "constant_arrival_rate" ), ///< 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
         Count,
     };
 
-    /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */
+    /** @brief 시나리오 · 보고서의 철자입니다(열거자 옆 글 `ENUMERATOR( Text )`). 읽기와 쓰기가 같은 글을 쓴다. */
     const utf8* toString( LoadBotPacing pacing );
     const utf8* toString( LoadBotExecutor executor );
 

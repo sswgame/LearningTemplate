@@ -20,14 +20,14 @@
 
 namespace sw::editor
 {
-    /** @brief 카탈로그 항목의 종류입니다(루트 아래 원소 이름). */
+    /** @brief 카탈로그 항목의 종류입니다. 열거자 옆 글(`Text`)은 루트 아래 원소 이름입니다(`AbilityCatalog::loadRoot` 가 읽는 이름, `AbilityCatalogEditModel::getElementName`). */
     ENUM()
     enum class AbilityEntryKind : uint8
     {
-        Effect       ENUMERATOR( DisplayName = "Effects" ) = 0,       ///< `<AbilityEffect id>`
-        Ability      ENUMERATOR( DisplayName = "Abilities" ),         ///< `<Ability id class>`
-        AbilitySet   ENUMERATOR( DisplayName = "Ability sets" ),      ///< `<AbilitySet id>`
-        Presentation ENUMERATOR( DisplayName = "Cue presentations" ), ///< `<AbilityCue tag>`
+        Effect       ENUMERATOR( DisplayName = "Effects", Text = "AbilityEffect" ) = 0,    ///< `<AbilityEffect id>`
+        Ability      ENUMERATOR( DisplayName = "Abilities", Text = "Ability" ),            ///< `<Ability id class>`
+        AbilitySet   ENUMERATOR( DisplayName = "Ability sets", Text = "AbilitySet" ),      ///< `<AbilitySet id>`
+        Presentation ENUMERATOR( DisplayName = "Cue presentations", Text = "AbilityCue" ), ///< `<AbilityCue tag>`
         Count,
     };
 

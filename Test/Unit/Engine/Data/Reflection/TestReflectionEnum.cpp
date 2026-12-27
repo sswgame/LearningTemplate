@@ -630,6 +630,39 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CreateFromEntryTable )
 }
 
 /**
+ * @brief [ReflectionEnumInfoTest] 열거자 고정 글(`ENUMERATOR( Text = … )`)은 값으로 읽고 철자 그대로 되읽으며, 열거자 이름과 섞이지 않는다
+ * @details 글을 이름처럼 intern 하면 대소문자를 가리지 않는 이름 표가 `"viewer"` 를 먼저 올라온 `"Viewer"` 로 돌려준다. 변이: `_text` 를 `hashed_string` 으로 바꾸면 첫 줄이 진다.
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, EnumeratorTextRoundTripsBySpelling )
+{
+    static constexpr sw::NamedValue<int64> kArrEntry[] = {
+        {  "None", 0},
+        {"Viewer", 1},
+        { "Count", 2},
+    };
+    static constexpr sw::NamedValue<int64> kArrText[] = {
+        {  "none", 0},
+        {"viewer", 1},
+    };
+    const sw::EnumInfo info = sw::EnumInfo::createFromDesc( { "TextEnum", "swtest::TextEnum", "TestTextEnum", kArrEntry, {}, nullptr, "Count", false, 1, false, nullptr, 0, kArrText } );
+
+    SW_EXPECT_TRUE( sw::string_view( info.findTextByValue( 1 ) ) == "viewer" );
+    SW_EXPECT_TRUE( sw::string_view( info.findTextByValue( 0 ) ) == "none" );
+    SW_EXPECT_TRUE( info.findTextByValue( 2 ) == nullptr ); // 끝 표식 · 선언 밖 값은 글이 없다
+    SW_EXPECT_TRUE( sw::string_view( info.getCStringByValue( 1 ) ) == "Viewer" ); // 이름은 그대로다
+
+    int64 value{ -1 };
+    SW_EXPECT_TRUE( info.tryParseDeclaredText( "viewer", value ) && value == 1 );
+    SW_EXPECT_TRUE( info.tryParseDeclaredText( "Viewer", value ) == false && value == 1 ); // 열거자 이름 · 다른 대소문자는 글이 아니다
+    SW_EXPECT_TRUE( info.tryParse( "viewer", value ) == false && value == 1 );             // 글은 이름이 아니다
+
+    // 글을 적지 않은 열거형은 어느 값도 글이 없다.
+    const sw::EnumInfo plain = sw::EnumInfo::createFromDesc( { "PlainEnum", "swtest::PlainEnum", "TestTextEnum", kArrEntry, {}, nullptr, "Count", false, 1, false } );
+    SW_EXPECT_TRUE( plain.findTextByValue( 1 ) == nullptr );
+    SW_EXPECT_TRUE( plain.tryParseDeclaredText( "viewer", value ) == false );
+}
+
+/**
  * @brief [ReflectionEnumInfoTest] `isValidValue` 는 표식(Invalid · Count)만 거절하고, `isDeclaredValue` 는 선언 밖 값도 거절한다. 비트 플래그는 선언한 비트의 조합만 받는다
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, ValueChecksRejectSentinelsAndUndeclaredValues )
