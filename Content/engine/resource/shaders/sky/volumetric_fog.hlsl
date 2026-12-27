@@ -22,7 +22,7 @@
  *   빛이 1 이면 합이 안개 색 × (1 - 전체 투과율) 이라 평범한 안개 식(fog.hlsl)과 같다. 시작 거리 안쪽은 조각 길이에서 뺀다.
  *
  * 바인딩 계약: 엔진 상수 g_FogColorDensity · g_FogHeightParams · g_FogVolumeParams(y 볼륨 거리, z 산란 배율, w 이방성) · g_FogVolumeTemporal · g_KeyLight* · g_Shadow* · g_TemporalSample ·
- * g_PreviousViewProj · g_PreviousViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
+ * g_PreviousViewProj · g_PreviousViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: `executeVolumetricFogPass`(FogPassExecutor.cpp).
  */
 
 static const float kFogMinExtinction  = 1.0e-6f;                // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다

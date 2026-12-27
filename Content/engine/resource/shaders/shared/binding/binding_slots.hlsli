@@ -603,7 +603,7 @@
 #define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f
 // LOD 깊이의 클립 w 하한(gpu_cull.hlsl computeViewDepth · C++ LODView) — 이보다 작으면 카메라 뒤로 보고 눈까지의 거리로 잰다.
 #define SW_LOD_MIN_CLIP_W 1.0e-5f
-// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl 루트 상수 `_mode` · C++ FrameRecorder).
+// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl 루트 상수 `_mode` · C++ LightingPassExecutor.cpp).
 #define SW_DEFERRED_TILE_MODE_CLEAR    0u
 #define SW_DEFERRED_TILE_MODE_CLASSIFY 1u
 // 이음매 정점 탄젠트 w 의 부호화(common.hlsli · C++ MeshVertex). 크기는 (1 + 변 묶음) / 배율이고, 문턱보다 작으면(0 은 아니다) 이음매 정점이다.
@@ -643,7 +643,7 @@
 #define SW_DECAL_CHANNEL_ALBEDO   1u
 #define SW_DECAL_CHANNEL_NORMAL   2u
 #define SW_DECAL_CHANNEL_MATERIAL 4u
-// 데칼 상자 한 번의 정점 수 — 면 여섯 × 삼각형 둘 × 정점 셋(decal.hlsl kDecalBoxCorner · C++ FrameRecorder).
+// 데칼 상자 한 번의 정점 수 — 면 여섯 × 삼각형 둘 × 정점 셋(decal.hlsl kDecalBoxCorner · C++ DecalPassExecutor.cpp).
 #define SW_DECAL_BOX_VERTEX_COUNT 36
 // 연막 가장자리(volumetric_fog.hlsl · C++ SmokeCloudComponent, SmokeHole) — 타원체 가장자리가 옅어지는 폭, 구멍 가장자리 폭(반경에 대한 비율). 시야 판정이 화면과 같은 식을 돈다.
 #define SW_SMOKE_EDGE_SOFTNESS 0.25f

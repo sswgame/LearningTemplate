@@ -6,7 +6,7 @@
  * 조명 패스가 종류마다 drawIndirect 한 번으로 그 목록의 타일 사각형만 그린다(deferred_lighting.hlsl VSTile).
  * 간접 인자는 같은 PSO 의 지우기 디스패치(루트 상수 `_mode` = 0, 그룹 하나)가 먼저 초기화한다(gpu_cull 의 되돌리기 커널과 같은 모양).
  * 알베도는 네이티브 bindless 면 번호로, 에뮬 백엔드(DX11 · GL · WebGPU)면 GBufferAlbedo 칸으로 읽는다(C++ 이 `bindComputeTextureParameter` 로 건다).
- * C++: FrameRecorder::executeTiledLighting — 조명 패스의 렌더 패스를 열기 전.
+ * C++: `executeTiledLighting`(LightingPassExecutor.cpp) — 조명 패스의 렌더 패스를 열기 전.
  */
 #include "binding/binding.hlsli"
 #include "shared/common/root_constant_blocks.hlsli"

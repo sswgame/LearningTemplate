@@ -173,7 +173,7 @@
 // PassCB — b0. 패스마다 올라가는 값이다(언리얼 패스 유니폼 버퍼 자리). 패스 기록 중에 고쳐 쓰는 칸은 모두 여기 둔다.
 #define SW_ENGINE_PASS_CONSTANTS( X ) \
     X( float4x4, LightViewProj ) \
-    /* 화면 공간 반사의 HZB(hzb.hlsli) — xy 지은 깊이 사각형 px, z 밉 수, w 0. ScreenSpaceReflection 패스만 읽는다(C++ FrameRecorder::executeScreenSpaceReflectionPass) */ \
+    /* 화면 공간 반사의 HZB(hzb.hlsli) — xy 지은 깊이 사각형 px, z 밉 수, w 0. ScreenSpaceReflection 패스만 읽는다(C++ `executeScreenSpaceReflectionPass`(ScreenSpaceReflectionPassExecutor.cpp)) */ \
     X( float4, ReflectionHZBParams ) \
     X( float4, OutlineColor ) /* 확장 패스가 빌려 패스마다 고쳐 쓴다(나머지 외곽선 칸 OutlineParams 는 ViewCB 다) */ \
     X( float4, SourceTexel )  /* xy = 1 / 원본(SourceColor 역할 입력) 크기, zw = 그 크기. 원본이 없는 패스는 프레임 크기 — 반해상도 첨부를 읽는 패스가 비켜 읽는 거리 */ \
@@ -182,7 +182,7 @@
     /* 시간 누적 표본(기록 첨부를 첫 출력으로 쓰는 패스마다, C++ FrameRecorder::bindOutputHistory) — 텍셀 안 자리 xy(텍셀 단위 ±0.5), 걸음 시작(0..1), 첨부 나눗수. */ \
     /* 기록을 버리면 0 번 표본부터 */ \
     X( float4, TemporalSample ) \
-    /* 볼륨 안개(안개 패스 fog.hlsl) — 볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성. 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(FrameRecorder::executeFogPass 가 고쳐 쓴다) */ \
+    /* 볼륨 안개(안개 패스 fog.hlsl) — 볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성. 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(`executeFogPass`(FogPassExecutor.cpp)가 고쳐 쓴다) */ \
     X( float4, FogVolumeParams ) \
     /* 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — 기록 비율(기록이 없으면 0), 방향광 그림자 표본 수(0 이면 읽지 않음), 지역 안개 볼륨 수, 연막 구멍 수 */ \
     X( float4, FogVolumeTemporal ) \

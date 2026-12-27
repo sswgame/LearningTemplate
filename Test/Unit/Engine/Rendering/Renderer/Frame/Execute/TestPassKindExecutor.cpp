@@ -94,4 +94,26 @@ SW_TEST_CASE( PassKindExecutorTest, KindRowPicksExecutorByNameOrGenericFlag )
     SW_EXPECT_TRUE( PassKindExecutorTestAccess::findFramePassExecutor( "InstanceSort" ) == nullptr ); // 내부 슬롯은 어느 실행기의 것도 아니다
 }
 
+/**
+ * @brief [PassKindExecutorTest] 일반 지오메트리 원형 하나가 줄의 칸만으로 여러 종류를 그린다 — 그 원형을 고른 줄은 씬 메시를 그리고, 여는 타깃이 깊이뿐이거나 선언한 컬러 출력이다
+ * @details 원형은 타깃을 줄의 깃발로 고른다(`DepthOnly` 면 깊이만, 아니면 선언한 컬러 출력 모두). 둘 다 아닌 줄은 열 타깃이 없어 아무것도 그리지 않는다.
+ *          변이: 표의 Distortion 줄에서 `DrawsDeclaredColor` 를 빼면 셋째 기대가, 아래 다섯 종류 가운데 하나의 `_executor` 를 제 이름으로 되돌리면 첫 기대가 진다(그 이름의 원형은 없다 — 뷰 원형 검사도 진다).
+ */
+SW_TEST_CASE( PassKindExecutorTest, GeometryExecutorDrawsKindsByTheirRow )
+{
+    const FrameRecorder::PassExecutor geometry = ViewPassExecutorRegistration::find( hashed_string{ "Geometry" } );
+    SW_REQUIRE_TRUE( geometry != nullptr );
+    for ( const hashed_string kind : std::initializer_list<hashed_string>{ "DepthPrepass", "MeshOutline", "MeshOutlineDepth", "Distortion", "WeightedTransparent" } )
+    {
+        SW_EXPECT_TRUE_MSG( PassKindExecutorTestAccess::findViewPassExecutor( kind ) == geometry, kind.c_str() );
+    }
+    for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
+    {
+        if ( PassKindExecutorTestAccess::findViewPassExecutor( hashed_string{ info.getName() } ) != geometry )
+            continue;
+        SW_EXPECT_TRUE_MSG( info.shouldDrawSceneMeshes(), info.getName() );
+        SW_EXPECT_TRUE_MSG( info.isDepthOnly() || info.usesDeclaredColor(), info.getName() );
+    }
+}
+
 SW_TEST_FILE_END()

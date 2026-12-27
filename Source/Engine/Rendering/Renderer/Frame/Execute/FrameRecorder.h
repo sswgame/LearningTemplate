@@ -191,7 +191,7 @@ namespace sw
          *          지난 프레임의 카메라를 가리키고, 증상은 "빛이 한 프레임 늦게 따라온다" 로 나타난다.
          */
         void applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj );
-        /** @brief 주 시점의 이번 프레임 기록 상태(첨부 클리어 기록 · 깊이 프리패스 표시)를 비웁니다. 셋업이 프레임 시작에 부릅니다. */
+        /** @brief 주 시점의 이번 프레임 기록 상태(첨부 클리어 기록)를 비웁니다. 셋업이 프레임 시작에 부릅니다. */
         void resetViewRecordState();
 
         // ------------------------------------------------------------------------------
@@ -827,11 +827,5 @@ namespace sw
         atomic<uint32> _meshletShadowDrawCount;
         /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
         uint64 _disabledInputRoleMask;
-
-        // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
-        // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서
-        // 서로의 값을 덮어쓴다. 그래서 독립된 atomic 변수로 둔다.
-        /// @brief 이번 프레임에 DepthPrepass 가 실행되었는지 여부입니다. ForwardOpaque 의 PSO 를 고를 때 씁니다.
-        atomic<uint8> _bHasExecutedDepthPrepass;
     };
 } // namespace sw

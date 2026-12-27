@@ -16,7 +16,7 @@
  * 진단 보기(g_FogDebugParams.x, C++ FrameFog::makeDebugParams — 볼륨이 켜진 주 시점에서만 0 이 아니다): 1 비교는 화면 uv.x 가 경계(z) 오른쪽인 픽셀을 평범한 안개로 그려
  * 같은 프레임 · 같은 설정의 두 결과를 나란히 보인다. 2 · 3 은 froxel 단면 — y 번째 거리 조각까지 누적한 산란(rgb, x/(1+x) 로 눌러 보인다) 또는 투과율을 화면 칸 그대로 불투명하게 낸다.
  *
- * 공중 원근(하늘이 대기 모드인 뷰 — 대기 LUT 의 SkyAerialPerspective): 안개 뒤에 겹친다(applyAerialPerspective). 안개가 없는 뷰도 이 패스가 공중 원근만 그린다(C++ FrameRecorder::executeFogPass).
+ * 공중 원근(하늘이 대기 모드인 뷰 — 대기 LUT 의 SkyAerialPerspective): 안개 뒤에 겹친다(applyAerialPerspective). 안개가 없는 뷰도 이 패스가 공중 원근만 그린다(C++ `executeFogPass`(FogPassExecutor.cpp)).
  *
  * 바인딩 계약: 엔진 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 공중 원근 LUT(역할 SkyAerialPerspective, 선택),
  * froxel 누적(역할 FogVolume, 볼륨이 켜진 뷰만 걸린다).

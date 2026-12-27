@@ -63,7 +63,7 @@ struct DisplayEncodeRootConstants
     uint _quarterTurns  SW_SHADER_SHARED_VALUE_INIT;      // 인코딩이 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli), UI 합성은 0
 };
 
-/** deferred_tile_classify.hlsl — C++ FrameRecorder::executeTiledLighting. */
+/** deferred_tile_classify.hlsl — C++ `executeTiledLighting`(LightingPassExecutor.cpp). */
 struct DeferredTileRootConstants
 {
     uint _albedoIndex SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 ); // G버퍼 알베도의 bindless SRV 번호(에뮬은 0 — 칸으로 읽는다)

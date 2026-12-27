@@ -220,6 +220,32 @@ SW_TEST_CASE( FrameViewResourcesTest, ShadowMomentsExistOnlyForMomentFilters )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 메시 외곽선은 장면을 그리는 뷰에서만 돈다 — 선만 보이는 와이어프레임과 표면 값 보기에서는 고르기가 빼고, 겹침 와이어프레임에서는 돈다
+ * @details 판정은 종류의 줄(`_viewCondition="SceneEffects"`)이고 일반 지오메트리 원형은 보기 모드를 다시 보지 않는다 — 고르기가 빼지 않으면 값 보기 위에 외곽선 껍질이 그려진다.
+ *          변이: 표의 MeshOutline 줄에서 `_viewCondition` 을 빼면 둘째 · 셋째 기대가, `isPassEnabledInView` 의 SceneEffects 가 겹침 모드를 빼면 넷째 기대가 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    const RenderGraphPassDesc* const pOutline = fixture._pipeline.findUniquePass( "MeshOutline" );
+    SW_REQUIRE_NOT_NULL( pOutline );
+    const size_t                                 outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._listPass.data() );
+    const FrameViewResources::ViewPassSceneState sceneState{};
+    (void)fixture.select( sceneState );
+    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_FALSE );
+    fixture._view._settings._viewMode = RenderViewMode::Wireframe;
+    (void)fixture.select( sceneState );
+    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_TRUE );
+    fixture._view._settings._viewMode = RenderViewMode::Normals;
+    (void)fixture.select( sceneState );
+    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_TRUE );
+    fixture._view._settings._viewMode = RenderViewMode::ShadedWireframe;
+    (void)fixture.select( sceneState );
+    SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_FALSE );
+}
+
+/**
  * @brief [FrameViewCaptureTest] 그린 그림을 다음 갱신에 되읽어 번호와 함께 올린다. 읽는 동안과 올린 번호는 다시 그리지 않고, 스테이징이 찼으면 그림을 둔 채 다시 내고, 되읽기가 실패하면 다시 그린다
  * @details 변이: 실패에서 `setDrawnSerial( 0 )` 을 빼면 게임이 그 번호를 끝없이 기다린다.
  */

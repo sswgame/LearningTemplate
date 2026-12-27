@@ -234,6 +234,8 @@ namespace sw
                     case RenderPassViewCondition::VolumetricFog:
                         // 안개 패스와 같은 판정이다(값 보기는 안개를 그리지 않는다).
                         return bShowsScene && sceneState._bVolumetricFog == SW_TRUE;
+                    case RenderPassViewCondition::SceneEffects:
+                        return bShowsScene;
                 }
                 return false;
             }
