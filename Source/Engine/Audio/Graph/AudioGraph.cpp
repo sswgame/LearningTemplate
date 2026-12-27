@@ -5,12 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -19,110 +19,79 @@ namespace sw
     {
         struct AudioGraphInternal
         {
-            // 노드 종류마다의 값 번호다. 열거자 순서가 아래 표의 줄 순서다.
-            ENUM()
-            enum class OscillatorParameter : uint8
+            // 노드 종류마다의 값이다. 멤버 하나가 값 하나(데이터가 쓰는 이름 · 기본값 · 범위)이고, 선언 순서가 블록 값 배열의 자리다(`StructRows`).
+            struct OscillatorParameters
             {
-                Frequency,
-                Amplitude,
-                Count,
+                AudioEffectParameterInfo _frequency{ "frequencyHz", 440.0f, 1.0f, 20000.0f };
+                AudioEffectParameterInfo _amplitude{ "amplitude", 1.0f, 0.0f, 1.0f };
             };
-            ENUM()
-            enum class NoiseParameter : uint8
+            struct NoiseParameters
             {
-                Amplitude,
-                Count,
+                AudioEffectParameterInfo _amplitude{ "amplitude", 1.0f, 0.0f, 1.0f };
             };
-            ENUM()
-            enum class GranularParameter : uint8
+            struct GranularParameters
             {
-                Position,
-                PositionJitter,
-                Length,
-                Rate,
-                Pitch,
-                PitchJitter,
-                Amplitude,
-                Count,
+                AudioEffectParameterInfo _position{ "positionSeconds", 0.0f, 0.0f, 3600.0f };
+                AudioEffectParameterInfo _positionJitter{ "positionJitterSeconds", 0.0f, 0.0f, 60.0f };
+                AudioEffectParameterInfo _length{ "grainSeconds", 0.08f, 0.005f, 1.0f };
+                AudioEffectParameterInfo _rate{ "grainsPerSecond", 20.0f, 0.5f, 400.0f };
+                AudioEffectParameterInfo _pitch{ "pitchSemitones", 0.0f, -48.0f, 48.0f };
+                AudioEffectParameterInfo _pitchJitter{ "pitchJitterSemitones", 0.0f, 0.0f, 24.0f };
+                AudioEffectParameterInfo _amplitude{ "amplitude", 1.0f, 0.0f, 4.0f };
             };
-            ENUM()
-            enum class EnvelopeParameter : uint8
+            struct EnvelopeParameters
             {
-                Attack,
-                Decay,
-                Sustain,
-                Release,
-                Count,
+                AudioEffectParameterInfo _attack{ "attack", 0.01f, 0.0f, 30.0f };
+                AudioEffectParameterInfo _decay{ "decay", 0.1f, 0.0f, 30.0f };
+                AudioEffectParameterInfo _sustain{ "sustainLevel", 1.0f, 0.0f, 1.0f };
+                AudioEffectParameterInfo _release{ "release", 0.1f, 0.0f, 30.0f };
             };
-            ENUM()
-            enum class FilterParameter : uint8
+            struct FilterParameters
             {
-                Frequency,
-                Q,
-                Count,
+                AudioEffectParameterInfo _frequency{ "frequencyHz", 1000.0f, 20.0f, 20000.0f };
+                AudioEffectParameterInfo _q{ "q", 0.7071f, 0.1f, 20.0f };
             };
-            ENUM()
-            enum class GainParameter : uint8
+            struct GainParameters
             {
-                Volume,
-                Count,
+                AudioEffectParameterInfo _volume{ "volumeDb", 0.0f, -96.0f, 24.0f };
             };
 
-            /** @brief 블록 값 배열 @p pParameter 에서 @p parameter 자리를 읽습니다. */
-            template <typename TParameter>
-            static float32 read( const float32* pParameter, TParameter parameter )
+            /** @brief 값 구조체 @p TParameters 의 서술입니다(프로그램 수명). */
+            template <typename TParameters>
+            static constexpr TParameters kParameters{};
+
+            /** @brief 값 구조체 @p TParameters 의 서술을 선언 순서로 돌려줍니다(종류 표의 칸). 노드 하나가 담을 수 있는 수를 넘는 구조체는 컴파일이 멈춘다. */
+            template <typename TParameters>
+            static span<const AudioEffectParameterInfo> getParameters()
             {
-                return pParameter[static_cast<uint32>( parameter )];
+                static_assert( ( StructRows<TParameters, AudioEffectParameterInfo>::kCount ) <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
+                return StructRows<TParameters, AudioEffectParameterInfo>::view( kParameters<TParameters> );
+            }
+
+            /** @brief 블록 값 배열 @p pParameter 에서 값 @p pMember 의 자리를 읽습니다. */
+            template <typename TParameters>
+            static float32 read( const float32* pParameter, AudioEffectParameterInfo TParameters::* pMember )
+            {
+                return pParameter[StructRows<TParameters, AudioEffectParameterInfo>::getIndex( kParameters<TParameters>, pMember )];
             }
 
             /** @brief 알갱이 하나의 가장 짧은 길이(출력 프레임)입니다. 창이 0 으로 나뉘지 않게 한다. */
             static constexpr uint32 kMinGrainFrames = 2;
 
-            static constexpr auto kArrOscillatorParameter = EnumArray<OscillatorParameter, AudioEffectParameterInfo>::makeKeyed( {
-                {OscillatorParameter::Frequency, { "frequencyHz", 440.0f, 1.0f, 20000.0f }},
-                {OscillatorParameter::Amplitude,         { "amplitude", 1.0f, 0.0f, 1.0f }},
-            } );
-            static constexpr auto kArrNoiseParameter      = EnumArray<NoiseParameter, AudioEffectParameterInfo>::makeKeyed( {
-                { NoiseParameter::Amplitude, { "amplitude", 1.0f, 0.0f, 1.0f } },
-            } );
-            static constexpr auto kArrGranularParameter   = EnumArray<GranularParameter, AudioEffectParameterInfo>::makeKeyed( {
-                {      GranularParameter::Position,     { "positionSeconds", 0.0f, 0.0f, 3600.0f }},
-                {GranularParameter::PositionJitter, { "positionJitterSeconds", 0.0f, 0.0f, 60.0f }},
-                {        GranularParameter::Length,        { "grainSeconds", 0.08f, 0.005f, 1.0f }},
-                {          GranularParameter::Rate,     { "grainsPerSecond", 20.0f, 0.5f, 400.0f }},
-                {         GranularParameter::Pitch,      { "pitchSemitones", 0.0f, -48.0f, 48.0f }},
-                {   GranularParameter::PitchJitter,  { "pitchJitterSemitones", 0.0f, 0.0f, 24.0f }},
-                {     GranularParameter::Amplitude,              { "amplitude", 1.0f, 0.0f, 4.0f }},
-            } );
-            static constexpr auto kArrEnvelopeParameter   = EnumArray<EnvelopeParameter, AudioEffectParameterInfo>::makeKeyed( {
-                { EnvelopeParameter::Attack,     { "attack", 0.01f, 0.0f, 30.0f }},
-                {  EnvelopeParameter::Decay,       { "decay", 0.1f, 0.0f, 30.0f }},
-                {EnvelopeParameter::Sustain, { "sustainLevel", 1.0f, 0.0f, 1.0f }},
-                {EnvelopeParameter::Release,     { "release", 0.1f, 0.0f, 30.0f }},
-            } );
-            static constexpr auto kArrFilterParameter     = EnumArray<FilterParameter, AudioEffectParameterInfo>::makeKeyed( {
-                {FilterParameter::Frequency, { "frequencyHz", 1000.0f, 20.0f, 20000.0f }},
-                {        FilterParameter::Q,               { "q", 0.7071f, 0.1f, 20.0f }},
-            } );
-            static constexpr auto kArrGainParameter       = EnumArray<GainParameter, AudioEffectParameterInfo>::makeKeyed( {
-                { GainParameter::Volume, { "volumeDb", 0.0f, -96.0f, 24.0f } },
-            } );
-
             /** @brief 종류 표입니다. */
             static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeKind, AudioGraphNodeKindInfo>::makeKeyed( {
-                {    AudioGraphNodeKind::Sine,     { "Sine", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {     AudioGraphNodeKind::Saw,      { "Saw", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {  AudioGraphNodeKind::Square,   { "Square", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {AudioGraphNodeKind::Triangle, { "Triangle", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {   AudioGraphNodeKind::Noise,              { "Noise", kArrNoiseParameter.data(), kArrNoiseParameter.size(), true, false }},
-                {AudioGraphNodeKind::Granular,      { "Granular", kArrGranularParameter.data(), kArrGranularParameter.size(), true, true }},
-                {AudioGraphNodeKind::Envelope,    { "Envelope", kArrEnvelopeParameter.data(), kArrEnvelopeParameter.size(), false, false }},
-                { AudioGraphNodeKind::LowPass,         { "LowPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
-                {AudioGraphNodeKind::HighPass,        { "HighPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
-                {AudioGraphNodeKind::BandPass,        { "BandPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
-                {    AudioGraphNodeKind::Gain,                { "Gain", kArrGainParameter.data(), kArrGainParameter.size(), false, false }},
+                {    AudioGraphNodeKind::Sine,     { "Sine", &getParameters<OscillatorParameters>, true, false }},
+                {     AudioGraphNodeKind::Saw,      { "Saw", &getParameters<OscillatorParameters>, true, false }},
+                {  AudioGraphNodeKind::Square,   { "Square", &getParameters<OscillatorParameters>, true, false }},
+                {AudioGraphNodeKind::Triangle, { "Triangle", &getParameters<OscillatorParameters>, true, false }},
+                {   AudioGraphNodeKind::Noise,         { "Noise", &getParameters<NoiseParameters>, true, false }},
+                {AudioGraphNodeKind::Granular,    { "Granular", &getParameters<GranularParameters>, true, true }},
+                {AudioGraphNodeKind::Envelope,  { "Envelope", &getParameters<EnvelopeParameters>, false, false }},
+                { AudioGraphNodeKind::LowPass,     { "LowPass", &getParameters<FilterParameters>, false, false }},
+                {AudioGraphNodeKind::HighPass,    { "HighPass", &getParameters<FilterParameters>, false, false }},
+                {AudioGraphNodeKind::BandPass,    { "BandPass", &getParameters<FilterParameters>, false, false }},
+                {    AudioGraphNodeKind::Gain,          { "Gain", &getParameters<GainParameters>, false, false }},
             } );
-            static_assert( kEnumCount<GranularParameter> <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
 
             /** @brief PolyBLEP 보정입니다(위상 @p phase, 한 프레임의 위상 증가 @p step). 불연속 근처에서만 0 이 아니다. */
             static float32 computePolyBlep( float64 phase, float64 step )
@@ -169,10 +138,10 @@ namespace sw
             /** @brief 그래프 시각 @p seconds 의 ADSR 값입니다. 릴리스는 길이 @p endTime 의 끝에서 0 이 되게 곱한다. */
             static float32 computeEnvelope( const float32* pParameter, float32 seconds, float32 endTime )
             {
-                const float32 attack  = read( pParameter, EnvelopeParameter::Attack );
-                const float32 decay   = read( pParameter, EnvelopeParameter::Decay );
-                const float32 sustain = read( pParameter, EnvelopeParameter::Sustain );
-                const float32 release = read( pParameter, EnvelopeParameter::Release );
+                const float32 attack  = read( pParameter, &EnvelopeParameters::_attack );
+                const float32 decay   = read( pParameter, &EnvelopeParameters::_decay );
+                const float32 sustain = read( pParameter, &EnvelopeParameters::_sustain );
+                const float32 release = read( pParameter, &EnvelopeParameters::_release );
                 float32       level   = sustain;
                 if ( seconds < attack )
                     level = seconds / attack;
@@ -202,7 +171,8 @@ namespace sw
 
     optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeKindInfo& typeInfo, const hashed_string& name )
     {
-        return AudioEffectParameterInfo::findIndex( typeInfo._pParameter, typeInfo._parameterCount, name );
+        const span<const AudioEffectParameterInfo> listParameter = typeInfo._pGetParameters();
+        return AudioEffectParameterInfo::findIndex( listParameter.data(), static_cast<uint32>( listParameter.size() ), name );
     }
 
     shared_ptr<const AudioGraph> AudioGraph::create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& listNodeClip, string_view sourceName )
@@ -228,14 +198,15 @@ namespace sw
         pGraph->_listNode.resize( listOrder.size() );
         for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
-            const uint32                  dataIndex = listOrder[orderIndex];
-            const AudioGraphNodeDef&      desc      = def._listNode[dataIndex];
-            const AudioGraphNodeKindInfo& typeInfo  = AudioGraphRegistry::getNodeType( desc._type );
-            Node&                         node      = pGraph->_listNode[orderIndex];
-            node._type                              = desc._type;
-            for ( uint32 parameterIndex = 0; parameterIndex < typeInfo._parameterCount; ++parameterIndex )
+            const uint32                  dataIndex                      = listOrder[orderIndex];
+            const AudioGraphNodeDef&      desc                           = def._listNode[dataIndex];
+            const AudioGraphNodeKindInfo& typeInfo                       = AudioGraphRegistry::getNodeType( desc._type );
+            Node&                         node                           = pGraph->_listNode[orderIndex];
+            node._type                                                   = desc._type;
+            const span<const AudioEffectParameterInfo> listParameterInfo = typeInfo._pGetParameters();
+            for ( size_t parameterIndex = 0; parameterIndex < listParameterInfo.size(); ++parameterIndex )
             {
-                node._arrParameter[parameterIndex] = typeInfo._pParameter[parameterIndex]._defaultValue;
+                node._arrParameter[parameterIndex] = listParameterInfo[parameterIndex]._defaultValue;
             }
             for ( const hashed_string& input : desc._listInput )
             {
@@ -244,7 +215,7 @@ namespace sw
             for ( const AudioGraphParameterDef& parameterDesc : desc._listParameter )
             {
                 const uint32                    parameterIndex = AudioGraphRegistry::findParameterIndex( typeInfo, parameterDesc._name ).value(); // AudioGraphDef::validate 가 모르는 값 이름을 거른다
-                const AudioEffectParameterInfo& info           = typeInfo._pParameter[parameterIndex];
+                const AudioEffectParameterInfo& info           = listParameterInfo[parameterIndex];
                 node._arrParameter[parameterIndex]             = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
                 if ( parameterDesc._parameter.empty() )
                     continue;
@@ -353,7 +324,7 @@ namespace sw
         for ( const AudioGraph::Binding& binding : _pGraph->getBindings() )
         {
             const AudioGraph::Node&         node                              = listNode[binding._nodeIndex];
-            const AudioEffectParameterInfo& info                              = AudioGraphRegistry::getNodeType( node._type )._pParameter[binding._parameterIndex];
+            const AudioEffectParameterInfo& info                              = AudioGraphRegistry::getNodeType( node._type )._pGetParameters()[binding._parameterIndex];
             const float32                   value                             = *binding._curve.evaluate( _listParameterValue[binding._inputIndex] ); // validate 가 빈 곡선을 거절했다
             getBlockParameters( binding._nodeIndex )[binding._parameterIndex] = MathUtil::clamp( value, info._minValue, info._maxValue );
         }
@@ -362,8 +333,8 @@ namespace sw
     void AudioGraphInstance::renderOscillator( const AudioGraph::Node& node, NodeState& inoutState, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         using Internal          = AudioGraphInternal;
-        const float64 step      = static_cast<float64>( Internal::read( pParameter, Internal::OscillatorParameter::Frequency ) ) / static_cast<float64>( AudioBlockView::kSampleRate );
-        const float32 amplitude = Internal::read( pParameter, Internal::OscillatorParameter::Amplitude );
+        const float64 step      = static_cast<float64>( Internal::read( pParameter, &Internal::OscillatorParameters::_frequency ) ) / static_cast<float64>( AudioBlockView::kSampleRate );
+        const float32 amplitude = Internal::read( pParameter, &Internal::OscillatorParameters::_amplitude );
         float64       phase     = inoutState._phase;
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
@@ -391,8 +362,8 @@ namespace sw
     {
         using Internal = AudioGraphInternal;
         sumInputs( nodeIndex, pOut, frameCount );
-        const float32 frequencyHz      = Internal::read( pParameter, Internal::FilterParameter::Frequency );
-        const float32 q                = Internal::read( pParameter, Internal::FilterParameter::Q );
+        const float32 frequencyHz      = Internal::read( pParameter, &Internal::FilterParameters::_frequency );
+        const float32 q                = Internal::read( pParameter, &Internal::FilterParameters::_q );
         const bool    bCoefficientsOld = inoutState._filterHz != frequencyHz || inoutState._filterQ != q;
         if ( bCoefficientsOld )
         {
@@ -410,7 +381,7 @@ namespace sw
     void AudioGraphInstance::renderGain( uint32 nodeIndex, NodeState& inoutState, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         sumInputs( nodeIndex, pOut, frameCount );
-        const float32 targetGain = AudioMath::dbToLinear( AudioGraphInternal::read( pParameter, AudioGraphInternal::GainParameter::Volume ) );
+        const float32 targetGain = AudioMath::dbToLinear( AudioGraphInternal::read( pParameter, &AudioGraphInternal::GainParameters::_volume ) );
         const float32 startGain  = inoutState._bFirstBlock ? targetGain : inoutState._gain;
         const float32 step       = ( targetGain - startGain ) / static_cast<float32>( frameCount );
         float32       gain       = startGain;
@@ -445,7 +416,7 @@ namespace sw
                 }
                 case AudioGraphNodeKind::Noise:
                 {
-                    const float32 amplitude = AudioGraphInternal::read( pParameter, AudioGraphInternal::NoiseParameter::Amplitude );
+                    const float32 amplitude = AudioGraphInternal::read( pParameter, &AudioGraphInternal::NoiseParameters::_amplitude );
                     for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
                     {
                         pBuffer[frameIndex] = amplitude * ( _random.nextFloat() * 2.0f - 1.0f );
@@ -489,15 +460,15 @@ namespace sw
     void AudioGraphInstance::renderGranular( uint32 nodeIndex, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         using Internal                           = AudioGraphInternal;
-        using GranularParameter                  = Internal::GranularParameter;
+        using GranularParameters                 = Internal::GranularParameters;
         const AudioGraph::Node& node             = _pGraph->getNodes()[nodeIndex];
         NodeState&              state            = _listState[nodeIndex];
         const vector<float32>&  listSample       = node._listSourceSample;
         const float64           lastFrame        = static_cast<float64>( listSample.size() - 1 );
         const float64           sourceSampleRate = node._sourceRate * static_cast<float64>( AudioBlockView::kSampleRate );
-        const float64           spawnInterval    = static_cast<float64>( AudioBlockView::kSampleRate ) / static_cast<float64>( Internal::read( pParameter, GranularParameter::Rate ) );
-        const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( Internal::read( pParameter, GranularParameter::Length ) * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
-        const float32           amplitude        = Internal::read( pParameter, GranularParameter::Amplitude );
+        const float64           spawnInterval    = static_cast<float64>( AudioBlockView::kSampleRate ) / static_cast<float64>( Internal::read( pParameter, &GranularParameters::_rate ) );
+        const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( Internal::read( pParameter, &GranularParameters::_length ) * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
+        const float32           amplitude        = Internal::read( pParameter, &GranularParameters::_amplitude );
         const float32           invLength        = 1.0f / static_cast<float32>( lengthFrames );
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
@@ -506,8 +477,8 @@ namespace sw
             if ( state._framesToNextGrain <= 0.0 )
             {
                 state._framesToNextGrain += spawnInterval;
-                const float32 positionSeconds = Internal::read( pParameter, GranularParameter::Position ) + Internal::read( pParameter, GranularParameter::PositionJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
-                const float32 pitchSemitones  = Internal::read( pParameter, GranularParameter::Pitch ) + Internal::read( pParameter, GranularParameter::PitchJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
+                const float32 positionSeconds = Internal::read( pParameter, &GranularParameters::_position ) + Internal::read( pParameter, &GranularParameters::_positionJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
+                const float32 pitchSemitones  = Internal::read( pParameter, &GranularParameters::_pitch ) + Internal::read( pParameter, &GranularParameters::_pitchJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
                 for ( Grain& grain : state._arrGrain )
                 {
                     if ( grain._lengthFrames != 0 )
@@ -546,5 +517,3 @@ namespace sw
         }
     }
 } // namespace sw
-
-#include "AudioGraph.cpp.gen.inl"
