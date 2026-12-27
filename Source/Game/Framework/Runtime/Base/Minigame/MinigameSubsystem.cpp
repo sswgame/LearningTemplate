@@ -36,8 +36,8 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
@@ -518,7 +518,7 @@ namespace sw
             activateTop();
             return false;
         }
-        unique_ptr<GameFeatureScope> pScope = activate( definition, ActivationRole::Player );
+        unique_ptr<ScopedGameFeature> pScope = activate( definition, ActivationRole::Player );
         if ( pScope == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotActivated", "Minigame '%#' could not be activated (see the messages above) - the covered minigame is active again", name );
@@ -580,7 +580,7 @@ namespace sw
             return false;
         }
         deactivateScope();
-        unique_ptr<GameFeatureScope> pScope = activate( definition, ActivationRole::Player );
+        unique_ptr<ScopedGameFeature> pScope = activate( definition, ActivationRole::Player );
         if ( pScope == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotActivated", "Minigame '%#' could not be activated (see the messages above) - the previous minigame is active again", name );
@@ -704,7 +704,7 @@ namespace sw
         }
         // 들어가기와 같은 순서다 — 지금 것을 끄고 세이브의 맨 위를 켠 뒤 맵을 요청한다(맵의 컴포넌트가 씬 적용 때 서비스를 찾는다). 지면 지금 칸을 다시 켠다.
         deactivateScope();
-        unique_ptr<GameFeatureScope> pScope = activate( saved.findTop()->_definition, ActivationRole::Player );
+        unique_ptr<ScopedGameFeature> pScope = activate( saved.findTop()->_definition, ActivationRole::Player );
         if ( pScope == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotActivated", "Minigame '%#' could not be activated (see the messages above) - the save is not loaded", saved.findTop()->_definition._name.c_str() );
@@ -1023,7 +1023,7 @@ namespace sw
         const bool   bCanEnter         = bDefinitionLoaded && validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) && validateDepth( found );
         if ( bCanEnter == false )
             return; // 미니게임의 맵이 아니거나 까닭을 남겼다
-        unique_ptr<GameFeatureScope> pScope = activate( definition, ActivationRole::Player );
+        unique_ptr<ScopedGameFeature> pScope = activate( definition, ActivationRole::Player );
         if ( pScope == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotActivated", "Minigame '%#' of the active scene could not be activated (see the messages above)", found.c_str() );
@@ -1102,14 +1102,14 @@ namespace sw
         deliverResult( pReturn->_result );
     }
 
-    unique_ptr<GameFeatureScope> MinigameSubsystem::activate( const MinigameDef& definition, ActivationRole role )
+    unique_ptr<ScopedGameFeature> MinigameSubsystem::activate( const MinigameDef& definition, ActivationRole role )
     {
-        InputSubsystem* const        pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        unique_ptr<GameFeatureScope> scope  = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
-                                                                             definition._name, GameFeatureScope::CatalogRule::Declared, definition._listCatalog );
+        InputSubsystem* const         pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
+        unique_ptr<ScopedGameFeature> scope  = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+                                                                               definition._name, ScopedGameFeature::CatalogRule::Declared, definition._listCatalog );
         if ( scope->activateFeatures( definition._listFeature ) == false )
             return nullptr;
-        // 적은 카탈로그를 아무 기능도 읽지 않았으면 데이터와 기능이 어긋났다 — 적지 않은 것을 읽는 쪽은 `GameFeatureScope::registerCatalog` 가 막았다.
+        // 적은 카탈로그를 아무 기능도 읽지 않았으면 데이터와 기능이 어긋났다 — 적지 않은 것을 읽는 쪽은 `ScopedGameFeature::registerCatalog` 가 막았다.
         if ( const hashed_string* const pUnloaded = scope->findUnloadedCatalog() )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.CatalogNotLoaded", "Minigame '%#': catalog '%#' is declared but no feature in features=\"...\" loaded it", definition._name.c_str(), pUnloaded->c_str() );
@@ -1349,7 +1349,7 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::openLocalUsers( GameFeatureScope& scope, const MinigameDef& definition )
+    bool MinigameSubsystem::openLocalUsers( ScopedGameFeature& scope, const MinigameDef& definition )
     {
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( definition._localPlayerCount <= 1 || pInput == nullptr )
@@ -1361,7 +1361,7 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::pushInputLayers( GameFeatureScope& scope, const MinigameDef& definition )
+    bool MinigameSubsystem::pushInputLayers( ScopedGameFeature& scope, const MinigameDef& definition )
     {
         if ( definition._listInputContext.empty() )
             return true;

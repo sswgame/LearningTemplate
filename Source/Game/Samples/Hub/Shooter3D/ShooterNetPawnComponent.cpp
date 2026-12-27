@@ -1158,9 +1158,9 @@ namespace sw
             return;
         GameObject*                     pObject   = manager.resolveGameObject( pawn._object );
         ShooterPlayerComponent*         pPlayer   = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
-        const MeleeSweepHistory*        pLedger   = MeleeSweepHistory::find( manager );
+        const MeleeSweepHistory*        pHistory  = MeleeSweepHistory::find( manager );
         const ShooterGameModeComponent* pGameMode = findGameMode();
-        const bool                      bHasParts = pLedger != nullptr && pPlayer != nullptr && pGameMode != nullptr;
+        const bool                      bHasParts = pHistory != nullptr && pPlayer != nullptr && pGameMode != nullptr;
         if ( bHasParts == false )
         {
             pawn._listPendingClaim.clear();
@@ -1192,7 +1192,7 @@ namespace sw
             const float3  center         = manager.getWorldOrigin().toLocal( past._position + float3{ 0.0f, past._height * 0.5f, 0.0f } ); // 장부의 칼날은 씬 자리다
             const float32 radius         = MathUtil::max( past._radius, past._height * 0.5f );
             const size_t  hitCountBefore = listHit.size();
-            if ( pLedger->claimHit( *pObject, pEnemy->getOwner(), claim, center, radius, listHit ) != MeleeClaimResult::Confirmed )
+            if ( pHistory->claimHit( *pObject, pEnemy->getOwner(), claim, center, radius, listHit ) != MeleeClaimResult::Confirmed )
             {
                 ++_rejectedClaimCount;
                 continue;

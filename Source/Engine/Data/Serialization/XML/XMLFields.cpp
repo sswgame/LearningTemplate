@@ -554,7 +554,7 @@ namespace sw
         } ) );
         // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.
         if ( bAppended == false && elementIndex < pSequence->getSize( pContainer ) )
-            (void)pSequence->eraseAt( pContainer, elementIndex );
+            (void)pSequence->removeAt( pContainer, elementIndex );
         return bAppended;
     }
 

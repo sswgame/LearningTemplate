@@ -76,9 +76,9 @@ namespace sw
         return false;
     }
 
-    const QuestStage* QuestDef::findStage( const hashed_string& stageID ) const
+    const QuestStep* QuestDef::findStage( const hashed_string& stageID ) const
     {
-        return VectorUtil::findBy<&QuestStage::_id>( _listStage, stageID );
+        return VectorUtil::findBy<&QuestStep::_id>( _listStage, stageID );
     }
 
     const QuestCatalog& QuestCatalog::getEmpty()
@@ -108,7 +108,7 @@ namespace sw
             quest._name = pID;
         for ( const XMLNode stageNode : questNode.children( "Stage" ) )
         {
-            auto [stage, bStageRead] = XMLFields::readProperties<QuestStage>( stageNode, context );
+            auto [stage, bStageRead] = XMLFields::readProperties<QuestStep>( stageNode, context );
             bValid                   = bStageRead && bValid;
             for ( const XMLNode node : stageNode.children( "Objective" ) )
             {
@@ -150,7 +150,7 @@ namespace sw
             context.addError( "QuestCatalog.RetryDelayMismatch", "quest '%#': retryDelay goes with retry=\"Delayed\" only, and Delayed needs one above 0", pID );
             bValid = false;
         }
-        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._listStage, []( const QuestStage& stage )
+        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._listStage, []( const QuestStep& stage )
         { return stage._bCheckpoint; } );
         if ( bHasCheckpoint != ( quest._retryPolicy == QuestRetryPolicy::Checkpoint ) )
         {
@@ -160,7 +160,7 @@ namespace sw
         // 다음 단계와 분기가 가리키는 단계가 있는지, 끝나지 못하는 단계가 없는지 확인한다.
         for ( size_t stageIndex = 0; stageIndex < quest._listStage.size(); ++stageIndex )
         {
-            const QuestStage& stage = quest._listStage[stageIndex];
+            const QuestStep& stage = quest._listStage[stageIndex];
             if ( quest.findStage( stage._id ) != &stage )
             {
                 context.addError( "QuestCatalog.QuestDuplicateStage", "quest '%#' has a duplicate stage '%#'", pID, stage._id.c_str() ); // 찾기는 앞의 것만 돌려주어 뒤의 것에는 닿지 못한다

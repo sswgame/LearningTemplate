@@ -45,7 +45,7 @@
 namespace sw
 {
     class AutosaveController;
-    class GameFeatureScope;
+    class ScopedGameFeature;
     class GameObject;
     class IGameStateHost;
     struct SaveBody;
@@ -156,7 +156,7 @@ namespace sw
          * @return 정의를 읽었으면 true 입니다(쿠킹 전 Dev 실행은 프리로드 목록이 없어 읽을 것이 없다). 정의를 읽지 못했거나 씬 매니저가 없으면 false 입니다.
          */
         [[nodiscard]] bool preload( string_view name );
-        /** @brief 켜진 범위의 다시 읽힌 카탈로그를 새 판으로 걸고(`GameFeatureScope::rebindReloadedCatalogs`) 맡긴 나가기 · 진입을 처리합니다 — `GameInstance::update` 앞머리(틱 밖)가 부른다. */
+        /** @brief 켜진 범위의 다시 읽힌 카탈로그를 새 판으로 걸고(`ScopedGameFeature::rebindReloadedCatalogs`) 맡긴 나가기 · 진입을 처리합니다 — `GameInstance::update` 앞머리(틱 밖)가 부른다. */
         void update();
         /**
          * @brief 실행 전역 변수 `gv_firstMinigame` 가 있으면 그 미니게임으로 들어갑니다 — 게임 인스턴스의 첫 씬 자리(`GameInstance::startFirstScene`)가 부른다.
@@ -290,7 +290,7 @@ namespace sw
         /** @brief 검사를 마친 정의로 들어갑니다(`enter` · `enterMatch` 의 공통 몸) — 켜고, 돌아올 자리를 만들고, 맵을 요청한다. 지면 덮었던 미니게임을 다시 켠다(원자적). */
         [[nodiscard]] bool enterDefinition( MinigameDef definition, const optional<SubLevelPlacement>& placement );
         /** @brief @p definition 을 켭니다 — 게임 기능(적은 순서) → 카탈로그 맞춤 → 입력 문맥 → UI. 하나라도 지면 그때까지 건 것을 거두고(해제 검사 포함) nullptr 입니다. */
-        [[nodiscard]] unique_ptr<GameFeatureScope> activate( const MinigameDef& definition, ActivationRole role );
+        [[nodiscard]] unique_ptr<ScopedGameFeature> activate( const MinigameDef& definition, ActivationRole role );
         /** @brief 씬 전환 칸의 돌아올 자리를 만듭니다 — 활성 씬이 있으면 찍고(저장을 허락하는 미니게임이면 세이브 봉투도) 자동 저장을 한 번 맡긴다, 없으면 입구 씬. 찍지 못하면 알리고 false 입니다. */
         [[nodiscard]] bool tryMakeSceneReturn( const MinigameDef& definition, MinigameReturnPoint& outReturnPoint );
         /**
@@ -319,33 +319,33 @@ namespace sw
         /** @brief 다른 진입 · 나가기가 맵을 기다리는 중이면 @p name 의 요청을 거절한다고 알리고 true 입니다. */
         bool rejectIfLoadPending( string_view name ) const;
         /** @brief 입력 맵 레이어를 모든 사용자의 스택에 넣어 켜고(`InputSubsystem::pushSharedLayer`) 범위가 그 구독을 들어 끌 때 뺍니다. 없는 레이어 · 입력 서비스가 없는 호스트에 적은 레이어는 오류입니다. */
-        [[nodiscard]] static bool pushInputLayers( GameFeatureScope& scope, const MinigameDef& definition );
+        [[nodiscard]] static bool pushInputLayers( ScopedGameFeature& scope, const MinigameDef& definition );
         /** @brief 로컬 멀티 미니게임이면 입력 사용자를 열고 끌 때 닫습니다(레이어를 넣은 뒤 — 사용자마다의 맵이 그 레이어를 베낀다). 입력 서비스가 없는 호스트(전용 서버)는 할 일이 없다. */
-        [[nodiscard]] static bool openLocalUsers( GameFeatureScope& scope, const MinigameDef& definition );
+        [[nodiscard]] static bool openLocalUsers( ScopedGameFeature& scope, const MinigameDef& definition );
 
     private:
-        SubsystemCollection&         _gameScope;            ///< 기능이 서비스를 거는 게임 범위
-        const GamePack&              _gamePack;             ///< 미니게임 · 카탈로그 경로의 팩 설정
-        IGameStateHost&              _owner;                ///< 돌아올 씬을 찍고 복원하는 인스턴스
-        MinigameStack                _stack;                ///< 칸 스택 — 맨 위만 켜져 있다
-        unique_ptr<GameFeatureScope> _pActive;              ///< 맨 위 칸의 범위(없으면 nullptr)
-        unique_ptr<PendingReturn>    _pReturning;           ///< 나가며 돌아갈 씬을 기다리는 중이면 그 자리와 결과(없으면 nullptr)
-        unique_ptr<MinigameStack>    _pPreviousStack;       ///< 세이브의 미니게임 맵을 기다리는 중이면 바꾸기 전 칸 스택(없으면 nullptr) — 맵이 서지 않으면 되돌린다
-        string                       _pendingEnter;         ///< 틱 뒤 작업에서 맡긴 진입(`requestEnter`) — 비었으면 없음
-        optional<SubLevelPlacement>  _pendingPlacement;     ///< 맡긴 진입의 얹을 자리
-        optional<MinigameResult>     _pendingLeave;         ///< 틱 뒤 작업에서 맡긴 나가기(`requestLeave` — 이름 칸은 비워 두고 `leave` 가 채운다). 없으면 nullopt
-        FinishedDelegate             _onFinished;           ///< 결과를 받는 함수 목록
-        MinigameResult               _lastResult;           ///< 마지막으로 넘긴 결과
-        Subscription                 _sceneLoadRequested;   ///< 씬 로드 받아들임 알림의 구독(초기화가 걸고 종료가 푼다)
-        Subscription                 _worldPlayChanged;     ///< 월드 플레이 알림의 구독(초기화가 걸고 종료가 푼다)
-        MinigameReplicationServer    _replicationServer;    ///< 서버 역할의 처리기
-        MinigameReplicationClient    _replicationClient;    ///< 클라이언트 역할의 처리기
-        Subscription                 _replicationHandler;   ///< 라우터에 단 처리기의 등록(처리기보다 뒤에 선언 — 먼저 풀린다). 세션이 닫히면 꺼진다
-        vector<ObservedMinigame>     _listObserved;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
-        NetPeerRole                  _replicationRole;      ///< `_replicationHandler` 의 역할
-        uint32                       _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)
-        uint32                       _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)
-        uint8                        _bRequestingScene : 1; ///< 이 흐름이 씬 로드를 요청하는 동안 1(받아들임 알림이 동기로 온다)
+        SubsystemCollection&          _gameScope;            ///< 기능이 서비스를 거는 게임 범위
+        const GamePack&               _gamePack;             ///< 미니게임 · 카탈로그 경로의 팩 설정
+        IGameStateHost&               _owner;                ///< 돌아올 씬을 찍고 복원하는 인스턴스
+        MinigameStack                 _stack;                ///< 칸 스택 — 맨 위만 켜져 있다
+        unique_ptr<ScopedGameFeature> _pActive;              ///< 맨 위 칸의 범위(없으면 nullptr)
+        unique_ptr<PendingReturn>     _pReturning;           ///< 나가며 돌아갈 씬을 기다리는 중이면 그 자리와 결과(없으면 nullptr)
+        unique_ptr<MinigameStack>     _pPreviousStack;       ///< 세이브의 미니게임 맵을 기다리는 중이면 바꾸기 전 칸 스택(없으면 nullptr) — 맵이 서지 않으면 되돌린다
+        string                        _pendingEnter;         ///< 틱 뒤 작업에서 맡긴 진입(`requestEnter`) — 비었으면 없음
+        optional<SubLevelPlacement>   _pendingPlacement;     ///< 맡긴 진입의 얹을 자리
+        optional<MinigameResult>      _pendingLeave;         ///< 틱 뒤 작업에서 맡긴 나가기(`requestLeave` — 이름 칸은 비워 두고 `leave` 가 채운다). 없으면 nullopt
+        FinishedDelegate              _onFinished;           ///< 결과를 받는 함수 목록
+        MinigameResult                _lastResult;           ///< 마지막으로 넘긴 결과
+        Subscription                  _sceneLoadRequested;   ///< 씬 로드 받아들임 알림의 구독(초기화가 걸고 종료가 푼다)
+        Subscription                  _worldPlayChanged;     ///< 월드 플레이 알림의 구독(초기화가 걸고 종료가 푼다)
+        MinigameReplicationServer     _replicationServer;    ///< 서버 역할의 처리기
+        MinigameReplicationClient     _replicationClient;    ///< 클라이언트 역할의 처리기
+        Subscription                  _replicationHandler;   ///< 라우터에 단 처리기의 등록(처리기보다 뒤에 선언 — 먼저 풀린다). 세션이 닫히면 꺼진다
+        vector<ObservedMinigame>      _listObserved;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
+        NetPeerRole                   _replicationRole;      ///< `_replicationHandler` 의 역할
+        uint32                        _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)
+        uint32                        _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)
+        uint8                         _bRequestingScene : 1; ///< 이 흐름이 씬 로드를 요청하는 동안 1(받아들임 알림이 동기로 온다)
         // 끈 범위들이 남긴 것(해제 검사)의 합과 씬 전환 미니게임에서 나와 돌아올 자리를 복원한 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다.
         PROPERTY( Transient, ReadOnly, Watch = "Minigame.LeakCount", Tooltip = "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)" )
         uint32 _leakCount{ 0 };

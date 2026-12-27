@@ -933,12 +933,12 @@ namespace sw::editor
             }
 
             /**
-             * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueFootprint 에 모읍니다(원본 트리의 같은 자리 `Content/<x>/raw/models/<y>/` 의 모델 파일).
+             * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueStemKey 에 모읍니다(원본 트리의 같은 자리 `Content/<x>/raw/models/<y>/` 의 모델 파일).
              * @return 원본 폴더를 끝까지 훑지 못하면 false 입니다. 모자란 목록이면 상위 모델 임포트가 하위 모델의 결과를 제 옆 파일로 알고 치운다(D4-09).
              */
-            [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueFootprint )
+            [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueStemKey )
             {
-                outUniqueFootprint.clear();
+                outUniqueStemKey.clear();
                 const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
                 if ( contentRoot.has_value() == false )
                     return true; // 뿌리 밖 결과(테스트 임시 폴더)는 다른 원본의 자취가 없다
@@ -955,20 +955,20 @@ namespace sw::editor
                     if ( ModelImportUtil::isSourceModel( source.str() ) == false )
                         continue;
                     const AbsolutePath nestedMesh = ModelImporter::makeImportedModelPath( *contentRoot, source );
-                    outUniqueFootprint.insert( EditorFileTransaction::makeStemKey( nestedMesh.str() ) );
+                    outUniqueStemKey.insert( EditorFileTransaction::makeStemKey( nestedMesh.str() ) );
                     for ( const string_view suffix : listFormatSuffix )
                     {
                         const AbsolutePath nestedFolder = ModelImporter::makeImportedFormatFolder( ModelImporter::makeImportedSideFolder( nestedMesh ), suffix );
-                        outUniqueFootprint.insert( PathUtil::normalizePath( nestedFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
+                        outUniqueStemKey.insert( PathUtil::normalizePath( nestedFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
                     }
                 }
                 return true;
             }
 
-            /** @brief 결과 파일 @p path 가 @p uniqueFootprint 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
-            static bool matchesStem( const string& path, const unordered_set<string>& uniqueFootprint )
+            /** @brief 결과 파일 @p path 가 @p uniqueStemKey 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
+            static bool matchesStem( const string& path, const unordered_set<string>& uniqueStemKey )
             {
-                const EditorFileTransaction::StemMatch hit = EditorFileTransaction::findStemMatch( path, uniqueFootprint );
+                const EditorFileTransaction::StemMatch hit = EditorFileTransaction::findStemMatch( path, uniqueStemKey );
                 if ( hit == EditorFileTransaction::StemMatch::File )
                     return MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
                 return hit == EditorFileTransaction::StemMatch::Folder;

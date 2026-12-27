@@ -361,9 +361,9 @@ namespace sw
                         continue;
 
                     const vector<string> listPipelineOrigin{ makeOriginID( xmlPath.str() ) };
-                    RenderPipelineAsset  pipelineResource;
+                    RenderPipelineAsset  pipelineAsset;
                     // 디스크로 훑은 소스 파일이다 — 디스크 입구로 읽는다(에셋 입구는 OS 경로를 받지 않는다).
-                    if ( pipelineResource.loadFromFile( xmlPath ) == false )
+                    if ( pipelineAsset.loadFromFile( xmlPath ) == false )
                     {
                         // 못 읽은 파이프라인(밝히지 않은 장치 능력 포함)을 건너뛰면 쿠킹이 성공하고 배포에서만 고르지 못한다. 남은 파일도 읽어 오류를 한 번에 모은다(머티리얼과 같다).
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineUnreadable", "Shader cook: pipeline '%#' could not be read - the cook fails instead of dropping its passes", xmlPath.str() );
@@ -371,7 +371,7 @@ namespace sw
                         continue;
                     }
                     // 기능마다 패스가 있거나 일부러 뺐다고 적어야 한다. 새 효과를 한 파이프라인에만 넣으면 다른 파일에서 그 효과가 말없이 빠진다.
-                    const RenderPipelineFeature undeclared = pipelineResource.findUndeclaredFeature();
+                    const RenderPipelineFeature undeclared = pipelineAsset.findUndeclaredFeature();
                     if ( undeclared != RenderPipelineFeature::Count )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineFeatureUndeclared", "Shader cook: pipeline '%#' has no pass for %# - add the pass or list it in _listUnsupportedFeature", xmlPath.str(),
@@ -379,7 +379,7 @@ namespace sw
                         bAllRead = false;
                     }
 
-                    for ( const RenderGraphPassDesc& pass : pipelineResource.getDesc()._listPass )
+                    for ( const RenderGraphPassDesc& pass : pipelineAsset.getDesc()._listPass )
                     {
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
@@ -388,7 +388,7 @@ namespace sw
                         if ( passShader._shaderPath.empty() )
                             continue;
                         const RenderPassShaderStages passStages =
-                            RenderPassKindInfo::enumerateShaderStages( pass._type, &pass, &pass, pipelineResource.getDesc()._listAttachment, engineDefaultAssets );
+                            RenderPassKindInfo::enumerateShaderStages( pass._type, &pass, &pass, pipelineAsset.getDesc()._listAttachment, engineDefaultAssets );
 
                         const RenderPassKindInfo& passKindInfo     = RenderPassKindInfo::find( pass._type );
                         const uint64              readableRoleMask = passKindInfo.getReadableRoleMask( pass );
@@ -399,7 +399,7 @@ namespace sw
                                 makeMeshPassInfo( pass._type, passShader, passStages, pass._resolvedMaterialFilter, listPipelineOrigin, pass._vertexEntryPoint, pass._pixelEntryPoint ) );
                         }
                         appendPassStages( outListRequest, passStages, listPipelineOrigin, readableRoleMask );
-                        appendInternalSlotMeshPasses( pass, pipelineResource, engineDefaultAssets, listPipelineOrigin, outListMeshPass, outListRequest );
+                        appendInternalSlotMeshPasses( pass, pipelineAsset, engineDefaultAssets, listPipelineOrigin, outListMeshPass, outListRequest );
                         // 디퍼드 조명의 타일 종류 변형 — 런타임(FramePSOManager::createPassPSOs)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
                         for ( uint32 tileClass = 0; pass._type == "Lighting" && tileClass < kDeferredTileClassCount; ++tileClass )
                         {
@@ -411,7 +411,7 @@ namespace sw
                         }
                     }
                     // 모듈 확장 패스의 프로그램(ExtensionRenderPass) — 모듈이 런타임에 고르는 셰이더라 파이프라인 XML 이 `_listExtensionShader` 로 선언한다. 진입점 · define 은 기본 한 벌이다.
-                    for ( const AssetRef<ShaderSourceAsset>& moduleShader : pipelineResource.getDesc()._listExtensionShader )
+                    for ( const AssetRef<ShaderSourceAsset>& moduleShader : pipelineAsset.getDesc()._listExtensionShader )
                     {
                         outListRequest.appendDefaultGraphics( moduleShader.path(), {}, listPipelineOrigin );
                     }

@@ -339,14 +339,14 @@ namespace sw
         unordered_map<string, vector<PendingRead>>         _mapRankKeyToWaitingRead; ///< 다시 채우는 동안 대기 중인 읽기이다
         unordered_map<string, vector<LeaderboardScoreRow>> _mapRankKeyToLateWrite;   ///< 다시 채우는 동안 쓴 점수(캐시 점수)이다. 채운 뒤 한 번 더 싣는다
         unordered_map<uint64, RankQuery>                   _mapQuery;
-        AchievementCatalog                                 _achievementCatalog;      ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
-        unordered_map<AccountID, AccountStats>             _mapAccountStats;         ///< 이 서버에 접속한 계정의 통계이다
-        unordered_map<string, ScheduledRun>                _mapJobToRun;             ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
-        unordered_map<uint64, SettlementProgress>          _mapSettlement;           ///< 진행 중인 정산(정산 번호 → 진행)
-        unordered_set<string>                              _uniqueExpiringRankKeys;  ///< 이 프로세스가 만료를 건 기간 순위 키(기간마다 한 번)
-        mutable mutex                                      _deletedAccountMutex;     ///< 아래 두 집합을 저장소 스레드(`deleteAccount`)와 서비스 스레드가 함께 만진다
-        mutable unordered_set<AccountID>                   _uniqueCacheErasePending; ///< 캐시에서 지울 탈퇴 계정
-        mutable unordered_set<AccountID>                   _uniqueCacheErased;       ///< 캐시에서 지웠고 다음 `deleteAccount` 가 Ok 로 끝낼 계정
+        AchievementCatalog                                 _achievementCatalog;       ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
+        unordered_map<AccountID, AccountStats>             _mapAccountStats;          ///< 이 서버에 접속한 계정의 통계이다
+        unordered_map<string, ScheduledRun>                _mapJobToRun;              ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
+        unordered_map<uint64, SettlementProgress>          _mapSettlement;            ///< 진행 중인 정산(정산 번호 → 진행)
+        unordered_set<string>                              _uniqueExpiringRankKeys;   ///< 이 프로세스가 만료를 건 기간 순위 키(기간마다 한 번)
+        mutable mutex                                      _deletedAccountMutex;      ///< 아래 두 집합을 저장소 스레드(`deleteAccount`)와 서비스 스레드가 함께 만진다
+        mutable unordered_set<AccountID>                   _uniqueCacheRemovePending; ///< 캐시에서 지울 탈퇴 계정
+        mutable unordered_set<AccountID>                   _uniqueCacheErased;        ///< 캐시에서 지웠고 다음 `deleteAccount` 가 Ok 로 끝낼 계정
         EventBuffer<AchievementUnlock>                     _unlockBuffer;
         EventBuffer<LeaderboardCompletion>                 _completionBuffer;
         LeaderboardLogicDependencies                       _dependencies;

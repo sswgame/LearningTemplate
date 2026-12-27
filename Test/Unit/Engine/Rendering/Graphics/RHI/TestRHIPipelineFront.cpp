@@ -21,7 +21,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 
 SW_TEST_FILE_BEGIN( TestRHIPipelineFront )
 
@@ -47,7 +47,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
  */
 SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )
 {
-    const test::FakeShaderBytecodeScope shaders;
+    const test::ScopedFakeShaderBytecode shaders;
     test::FakeRHIDevice                 device;
     RHIPipelineStateDesc                desc;
     desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
@@ -93,7 +93,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejecte
  */
 SW_TEST_CASE( RHIPipelineFrontTest, VertexReflectionComesFromTheShaderCache )
 {
-    const test::FakeShaderBytecodeScope shaders;
+    const test::ScopedFakeShaderBytecode shaders;
     RHIPipelineStateDesc                desc;
     desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     RHICompiledGraphicsStages stages;

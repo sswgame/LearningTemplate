@@ -313,7 +313,7 @@ namespace sw
             }
 
             ServiceTransaction transaction;
-            SettlementStage    settlement{ LedgerTransferRequest{ _ledgerPolicy } };
+            StagedSettlement   settlement{ LedgerTransferRequest{ _ledgerPolicy } };
             if ( next._state == TradeState::Open && next.isBothConfirmed() )
             {
                 const TradeServiceResult settled = stageSettlement( attempt, tradeID, command, now, next, transaction, settlement, outLedger );
@@ -461,7 +461,7 @@ namespace sw
     }
 
     TradeServiceResult TradeStoreLogic::stageSettlement( ServiceCommitAttempt& attempt, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction,
-                                                         SettlementStage& outStage, LedgerTransferResult& outLedger )
+                                                         StagedSettlement& outStage, LedgerTransferResult& outLedger )
     {
         // 제시 때 본 규칙을 정산 직전에 다시 본다. 레코드는 앞 실행(카탈로그가 바뀌기 전)이 썼을 수 있고, 이전 불가 자산이 하나라도 있으면 아무것도 옮기지 않는다
         for ( const TradeSide& side : inoutNext._arrSide )

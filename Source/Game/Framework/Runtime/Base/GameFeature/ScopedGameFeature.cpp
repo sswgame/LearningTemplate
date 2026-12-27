@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -15,8 +15,8 @@
 
 namespace sw
 {
-    GameFeatureScope::GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
-                                        CatalogRule catalogRule, vector<hashed_string> listDeclaredCatalog )
+    ScopedGameFeature::ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
+                                          CatalogRule catalogRule, vector<hashed_string> listDeclaredCatalog )
         : _gameScope( gameScope )
         , _variables( variables )
         , _gamePack( packConfig )
@@ -37,17 +37,17 @@ namespace sw
         _before = captureState();
     }
 
-    GameFeatureScope::~GameFeatureScope()
+    ScopedGameFeature::~ScopedGameFeature()
     {
         (void)deactivate(); // 남은 것은 검사가 이미 오류로 알렸다
     }
 
-    bool GameFeatureScope::activateFeatures( const vector<hashed_string>& listFeature )
+    bool ScopedGameFeature::activateFeatures( const vector<hashed_string>& listFeature )
     {
         // 같은 기능을 두 번 켜면 같은 서비스를 두 번 걸어 둘째가 진다 — 켜기 전에 막는다.
         if ( const hashed_string* const pDuplicate = VectorUtil::findDuplicate( listFeature ) )
         {
-            SW_LOG_ERROR_ID( "GameFeatureScope.DuplicateFeature", "Game feature scope '%#': feature '%#' is listed twice", _name.c_str(), pDuplicate->c_str() );
+            SW_LOG_ERROR_ID( "ScopedGameFeature.DuplicateFeature", "Game feature scope '%#': feature '%#' is listed twice", _name.c_str(), pDuplicate->c_str() );
             return false;
         }
         if ( listFeature.empty() )
@@ -59,25 +59,25 @@ namespace sw
             const GameFeatureRegistration* const pFeature = registry.findFeature( featureName.view() );
             if ( pFeature == nullptr )
             {
-                SW_LOG_ERROR_ID( "GameFeatureScope.UnknownFeature", "Game feature scope '%#': feature '%#' is not registered (SW_GAME_FEATURE) - check the name or the kit module", _name.c_str(),
+                SW_LOG_ERROR_ID( "ScopedGameFeature.UnknownFeature", "Game feature scope '%#': feature '%#' is not registered (SW_GAME_FEATURE) - check the name or the kit module", _name.c_str(),
                                  featureName.c_str() );
                 return false;
             }
             if ( pFeature->_pActivate( *this ) == false )
             {
-                SW_LOG_ERROR_ID( "GameFeatureScope.FeatureNotActivated", "Game feature scope '%#': feature '%#' could not be activated (see the messages above)", _name.c_str(), featureName.c_str() );
+                SW_LOG_ERROR_ID( "ScopedGameFeature.FeatureNotActivated", "Game feature scope '%#': feature '%#' could not be activated (see the messages above)", _name.c_str(), featureName.c_str() );
                 return false;
             }
         }
         return true;
     }
 
-    bool GameFeatureScope::addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) )
+    bool ScopedGameFeature::addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) )
     {
         GameFeatureComponentSubsystem* const pComponents = _gameScope.find<GameFeatureComponentSubsystem>();
         if ( pComponents == nullptr || receiver.empty() )
         {
-            SW_LOG_ERROR_ID( "GameFeatureScope.ComponentNotAdded", "Game feature scope '%#': component '%#' could not be added to receiver '%#' - the receiver name is empty or no game instance owns GameFeatureComponentSubsystem",
+            SW_LOG_ERROR_ID( "ScopedGameFeature.ComponentNotAdded", "Game feature scope '%#': component '%#' could not be added to receiver '%#' - the receiver name is empty or no game instance owns GameFeatureComponentSubsystem",
                              _name.c_str(), componentType.c_str(), receiver.c_str() );
             return false;
         }
@@ -91,18 +91,18 @@ namespace sw
         return true;
     }
 
-    bool GameFeatureScope::overrideGlobalVariable( string_view name, string_view value )
+    bool ScopedGameFeature::overrideGlobalVariable( string_view name, string_view value )
     {
         GlobalVariableInfo* const pVariable = _variables.findVariable( name );
         if ( pVariable == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameFeatureScope.UnknownGlobalVariable", "Game feature scope '%#': global variable '%#' does not exist", _name.c_str(), name );
+            SW_LOG_ERROR_ID( "ScopedGameFeature.UnknownGlobalVariable", "Game feature scope '%#': global variable '%#' does not exist", _name.c_str(), name );
             return false;
         }
         string previous = pVariable->getValueAsString();
         if ( pVariable->setValueFromString( value ) == false )
         {
-            SW_LOG_ERROR_ID( "GameFeatureScope.GlobalVariableRejected", "Game feature scope '%#': global variable '%#' does not take '%#'", _name.c_str(), name, value );
+            SW_LOG_ERROR_ID( "ScopedGameFeature.GlobalVariableRejected", "Game feature scope '%#': global variable '%#' does not take '%#'", _name.c_str(), name, value );
             return false;
         }
         // 이름으로 다시 찾는다 — 변수를 등록한 모듈이 그 사이 다시 올라왔으면 옛 칸을 건드리지 않는다.
@@ -122,12 +122,12 @@ namespace sw
         return true;
     }
 
-    void GameFeatureScope::addCleanup( Delegate<void()> cleanup )
+    void ScopedGameFeature::addCleanup( Delegate<void()> cleanup )
     {
         _listCleanup.push_back( std::move( cleanup ) );
     }
 
-    void GameFeatureScope::holdSubscription( Subscription subscription )
+    void ScopedGameFeature::holdSubscription( Subscription subscription )
     {
         // 델리게이트는 복사할 수 있어야 해서 구독을 공유 블록에 둔다.
         const shared_ptr<Subscription> pHeld = make_shared<Subscription>( std::move( subscription ) );
@@ -135,7 +135,7 @@ namespace sw
         { pHeld->reset(); } ) );
     }
 
-    void GameFeatureScope::rebindReloadedCatalogs()
+    void ScopedGameFeature::rebindReloadedCatalogs()
     {
         for ( const Delegate<void()>& follow : _listFollow )
         {
@@ -143,7 +143,7 @@ namespace sw
         }
     }
 
-    const hashed_string* GameFeatureScope::findUnloadedCatalog() const
+    const hashed_string* ScopedGameFeature::findUnloadedCatalog() const
     {
         if ( _catalogRule != CatalogRule::Declared )
             return nullptr;
@@ -155,13 +155,13 @@ namespace sw
         return nullptr;
     }
 
-    void GameFeatureScope::finishActivation()
+    void ScopedGameFeature::finishActivation()
     {
         _activated  = captureState();
         _bActivated = SW_TRUE;
     }
 
-    uint32 GameFeatureScope::deactivate()
+    uint32 ScopedGameFeature::deactivate()
     {
         if ( _bDeactivated == SW_TRUE )
             return 0;
@@ -181,7 +181,7 @@ namespace sw
         return reportLeaks( captureState() );
     }
 
-    GameFeatureScope::StateSnapshot GameFeatureScope::captureState() const
+    ScopedGameFeature::StateSnapshot ScopedGameFeature::captureState() const
     {
         StateSnapshot snapshot;
         _gameScope.collectBoundTypes( snapshot._listServiceType );
@@ -200,14 +200,14 @@ namespace sw
         return snapshot;
     }
 
-    uint32 GameFeatureScope::reportLeaks( const StateSnapshot& after ) const
+    uint32 ScopedGameFeature::reportLeaks( const StateSnapshot& after ) const
     {
         uint32 leakCount = 0;
         for ( const uint64 typeHash : _activated._listServiceType )
         {
             if ( VectorUtil::contains( _before._listServiceType, typeHash ) || VectorUtil::contains( after._listServiceType, typeHash ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "GameFeatureScope.LeakedService", "Game feature scope '%#': a service of type hash %# is still bound in the game scope after leaving - it was bound outside GameFeatureScope::registerService",
+            SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedService", "Game feature scope '%#': a service of type hash %# is still bound in the game scope after leaving - it was bound outside ScopedGameFeature::registerService",
                              _name.c_str(), typeHash );
             ++leakCount;
         }
@@ -217,7 +217,7 @@ namespace sw
             const uint64 requestID = _activated._listInputLayerRequest[index];
             if ( VectorUtil::contains( _before._listInputLayerRequest, requestID ) || VectorUtil::contains( after._listInputLayerRequest, requestID ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "GameFeatureScope.LeakedInputLayer", "Game feature scope '%#': input layer '%#' is still pushed after leaving - it was pushed without a scope cleanup", _name.c_str(),
+            SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedInputLayer", "Game feature scope '%#': input layer '%#' is still pushed after leaving - it was pushed without a scope cleanup", _name.c_str(),
                              _activated._listInputLayer[index].c_str() );
             ++leakCount;
         }
@@ -227,7 +227,7 @@ namespace sw
             const bool bLeftEnabled = VectorUtil::contains( _before._listEnabledInputLayer, layer ) == false && VectorUtil::contains( after._listEnabledInputLayer, layer );
             if ( bLeftEnabled == false || VectorUtil::contains( after._listInputLayer, layer ) )
                 continue;
-            SW_LOG_ERROR_ID( "GameFeatureScope.LeakedEnabledInputLayer",
+            SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedEnabledInputLayer",
                              "Game feature scope '%#': input layer '%#' is still enabled after leaving though it is not on the layer stack - it was enabled without a scope cleanup (hold the pushLayer subscription in the scope)",
                              _name.c_str(), layer.c_str() );
             ++leakCount;
@@ -240,20 +240,20 @@ namespace sw
             const bool bUnchanged = bBothKnown && ( itBefore->second == activatedValue || itAfter->second == itBefore->second );
             if ( bBothKnown == false || bUnchanged )
                 continue; // 켜기가 바꾸지 않았거나 되돌아왔다(켜는 사이 생기거나 사라진 변수는 모듈의 것이다)
-            SW_LOG_ERROR_ID( "GameFeatureScope.LeakedGlobalVariable",
-                             "Game feature scope '%#': global variable '%#' is '%#' after leaving (was '%#' before entering) - it was set outside GameFeatureScope::overrideGlobalVariable", _name.c_str(),
+            SW_LOG_ERROR_ID( "ScopedGameFeature.LeakedGlobalVariable",
+                             "Game feature scope '%#': global variable '%#' is '%#' after leaving (was '%#' before entering) - it was set outside ScopedGameFeature::overrideGlobalVariable", _name.c_str(),
                              name.c_str(), itAfter->second.c_str(), itBefore->second.c_str() );
             ++leakCount;
         }
         return leakCount;
     }
 
-    bool GameFeatureScope::resolveCatalogPath( const utf8* pKind, string& outPath ) const
+    bool ScopedGameFeature::resolveCatalogPath( const utf8* pKind, string& outPath ) const
     {
         const hashed_string kind{ pKind };
         if ( _catalogRule == CatalogRule::Declared && VectorUtil::contains( _listDeclaredCatalog, kind ) == false )
         {
-            SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pKind );
+            SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pKind );
             return false;
         }
         // 팩 데이터 규칙(게임 범위)은 매니페스트에 줄이 있으면 선언된 것이다. 미니게임 범위는 그 미니게임 전용 줄(owner)을 먼저 본다.
@@ -261,18 +261,18 @@ namespace sw
         const expected<void> path  = _gamePack.makeOwnedDataPath( owner, kind.view(), outPath );
         if ( path.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %#", _name.c_str(), pKind, path.error() );
+        SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %#", _name.c_str(), pKind, path.error() );
         return false;
     }
 
-    void GameFeatureScope::reportServiceConflict( uint64 typeHash ) const
+    void ScopedGameFeature::reportServiceConflict( uint64 typeHash ) const
     {
-        SW_LOG_ERROR_ID( "GameFeatureScope.ServiceConflict", "Game feature scope '%#': a service of type hash %# is null or already bound in the game scope (or above) - two features bind the same type",
+        SW_LOG_ERROR_ID( "ScopedGameFeature.ServiceConflict", "Game feature scope '%#': a service of type hash %# is null or already bound in the game scope (or above) - two features bind the same type",
                          _name.c_str(), typeHash );
     }
 
-    void GameFeatureScope::reportCatalogFailure( const utf8* pKind, const string& path ) const
+    void ScopedGameFeature::reportCatalogFailure( const utf8* pKind, const string& path ) const
     {
-        SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNotLoaded", "Game feature scope '%#': catalog '%#' (%#) could not be loaded (see the messages above)", _name.c_str(), pKind, path.c_str() );
+        SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotLoaded", "Game feature scope '%#': catalog '%#' (%#) could not be loaded (see the messages above)", _name.c_str(), pKind, path.c_str() );
     }
 } // namespace sw

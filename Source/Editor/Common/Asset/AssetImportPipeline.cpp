@@ -1009,11 +1009,11 @@ namespace sw::editor
             static void removeOrphanedResult( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor,
                                               AssetImportSummary& inoutSummary )
             {
-                const string footprint = EditorFileTransaction::makeStemKey( importedPath.str() );
-                if ( footprint.empty() )
+                const string stemKey = EditorFileTransaction::makeStemKey( importedPath.str() );
+                if ( stemKey.empty() )
                     return;
                 const AbsolutePath sideFolder = importedPath.removeExtension();
-                const bool         bSideInUse = ContainerUtil::contains( uniqueLiveAncestor, footprint );
+                const bool         bSideInUse = ContainerUtil::contains( uniqueLiveAncestor, stemKey );
 
                 vector<AbsolutePath> listResult;
                 importer.collectImportedFiles( importedPath, listResult );

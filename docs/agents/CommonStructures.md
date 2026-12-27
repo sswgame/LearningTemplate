@@ -343,7 +343,7 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 개발 기능 DLL 붙이기 · 해제 | `SW_DEV_FEATURE` + `DevFeatureCleanupList`(`addCleanup` · `release`). 등록부 `DevFeatureRegistrySubsystem` | Dev/Tools/Feature/DevFeatureRegistrySubsystem.h · DevFeatureCleanupList.h | 손 떼기 함수, `GameFeatureScope`(DevTools 가 못 본다) |
+| 개발 기능 DLL 붙이기 · 해제 | `SW_DEV_FEATURE` + `DevFeatureCleanupList`(`addCleanup` · `release`). 등록부 `DevFeatureRegistrySubsystem` | Dev/Tools/Feature/DevFeatureRegistrySubsystem.h · DevFeatureCleanupList.h | 손 떼기 함수, `ScopedGameFeature`(DevTools 가 못 본다) |
 | 자동화 대상 찾기 | `AutomationTarget`, `findComponent` · `findComponentInActiveScene` · `findStartedComponentInActiveScene`, 단계는 `findComponentForStep`(정의 `AutomationWatchComponent.h`) | Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h | 동명 첫째 고르기, 손 `find` 함수(`getComponent`) |
 | 개발 명령 결과 | `DevCommandResult`(`DevCommandReply::ok` · `okFormat` · `okOrFailure` · `okOrFailureFormat`, `DevCommandFailure::make` · `invalidArguments` · `makeFormat`), 덧붙여 짓는 답은 `ok()` 에 `append` · `appendFormat` | Dev/Engine/System/Console/DevCommandRegistrySubsystem.h | 실패를 `ok` 에, `expected<string, …>`, 따로 `StringBuilder` |
 | 개발 명령 인자 수 | 등록 줄의 사용법 글(`DevCommandArgumentCounts`), `run` 이 본다. 값에 따라 달라지는 수만 본문. 등록부 `DevCommandRegistrySubsystem` | Dev/Engine/System/Console/DevCommandRegistrySubsystem.h | 본문 `size()` 검사 · `"usage: …"`, 최소 · 최대 칸 |

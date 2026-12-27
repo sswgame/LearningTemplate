@@ -24,13 +24,13 @@ namespace sw
     {
         using Internal = VehicleDamageSummaryInternal;
         VehicleDriveModifier modifier{};
-        if ( _engineStage == VehiclePartStage::Dented )
+        if ( _engineStage == VehiclePartCondition::Dented )
             modifier._throttleScale = Internal::kDentedEngineThrottle;
-        else if ( _engineStage == VehiclePartStage::Broken )
+        else if ( _engineStage == VehiclePartCondition::Broken )
             modifier._throttleScale = 0.0f;
-        if ( _steeringStage == VehiclePartStage::Dented )
+        if ( _steeringStage == VehiclePartCondition::Dented )
             modifier._steerScale = Internal::kDentedSteerScale;
-        else if ( _steeringStage == VehiclePartStage::Broken )
+        else if ( _steeringStage == VehiclePartCondition::Broken )
             modifier._steerScale = Internal::kBrokenSteerScale;
         const int32 brokenWheelCount = _brokenLeftWheels + _brokenRightWheels;
         for ( int32 wheelIndex = 0; wheelIndex < brokenWheelCount; ++wheelIndex )

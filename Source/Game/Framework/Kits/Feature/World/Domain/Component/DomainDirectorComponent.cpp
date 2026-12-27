@@ -123,7 +123,7 @@ namespace sw
         const bool bAdded   = pScene != nullptr && pScene->getObjectManager() == pManager &&
                               pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, makeSubLevelName( *opened ).c_str(), pDef->_scene.get(), placement );
         if ( bAdded == false )
-            _tree.erase( *opened ); // 까닭은 하위 레벨 서비스가 남겼다
+            _tree.remove( *opened ); // 까닭은 하위 레벨 서비스가 남겼다
         return bAdded;
     }
 
@@ -340,7 +340,7 @@ namespace sw
                 if ( subLevels.findSubLevelState( name.c_str(), state ) && state != SubLevelState::Removing )
                     (void)subLevels.removeSubLevel( name.c_str() ); // 방금 찾은 이름이다
             }
-            _tree.erase( closing );
+            _tree.remove( closing );
         }
     }
 

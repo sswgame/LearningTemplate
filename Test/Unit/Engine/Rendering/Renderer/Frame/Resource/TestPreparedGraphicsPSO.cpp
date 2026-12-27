@@ -12,7 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 
 SW_TEST_FILE_BEGIN( TestPreparedGraphicsPSO )
 
@@ -64,7 +64,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, UnboundFrontLeavesAnEmptyResult )
 /** @brief [PreparedGraphicsPSOTest] 묶인 장치는 앞단 → 생성으로 PSO 가 서고, 레이아웃은 캐시가 소유한 같은 것이며, 빈 PSO 의 레이아웃은 없다 */
 SW_TEST_CASE( PreparedGraphicsPSOTest, PrepareThenCreateBuildsThePipelineAndLayout )
 {
-    const test::FakeShaderBytecodeScope shaders;
+    const test::ScopedFakeShaderBytecode shaders;
     test::FakeRHIDevice                 device;
     device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
     ShaderBindingLayoutCache layoutCache;
@@ -89,7 +89,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, PrepareThenCreateBuildsThePipelineAndLayo
 SW_TEST_CASE( PreparedGraphicsPSOTest, FrontFailingAfterCompileKeepsTheLayout )
 {
     SW_EXPECT_LOG( "RHI.PipelineVertexReflectionFailed" );
-    const test::FakeShaderBytecodeScope shaders{ make_unique<VertexReflectionFailProvider>() };
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<VertexReflectionFailProvider>() };
     test::FakeRHIDevice                 device;
     device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
     ShaderBindingLayoutCache layoutCache;

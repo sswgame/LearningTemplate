@@ -116,7 +116,7 @@ namespace sw::editor
             {
                 return place( map, catalog, tileMap, cell );
             }
-            case RTSMapTool::Erase:
+            case RTSMapTool::Remove:
             {
                 const size_t before = map._listPlacement.size();
                 VectorUtil::removeIf( map._listPlacement, [&catalog, &cell]( const SkirmishUnitPlacement& placement )

@@ -652,7 +652,7 @@ namespace sw
         GamepadTriggerEffect _leftTriggerEffect; ///< 건 왼쪽 효과(`_triggerEffectUser` 가 있을 때만 뜻이 있다, 아래도)
         PROPERTY( Transient )
         GamepadTriggerEffect _rightTriggerEffect; ///< 건 오른쪽 효과
-        // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`GameFeatureScope::registerCatalog`) — 주소가 다르면 새 판이다.
+        // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`ScopedGameFeature::registerCatalog`) — 주소가 다르면 새 판이다.
         PROPERTY( Transient )
         const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표
         PROPERTY( Transient )
