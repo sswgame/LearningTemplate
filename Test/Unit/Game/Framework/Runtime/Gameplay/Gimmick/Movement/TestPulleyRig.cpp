@@ -91,10 +91,31 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
     test::PhysicsTestBodies::runFrames( manager,30 );
     SW_REQUIRE_TRUE( pJoint->getJointHandle().isValid() );
     SW_EXPECT_NEAR( 1.0f, pLoad->getWorldPosition()._y, 0.05f ); // 지을 때 길이 4 m 에 매달려 있다
+    SW_EXPECT_NEAR( 4.0f, pJoint->getJointPosition(), 0.05f );   // 짐이 하나인 로프도 관절이 길이를 잰다
 
     pJoint->setRopeLength( 2.0f );
     test::PhysicsTestBodies::runFrames( manager,120 );
     SW_EXPECT_NEAR( 3.0f, pLoad->getWorldPosition()._y, 0.15f );
+    SW_EXPECT_NEAR( 2.0f, pJoint->getJointPosition(), 0.15f );
+}
+
+/** @brief [PulleyRigTest] 정적 바디는 도르래의 짐이 될 수 없다 — 관절을 짓지 않고 까닭을 남긴다(Jolt 5.7.0 은 정적 짐 쪽의 채우지 않은 칸을 읽어 다른 짐의 자리가 NaN 이 될 수 있다) */
+SW_TEST_CASE( PulleyRigTest, StaticLoadIsRefused )
+{
+    using Internal = TestPulleyRigInternal;
+    SW_EXPECT_LOG( "PhysicsScene.JointPulleyStaticLoad" );
+    GameObjectManager manager;
+    JointComponent*   pJoint = Internal::addPulley( manager );
+    SW_REQUIRE_NOT_NULL( pJoint );
+    RigidBodyComponent* pMoving = Internal::addLoad( manager, *pJoint, "Moving", float3{ -Internal::kSideDist, 3.0f, 0.0f }, 20.0f );
+    RigidBodyComponent* pFixed  = test::PhysicsTestBodies::addBox( manager, "Fixed", float3{ Internal::kSideDist, 1.0f, 0.0f }, float3{ Internal::kHalf, Internal::kHalf, Internal::kHalf }, PhysicsBodyType::Static );
+    SW_REQUIRE_NOT_NULL( pMoving );
+    SW_REQUIRE_NOT_NULL( pFixed );
+    SW_REQUIRE_TRUE( pFixed->getOwner().attachToParent( &pJoint->getOwner(), AttachRule::KeepWorld ) );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager,5 );
+
+    SW_EXPECT_FALSE( pJoint->getJointHandle().isValid() );
 }
 
 /** @brief [PulleyRigTest] 윈치 갈고리: 범위 안의 가장 가까운 동적 강체를 걸어 감아 올리고, 다시 부르면 놓는다 */

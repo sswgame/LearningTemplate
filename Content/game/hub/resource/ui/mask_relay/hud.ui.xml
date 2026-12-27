@@ -62,7 +62,7 @@
 			<TextWidget _name="Choice3" _text="{bind:_choice3}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-200" _offsetMax="360,-164" />
 			</TextWidget>
-			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-360,-72" _offsetMax="360,-36" />
 			</TextWidget>
 			<TextWidget _name="CutsceneText" _text="{bind:_cutsceneText}" _styleClass="hud" _visibility="HitTestInvisible">

@@ -32,8 +32,8 @@ namespace sw
      * @class ExtractionRaidViewComponent
      * @brief 출격 · 탈출 판의 클라이언트 쪽입니다. 입력을 디렉터에 내고 땅 · 기지 · 탈출구 · 벽 · 상자 · 플레이어와 시야 원뿔의 가장자리, 시야 안의 봇, 전리품이 남은 주검을 보입니다.
      * @details 시야 밖이거나 벽에 가린 산 봇은 그리지 않는다(규칙이 겨눌 수 없는 것과 같은 판정 `ExtractionRaidRun::isBotVisible`). 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둡니다.
-     *          HUD 글은 현지화 메시지(`ExtractionRaid.*`, 엔진 표)다. 공용 HUD 문서 `run_hud` 의 글 위젯은 키를 풀지 않아(`_bLocalized="false"`, 다른 키트가 데이터 글을 그대로 넣는다) 여기서 지금 언어로 풀어 넣는다.
-     *          글은 글을 만드는 값(`HUDKey`)이 바뀐 프레임에만 다시 짜고 푼다(`WesternRiderViewComponent` 의 무법자 글과 같은 꼴).
+     *          HUD 글은 현지화 메시지(`ExtractionRaid.*`, 엔진 표)이고 공용 HUD 문서 `run_hud` 의 글 위젯이 그릴 때 푼다.
+     *          글은 글을 만드는 값(`HUDKey`)이 바뀐 프레임에만 다시 짠다(`WesternRiderViewComponent` 의 무법자 글과 같은 꼴).
      */
     REFLECT( Category = "ExtractionRaid", DisplayName = "Extraction Raid View", Tooltip = "Client side of an extraction raid: shows the base, exits, crates, the player's vision cone and the bots inside it, and sends input" )
     class ExtractionRaidViewComponent : public GameModeViewComponent
@@ -64,10 +64,9 @@ namespace sw
         void showConeEdge( GameObjectManager& manager, const ExtractionRaidRun& run, float32 range, float32 angle );
         void updateHUD( const ExtractionRaidGameModeComponent& director );
 
-        /** @brief HUD 글 세 줄을 만드는 값들입니다. 같으면 글도 같아서 프레임마다 현지화 메시지를 다시 짜고 풀지 않습니다. 단계에 쓰이지 않는 칸은 초기값입니다. */
+        /** @brief HUD 글 세 줄을 만드는 값들입니다. 같으면 글도 같아서 프레임마다 현지화 메시지를 다시 짜지 않습니다. 단계에 쓰이지 않는 칸은 초기값입니다. */
         struct HUDKey
         {
-            uint32               _textRevision{ 0 }; ///< 언어를 바꾸거나 표를 다시 읽으면 푼 글이 달라진다
             ExtractionRaidPhase  _phase{ ExtractionRaidPhase::Base };
             ExtractionRaidResult _result{ ExtractionRaidResult::Ongoing };
             hashed_string        _selectedItem{}; ///< 기지에서 고른 칸의 아이템(빈 칸이거나 아이템 표에 없으면 빈 이름)
@@ -87,7 +86,7 @@ namespace sw
 
             bool operator==( const HUDKey& other ) const
             {
-                const bool bSameStatus = _textRevision == other._textRevision && _phase == other._phase && _health == other._health && _bleedCount == other._bleedCount && _armorTier == other._armorTier && _bagCount == other._bagCount;
+                const bool bSameStatus = _phase == other._phase && _health == other._health && _bleedCount == other._bleedCount && _armorTier == other._armorTier && _bagCount == other._bagCount;
                 const bool bSameBase   = _selectedItem == other._selectedItem && _selectedCount == other._selectedCount && _vaultCount == other._vaultCount;
                 const bool bSameRaid   = _raidSeconds == other._raidSeconds && _roundCount == other._roundCount && _visibleCount == other._visibleCount && _bExtractHold == other._bExtractHold && _bBetterArmor == other._bBetterArmor;
                 const bool bSameResult = _result == other._result && _keptCount == other._keptCount && _lostCount == other._lostCount;
@@ -96,8 +95,8 @@ namespace sw
         };
         /** @brief 지금 판에서 HUD 글을 만드는 값을 모읍니다. */
         HUDKey makeHUDKey( const ExtractionRaidRun& run ) const;
-        /** @brief @p key 의 값으로 글 세 줄(`_statusLine` · `_choiceLine` · `_promptLine`)을 짜서 @p pLocalization 의 지금 언어로 풉니다. */
-        void formatHUD( const HUDKey& key, const ItemCatalog& items, const LocalizationSubsystem* pLocalization );
+        /** @brief @p key 의 값으로 글 세 줄(`_statusLine` · `_choiceLine` · `_promptLine`)을 짭니다. 푸는 것은 글 위젯이다. */
+        void formatHUD( const HUDKey& key, const ItemCatalog& items );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action" )
@@ -311,7 +310,7 @@ namespace sw
         return key;
     }
 
-    void ExtractionRaidViewComponent::formatHUD( const HUDKey& key, const ItemCatalog& items, const LocalizationSubsystem* pLocalization )
+    void ExtractionRaidViewComponent::formatHUD( const HUDKey& key, const ItemCatalog& items )
     {
         LocalizedMessage status = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Status" );
         status.addInteger( "health", key._health ).addInteger( "bleed", key._bleedCount ).addInteger( "armor", key._armorTier ).addInteger( "bag", key._bagCount );
@@ -345,20 +344,19 @@ namespace sw
                 break;
             }
         }
-        _statusLine = LocalizedText::resolve( pLocalization, status.str() );
-        _choiceLine = LocalizedText::resolve( pLocalization, choice );
-        _promptLine = LocalizedText::resolve( pLocalization, prompt );
+        // 풀지 않은 메시지를 그대로 넣는다 — 공용 HUD 문서 `run_hud` 의 글 위젯이 그릴 때 풀어, 언어를 바꾸면 다음 갱신을 기다리지 않고 따라 바뀐다.
+        _statusLine = status.str();
+        _choiceLine = std::move( choice );
+        _promptLine = std::move( prompt );
     }
 
     void ExtractionRaidViewComponent::updateHUD( const ExtractionRaidGameModeComponent& director )
     {
-        const ExtractionRaidRun&           run           = director.getRun();
-        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>(); // 없으면 키 그대로 보인다(`LocalizedText::resolveNow` 와 같은 조회)
-        HUDKey                             key           = makeHUDKey( run );
-        key._textRevision                                = pLocalization != nullptr ? pLocalization->getTextRevision() : 0u;
+        const ExtractionRaidRun& run = director.getRun();
+        const HUDKey             key = makeHUDKey( run );
         if ( _bHUDCached == SW_FALSE || ( key == _hudKey ) == false )
         {
-            formatHUD( key, run.getStash().getBag().getCatalog(), pLocalization );
+            formatHUD( key, run.getStash().getBag().getCatalog() );
             _hudKey     = key;
             _bHUDCached = SW_TRUE;
         }

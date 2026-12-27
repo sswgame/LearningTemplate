@@ -3,33 +3,33 @@
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">
-			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Status" _text="{bind:_status}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,32" _offsetMax="768,68" />
 			</TextWidget>
 			<TextWidget _name="AutoLabel" _text="Auto command" _styleClass="hud" _visibility="{bind:_autoVisibility}">
 				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-288,32" _offsetMax="-48,68" />
 				<_style _alignment="End" />
 			</TextWidget>
-			<TextWidget _name="Unit" _text="{bind:_unit}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Unit" _text="{bind:_unit}" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-400,-72" _offsetMax="400,-36" />
 				<_style _alignment="Center" />
 			</TextWidget>
 			<TextWidget _name="DevelopTreeTitle" _text="Development tree" _styleClass="hud" _visibility="{bind:_developTreeVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-120" _offsetMax="360,-84" />
 			</TextWidget>
-			<TextWidget _name="DevelopTree1" _text="{bind:_developTree1}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}" _bLocalized="false">
+			<TextWidget _name="DevelopTree1" _text="{bind:_developTree1}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-80" _offsetMax="360,-44" />
 			</TextWidget>
-			<TextWidget _name="DevelopTree2" _text="{bind:_developTree2}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}" _bLocalized="false">
+			<TextWidget _name="DevelopTree2" _text="{bind:_developTree2}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-40" _offsetMax="360,-4" />
 			</TextWidget>
-			<TextWidget _name="DevelopTree3" _text="{bind:_developTree3}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}" _bLocalized="false">
+			<TextWidget _name="DevelopTree3" _text="{bind:_developTree3}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,0" _offsetMax="360,36" />
 			</TextWidget>
 			<TextWidget _name="DrawTitle" _text="Requisition draw" _styleClass="hud" _visibility="{bind:_drawVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-80" _offsetMax="360,-44" />
 			</TextWidget>
-			<TextWidget _name="DrawText" _text="{bind:_drawText}" _styleClass="hud" _visibility="{bind:_drawVisibility}" _bLocalized="false">
+			<TextWidget _name="DrawText" _text="{bind:_drawText}" _styleClass="hud" _visibility="{bind:_drawVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-40" _offsetMax="360,-4" />
 			</TextWidget>
 			<TextWidget _name="WinText" _text="The front holds - the colossus is down" _styleClass="hud" _visibility="{bind:_winVisibility}">

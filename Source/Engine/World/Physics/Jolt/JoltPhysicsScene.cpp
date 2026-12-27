@@ -323,6 +323,21 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief 도르래 관절 가운데 짐이 하나인 것(윈치 — B 가 월드)의 로프를 지은 거리 구속입니다. 짐이 둘인 도르래면 nullptr 입니다.
+             * @details Jolt 5.7.0 `PulleyConstraint` 는 한쪽 바디가 정적이면 그쪽 야코비안 칸을 채우지 않고(`IndependentAxisConstraintPart::CalculateConstraintProperties`
+             *          의 `if (!inBody2.IsStatic())`) 속도 풀이에서는 그 칸을 늘 읽는다(`SolveVelocityConstraint` 의 `mRatioR2xN2.Dot( 각속도 0 )`). `Vec3` 기본 생성자는
+             *          값을 정하지 않아, 힙 블록에 남은 비트가 NaN · 무한이면 0 을 곱해도 NaN 이고 짐의 자리가 NaN 이 된다(실행마다 다르다). 짐이 하나인 로프는
+             *          바퀴 점까지의 최대 거리와 같은 식이라, 정적 바디의 칸을 읽지 않는 `DistanceConstraint`(`AxisConstraintPart`)로 짓는다.
+             *          출처: https://raw.githubusercontent.com/jrouwe/JoltPhysics/v5.7.0/Jolt/Physics/Constraints/ConstraintPart/IndependentAxisConstraintPart.h
+             *          shortcut: 5.7.0 의 결함을 피하는 길이다. master 는 두 칸을 바디 종류와 무관하게 채운다(같은 경로의 master 파일) — 그 고침이 든 판으로 올리면
+             *          `PulleyConstraint` 하나로 되돌리고 `createJointImpl` 의 정적 짐 거절도 지운다.
+             */
+            static JPH::DistanceConstraint* findSingleLoadRope( JPH::TwoBodyConstraint& pulleyJoint )
+            {
+                return pulleyJoint.GetSubType() == JPH::EConstraintSubType::Distance ? static_cast<JPH::DistanceConstraint*>( &pulleyJoint ) : nullptr;
+            }
+
             /** @brief 관절 종류에 맞는 Jolt 구속을 만듭니다. 만들지 못하면 null 입니다. */
             static JPH::TwoBodyConstraint* createConstraint( JPH::BodyInterface& bodyInterface, const PhysicsJointDesc3D& desc, const JPH::BodyID& bodyIDA, const JPH::BodyID& bodyIDB )
             {
@@ -401,6 +416,18 @@ namespace sw
                     }
                     case PhysicsJointType::Pulley:
                     {
+                        if ( bodyIDB.IsInvalid() )
+                        {
+                            // 짐이 하나인 로프(윈치)는 바퀴 점까지의 최대 거리 구속으로 짓는다(`findSingleLoadRope`). 한계는 도르래와 같다 — 당기기만 하고, 끄면 지을 때 길이다.
+                            JPH::DistanceConstraintSettings rope;
+                            rope.SetEmbedded();
+                            rope.mPoint1      = anchor;
+                            rope.mPoint2      = JoltUtil::toJolt( desc._fixedPointA );
+                            rope.mMinDistance = desc._bLimitsEnabled ? desc._minLimit : 0.0f;
+                            rope.mMaxDistance = desc._bLimitsEnabled ? desc._maxLimit : -1.0f;
+                            pConstraint       = bodyInterface.CreateConstraint( &rope, bodyIDA, bodyIDB );
+                            break;
+                        }
                         JPH::PulleyConstraintSettings settings;
                         settings.SetEmbedded();
                         settings.mBodyPoint1  = anchor;
@@ -2915,6 +2942,13 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
         }
+        // 도르래의 짐이 정적 바디면 Jolt 가 채우지 않은 칸을 읽는다(`findSingleLoadRope`). 고정할 쪽은 짐을 두지 않는다(B 가 월드인 윈치).
+        const bool bStaticLoad = pRecordA->_type == PhysicsBodyType::Static || ( pRecordB != nullptr && pRecordB->_type == PhysicsBodyType::Static );
+        if ( desc._type == PhysicsJointType::Pulley && bStaticLoad )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointPulleyStaticLoad", "createJoint: 도르래의 짐은 움직이는 바디여야 한다 - 정적 바디를 짐으로 달 수 없다(고정할 쪽은 짐 없이 둔다)" );
+            return PhysicsJointHandle{};
+        }
         const JPH::BodyID       bodyIDA       = pRecordA->_bodyID;
         const JPH::BodyID       bodyIDB       = pRecordB != nullptr ? pRecordB->_bodyID : JPH::BodyID{};
         JPH::BodyInterface&     bodyInterface = _system.GetBodyInterface();
@@ -2926,21 +2960,22 @@ namespace sw
         }
 
         JointRecord record;
-        record._pConstraint    = pConstraint;
-        record._bodyA          = desc._bodyA;
-        record._bodyB          = desc._bodyB;
-        record._type           = desc._type;
-        record._bPairFilterSet = desc._bCollideConnectedBodies == false && desc._bodyB.isValid();
-        if ( desc._type == PhysicsJointType::Distance )
+        record._pConstraint        = pConstraint;
+        record._bodyA              = desc._bodyA;
+        record._bodyB              = desc._bodyB;
+        record._type               = desc._type;
+        record._bPairFilterSet     = desc._bCollideConnectedBodies == false && desc._bodyB.isValid();
+        const bool bSingleLoadRope = desc._type == PhysicsJointType::Pulley && pRecordB == nullptr;
+        if ( desc._type == PhysicsJointType::Distance || bSingleLoadRope )
         {
-            // 현재 길이를 측정하려고 두 점을 각 바디의 로컬로 적어 둔다.
+            // 현재 길이를 측정하려고 두 점을 각 바디의 로컬로 적어 둔다. 짐이 하나인 로프의 B 쪽 점은 바퀴 점(월드)이다.
             float3     positionA{};
             quaternion rotationA{};
             (void)getBodyTransform( desc._bodyA, positionA, rotationA );
             record._anchorA = float3::transform( desc._anchor - positionA, rotationA.inverse() );
             float3     positionB{};
             quaternion rotationB{};
-            record._anchorB = desc._anchorB;
+            record._anchorB = bSingleLoadRope ? desc._fixedPointA : desc._anchorB;
             if ( getBodyTransform( desc._bodyB, positionB, rotationB ) )
                 record._anchorB = float3::transform( desc._anchorB - positionB, rotationB.inverse() );
         }
@@ -3028,19 +3063,12 @@ namespace sw
             }
             case PhysicsJointType::Distance:
             {
-                float3     positionA{};
-                quaternion rotationA{};
-                (void)getBodyTransform( pRecord->_bodyA, positionA, rotationA );
-                const float3 pointA = positionA + float3::transform( pRecord->_anchorA, rotationA );
-                float3       pointB = pRecord->_anchorB;
-                float3       positionB{};
-                quaternion   rotationB{};
-                if ( getBodyTransform( pRecord->_bodyB, positionB, rotationB ) )
-                    pointB = positionB + float3::transform( pRecord->_anchorB, rotationB );
-                return float3::getDistance( pointA, pointB );
+                return computeAnchorDistance( *pRecord );
             }
             case PhysicsJointType::Pulley:
             {
+                if ( JoltPhysicsSceneInternal::findSingleLoadRope( *pRecord->_pConstraint ) != nullptr )
+                    return computeAnchorDistance( *pRecord );
                 return static_cast<const JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() )->GetCurrentLength();
             }
             case PhysicsJointType::Fixed:
@@ -3052,17 +3080,43 @@ namespace sw
         return 0.0f;
     }
 
+    float32 JoltPhysicsScene::computeAnchorDistance( const JointRecord& record ) const
+    {
+        float3     positionA{};
+        quaternion rotationA{};
+        (void)getBodyTransform( record._bodyA, positionA, rotationA );
+        const float3 pointA = positionA + float3::transform( record._anchorA, rotationA );
+        float3       pointB = record._anchorB;
+        float3       positionB{};
+        quaternion   rotationB{};
+        if ( getBodyTransform( record._bodyB, positionB, rotationB ) )
+            pointB = positionB + float3::transform( record._anchorB, rotationB );
+        return float3::getDistance( pointA, pointB );
+    }
+
     void JoltPhysicsScene::setPulleyLength( PhysicsJointHandle joint, float32 maxLength )
     {
         JointRecord* pRecord = _joints.find( joint.getSlot() );
         const bool   bPulley = pRecord != nullptr && pRecord->_pConstraint != nullptr && pRecord->_type == PhysicsJointType::Pulley;
         if ( bPulley == false )
             return;
-        JPH::PulleyConstraint& pulley = *static_cast<JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() );
-        const float32          length = MathUtil::max( maxLength, 0.0f );
-        if ( MathUtil::isFinite( length ) == false || pulley.GetMaxLength() == length )
+        const float32 length = MathUtil::max( maxLength, 0.0f );
+        if ( MathUtil::isFinite( length ) == false )
             return;
-        pulley.SetLength( MathUtil::min( pulley.GetMinLength(), length ), length );
+        JPH::DistanceConstraint* const pRope = JoltPhysicsSceneInternal::findSingleLoadRope( *pRecord->_pConstraint );
+        if ( pRope != nullptr )
+        {
+            if ( pRope->GetMaxDistance() == length )
+                return;
+            pRope->SetDistance( MathUtil::min( pRope->GetMinDistance(), length ), length );
+        }
+        else
+        {
+            JPH::PulleyConstraint& pulley = *static_cast<JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() );
+            if ( pulley.GetMaxLength() == length )
+                return;
+            pulley.SetLength( MathUtil::min( pulley.GetMinLength(), length ), length );
+        }
         wakeBody( pRecord->_bodyA );
         wakeBody( pRecord->_bodyB );
     }
