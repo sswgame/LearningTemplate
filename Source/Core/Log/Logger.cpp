@@ -48,7 +48,7 @@ namespace sw
         atomic<LogLevel> s_runtimeVerbosity{ LogLevel::Info };
         /// @brief 줄 꼬리표의 시계입니다. 낮은 63 비트가 번호 + 1(0 = 정하지 않음 — 꼬리표 없음), 맨 위 비트가 종류(`LogClock::Frame` 이면 1)입니다.
         atomic<uint64>   s_clockPacked{ 0 };
-        constexpr uint64 kClockFrameBit   = uint64( 1 ) << 63;
+        constexpr uint64 kClockFrameBit   = uint64{ 1 } << 63;
         constexpr uint64 kClockNumberMask = kClockFrameBit - 1;
         /// @brief 남긴 Error 줄 수입니다(`Logger::getErrorCount`). 백엔드보다 오래 산다.
         atomic<uint64> s_errorCount{ 0 };

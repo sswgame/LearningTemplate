@@ -256,7 +256,7 @@ namespace sw
     template <typename T>
     T* Memory::allocateArrayStorage( size_t count )
     {
-        if ( count > ( ~size_t( 0 ) ) / sizeof( T ) )
+        if ( count > ( ~size_t{ 0 } ) / sizeof( T ) )
             throw std::bad_alloc();
         void* pMemory{ nullptr };
         if constexpr ( kUsesAlignedAllocation<T> )
@@ -832,7 +832,7 @@ namespace sw
         std::add_lvalue_reference_t<T> operator*() const noexcept { return *_pPointer; }
         T*                             operator->() const noexcept { return _pPointer; }
         explicit                       operator bool() const noexcept { return _pPointer != nullptr; }
-        [[nodiscard]] long             use_count() const noexcept { return _pCount != nullptr ? _pCount->getUseCount() : 0; }
+        [[nodiscard]] long             use_count() const noexcept { return _pCount != nullptr ? _pCount->getUseCount() : 0; } // NOLINT(google-runtime-int): std::shared_ptr::use_count 의 반환 형식
 
     private:
         template <typename U, typename B>
@@ -916,7 +916,7 @@ namespace sw
                 result.attach( _pPointer, _pCount );
             return result;
         }
-        [[nodiscard]] long use_count() const noexcept { return _pCount != nullptr ? _pCount->getUseCount() : 0; }
+        [[nodiscard]] long use_count() const noexcept { return _pCount != nullptr ? _pCount->getUseCount() : 0; } // NOLINT(google-runtime-int): std::weak_ptr::use_count 의 반환 형식
         [[nodiscard]] bool expired() const noexcept { return use_count() == 0; }
         void               reset() noexcept { weak_ptr().swap( *this ); }
         void               swap( weak_ptr& other ) noexcept

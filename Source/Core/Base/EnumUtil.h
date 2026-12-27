@@ -81,7 +81,8 @@ namespace sw
         {
             static_assert( std::is_enum_v<E>, "EnumUtil::bit requires an enum type" );
             static_assert( std::is_unsigned_v<TMask>, "EnumUtil::bit makes unsigned masks only" );
-            const unsigned long long index = static_cast<unsigned long long>( value );
+            using Index       = std::make_unsigned_t<std::underlying_type_t<E>>; // 음수 열거자는 큰 수가 되어 아래에서 0 이 된다
+            const Index index = static_cast<Index>( value );
             return index < sizeof( TMask ) * 8 ? static_cast<TMask>( 1ULL << index ) : TMask{ 0 };
         }
     };
@@ -154,6 +155,7 @@ namespace sw
 // 3) 전역 스코프로 다시 내놓기 — 네임스페이스 없이 선언한 enum(예: 전역 TestFlag)용
 // ------------------------------------------------------------------------------
 /** @brief 위 sw:: 연산자를 그대로 끌어옵니다. 로직은 여기 없고 전부 sw:: 쪽에만 있습니다. */
+// NOLINTBEGIN(google-global-names-in-headers): 네임스페이스 없이 선언한 열거형이 이 연산자를 찾는 길이 전역 using 뿐이다(위 2 절의 @details)
 using sw::operator|;
 using sw::operator&;
 using sw::operator^;
@@ -161,3 +163,4 @@ using sw::operator~;
 using sw::operator|=;
 using sw::operator&=;
 using sw::operator^=;
+// NOLINTEND(google-global-names-in-headers)

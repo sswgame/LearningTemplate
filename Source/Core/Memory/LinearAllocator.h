@@ -131,7 +131,7 @@ namespace sw
         {
             if ( n == 0 )
                 return nullptr; // 아레나는 크기 0 을 거절한다(nullptr). 빈 버퍼는 실패가 아니다
-            if ( n > ( ~size_t( 0 ) ) / sizeof( T ) )
+            if ( n > ( ~size_t{ 0 } ) / sizeof( T ) )
                 throw std::bad_alloc();
             void* p = _pArena->allocate( n * sizeof( T ), alignof( T ) );
             if ( p == nullptr )

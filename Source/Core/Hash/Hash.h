@@ -263,10 +263,12 @@ namespace sw
         static constexpr CRC32Table kCRC32Table = CRC32Table::make();
 
         /** @brief 알고리즘마다의 첫 씨앗입니다. CRC32 는 앞 결과 0(빈 입력)에서 시작한다. */
+        // NOLINTBEGIN(google-readability-casting, modernize-avoid-c-style-cast): 오탐 — 변수 템플릿 인스턴스에서 열거 형식 인자가 `(HashAlgorithm)n` 으로 펼쳐진 것을 C 캐스트로 본다
         template <HashAlgorithm Algorithm>
         static constexpr ValueType<Algorithm> kSeed = Algorithm == HashAlgorithm::FNV1a64 ? static_cast<ValueType<Algorithm>>( kSeed64 )
                                                     : Algorithm == HashAlgorithm::FNV1a32 ? static_cast<ValueType<Algorithm>>( kSeed32 )
                                                                                           : ValueType<Algorithm>{ 0 };
+        // NOLINTEND(google-readability-casting, modernize-avoid-c-style-cast)
         template <typename HashT>
         static constexpr HashT kPrime = std::is_same_v<HashT, uint32> ? static_cast<HashT>( 16777619u ) : static_cast<HashT>( 1099511628211ull );
 

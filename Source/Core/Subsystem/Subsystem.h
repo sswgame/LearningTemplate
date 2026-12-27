@@ -398,7 +398,7 @@ namespace sw
      */
     template <typename T, SubsystemLifetime lifetime>
     inline constexpr bool kSubsystemLifetimeMatches =
-        lifetime == SubsystemLifetime::GameInstance
+        lifetime == SubsystemLifetime::GameInstance // NOLINT(google-readability-casting, modernize-avoid-c-style-cast): 오탐 — 변수 템플릿 인스턴스에서 열거 형식 인자가 `(SubsystemLifetime)n` 으로 펼쳐진 것을 C 캐스트로 본다
             ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
             : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && kHasWriteSimulationState<T> == false && kHasRestoreSimulationState<T> == false );
 
