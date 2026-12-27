@@ -48,7 +48,7 @@ namespace sw
          *        렌더 패스를 열어 종류마다 그 종류의 엽만 컴파일한 PSO 로 타일 사각형을 간접 그리기 한다. 그린 것이 없는 타일은 어느 목록에도 없다.
          * @return 타일로 그렸으면 true 입니다. 분류를 쓸 수 없으면(에뮬 백엔드 · 버퍼 · PSO 없음) false 이고 부르는 쪽이 풀스크린 한 장(모든 엽 — 같은 그림)으로 그린다.
          */
-        static [[nodiscard]] bool executeTiledLighting( const ViewPassExecuteContext& input, const hashed_string& target )
+        [[nodiscard]] static bool executeTiledLighting( const ViewPassExecuteContext& input, const hashed_string& target )
         {
             FrameRecorder&   recorder      = input._recorder;
             constexpr uint32 kModeClear    = SW_DEFERRED_TILE_MODE_CLEAR;

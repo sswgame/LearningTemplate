@@ -142,9 +142,11 @@ namespace sw
         PROPERTY( Transient )
         uint32 _threatRevision{ 0 }; ///< `_listThreat` 를 모은 때의 `SRPGBattlefield::getRevision`
         PROPERTY( Transient, ReadOnly, Watch = "SRPG.DevelopBranches", Tooltip = "Develop branches the develop tree screen lists for the shown unit" )
-        int32                              _developBranchCount{ 0 };
-        unique_ptr<SRPGBattleHUDViewModel> _hudViewModel;                        ///< HUD 가 보는 값. HUD 가 없는 씬은 보일 곳 없이 값만 든다
-        SRPGBattleHUDScreen                _screen{ SRPGBattleHUDScreen::None }; ///< 열린 HUD 화면(화면 액션이 넘긴다)
+        int32 _developBranchCount{ 0 };
+        PROPERTY( Transient )
+        unique_ptr<SRPGBattleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값. HUD 가 없는 씬은 보일 곳 없이 값만 든다
+        PROPERTY( Transient )
+        SRPGBattleHUDScreen _screen{ SRPGBattleHUDScreen::None }; ///< 열린 HUD 화면(화면 액션이 넘긴다)
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
         PROPERTY( Transient )

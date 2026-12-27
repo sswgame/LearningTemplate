@@ -58,10 +58,10 @@ namespace sw
         void apply( const GameObjectManager& manager );
 
     private:
-        PROPERTY( Category = "Directional Sprite", DisplayName = "Idle Clip", Tooltip = "Clip name before the direction suffix while standing (idle plays idle_Down, idle_Left, idle_Right, idle_Up)" )
-        string _idleClip{ "idle" };
-        PROPERTY( Category = "Directional Sprite", DisplayName = "Move Clip", Tooltip = "Clip name before the direction suffix while moving (walk plays walk_Down, walk_Left, walk_Right, walk_Up)" )
-        string _moveClip{ "walk" };
+        PROPERTY( Required, Category = "Directional Sprite", DisplayName = "Idle Clip", Tooltip = "Clip name before the direction suffix while standing (idle plays idle_Down, idle_Left, idle_Right, idle_Up)" )
+        string _idleClip{};
+        PROPERTY( Required, Category = "Directional Sprite", DisplayName = "Move Clip", Tooltip = "Clip name before the direction suffix while moving (walk plays walk_Down, walk_Left, walk_Right, walk_Up)" )
+        string _moveClip{};
         PROPERTY( RuntimeState, Units = rad )
         float32 _facingYaw{ 0.0f }; ///< 몸이 월드에서 보는 쪽. 틱 뒤에 적히고 다음 틱이 읽어 싣는다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
