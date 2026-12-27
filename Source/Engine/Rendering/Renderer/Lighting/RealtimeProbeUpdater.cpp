@@ -198,7 +198,7 @@ namespace sw
             return result;
         using Internal            = RealtimeProbeUpdaterInternal;
         const float32 sampleCount = static_cast<float32>( kSkySampleCount );
-        const float32 weight      = 4.0f * MathUtil::kPi / sampleCount;
+        const float32 weight      = MathUtil::kSphereSolidAngle / sampleCount;
         for ( uint32 sampleIndex = 0; sampleIndex < kSkySampleCount; ++sampleIndex )
         {
             const float32 height  = 1.0f - 2.0f * ( static_cast<float32>( sampleIndex ) + 0.5f ) / sampleCount;

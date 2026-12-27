@@ -30,6 +30,8 @@ namespace sw
         /** @brief 구 전체의 입체각 4π 스테라디안입니다(구면 적분, 구 표본 하나의 가중치 4π / N). */
         static constexpr float32 kSphereSolidAngle   = kPi * 4.0f;
         static constexpr float64 kSphereSolidAngle64 = kPi64 * 4.0;
+        /** @brief 0 과 1 에서 0, ½ 에서 1 이 되는 포물선 k·t·(1 − t) 의 k 입니다(솟았다 내려오는 호의 높이 비). */
+        static constexpr float32 kUnitArcScale = 4.0f;
         /** @brief √2 입니다. 격자 대각선 한 칸의 길이입니다. */
         static constexpr float32 kSqrt2 = 1.41421356f;
         /** @brief 1/√2 입니다(45 도의 사인 · 코사인, 단위 정사각형 반대각선). */

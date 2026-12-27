@@ -22,6 +22,11 @@ namespace sw
     {
         struct ReflectionProbeAssetInternal
         {
+            static constexpr uint32  kEvenBitMask        = 0x55555555u; ///< 비트 뒤집기의 맞바꿈 마스크 — 1 · 2 · 4 · 8 비트 묶음의 짝수 번째
+            static constexpr uint32  kEvenPairMask       = 0x33333333u;
+            static constexpr uint32  kEvenNibbleMask     = 0x0F0F0F0Fu;
+            static constexpr uint32  kEvenByteMask       = 0x00FF00FFu;
+            static constexpr float32 kInverseTwoPow32    = 2.3283064365386963e-10f; ///< 2^-32 — 뒤집은 32 비트를 [0, 1) 로 옮긴다
             static constexpr float32 kNearVerticalNormal = 0.999f;
 
             /// @brief 머리말 바이트 수 — 매직 · 버전 · 찍은 위치 · 한 변 텍셀 수 · 단계 수.
@@ -90,11 +95,11 @@ namespace sw
             static float32 computeRadicalInverse( uint32 bits )
             {
                 bits = ( bits << 16u ) | ( bits >> 16u );
-                bits = ( ( bits & 0x55555555u ) << 1u ) | ( ( bits & 0xAAAAAAAAu ) >> 1u );
-                bits = ( ( bits & 0x33333333u ) << 2u ) | ( ( bits & 0xCCCCCCCCu ) >> 2u );
-                bits = ( ( bits & 0x0F0F0F0Fu ) << 4u ) | ( ( bits & 0xF0F0F0F0u ) >> 4u );
-                bits = ( ( bits & 0x00FF00FFu ) << 8u ) | ( ( bits & 0xFF00FF00u ) >> 8u );
-                return static_cast<float32>( bits ) * 2.3283064365386963e-10f; // 2^-32
+                bits = ( ( bits & kEvenBitMask ) << 1u ) | ( ( bits & ~kEvenBitMask ) >> 1u );
+                bits = ( ( bits & kEvenPairMask ) << 2u ) | ( ( bits & ~kEvenPairMask ) >> 2u );
+                bits = ( ( bits & kEvenNibbleMask ) << 4u ) | ( ( bits & ~kEvenNibbleMask ) >> 4u );
+                bits = ( ( bits & kEvenByteMask ) << 8u ) | ( ( bits & ~kEvenByteMask ) >> 8u );
+                return static_cast<float32>( bits ) * kInverseTwoPow32;
             }
 
             /** @brief 원본 @p source 를 GGX 로 걸러 방향 @p normal 의 텍셀 하나를 만듭니다(N = V = R). 표본마다 pdf 로 원본 밉을 고른다(filtered importance sampling). */

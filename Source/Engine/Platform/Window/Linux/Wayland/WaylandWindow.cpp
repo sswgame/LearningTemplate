@@ -586,7 +586,7 @@ namespace sw
             static bool receiveOfferText( wl_display* pDisplay, wl_data_offer* pOffer, const utf8* pMime, string& outBytes )
             {
                 outBytes.clear();
-                int32 arrPipeEnd[2]{ -1, -1 };
+                int32 arrPipeEnd[2]{}; // `pipe` 가 채운다
                 if ( pipe( arrPipeEnd ) != 0 )
                 {
                     SW_LOG_WARNING_ID( "WaylandWindow.WaylandClipboardPipeCould", "Wayland data offer: a pipe could not be made - nothing received" );
@@ -654,7 +654,7 @@ namespace sw
                 // 상대가 읽기를 닫았으면 쓰기가 SIGPIPE 를 낸다(fd 는 파이프다).
                 ScopedPipeSignalBlock pipeSignalBlock;
                 const int32           flags = fcntl( fd, F_GETFL, 0 );
-                if ( flags != -1 )
+                if ( flags >= 0 )
                     fcntl( fd, F_SETFL, flags | O_NONBLOCK );
                 const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
                 const utf8*    pCursor    = state._clipboardText.data();
@@ -669,7 +669,7 @@ namespace sw
                         remaining -= static_cast<size_t>( written );
                         continue;
                     }
-                    const int32 writeError = written == -1 ? errno : 0;
+                    const int32 writeError = written < 0 ? errno : 0;
                     pipeSignalBlock.consumeBrokenPipeSignal( writeError );
                     // 신호가 끊은 쓰기 · 기다림(EINTR)은 실패가 아니다 — 시한 안에서 다시 한다.
                     const bool bRetry = ( writeError == EAGAIN || writeError == EWOULDBLOCK || writeError == EINTR ) && deadline.isExpired() == false;

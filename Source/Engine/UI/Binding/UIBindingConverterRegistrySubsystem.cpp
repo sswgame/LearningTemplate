@@ -59,7 +59,7 @@ namespace sw
                 StringUtil::formatNumber( arrMinuteText, sizeof( arrMinuteText ), minutes );
                 StringUtil::formatNumber( arrSecondText, sizeof( arrSecondText ), seconds );
                 fixed_string<constant::buffer::kMax64> text;
-                formatTruncated( text, "%#%#%#", static_cast<const utf8*>( arrMinuteText ), seconds < 10 ? ":0" : ":", static_cast<const utf8*>( arrSecondText ) );
+                formatTruncated( text, "%#%#%#", static_cast<const utf8*>( arrMinuteText ), seconds < StringUtil::kDecimalBase ? ":0" : ":", static_cast<const utf8*>( arrSecondText ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }

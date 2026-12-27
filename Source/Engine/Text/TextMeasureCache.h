@@ -113,12 +113,11 @@ namespace sw
             const uint64          hash = key.getHash();
             if ( _map.find( hash ) == nullptr )
             {
+                // 상한이 차 있으면 하나를 버리고 넣으므로 항목 수는 그대로다.
                 if ( _capacity <= _map.size() )
-                {
                     _map.erase( _map.begin() );
-                    _stats.addItemCount( -1 );
-                }
-                _stats.addItemCount( 1 );
+                else
+                    _stats.addItemCount( 1 );
             }
             (void)_map.insertOrAssign( hash, Entry{ string( key.getText() ), key.getContextHash(), size } );
         }

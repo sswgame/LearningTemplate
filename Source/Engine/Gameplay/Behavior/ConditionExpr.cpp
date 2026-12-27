@@ -335,7 +335,10 @@ namespace sw
                 {
                     const bool bPush = instruction._opCode == ConditionOpCode::PushNumber || instruction._opCode == ConditionOpCode::Call;
                     const bool bNot  = instruction._opCode == ConditionOpCode::Not;
-                    depth += bPush ? 1 : ( bNot ? 0 : -1 );
+                    if ( bPush )
+                        ++depth;
+                    else if ( bNot == false )
+                        --depth; // 이항 연산은 둘을 꺼내 하나를 넣는다
                     if ( depth > ConditionExpr::kMaxStack )
                         return false;
                 }

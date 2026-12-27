@@ -19,6 +19,8 @@ namespace sw
     {
         struct AudioGraphInternal
         {
+            static constexpr float64 kTriangleSlope = 4.0; ///< 삼각파 4·|위상 − ½| − 1 의 기울기(반 주기에 −1 에서 1 까지)
+
             // 노드 종류마다의 값 번호다. 열거자 순서가 아래 표의 줄 순서다.
             ENUM()
             enum class OscillatorParameter : uint8
@@ -157,7 +159,7 @@ namespace sw
                     }
                     case AudioGraphNodeKind::Triangle:
                     {
-                        return static_cast<float32>( 4.0 * MathUtil::abs( phase - 0.5 ) - 1.0 );
+                        return static_cast<float32>( AudioGraphInternal::kTriangleSlope * MathUtil::abs( phase - 0.5 ) - 1.0 );
                     }
                     default:
                     {

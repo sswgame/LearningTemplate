@@ -43,8 +43,9 @@ namespace sw
     {
         struct LinuxGamepadBackendInternal
         {
-            static constexpr float32 kAxisMax   = 32767.0f; ///< evdev 축 값의 끝(int16)
-            static constexpr float32 kAxisRange = 65534.0f;
+            static constexpr int16   kNewEffectID = -1;       ///< evdev 에 새 이펙트 슬롯을 달라는 요청값
+            static constexpr float32 kAxisMax     = 32767.0f; ///< evdev 축 값의 끝(int16)
+            static constexpr float32 kAxisRange   = 65534.0f;
 
             static constexpr int32 kHexBase = 16; ///< sysfs 의 id 값은 16 진 글이다
 
@@ -438,7 +439,7 @@ namespace sw
 
         ff_effect effect{};
         effect.type                      = FF_RUMBLE;
-        effect.id                        = -1; // -1 = 새 이펙트 슬롯 할당 요청
+        effect.id                        = LinuxGamepadBackendInternal::kNewEffectID;
         effect.u.rumble.strong_magnitude = strongMagnitude;
         effect.u.rumble.weak_magnitude   = weakMagnitude;
         effect.replay.length             = 0; // 0 = stop 이벤트를 받을 때까지 계속 재생

@@ -29,7 +29,7 @@ namespace sw
                 if ( bNoRim || bOutsideRim )
                     return 0.0f;
                 const float32 ratio = outside / def._rimWidth;
-                return def._rimHeight * 4.0f * ratio * ( 1.0f - ratio );
+                return def._rimHeight * MathUtil::kUnitArcScale * ratio * ( 1.0f - ratio );
             }
         };
     } // namespace

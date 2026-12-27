@@ -25,6 +25,15 @@ namespace sw
      */
     struct SW_API TextItemizer
     {
+        /** @brief 유니코드 구간 [`_first`, `_last`] 입니다. 블록마다 이름 붙은 상수로 두고 `contains` 로 묻는다. */
+        struct CodepointRange
+        {
+            uint32 _first;
+            uint32 _last;
+
+            [[nodiscard]] constexpr bool contains( uint32 codepoint ) const { return _first <= codepoint && codepoint <= _last; }
+        };
+
         /** @brief 강한 RTL 문자인지 확인합니다(U+0590..U+08FF, U+FB1D..U+FDFF, U+FE70..U+FEFF). */
         static bool isStrongRightToLeft( uint32 codepoint );
         /** @brief 중립 또는 약한 문자(공백, ASCII 숫자, 구두점, 기호, 일반 구두점 블록, CJK 기호와 구두점)인지 확인합니다. */

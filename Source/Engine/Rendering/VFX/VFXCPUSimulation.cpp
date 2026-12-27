@@ -16,6 +16,8 @@ namespace sw
         /** @brief 난수 한 줄(입자 하나가 쓰는 splitmix64 수열)입니다. GPU 시뮬레이션이 같은 수열을 만듭니다. */
         struct VFXCPUSimulationInternal
         {
+            static constexpr uint32 kRandomWordBits = 64; ///< splitmix64 가 내는 낱말의 비트 수
+
             /** @brief 정수 난수에서 float 에 정확히 담기는 비트 수입니다. */
             static constexpr uint32 kFloatRandomBits = 24;
 
@@ -28,7 +30,7 @@ namespace sw
             /** @brief 수열의 다음 값을 [0, 1) 의 float 으로 돌려줍니다. */
             [[nodiscard]] static float32 nextUnitFloat( uint64& inoutState )
             {
-                const uint64 bits = RandomMix::splitMix64Next( inoutState ) >> ( 64 - kFloatRandomBits );
+                const uint64 bits = RandomMix::splitMix64Next( inoutState ) >> ( kRandomWordBits - kFloatRandomBits );
                 return static_cast<float32>( bits ) / static_cast<float32>( 1u << kFloatRandomBits );
             }
         };

@@ -8,37 +8,59 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr TextItemizer::CodepointRange kHebrewArabicSyriacThaana{ 0x0590u, 0x08FFu }; ///< 유니코드 블록의 구간(표준 값)
+        constexpr TextItemizer::CodepointRange kPresentationFormsA{ 0xFB1Du, 0xFDFFu };
+        constexpr TextItemizer::CodepointRange kPresentationFormsB{ 0xFE70u, 0xFEFFu };
+        constexpr TextItemizer::CodepointRange kArabicDigit{ 0x0660u, 0x0669u };
+        constexpr TextItemizer::CodepointRange kExtendedArabicDigit{ 0x06F0u, 0x06F9u };
+        constexpr TextItemizer::CodepointRange kLatin1Symbol{ 0x00A0u, 0x00BFu };
+        constexpr uint32                       kMultiplySign = 0x00D7u; ///< ×
+        constexpr uint32                       kDivideSign   = 0x00F7u; ///< ÷
+        constexpr TextItemizer::CodepointRange kGeneralPunctuation{ 0x2000u, 0x206Fu };
+        constexpr TextItemizer::CodepointRange kCjkSymbol{ 0x3000u, 0x303Fu };
+        constexpr TextItemizer::CodepointRange kFullwidthPunctuationLow{ 0xFF00u, 0xFF20u }; ///< 전각 구두점 — 사이의 전각 영문자 · 숫자는 뺀다
+        constexpr TextItemizer::CodepointRange kFullwidthPunctuationMiddle{ 0xFF3Bu, 0xFF40u };
+        constexpr TextItemizer::CodepointRange kFullwidthPunctuationHigh{ 0xFF5Bu, 0xFF65u };
+        constexpr TextItemizer::CodepointRange kFormatControl{ 0x200Bu, 0x200Fu };  ///< 폭 없는 공백 · 결합자 · 방향 표시
+        constexpr TextItemizer::CodepointRange kSeparatorEmbed{ 0x2028u, 0x202Eu }; ///< 줄 · 단락 구분과 방향 끼워 넣기 · 덮어쓰기
+        constexpr TextItemizer::CodepointRange kVariationSelector{ 0xFE00u, 0xFE0Fu };
+        constexpr uint32                       kByteOrderMark = 0xFEFFu; ///< 폭 없는 줄 바꿈 없는 공백(BOM)
+        constexpr TextItemizer::CodepointRange kCombiningMark{ 0x0300u, 0x036Fu };
+    } // namespace
+
     bool TextItemizer::isStrongRightToLeft( uint32 codepoint )
     {
-        const bool bHebrewArabicSyriacThaana = 0x0590u <= codepoint && codepoint <= 0x08FFu;
-        const bool bPresentationFormsA       = 0xFB1Du <= codepoint && codepoint <= 0xFDFFu;
-        const bool bPresentationFormsB       = 0xFE70u <= codepoint && codepoint <= 0xFEFFu;
+        const bool bHebrewArabicSyriacThaana = kHebrewArabicSyriacThaana.contains( codepoint );
+        const bool bPresentationFormsA       = kPresentationFormsA.contains( codepoint );
+        const bool bPresentationFormsB       = kPresentationFormsB.contains( codepoint );
         return ( bHebrewArabicSyriacThaana || bPresentationFormsA || bPresentationFormsB ) && isArabicDigit( codepoint ) == false;
     }
 
     bool TextItemizer::isArabicDigit( uint32 codepoint )
     {
-        return ( 0x0660u <= codepoint && codepoint <= 0x0669u ) || ( 0x06F0u <= codepoint && codepoint <= 0x06F9u );
+        return kArabicDigit.contains( codepoint ) || kExtendedArabicDigit.contains( codepoint );
     }
 
     bool TextItemizer::isNeutral( uint32 codepoint )
     {
         if ( CharUtil::isASCII( codepoint ) )
             return CharUtil::isAlpha( codepoint ) == false;
-        const bool bLatin1Symbol         = ( 0x00A0u <= codepoint && codepoint <= 0x00BFu ) || codepoint == 0x00D7u || codepoint == 0x00F7u;
-        const bool bGeneralPunctuation   = 0x2000u <= codepoint && codepoint <= 0x206Fu;
-        const bool bCjkSymbol            = 0x3000u <= codepoint && codepoint <= 0x303Fu;
-        const bool bFullwidthPunctuation = ( 0xFF00u <= codepoint && codepoint <= 0xFF20u ) || ( 0xFF3Bu <= codepoint && codepoint <= 0xFF40u ) ||
-                                           ( 0xFF5Bu <= codepoint && codepoint <= 0xFF65u );
+        const bool bLatin1Symbol         = kLatin1Symbol.contains( codepoint ) || codepoint == kMultiplySign || codepoint == kDivideSign;
+        const bool bGeneralPunctuation   = kGeneralPunctuation.contains( codepoint );
+        const bool bCjkSymbol            = kCjkSymbol.contains( codepoint );
+        const bool bFullwidthPunctuation = kFullwidthPunctuationLow.contains( codepoint ) || kFullwidthPunctuationMiddle.contains( codepoint ) ||
+                                           kFullwidthPunctuationHigh.contains( codepoint );
         return bLatin1Symbol || bGeneralPunctuation || bCjkSymbol || bFullwidthPunctuation || isArabicDigit( codepoint ) || isZeroWidth( codepoint );
     }
 
     bool TextItemizer::isFormatControl( uint32 codepoint )
     {
-        const bool bFormatControl     = 0x200Bu <= codepoint && codepoint <= 0x200Fu;
-        const bool bSeparatorEmbed    = 0x2028u <= codepoint && codepoint <= 0x202Eu;
-        const bool bVariationSelector = 0xFE00u <= codepoint && codepoint <= 0xFE0Fu;
-        return bFormatControl || bSeparatorEmbed || bVariationSelector || codepoint == 0xFEFFu;
+        const bool bFormatControl     = kFormatControl.contains( codepoint );
+        const bool bSeparatorEmbed    = kSeparatorEmbed.contains( codepoint );
+        const bool bVariationSelector = kVariationSelector.contains( codepoint );
+        return bFormatControl || bSeparatorEmbed || bVariationSelector || codepoint == kByteOrderMark;
     }
 
     bool TextItemizer::isLineTerminator( uint32 codepoint )
@@ -50,7 +72,7 @@ namespace sw
 
     bool TextItemizer::isZeroWidth( uint32 codepoint )
     {
-        const bool bCombiningMark = 0x0300u <= codepoint && codepoint <= 0x036Fu;
+        const bool bCombiningMark = kCombiningMark.contains( codepoint );
         return isFormatControl( codepoint ) || bCombiningMark;
     }
 

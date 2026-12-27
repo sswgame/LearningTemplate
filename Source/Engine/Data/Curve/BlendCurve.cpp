@@ -149,9 +149,10 @@ namespace sw
             }
             case BlendCurve::Cubic:
             {
+                const float32 doubled = time * 2.0f;
                 if ( time < 0.5f )
-                    return 4.0f * time * time * time;
-                const float32 remaining = 2.0f - time * 2.0f;
+                    return doubled * doubled * doubled * 0.5f;
+                const float32 remaining = 2.0f - doubled;
                 return 1.0f - remaining * remaining * remaining * 0.5f;
             }
             case BlendCurve::Exponential:

@@ -18,6 +18,7 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kTriangleCornerCount   = 3.0f;  ///< 무게중심은 세 꼭짓점의 평균이다
         constexpr float32 kPrimitiveShadeAmbient = 0.45f; ///< 내장 도형의 정점 색(가짜 조명)
         constexpr float32 kPrimitiveShadeDiffuse = 0.55f;
         constexpr float32 kPrimitiveLightX       = 0.35f;
@@ -69,7 +70,7 @@ namespace sw
             if ( faceNormal.getLengthSquared() <= MathUtil::kEpsilon )
                 return; // 면적 0. 극에서 접힌 자리다. 넣어 봐야 그려지지 않는다.
 
-            const float3 centroid = ( a._position + b._position + c._position ) * ( 1.0f / 3.0f );
+            const float3 centroid = ( a._position + b._position + c._position ) * ( 1.0f / kTriangleCornerCount );
             const bool   bOutward = faceNormal.normalized().dot( centroid ) > 0.0f;
 
             outList.push_back( makeShadedVertex( a ) );
@@ -104,7 +105,7 @@ namespace sw
                 return;
 
             normal                  = normal.normalized();
-            const float3 centroid   = ( a + b + c ) * ( 1.0f / 3.0f );
+            const float3 centroid   = ( a + b + c ) * ( 1.0f / kTriangleCornerCount );
             const float3 faceNormal = ( normal.dot( centroid ) > 0.0f ) ? normal : ( normal * -1.0f );
 
             appendTriangle( outList, MeshBuildVertex{ a, faceNormal, planarUV( a, faceNormal ) },

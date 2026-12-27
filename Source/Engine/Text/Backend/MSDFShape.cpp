@@ -13,9 +13,18 @@ namespace sw
     {
         struct MSDFShapeInternal
         {
-            static constexpr float64 kFlatCurvatureEpsilon = 1e-12;
-            static constexpr float64 kNewtonStepEpsilon    = 1e-10;
-            static constexpr float64 kMinRangePx           = 1e-6;
+            static constexpr float64 kCubicMiddleWeight          = 3.0;       ///< 3 차 베지에의 가운데 두 항 3·(1 − t)²·t 와 3·(1 − t)·t² 의 계수
+            static constexpr float64 kCubicDerivativeScale       = 3.0;       ///< 3 차 베지에 도함수의 계수
+            static constexpr float64 kCubicSecondDerivativeScale = 6.0;       ///< 3 차 베지에 이계 도함수의 계수
+            static constexpr float64 kFirstThird                 = 1.0 / 3.0; ///< 간선을 셋으로 나누는 매개변수
+            static constexpr float64 kSecondThird                = 2.0 / 3.0;
+            static constexpr float64 kEdgeColorBias              = 3.0; ///< msdfgen 의 모서리 색 배분 식 — 간선 번호를 색 셋에 고르게 편다(반올림이 음수를 만나지 않게 3 을 더했다 뺀다)
+            static constexpr float64 kEdgeColorSpan              = 2.875;
+            static constexpr float64 kEdgeColorOffset            = 1.4375;
+            static constexpr float32 kArrMixPoint[]              = { 0.25f, 0.5f, 0.75f }; ///< 두 텍셀 사이를 넷으로 나눈 안쪽 점
+            static constexpr float64 kFlatCurvatureEpsilon       = 1e-12;
+            static constexpr float64 kNewtonStepEpsilon          = 1e-10;
+            static constexpr float64 kMinRangePx                 = 1e-6;
 
             static constexpr float64 kInfinity     = std::numeric_limits<float64>::infinity();
             static constexpr float64 kParamEpsilon = 1e-9;
@@ -81,8 +90,8 @@ namespace sw
                         case MSDFEdgeKind::Quadratic:
                             return add( add( scale( _arrPoint[0], mt * mt ), scale( _arrPoint[1], 2.0 * mt * t ) ), scale( _arrPoint[2], t * t ) );
                         case MSDFEdgeKind::Cubic:
-                            return add( add( scale( _arrPoint[0], mt * mt * mt ), scale( _arrPoint[1], 3.0 * mt * mt * t ) ),
-                                        add( scale( _arrPoint[2], 3.0 * mt * t * t ), scale( _arrPoint[3], t * t * t ) ) );
+                            return add( add( scale( _arrPoint[0], mt * mt * mt ), scale( _arrPoint[1], kCubicMiddleWeight * mt * mt * t ) ),
+                                        add( scale( _arrPoint[2], kCubicMiddleWeight * mt * t * t ), scale( _arrPoint[3], t * t * t ) ) );
                     }
                     return Vec{};
                 }
@@ -99,7 +108,7 @@ namespace sw
                         case MSDFEdgeKind::Cubic:
                             return scale( add( add( scale( sub( _arrPoint[1], _arrPoint[0] ), mt * mt ), scale( sub( _arrPoint[2], _arrPoint[1] ), 2.0 * mt * t ) ),
                                                scale( sub( _arrPoint[3], _arrPoint[2] ), t * t ) ),
-                                          3.0 );
+                                          kCubicDerivativeScale );
                     }
                     return Vec{};
                 }
@@ -120,7 +129,7 @@ namespace sw
                         {
                             const Vec first  = add( sub( _arrPoint[2], scale( _arrPoint[1], 2.0 ) ), _arrPoint[0] );
                             const Vec second = add( sub( _arrPoint[3], scale( _arrPoint[2], 2.0 ) ), _arrPoint[1] );
-                            return scale( add( scale( first, 1.0 - t ), scale( second, t ) ), 6.0 );
+                            return scale( add( scale( first, 1.0 - t ), scale( second, t ) ), kCubicSecondDerivativeScale );
                         }
                     }
                     return Vec{};
@@ -338,9 +347,9 @@ namespace sw
 
             static void splitInThirds( const MSDFEdge& edge, MSDFEdge& outFirst, MSDFEdge& outSecond, MSDFEdge& outThird )
             {
-                outFirst  = subdivide( edge, 0.0, 1.0 / 3.0 );
-                outSecond = subdivide( edge, 1.0 / 3.0, 2.0 / 3.0 );
-                outThird  = subdivide( edge, 2.0 / 3.0, 1.0 );
+                outFirst  = subdivide( edge, 0.0, kFirstThird );
+                outSecond = subdivide( edge, kFirstThird, kSecondThird );
+                outThird  = subdivide( edge, kSecondThird, 1.0 );
             }
 
             /** @brief 이웃 간선의 방향 @p a(앞 간선 끝) · @p b(뒤 간선 시작)가 모서리를 이루는지 봅니다. */
@@ -408,7 +417,7 @@ namespace sw
                     {
                         for ( size_t index = 0; index < count; ++index )
                         {
-                            const int32 colorIndex                         = MathUtil::roundToInt<int32>( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 ) - 3;
+                            const int32 colorIndex                         = MathUtil::roundToInt<int32>( kEdgeColorBias + kEdgeColorSpan * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - kEdgeColorOffset ) - 3;
                             listEdge[( corner + index ) % count]._channels = arrColor[colorIndex + 1];
                         }
                         return;
@@ -468,7 +477,7 @@ namespace sw
                 const bool    bOnContour = medianA == 0.5f || medianB == 0.5f;
                 if ( bOnContour || bInsideA != bInsideB )
                     return false; // 윤곽이 두 텍셀 사이에 있다 — 어긋남을 따질 수 없다
-                for ( const float32 t : { 0.25f, 0.5f, 0.75f } )
+                for ( const float32 t : kArrMixPoint )
                 {
                     const float32 mixed = getMedian( pA[0] + ( pB[0] - pA[0] ) * t, pA[1] + ( pB[1] - pA[1] ) * t, pA[2] + ( pB[2] - pA[2] ) * t );
                     if ( ( mixed > 0.5f ) != bInsideA )

@@ -37,7 +37,8 @@ namespace sw
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
         struct OpenGLRHICommandContextInternal
         {
-            static constexpr auto kArrBlendFactor = EnumArray<BlendFactor, GLenum>::makeKeyed( {
+            static constexpr GLsizei kNullTerminatedLength = -1; ///< `glPushDebugGroup` 의 글 길이 — 널 종료까지 읽는다
+            static constexpr auto    kArrBlendFactor       = EnumArray<BlendFactor, GLenum>::makeKeyed( {
                 {               BlendFactor::Zero,                GL_ZERO},
                 {                BlendFactor::One,                 GL_ONE},
                 {           BlendFactor::SrcColor,           GL_SRC_COLOR},
@@ -50,14 +51,14 @@ namespace sw
                 {BlendFactor::InvDestinationAlpha, GL_ONE_MINUS_DST_ALPHA},
                 {   BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
             } );
-            static constexpr auto kArrBlendOp     = EnumArray<BlendOp, GLenum>::makeKeyed( {
+            static constexpr auto    kArrBlendOp           = EnumArray<BlendOp, GLenum>::makeKeyed( {
                 {            BlendOp::Add,              GL_FUNC_ADD},
                 {       BlendOp::Subtract,         GL_FUNC_SUBTRACT},
                 {BlendOp::ReverseSubtract, GL_FUNC_REVERSE_SUBTRACT},
                 {            BlendOp::Min,                   GL_MIN},
                 {            BlendOp::Max,                   GL_MAX},
             } );
-            static constexpr auto kArrCompare     = EnumArray<CompareOp, GLenum>::makeKeyed( {
+            static constexpr auto    kArrCompare           = EnumArray<CompareOp, GLenum>::makeKeyed( {
                 {       CompareOp::Never,    GL_NEVER},
                 {        CompareOp::Less,     GL_LESS},
                 {       CompareOp::Equal,    GL_EQUAL},
@@ -67,7 +68,7 @@ namespace sw
                 {CompareOp::GreaterEqual,   GL_GEQUAL},
                 {      CompareOp::Always,   GL_ALWAYS},
             } );
-            static constexpr auto kArrStencilOp   = EnumArray<StencilOp, GLenum>::makeKeyed( {
+            static constexpr auto    kArrStencilOp         = EnumArray<StencilOp, GLenum>::makeKeyed( {
                 {          StencilOp::Keep,      GL_KEEP},
                 {          StencilOp::Zero,      GL_ZERO},
                 {       StencilOp::Replace,   GL_REPLACE},
@@ -902,7 +903,7 @@ namespace sw
         if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;
         // OpenGL 4.3+ / 4.6 Core: KHR_debug
-        glPushDebugGroup( GL_DEBUG_SOURCE_APPLICATION, 0, -1, pName );
+        glPushDebugGroup( GL_DEBUG_SOURCE_APPLICATION, 0, OpenGLRHICommandContextInternal::kNullTerminatedLength, pName );
     }
 
     void OpenGLRHICommandContext::endEventMarker()

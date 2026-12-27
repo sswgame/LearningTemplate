@@ -137,8 +137,9 @@ namespace sw
 
         struct FrameRecorderInternal
         {
-            static constexpr float32 kFallbackTexelSize = 0.001f;
-            static constexpr float32 kOutlineThickness  = 0.02f;
+            static constexpr float32 kCocDiameterDivisor = 4.0f; ///< 얇은 렌즈 착란원 식의 4 — 초점 길이(센서 높이 · s / 2)의 제곱에서 나온다
+            static constexpr float32 kFallbackTexelSize  = 0.001f;
+            static constexpr float32 kOutlineThickness   = 0.02f;
 
             /** @brief 어느 패스가 멀티샘플 첨부를 @p name 에 풀면(리졸브) true 입니다. */
             static bool isResolveTarget( const RenderPipelineDesc& desc, const hashed_string& name )
@@ -776,7 +777,7 @@ namespace sw
             const float32 sensorHeightMeters = lens._sensorHeight / kMillimetersPerMeter;
             // 반지름은 피사계 심도 패스가 그리는 해상도 공간의 px 다(디퍼드는 TAA 뒤라 출력 공간 — 시간 업스케일이면 렌더보다 크다).
             const uint32 passHeight = pool.getExtent( findPassResolutionSpace( "DepthOfField" ), false );
-            cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( 4.0f * lens._aperture * lens._focusDistance );
+            cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( FrameRecorderInternal::kCocDiameterDivisor * lens._aperture * lens._focusDistance );
         }
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ),
                                        float4{ lens._focusDistance, cocScale, kMaxDepthOfFieldRadiusPixels, bDepthOfField ? 1.0f : 0.0f } );
