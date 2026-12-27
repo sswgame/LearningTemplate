@@ -111,20 +111,9 @@ namespace sw::editor
                         io.AddKeyEvent( key, bIsDown );
                     return io.WantCaptureKeyboard;
                 }
-                case PlatformInputKind::PointerEnter:
-                case PlatformInputKind::PointerRelative:
-                case PlatformInputKind::TouchDown:
-                case PlatformInputKind::TouchMove:
-                case PlatformInputKind::TouchUp:
-                case PlatformInputKind::GamepadKeyDown:
-                case PlatformInputKind::GamepadKeyUp:
-                case PlatformInputKind::GamepadAxis:
-                case PlatformInputKind::GamepadConnected:
-                case PlatformInputKind::GamepadDisconnected:
-                case PlatformInputKind::DeviceGyro:
-                case PlatformInputKind::GamepadGyro:
+                default:
                 {
-                    break; // 들어옴은 이어 오는 움직임이 알리고, 상대 이동은 포인터를 잠근 게임 입력용이다. Wayland 창은 손가락 · 패드를 내지 않는다
+                    break; // ImGui 에 넘길 것이 없는 종류다 — 들어옴은 이어 오는 움직임이 알리고, 상대 이동은 포인터를 잠근 게임 입력용이다. Wayland 창은 손가락 · 패드 · 자이로를 내지 않는다
                 }
             }
             return false;
