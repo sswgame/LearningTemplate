@@ -96,6 +96,7 @@
 
 - 렌더 상태 칸은 `Engine/Rendering/Graphics/Core/RenderState.h` 하나와 각 백엔드 읽기에 더한다. 조합 규칙은 `findInvalidReason`, 머티리얼에 내주지 않을 칸은 `applyTo`. RHI ABI 는 손으로 올리지 않는다(빌드가 스탬프를 다시 만든다).
 - 그 밖의 패스 칸은 PSO(`makePassPSODesc`) · 쿠커(`ShaderCookRequestCollector`) · 검증(`validate`)을 함께 고친다(실행이 읽지 않는 칸은 XML 이 거짓말을 한다). 그림이 바뀌는지는 `<ExpectImagesDiffer>` 시나리오로 확인한다.
+- 패스 종류를 더할 때 고치는 곳은 열거자와 `RenderPassKindTable` 의 줄 하나다. 뷰에서 켜지는 조건은 줄의 `viewCondition`(`RenderPassViewCondition`), 실행 함수는 줄의 `executor`(실행 원형 이름, 실행기의 `PassExecutorTable` 이 컴파일 때 푼다)가 고른다. 실행기(`FrameRecorder` · `FrameViewResources`)에 종류마다의 `case` · 줄 · `_type ==` 비교를 더하지 않는다. 종류에만 있는 그리기 단계는 실행 원형 하나로 뗀다(`executeTonemapPass` 꼴: 공통 앞 단계 `prepareGenericFullscreenPass` 뒤에 제 단계).
 - 쿠커 코드를 고쳐도 번호를 올리지 않는다(쿠킹 키 = 소스 지문). 새 쿠커는 `Config/Build/CookCodeInputs.json` 에 쿠커 파일과 쿠킹본을 계산하는 알고리즘 파일 · 폴더만 적는다. 리플렉션 · 직렬화 폴더는 적지 않는다(커밋마다 지문이 바뀌어 재사용이 0 이 된다). 그쪽은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`)이 맡으므로, 쿠킹본 바이트나 XML 읽기 의미를 바꾸면 그 형식의 판(`kBinFormat` · `kFormat` · `AssetTypeDesc::_formatVersion` · `kCurrentBinaryWireVersion`)을 올린다(배포 전에도 올리는 무효화 키, [CppStyle](CppStyle.md) "Constants").
 - 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`). 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
 - 실행에서 기록하는 PSO 번들은 두지 않는다. 머티리얼을 읽을 때 변형 PSO 를 짓고(`warmPinnedMaterialPSOs`) 드라이버 블롭(`RHIPipelineCacheFile`)이 다음 실행을 덮는다.
