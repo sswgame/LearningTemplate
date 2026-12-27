@@ -384,8 +384,8 @@ namespace sw
         void giveItem( int32 racer, const hashed_string& itemID );
         /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
         [[nodiscard]] bool useItem( int32 racer );
-        /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p item 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
-        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& item );
+        /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p def 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
+        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def );
         /** @brief 러버밴딩 최고 속도 배율을 반환합니다(사람이거나 꺼져 있으면 1). */
         float32 computeRubberBandScale( int32 racer ) const;
 

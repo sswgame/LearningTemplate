@@ -24,8 +24,8 @@ namespace sw
         string _nonce{};
     };
 
-    OIDCLoginProvider::OIDCLoginProvider( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient )
-        : _settings{ settings }
+    OIDCLoginProvider::OIDCLoginProvider( PlatformLoginProviderConfig settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient )
+        : _settings{ std::move( settings ) }
         , _keyCache{}
         , _listPending{}
         , _verificationBuffer{}

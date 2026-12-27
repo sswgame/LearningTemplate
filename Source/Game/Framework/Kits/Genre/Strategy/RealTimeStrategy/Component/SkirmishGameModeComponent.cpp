@@ -453,6 +453,7 @@ namespace sw
         return static_cast<uint32>( _match.countPendingReplay() );
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 가상 함수의 꼴이다. 재정의(`LockstepSkirmishGameModeComponent`)가 명령을 락스텝 큐로 옮긴다
     int32 SkirmishGameModeComponent::submitCommand( RTSCommand&& command )
     {
         return isMatchInProgress() ? _match.applyCommand( getLocalPlayer(), command ) : 0;

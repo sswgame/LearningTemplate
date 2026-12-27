@@ -46,7 +46,7 @@ namespace sw
         optional<ScavengerScrap> scrap = VectorUtil::extractBy<&ScavengerScrap::_uid>( _listScrap, uid );
         if ( scrap.has_value() == false )
             return false;
-        outScrap = std::move( *scrap );
+        outScrap = *scrap;
         return true;
     }
 

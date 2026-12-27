@@ -59,6 +59,7 @@ namespace sw
         _worker.stop();
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): `DedicatedWorker::submit` 이 왼값 참조로 받아 옮겨 간다(거절하면 옮기지 않는다는 약속을 그 형식이 진다)
     uint64 ThreadedLocalStore::submit( LocalStoreRequest&& request )
     {
         uint64 requestID = 0;

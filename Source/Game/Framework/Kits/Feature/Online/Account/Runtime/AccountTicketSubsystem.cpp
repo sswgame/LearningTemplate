@@ -63,7 +63,7 @@ namespace sw
     unexpected<Error> AccountTicketSubsystem::fail( Error error )
     {
         shutdown();
-        return unexpected( std::move( error ) );
+        return unexpected( error );
     }
 
     expected<NetAddress> AccountTicketSubsystem::validateRequest( const AccountTicketParams& request )

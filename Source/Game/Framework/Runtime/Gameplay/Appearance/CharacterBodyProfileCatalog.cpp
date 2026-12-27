@@ -121,7 +121,7 @@ namespace sw
                 bool readPupil( const XMLNode& node, ValidationContext& context )
                 {
                     auto [pupil, bPupilRead] = GameDataXML::readDef<BodyPupilDef>( node, _source, context );
-                    _profile._pupil          = std::move( pupil );
+                    _profile._pupil          = pupil;
                     _profile._bHasPupil      = bPupilRead ? SW_TRUE : SW_FALSE;
                     const bool bInvalidPupil = _profile._pupil._minSize > _profile._pupil._maxSize || _profile._pupil._darkLuminance >= _profile._pupil._brightLuminance;
                     if ( bInvalidPupil )

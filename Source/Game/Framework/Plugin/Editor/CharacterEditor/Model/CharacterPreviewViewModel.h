@@ -35,6 +35,7 @@ namespace sw
 
 namespace sw::editor
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-virtual-class-destructor): 정의는 final 이다 — 앞 선언에는 final 이 실리지 않아 검사가 이 줄을 따로 짚는다
     class CharacterEditorViewModel;
     class EditorPreviewViewport;
     class EditorSelectionSubsystem;

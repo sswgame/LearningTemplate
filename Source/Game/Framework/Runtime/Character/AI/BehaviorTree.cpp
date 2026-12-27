@@ -51,7 +51,7 @@ namespace sw
 #define SW_BEHAVIOR_NODE_KIND_TIMED( id, category, paramsType ) \
     case BehaviorNodeKind::id:                                  \
         return std::is_same_v<paramsType, BehaviorTimedParams>;
-                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_TIMED )
+                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_TIMED ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_BEHAVIOR_NODE_KIND_TIMED
                 }
                 return false; // 열거 밖 값
@@ -339,7 +339,7 @@ namespace sw
 #define SW_BEHAVIOR_NODE_KIND_CATEGORY( id, category, paramsType ) \
     case BehaviorNodeKind::id:                                     \
         return BehaviorNodeCategory::category;
-            SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_CATEGORY )
+            SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_CATEGORY ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_BEHAVIOR_NODE_KIND_CATEGORY
         }
         return BehaviorNodeCategory::Leaf; // 열거 밖 값 — 자식을 받지 않는다
@@ -520,7 +520,7 @@ namespace sw
         io.list( _listCounter );
         io.list( _listActive );
         io.list( _listLastCondition );
-        io.list( _listMoveTarget, uint32( sizeof( float32 ) * 3 ), [&io]( float3& target )
+        io.list( _listMoveTarget, static_cast<uint32>( sizeof( float32 ) * 3 ), [&io]( float3& target )
         { io.value( target ); } );
         io.list( _listMoveSerial );
         io.value( _ownMoveSerial );

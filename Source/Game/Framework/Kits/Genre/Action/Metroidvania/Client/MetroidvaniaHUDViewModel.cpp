@@ -35,7 +35,7 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _thought, thought );
     }
 
-    void MetroidvaniaHUDViewModel::setDeathsLeft( optional<int32> deathsLeft )
+    void MetroidvaniaHUDViewModel::setDeathsLeft( const optional<int32>& deathsLeft )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _deathsLeft, deathsLeft.value_or( 0 ) );
         (void)SW_SET_VIEW_MODEL_SHOWN( _deathsLeftVisibility, deathsLeft.has_value() );

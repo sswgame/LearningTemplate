@@ -303,9 +303,9 @@ namespace sw
         const float2  direction = float2{ side, 1.0f }.normalized();
         const float32 stride    = map.getTileSize() * kSurfaceProbeTile;
         float2        previous  = position;
-        for ( float32 distance = stride; distance <= _settings._grappleRange; distance += stride )
+        for ( int32 probe = 1; static_cast<float32>( probe ) * stride <= _settings._grappleRange; ++probe )
         {
-            const float2 point   = position + direction * distance;
+            const float2 point   = position + direction * ( static_cast<float32>( probe ) * stride );
             const int32  x       = map.computeTileX( point._x );
             const int32  y       = map.computeTileY( point._y );
             const bool   bInside = 0 <= x && x < map.getWidth() && 0 <= y && y < map.getHeight();

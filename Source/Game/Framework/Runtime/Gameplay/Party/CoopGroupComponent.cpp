@@ -250,7 +250,7 @@ namespace sw
         if ( connectionID < 0 )
             return nullopt;
         ensureSeats();
-        const optional<uint32> seated = findSeatOf( connectionID );
+        optional<uint32> seated = findSeatOf( connectionID );
         if ( seated.has_value() )
             return seated;
         optional<uint32> own;
@@ -271,7 +271,7 @@ namespace sw
             if ( open.has_value() == false )
                 open = index;
         }
-        const optional<uint32> chosen = own.has_value() ? own : ( fresh.has_value() ? fresh : open );
+        optional<uint32> chosen = own.has_value() ? own : ( fresh.has_value() ? fresh : open );
         if ( chosen.has_value() == false )
             return nullopt;
         occupySeat( *chosen, connectionID, principal );
@@ -381,7 +381,7 @@ namespace sw
         return pPlayer != nullptr ? pPlayer->getComponent<PartyComponent>() : nullptr;
     }
 
-    bool CoopGroupComponent::executeFrom( int32 connectionID, const PartyCommand& command )
+    bool CoopGroupComponent::executeFrom( int32 connectionID, const PartyCommand& command ) const
     {
         const optional<uint32> seat   = findSeatOf( connectionID );
         PartyComponent* const  pParty = seat.has_value() ? findParty( *seat ) : nullptr;

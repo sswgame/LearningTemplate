@@ -74,8 +74,8 @@ namespace sw
         _heartCount      = settings._startHeartCount;
         _heartPieceCount = 0;
         _bMagicUpgraded  = SW_FALSE;
-        _health          = health;
-        _needCatalog     = needCatalog;
+        _health          = std::move( health );
+        _needCatalog     = std::move( needCatalog );
         _needs.reset( _needCatalog );
         return true;
     }

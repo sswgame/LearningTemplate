@@ -211,7 +211,7 @@ namespace sw
         const UnixMilliseconds now      = _now;
         _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
         { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
-                       [this, pending, listMember]( ServerDirectoryServiceInternal::EntryBans bans )
+                       [this, pending, listMember = std::move( listMember )]( const ServerDirectoryServiceInternal::EntryBans& bans )
         {
             const ChannelDef* const pDef = _channels.findDef( pending._number );
             if ( bans._bFailed == SW_TRUE || pDef == nullptr )
@@ -350,7 +350,7 @@ namespace sw
         const uint64 serverID = _channelDependencies._serverID;
         _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
         { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
-                       [this, listSeat]( ServerDirectoryServiceInternal::EntryBans bans )
+                       [this, listSeat]( const ServerDirectoryServiceInternal::EntryBans& bans )
         {
             _bRecheckPending = SW_FALSE;
             // 못 읽으면 앉은 사람은 두고 다음 주기에 다시 읽는다(새 입장은 입장 때 거절된다)

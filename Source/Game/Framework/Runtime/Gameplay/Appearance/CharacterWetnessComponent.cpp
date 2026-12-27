@@ -129,13 +129,10 @@ namespace sw
         }
 
         const float32 wetGain = ( _rainExposure * _rainWetPerSecond + _submersion * _immersionWetPerSecond ) * seconds + melt;
-        if ( wetGain > 0.0f )
+        if ( wetGain > 0.0f && state.addAllRegionsValue( _wetChannel, wetGain ) == false )
         {
-            if ( state.addAllRegionsValue( _wetChannel, wetGain ) == false )
-            {
-                SW_LOG_ERROR_ONCE_ID( "CharacterWetness.WetChannelUnknown", "'%#': wet channel '%#' is not in the appearance surface channels - nothing gets wet", owner.getName().c_str(),
-                                      _wetChannel.c_str() );
-            }
+            SW_LOG_ERROR_ONCE_ID( "CharacterWetness.WetChannelUnknown", "'%#': wet channel '%#' is not in the appearance surface channels - nothing gets wet", owner.getName().c_str(),
+                                  _wetChannel.c_str() );
         }
         state.applyWater( seconds, _submersion );
     }

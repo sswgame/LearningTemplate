@@ -107,7 +107,7 @@ namespace sw
                 listCandidate.push_back( next );
             if ( BossRaidBuildInternal::isAllowed( tree, listCandidate, catalog.getRules()._skillPoints ) )
             {
-                _listTripod = listCandidate;
+                _listTripod = std::move( listCandidate );
                 return true;
             }
         }

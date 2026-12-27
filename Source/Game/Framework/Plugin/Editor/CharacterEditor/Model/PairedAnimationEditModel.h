@@ -45,7 +45,7 @@ namespace sw::editor
      * @details 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없거나 규칙에 어긋나면 `Malformed` 이고 현재 내용 · 기록 · 시각은 그대로다(이유는 로그 · 상태 줄).
      *          읽으면 기록을 지우고 "저장된 상태" 로 맞춘다.
      */
-    class PairedAnimationEditModel : public EditorDocumentModel<PairedAnimationContentDef>
+    class PairedAnimationEditModel final : public EditorDocumentModel<PairedAnimationContentDef>
     {
     public:
         using InteractionDelegate = EditorDocumentState<PairedAnimationContentDef>::InteractionDelegate;

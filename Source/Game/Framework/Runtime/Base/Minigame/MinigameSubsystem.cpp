@@ -65,6 +65,21 @@ namespace sw
     {
         struct MinigameSubsystemInternal
         {
+            /** @brief 미리 읽기 결과를 알리는 로그 글입니다. */
+            static const utf8* getPreloadResultText( ScenePreloadResult result )
+            {
+                switch ( result )
+                {
+                    case ScenePreloadResult::Reading:
+                        return "reading its map files ahead";
+                    case ScenePreloadResult::NoList:
+                        return "its map has no preload list (not cooked) - it is read on entry";
+                    case ScenePreloadResult::NoSlot:
+                        return "other scenes hold every preload slot - it is read on entry";
+                }
+                return "";
+            }
+
             /** @brief 넷 세션이 열렸으면 true 입니다(엔진 서비스가 없는 범위는 혼자 하는 게임으로 본다). */
             static bool isNetSessionActive()
             {
@@ -821,26 +836,8 @@ namespace sw
         MinigameDef           definition;
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
-        const utf8* pResultText = "";
-        switch ( pSceneManager->preloadScene( definition._map.get() ) )
-        {
-            case ScenePreloadResult::Reading:
-            {
-                pResultText = "reading its map files ahead";
-                break;
-            }
-            case ScenePreloadResult::NoList:
-            {
-                pResultText = "its map has no preload list (not cooked) - it is read on entry";
-                break;
-            }
-            case ScenePreloadResult::NoSlot:
-            {
-                pResultText = "other scenes hold every preload slot - it is read on entry";
-                break;
-            }
-        }
-        SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), pResultText );
+        const ScenePreloadResult preloadResult = pSceneManager->preloadScene( definition._map.get() );
+        SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), MinigameSubsystemInternal::getPreloadResultText( preloadResult ) );
         return true;
     }
 

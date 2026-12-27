@@ -332,7 +332,7 @@ namespace sw
          * @brief 한 발을 냅니다. 탄속 0 이면 @p direction 의 광선으로 사거리 안을 바로 맞히고, 아니면 @p projectile 을 시뮬레이션에 넣습니다.
          * @details @p projectile 의 속도 · 수치는 쏘는 쪽이 채우고, 쏜 쪽 · 팀 · 대상(@p lockTarget) · 유도 더하기 · 위치(조종사 가운데) · 반응 번호는 여기서 채운다.
          */
-        void launch( int32 pilot, int32 slotIndex, const float3& direction, optional<int32> lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot );
+        void launch( int32 pilot, int32 slotIndex, const float3& direction, const optional<int32>& lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot );
         /** @brief 쏘는 방향입니다. 록온 대상이 있으면 그 가운데 쪽, 없으면 조종사의 앞입니다. */
         float3 computeAimDirection( const MechPilot& pilot, optional<int32> lockTarget ) const;
         /** @brief 탄의 반응 번호가 가리키는 슬롯입니다. 번호가 틀리면 nullptr 입니다. */

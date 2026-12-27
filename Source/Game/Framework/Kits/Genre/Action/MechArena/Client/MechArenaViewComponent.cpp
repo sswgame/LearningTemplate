@@ -61,7 +61,7 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 모습 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, MechArenaGameModeComponent& director );
-        void submitInput( const GameModeInput& input, MechArenaGameModeComponent& director ) const;
+        void submitInput( const GameModeInput& view, MechArenaGameModeComponent& director ) const;
         void updatePilotBody( GameObjectManager& manager, const MechArenaGameModeComponent& director );
         /** @brief 플레이어 기체 몸에 도색을 입히고 데칼을 몸 윗면에 둡니다. 도색이 없거나 몸이 없으면 되돌립니다. */
         void updateLivery( GameObjectManager& manager, const MechArenaGameModeComponent& director, MeshComponent* pBody, float32 height );

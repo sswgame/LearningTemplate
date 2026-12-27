@@ -285,7 +285,7 @@ namespace sw
         return true;
     }
 
-    void ArenaUnitComponent::deferAimPreview( TickContext& context )
+    void ArenaUnitComponent::deferAimPreview( TickContext& context ) const
     {
         context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
         { self.updateAimPreview( manager ); } );

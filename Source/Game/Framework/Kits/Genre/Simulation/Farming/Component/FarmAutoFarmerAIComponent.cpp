@@ -218,10 +218,10 @@ namespace sw
         blackboard.set( Internal::kPlayerPositionKey, pManager->getWorldOrigin().toLocal( gameMode.getPlayerPosition() ) ); // 블랙보드의 자리는 씬 자리다(원점 이동이 옮긴다)
         blackboard.set( Internal::kFacingUpKey, gameMode.getFacing()._z > 0.5f );
         blackboard.set( Internal::kNearShopKey, gameMode.isNearShop() );
-        blackboard.set( Internal::kStaminaKey, static_cast<int32>( gameMode.getStamina() ) );
+        blackboard.set( Internal::kStaminaKey, gameMode.getStamina() );
         blackboard.set( Internal::kTiredKey, gameMode.getStamina() < Internal::kTiredStamina || gameMode.getHourOfDay() >= Internal::kTiredHour || gameMode.getDayStarted() < pState->getClock().getDay() );
         blackboard.set( Internal::kProduceCountKey, Internal::countProduce( catalog, bag ) );
-        blackboard.set( Internal::kSelectedSeedCountKey, listSeed.empty() ? 0 : static_cast<int32>( bag.getItemCount( listSeed[static_cast<size_t>( gameMode.getSelectedSeedIndex() )] ) ) );
+        blackboard.set( Internal::kSelectedSeedCountKey, listSeed.empty() ? 0 : bag.getItemCount( listSeed[static_cast<size_t>( gameMode.getSelectedSeedIndex() )] ) );
         for ( size_t toolIndex = 0; toolIndex < SW_COUNT_OF( Internal::kArrHoldingKey ); ++toolIndex )
         {
             blackboard.set( Internal::kArrHoldingKey[toolIndex], static_cast<size_t>( gameMode.getTool() ) == toolIndex );

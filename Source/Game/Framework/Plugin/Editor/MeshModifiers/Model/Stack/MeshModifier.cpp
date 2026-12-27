@@ -45,7 +45,7 @@ namespace sw::editor
                     {
                         inoutListPosition[local] = float3::transform( inoutListPosition[local], _pointMatrix );
                         if ( inoutListNormal.empty() == false )
-                            inoutListNormal[local] = ( float3::transformVector( inoutListNormal[local], _normalMatrix ) ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
+                            inoutListNormal[local] = float3::transformVector( inoutListNormal[local], _normalMatrix ).normalizedOr( float3::UnitY, MathUtil::kEpsilon );
                     }
                 }
             };
@@ -94,14 +94,14 @@ namespace sw::editor
                         // 법선에 수직인 접선 둘을 조금 밀어 변형된 접선을 얻고, 그 외적이 새 법선이다(t1 × t2 = n 이 되게 고른다)
                         const float3      normal   = point._normal;
                         const float3      helper   = MathUtil::abs( normal._x ) < 0.9f ? float3::UnitX : float3::UnitY;
-                        const float3      tangent1 = ( normal.cross( helper ) ).normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
+                        const float3      tangent1 = normal.cross( helper ).normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
                         const float3      tangent2 = normal.cross( tangent1 );
                         MeshModifierPoint shifted  = point;
                         shifted._position          = point._position + tangent1 * _step;
                         const float3 edge1         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
                         shifted._position          = point._position + tangent2 * _step;
                         const float3 edge2         = float3::lerpDelta( shifted._position, _pModifier->deformPoint( shifted, *_pContext ), weight ) - moved;
-                        inoutListNormal[local]     = ( edge1.cross( edge2 ) ).normalizedOr( normal, MathUtil::kEpsilon );
+                        inoutListNormal[local]     = edge1.cross( edge2 ).normalizedOr( normal, MathUtil::kEpsilon );
                     }
                 }
             };

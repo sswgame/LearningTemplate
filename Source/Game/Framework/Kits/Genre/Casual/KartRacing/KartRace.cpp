@@ -1111,10 +1111,9 @@ namespace sw
         if ( bDecided == false && bTimedOut == false )
             return;
         // 남은 차는 지금 순위대로 확정한다(기록 없음). 탈락한 차는 뒤 순위를 이미 받았다.
-        for ( size_t order = 0; order < _listPlaceOrder.size(); ++order )
+        for ( const int32 racer : _listPlaceOrder )
         {
-            const int32 racer = _listPlaceOrder[order];
-            KartRacer&  kart  = _listRacer[static_cast<size_t>( racer )];
+            KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
             if ( kart._finishPlace > 0 )
                 continue;
             kart._bFinished   = SW_TRUE;

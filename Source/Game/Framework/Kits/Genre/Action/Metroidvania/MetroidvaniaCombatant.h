@@ -93,7 +93,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        MetroidvaniaCombatant( const MetroidvaniaCatalog& catalog, const HealthStateMachine& healthMachine, const RegenGauge& stamina );
+        MetroidvaniaCombatant( const MetroidvaniaCatalog& catalog, HealthStateMachine healthMachine, const RegenGauge& stamina );
 
     private:
         const MetroidvaniaCatalog* _pCatalog;

@@ -65,7 +65,7 @@ namespace sw
 
     string ShopScreen::makeRowText( const ShopOffer& offer )
     {
-        const string row = SW_LOCALIZED_MESSAGE( "Shop", "OfferRow" ).addKey( "item", offer._displayName ).addInteger( "price", offer._unitPrice ).addKey( "currency", offer._currency.c_str() ).str();
+        string row = SW_LOCALIZED_MESSAGE( "Shop", "OfferRow" ).addKey( "item", offer._displayName ).addInteger( "price", offer._unitPrice ).addKey( "currency", offer._currency.c_str() ).str();
         if ( offer._stock == ShopOffer::kUnlimitedStock )
             return row;
         return SW_LOCALIZED_MESSAGE( "Shop", "OfferRowStock" ).addKey( "offer", row ).addInteger( "stock", offer._stock ).str();

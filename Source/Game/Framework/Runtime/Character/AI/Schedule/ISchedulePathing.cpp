@@ -189,7 +189,7 @@ namespace sw
         listPoint.push_back( to._position );
         const float32 length = ISchedulePathing::computeLength( listPoint );
         if ( pOutListPoint != nullptr )
-            *pOutListPoint = listPoint;
+            *pOutListPoint = std::move( listPoint );
         return length;
     }
 

@@ -126,11 +126,9 @@ namespace sw
         };
         if ( resolve( _terrain._waterBlock, blocks._water ) == false )
             return false;
-        if ( _lavaBlock.empty() == false )
-        {
-            if ( resolve( _lavaBlock, blocks._lava ) == false || resolve( _lavaSolidBlock, blocks._lavaWaterResult ) == false )
-                return false;
-        }
+        const bool bLavaUnresolved = _lavaBlock.empty() == false && ( resolve( _lavaBlock, blocks._lava ) == false || resolve( _lavaSolidBlock, blocks._lavaWaterResult ) == false );
+        if ( bLavaUnresolved )
+            return false;
         _fluid.setBlocks( blocks );
         return true;
     }

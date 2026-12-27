@@ -250,7 +250,7 @@ namespace sw
                 ServiceSanctionStore::stageWrite( inoutTransaction, request._accountID, state );
                 inoutAudit._action = "admin.sanction.scoped";
                 inoutAudit._after  = formatScoped( state, request );
-                outReply._sanction = state;
+                outReply._sanction = std::move( state );
                 // 서버 범위 입장 금지는 로그인을 막으므로 지금 세션도 끊는다
                 const bool bServerBan     = request._scopedKind == ServiceScopedSanctionKind::EntryBan && StringUtil::startsWith( request._sanctionScope, "server." );
                 outReply._bRevokeSessions = bServerBan && request._until > command._now ? SW_TRUE : SW_FALSE;

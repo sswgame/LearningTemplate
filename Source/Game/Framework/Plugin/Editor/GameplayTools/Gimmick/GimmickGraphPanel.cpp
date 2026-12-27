@@ -636,7 +636,7 @@ namespace sw::editor
                     outListPosition.push_back( _panel._model.getNodes()[_panel._model.findNodeIndex( graphID ).value()]._position ); // 담을 때 남은 노드만 골랐다
                 }
             }
-            void insertFragment( Fragment&& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) { _panel.editDuplicate( fragment, offset ); }
+            void insertFragment( const Fragment& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) { _panel.editDuplicate( fragment, offset ); }
         };
         ClipboardPolicy policy{ *this };
         _nodeGraph.processEditCommands( GimmickGraphPanelInternal::kClipboardKind, policy );

@@ -25,6 +25,26 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 지금 큐에 맞는 안내 글입니다. 큐가 없으면 거인의 예고만 알리고, 그것도 없으면 빈 글입니다. */
+        const utf8* findCueText( const RuinTrialEncounter& encounter )
+        {
+            switch ( encounter.getCue() )
+            {
+                case RuinTrialCue::Ready:
+                    return "칼을 거두고 기다려라";
+                case RuinTrialCue::Feint:
+                    return "헛동작";
+                case RuinTrialCue::Strike:
+                    return "지금!";
+                case RuinTrialCue::None:
+                    break;
+            }
+            return encounter.isBossWindingUp() ? "거인이 내려친다" : "";
+        }
+    } // namespace
+
     /**
      * @class RuinTrialViewComponent
      * @brief 폐허 시련의 클라이언트 쪽입니다. 입력을 디렉터에 내고 플레이어 · 적 · 거인 · 분신 · 혈흔(잔상) · 메시지 · 바람 줄기를 보이며, 흑백 화면은 카메라 채도 0 으로 겁니다.
@@ -282,32 +302,7 @@ namespace sw
         supply.append( "  물약 " ).append( encounter.getFlasks() );
         supply.append( "  메시지 " ).append( pCatalog->getPhrases()[static_cast<size_t>( encounter.getPhrase() )]._text.c_str() );
         supply.append( ' ' ).append( pCatalog->getWords()[static_cast<size_t>( encounter.getWord() )]._text.c_str() );
-
-        const utf8* pPrompt = "";
-        switch ( encounter.getCue() )
-        {
-            case RuinTrialCue::Ready:
-            {
-                pPrompt = "칼을 거두고 기다려라";
-                break;
-            }
-            case RuinTrialCue::Feint:
-            {
-                pPrompt = "헛동작";
-                break;
-            }
-            case RuinTrialCue::Strike:
-            {
-                pPrompt = "지금!";
-                break;
-            }
-            case RuinTrialCue::None:
-            {
-                pPrompt = encounter.isBossWindingUp() ? "거인이 내려친다" : "";
-                break;
-            }
-        }
-        hud.setLines( status.toString(), supply.toString(), string{ pPrompt } );
+        hud.setLines( status.toString(), supply.toString(), string{ findCueText( encounter ) } );
     }
 } // namespace sw
 

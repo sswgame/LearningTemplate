@@ -87,7 +87,7 @@ namespace sw
         {
             // clang-format off
 #define SW_CACHE_OPERATION_EXECUTE( id, carried, keyKind ) case CacheOperation::id: { execute##keyKind( request, now, reply ); break; }
-            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE )
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_CACHE_OPERATION_EXECUTE
             // clang-format on
         }
@@ -326,6 +326,7 @@ namespace sw
                 {
                     listItem.push_back( &item );
                 }
+                // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order): 포인터 값이 아니라 가리키는 항목을 견준다(`isRankedBefore`)
                 std::partial_sort( listItem.begin(), listItem.begin() + static_cast<ptrdiff_t>( endIndex ), listItem.end(),
                                    []( const MemoryCacheStoreInternal::ScoreItem* pLhs, const MemoryCacheStoreInternal::ScoreItem* pRhs )
                 { return MemoryCacheStoreInternal::isRankedBefore( *pLhs, *pRhs ); } );

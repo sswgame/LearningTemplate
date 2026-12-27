@@ -112,7 +112,7 @@ namespace sw
         /** @brief 자리 하나를 잡습니다. (도는 + 기다리는 + 쓰지 않은 티켓) 수가 두 상한의 합이면 빈 값입니다 — 부른 쪽이 `kBusy` 로 답한다. */
         [[nodiscard]] optional<PasswordHashReservation> tryReserve();
         /** @brief 티켓의 자리로 해시를 맡깁니다. 돌 자리가 있으면 바로 작업 풀에, 없으면 기다리는 줄에 넣습니다. 반환값은 완료의 `_jobID` 입니다. */
-        uint64 submit( PasswordHashReservation&& ticket, PasswordHashRequest&& request );
+        uint64 submit( PasswordHashReservation ticket, PasswordHashRequest&& request );
         /** @brief 끝난 해시를 @p outListCompletion 뒤에 옮기고 기다리던 일을 돌 자리에 올립니다. 옮긴 수를 돌려줍니다. 주인 스레드에서 부릅니다. */
         int32 pollCompletions( vector<PasswordHashCompletion>& outListCompletion );
         /** @brief 잡힌 자리 수입니다(도는 + 기다리는 + 쓰지 않은 티켓 + 거두지 않은 완료). 서비스의 `getPendingCount` 에 더한다. */

@@ -145,9 +145,9 @@ namespace sw
         JRPGRandomEncounter _walker;
         JRPGBattle          _battle;
 
-        JRPGGameState( JRPGParty&& party, JRPGRandomEncounter&& walker, JRPGBattle&& battle )
+        JRPGGameState( JRPGParty&& party, const JRPGRandomEncounter& walker, JRPGBattle&& battle )
             : _party{ std::move( party ) }
-            , _walker{ std::move( walker ) }
+            , _walker{ walker }
             , _battle{ std::move( battle ) }
         {
         }

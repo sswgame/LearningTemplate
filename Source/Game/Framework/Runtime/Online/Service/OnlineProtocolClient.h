@@ -42,7 +42,7 @@ namespace sw
     template <typename TClient, typename TProtocol>
     class OnlineProtocolClient : public OnlineClientService
     {
-    public:
+        friend TClient; // 파생 클라이언트만 이 기반을 세운다(다른 형식이 `TClient` 자리에 제 이름 대신 남의 이름을 적으면 컴파일 오류다)
         OnlineProtocolClient()
             : _tables{}
             , _pClient{ nullptr }
@@ -50,6 +50,7 @@ namespace sw
         {
         }
 
+    public:
         /** @brief @p pClient 는 빌려 씁니다. `registerClientService( this )` 는 호출하는 쪽이 부릅니다(`OnlineSessionSubsystem` 이 맡습니다). */
         void initialize( OnlineServiceClient* pClient ) { _pClient = pClient; }
 

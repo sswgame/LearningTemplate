@@ -212,13 +212,17 @@ namespace sw::editor
 
             static float4 sampleBilinear( const DecodedTexture& texture, const float2& uv )
             {
-                int32   x0 = 0, x1 = 0, y0 = 0, y1 = 0;
-                float32 fx = 0.0f, fy = 0.0f;
-                splitCoordinate( uv._x, texture._width, x0, x1, fx );
-                splitCoordinate( uv._y, texture._height, y0, y1, fy );
-                const float4 top    = float4::lerpDelta( texelAt( texture, x0, y0 ), texelAt( texture, x1, y0 ), fx );
-                const float4 bottom = float4::lerpDelta( texelAt( texture, x0, y1 ), texelAt( texture, x1, y1 ), fx );
-                return float4::lerpDelta( top, bottom, fy );
+                int32   x0        = 0;
+                int32   x1        = 0;
+                int32   y0        = 0;
+                int32   y1        = 0;
+                float32 fractionX = 0.0f;
+                float32 fractionY = 0.0f;
+                splitCoordinate( uv._x, texture._width, x0, x1, fractionX );
+                splitCoordinate( uv._y, texture._height, y0, y1, fractionY );
+                const float4 top    = float4::lerpDelta( texelAt( texture, x0, y0 ), texelAt( texture, x1, y0 ), fractionX );
+                const float4 bottom = float4::lerpDelta( texelAt( texture, x0, y1 ), texelAt( texture, x1, y1 ), fractionX );
+                return float4::lerpDelta( top, bottom, fractionY );
             }
         };
 

@@ -202,8 +202,8 @@ namespace sw
     class PartyMutation final : public ICacheRecordMutation
     {
     public:
-        PartyMutation( PartyLobbyLogic* pService, const PartyLobbyLogic::Request& request )
-            : _request{ request }
+        PartyMutation( PartyLobbyLogic* pService, PartyLobbyLogic::Request request )
+            : _request{ std::move( request ) }
             , _snapshot{}
             , _pService{ pService }
             , _removedID{ kInvalidAccountID }
@@ -312,8 +312,8 @@ namespace sw
     class LobbyMutation final : public ICacheRecordMutation
     {
     public:
-        LobbyMutation( PartyLobbyLogic* pService, const PartyLobbyLogic::Request& request )
-            : _request{ request }
+        LobbyMutation( PartyLobbyLogic* pService, PartyLobbyLogic::Request request )
+            : _request{ std::move( request ) }
             , _snapshot{}
             , _pService{ pService }
             , _removedID{ kInvalidAccountID }
@@ -937,11 +937,9 @@ namespace sw
         const bool               bFind   = request._operation == PartyLobbyOperation::PartyFind;
         uint64                   partyID = 0;
         MatchmakingServiceResult result  = MatchmakingResult::Ok;
-        if ( reply._result == ServiceStoreResult::NotFound )
-            result = MatchmakingResult::NotInParty;
-        else if ( reply._result != ServiceStoreResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
             result = MatchmakingServiceResult::fail( OnlineError::kUnavailable );
-        else if ( CacheValue::readID( reply, partyID ) == false )
+        else if ( reply._result == ServiceStoreResult::NotFound || CacheValue::readID( reply, partyID ) == false )
             result = MatchmakingResult::NotInParty;
         if ( result != MatchmakingResult::Ok )
         {

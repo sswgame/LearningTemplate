@@ -193,6 +193,7 @@ namespace sw
                 _bMalformed = SW_TRUE;
         }
         /** @brief `append` 의 임시 트랜잭션판입니다. 쓰기(값 바이트 포함)를 복사하지 않고 옮긴다 — 모아 만든 `pending` 을 본 트랜잭션에 붙일 때. */
+        // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 쓰기를 이동 반복자로 옮기고 `clear` 로 비운다 — `std::move( source )` 가 없을 뿐 옮겨 받는다
         void append( ServiceTransaction&& source )
         {
             _listWrite.insert( _listWrite.end(), std::make_move_iterator( source._listWrite.begin() ), std::make_move_iterator( source._listWrite.end() ) );
@@ -238,7 +239,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-                             operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; } // NOLINT(misc-explicit-constructor): 표를 이름 자리에 그대로 넘기는 암묵 변환이 이 형식의 쓰임이다
         bool                 empty() const { return _name.empty(); }
 
     private:
@@ -255,7 +256,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-                             operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; } // NOLINT(misc-explicit-constructor): 표를 이름 자리에 그대로 넘기는 암묵 변환이 이 형식의 쓰임이다
 
         /**
          * @brief 받은 레코드의 id 를 읽습니다. 깨졌거나 0 이면 오류 로그를 남기고 false 이며 @p outID 는 그대로입니다.
@@ -281,7 +282,7 @@ namespace sw
         }
 
         const hashed_string& getName() const { return _name; }
-                             operator const hashed_string&() const { return _name; }
+                             operator const hashed_string&() const { return _name; } // NOLINT(misc-explicit-constructor): 표를 이름 자리에 그대로 넘기는 암묵 변환이 이 형식의 쓰임이다
 
         /** @brief 받은 레코드의 바이트입니다. */
         static const SecretBytes& getBytes( const ServiceRecord& record ) { return record._bytes; }
@@ -358,7 +359,7 @@ namespace sw
 
         const hashed_string& getName() const { return _name; }
         /** @brief 표 이름이 필요한 곳(지우기 · 조건 · 목록 읽기 · TTL 규칙)에 그대로 넘긴다. 값은 이 이름으로 읽고 쓸 수 없다(바이트가 비공개다). */
-        operator const hashed_string&() const { return _name; }
+        operator const hashed_string&() const { return _name; } // NOLINT(misc-explicit-constructor): 표를 이름 자리에 그대로 넘기는 암묵 변환이 이 형식의 쓰임이다
 
         /** @brief 목록 읽기 등으로 받은 레코드의 값을 읽습니다. 못 읽으면 오류 로그를 남기고 false 이며 @p outRecord 는 그대로입니다. */
         [[nodiscard]] bool decode( string_view key, const ServiceRecord& record, TRecord& outRecord ) const { return ServiceRecordCodec<TRecord>::decode( key, record._bytes.reveal(), outRecord ); }

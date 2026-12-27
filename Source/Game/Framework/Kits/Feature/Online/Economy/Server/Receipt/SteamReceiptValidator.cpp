@@ -155,7 +155,7 @@ namespace sw
 
     bool SteamReceiptValidator::parseTime( string_view text, UnixMilliseconds& outTime )
     {
-        if ( text.size() > 0 && text.back() == 'Z' )
+        if ( text.empty() == false && text.back() == 'Z' )
             text.remove_suffix( 1 );
         const bool bShapeOk = text.size() == 19 && text[4] == '-' && text[7] == '-' && text[10] == 'T' && text[13] == ':' && text[16] == ':';
         if ( bShapeOk == false )

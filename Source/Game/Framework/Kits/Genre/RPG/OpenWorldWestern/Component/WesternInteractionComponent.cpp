@@ -43,7 +43,7 @@ namespace sw
 #define SW_WESTERN_INTERACTION_KIND_ID( id, componentID, bAllowedInCell ) \
     case WesternInteractionKind::id:                                      \
         return componentID;
-            SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_KIND_ID )
+            SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_KIND_ID ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_WESTERN_INTERACTION_KIND_ID
         }
         return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다

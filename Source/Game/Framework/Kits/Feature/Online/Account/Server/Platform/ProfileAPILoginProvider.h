@@ -45,7 +45,7 @@ namespace sw
         /** @brief 설정의 방식대로 만듭니다. `TicketQuery` 는 비밀 키를 환경 변수에서 읽으며, 읽지 못하거나 키가 쿼리에 실을 수 없는 글이면 오류를 남기고 nullptr 입니다. */
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient );
         /** @brief @p pHTTPClient 는 빌려 쓰며 그 응답은 이 객체만 회수합니다. @p key 는 `TicketQuery` 의 서버 비밀 키입니다(키를 이미 가진 테스트가 넘긴다) — `AccessTokenProfile` 은 비웁니다. */
-        ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, const SecretText& key = {} );
+        ProfileAPILoginProvider( PlatformLoginProviderConfig settings, HTTPClient* pHTTPClient, const SecretText& key = {} );
         ~ProfileAPILoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }

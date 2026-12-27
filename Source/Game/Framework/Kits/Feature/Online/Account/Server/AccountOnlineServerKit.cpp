@@ -86,7 +86,7 @@ namespace sw
                 TaskSubsystem* const pTaskManager = game::findSubsystem<TaskSubsystem>();
                 if ( pTaskManager == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs the task manager - password hashing does not run on store workers" } );
-                const expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, arrTicketKey );
+                expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, arrTicketKey );
                 Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
                 if ( loginReady.has_value() == false )
                     return loginReady;

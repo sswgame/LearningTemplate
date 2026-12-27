@@ -380,7 +380,7 @@ namespace sw
         (void)notifyTopic( topic, message, now );
     }
 
-    void PushNotificationDispatcher::applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds now )
+    void PushNotificationDispatcher::applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration> listDevice, UnixMilliseconds now )
     {
         for ( PushDeviceRegistration& device : listDevice )
         {

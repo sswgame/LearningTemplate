@@ -260,6 +260,7 @@ namespace sw
     {
         int32 advancedCount = 0;
         // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다(보상 동작이 다른 퀘스트를 시작해 목록이 커질 수 있다).
+        // NOLINTNEXTLINE(modernize-loop-convert): 위 주석대로 `tryAdvance` 의 보상 동작이 목록을 키울 수 있다
         for ( size_t questIndex = 0; questIndex < _listProgress.size(); ++questIndex )
         {
             QuestProgress& progress     = _listProgress[questIndex];
@@ -378,6 +379,7 @@ namespace sw
     void QuestLog::failExpired()
     {
         // 실패 동작이 다른 퀘스트를 시작하면 목록이 커진다 — 인덱스로 돈다
+        // NOLINTNEXTLINE(modernize-loop-convert): 위 주석대로 `markFailed` 의 실패 동작이 목록을 키울 수 있다
         for ( size_t index = 0; index < _listProgress.size(); ++index )
         {
             const QuestProgress& progress = _listProgress[index];

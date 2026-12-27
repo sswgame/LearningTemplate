@@ -136,9 +136,8 @@ namespace sw
         VectorUtil::removeIf( _listOccupancy, [this]( const OccupantRecord& occupancy )
         { return occupancy._touchGeneration != _generation; } );
         // 처리기가 오브젝트를 만들고 지우면(재로 바뀜) 목록이 흔들리지 않게 차례로 다룬다 — 사건 안에서 이 목록은 바뀌지 않는다.
-        for ( size_t index = 0; index < _listOccupancy.size(); ++index )
+        for ( OccupantRecord& occupancy : _listOccupancy )
         {
-            OccupantRecord& occupancy = _listOccupancy[index];
             if ( occupancy._bEntered == SW_FALSE )
             {
                 occupancy._bEntered = SW_TRUE;
@@ -253,6 +252,7 @@ namespace sw
         occupancy._sample._timeInside += deltaTime;
         for ( size_t moduleIndex = 0; moduleIndex < listModule.size(); ++moduleIndex )
         {
+            // NOLINTNEXTLINE(modernize-loop-convert): 처리기(`dispatch`)가 쥔 대상 목록을 건드릴 수 있어 자리 번호로 돌며 매번 크기를 다시 본다
             for ( size_t heldIndex = 0; heldIndex < listHeld.size(); ++heldIndex )
             {
                 if ( findOccupant() == nullptr )

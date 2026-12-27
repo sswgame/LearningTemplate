@@ -321,7 +321,7 @@ namespace sw
             else
                 _listLeaving.push_back( responder._unit );
         }
-        inoutIncident._listResponder = listWalking;
+        inoutIncident._listResponder = std::move( listWalking );
     }
 
     void DispatchComponent::sendCrew( GameObjectManager& manager, DispatchIncident& inoutIncident )

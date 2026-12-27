@@ -71,12 +71,12 @@ namespace sw
         MonsterHuntAlchemy       _alchemy;
         MonsterHuntMutagens      _mutagens;
 
-        MonsterHuntGameState( MonsterHuntHaggle&& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, MonsterHuntCombat&& combat, MonsterHuntAlchemy&& alchemy,
-                              MonsterHuntMutagens&& mutagens )
-            : _haggle{ std::move( haggle ) }
+        MonsterHuntGameState( const MonsterHuntHaggle& haggle, MonsterHuntInvestigation&& investigation, MonsterHuntBestiary&& bestiary, const MonsterHuntCombat& combat,
+                              MonsterHuntAlchemy&& alchemy, MonsterHuntMutagens&& mutagens )
+            : _haggle{ haggle }
             , _investigation{ std::move( investigation ) }
             , _bestiary{ std::move( bestiary ) }
-            , _combat{ std::move( combat ) }
+            , _combat{ combat }
             , _alchemy{ std::move( alchemy ) }
             , _mutagens{ std::move( mutagens ) }
         {

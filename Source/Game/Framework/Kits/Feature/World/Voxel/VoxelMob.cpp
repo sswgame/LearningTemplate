@@ -168,17 +168,18 @@ namespace sw
         const Ray    ray{ origin, direction };
         const float3 halfExtent{ _rules._body._halfWidth, 0.0f, _rules._body._halfWidth };
         const float3 height{ 0.0f, _rules._body._height, 0.0f };
-        uint32       found = 0;
-        outDistance        = reach;
+        uint32       found   = 0;
+        float32      nearest = reach;
         for ( const VoxelMob& mob : _listMob )
         {
             const float3 feet = mob._body.getPosition();
             float32      distance{ 0.0f };
-            if ( Ray::intersectAABB( ray, feet - halfExtent, feet + halfExtent + height, outDistance, distance ) == false )
+            if ( Ray::intersectAABB( ray, feet - halfExtent, feet + halfExtent + height, nearest, distance ) == false )
                 continue;
-            found       = mob._spawnID;
-            outDistance = distance;
+            found   = mob._spawnID;
+            nearest = distance;
         }
+        outDistance = nearest;
         return found;
     }
 

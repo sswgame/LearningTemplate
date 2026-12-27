@@ -46,7 +46,7 @@ namespace sw
         };
 
         /** @brief @p pProvider 와 @p pHTTPClient 는 빌려 씁니다. @p pHTTPClient 의 응답은 이 객체만 회수합니다. */
-        OIDCLoginProvider( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
+        OIDCLoginProvider( PlatformLoginProviderConfig settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
 
         /** @brief 티켓을 조각으로 나눕니다. 티켓을 나누는 곳은 여기 하나다. */
         static TicketParts splitTicket( string_view ticket );

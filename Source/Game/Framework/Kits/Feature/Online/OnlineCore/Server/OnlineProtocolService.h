@@ -249,6 +249,9 @@ namespace sw
     template <typename TService, typename TProtocol>
     class OnlineProtocolService : public IOnlineServerService
     {
+        friend TService; // 파생 서비스만 이 기반을 세운다(다른 형식이 `TService` 자리에 제 이름 대신 남의 이름을 적으면 컴파일 오류다)
+        OnlineProtocolService() = default;
+
     public:
         // IOnlineServerService
         const OnlineProtocolEntry& getProtocol() const final { return TProtocol::kOnlineEntry; }

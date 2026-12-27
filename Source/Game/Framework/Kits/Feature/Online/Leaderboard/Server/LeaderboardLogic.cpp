@@ -186,7 +186,7 @@ namespace sw
             /** @brief 기간 @p periodID 의 점수가 더 쓰이지 않게 되는 시각입니다(TTL 색인의 기준 시각). 비면 지우지 않습니다(초기화 없는 보드). 시즌은 정산 창까지 둔다. */
             static optional<UnixMilliseconds> computeScoreExpiryBase( const LeaderboardDef& definition, uint64 periodID )
             {
-                const optional<UnixMilliseconds> periodEnd = findPeriodEnd( definition, periodID );
+                optional<UnixMilliseconds> periodEnd = findPeriodEnd( definition, periodID );
                 if ( periodEnd.has_value() == false || definition._reset != LeaderboardResetPeriod::Season )
                     return periodEnd;
                 return computeSettlementEnd( *definition.findSeason( periodID ) );
@@ -1344,7 +1344,7 @@ namespace sw
             {
                 _store.submit( [scorePrefix = LeaderboardScoreKey::makePrefix( read._boardID, read._periodID )]( IServiceStoreConnection& connection )
                 { return LeaderboardStoreJobs::readScores( connection, scorePrefix ); }, [this, rankKey]( LeaderboardRead<vector<LeaderboardScoreRow>>& rebuild )
-                { applyRebuildRead( rankKey, std::move( rebuild._value ), rebuild._result == LeaderboardResult::Ok ); } );
+                { applyRebuildRead( rankKey, rebuild._value, rebuild._result == LeaderboardResult::Ok ); } );
             }
             return;
         }
@@ -1361,7 +1361,7 @@ namespace sw
         { onRankReply( queryID, rankReply ); } );
     }
 
-    void LeaderboardLogic::applyRebuildRead( const string& rankKey, vector<LeaderboardScoreRow>&& listScore, bool bReadOk )
+    void LeaderboardLogic::applyRebuildRead( const string& rankKey, const vector<LeaderboardScoreRow>& listScore, bool bReadOk )
     {
         vector<PendingRead>         listWaiting;
         vector<LeaderboardScoreRow> listLateWrite;
@@ -1547,7 +1547,7 @@ namespace sw
             _mapAccountStats.erase( statsIt );
     }
 
-    void LeaderboardLogic::applyStatCache( AccountID accountID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat>&& listStat )
+    void LeaderboardLogic::applyStatCache( AccountID accountID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat> listStat )
     {
         const auto statsIt = _mapAccountStats.find( accountID );
         if ( statsIt == _mapAccountStats.end() )

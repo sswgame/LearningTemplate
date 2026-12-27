@@ -394,7 +394,7 @@ namespace sw
                 }
                 if ( next.getTotalCount() >= kMaxItems || next.addItem( command._id, 1 ) == false )
                     return false;
-                champion._items = next;
+                champion._items = std::move( next );
                 champion._gold -= static_cast<float32>( price );
                 break;
             }

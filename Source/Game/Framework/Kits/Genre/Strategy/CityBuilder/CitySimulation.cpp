@@ -160,13 +160,13 @@ namespace sw
         , _pCatalog{ &catalog }
         , _pWallet{ &wallet }
         , _settings{ catalog.getRules() }
+        , _floodFertility{ _settings._floodFertilityStart }
         , _topology{ width, height }
         , _land{}
+        , _bDesirabilityDirty{ SW_TRUE }
     {
         _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
-        _stepTimer          = FixedStepTimer( _settings._fixedStep, 5.0f );
-        _floodFertility     = _settings._floodFertilityStart;
-        _bDesirabilityDirty = SW_TRUE;
+        _stepTimer = FixedStepTimer( _settings._fixedStep, 5.0f );
         _random.setSeed( _settings._randomSeed );
         _disasterRandom.setSeed( _settings._randomSeed + 1u );
     }
@@ -368,8 +368,8 @@ namespace sw
 
     int32 CitySimulation::getZonedTileCount() const
     {
-        return static_cast<int32>( ContainerUtil::countIf( _listTile, []( const CityTile& tile )
-        { return tile._zone != 0; } ) );
+        return ContainerUtil::countIf( _listTile, []( const CityTile& tile )
+        { return tile._zone != 0; } );
     }
 
     int32 CitySimulation::computeJobCount() const
@@ -1154,9 +1154,8 @@ namespace sw
                 continue;
             const CityHouseLevelDef* pLevel   = _pCatalog->findHouseLevel( house._level );
             const int32              capacity = pLevel != nullptr ? pLevel->_population : 0;
-            if ( house._population > capacity )
-                house._population = capacity; // 내려간 집에서 사람이 떠난다
-            const bool bCanImmigrate = house.hasRoadAccess() && bAttractive && house._population < capacity;
+            house._population                 = MathUtil::min( house._population, capacity ); // 내려간 집에서 사람이 떠난다
+            const bool bCanImmigrate          = house.hasRoadAccess() && bAttractive && house._population < capacity;
             if ( bCanImmigrate && house._immigrationTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._immigrationInterval, true ) )
                 ++house._population;
             if ( house._population <= 0 )

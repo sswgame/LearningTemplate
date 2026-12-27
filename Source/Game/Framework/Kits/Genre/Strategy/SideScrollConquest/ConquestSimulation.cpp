@@ -655,9 +655,8 @@ namespace sw
         {
             const float32 distance             = MathUtil::abs( target._x - unit._x );
             const bool    bFollowLeashExceeded = unit._order == ConquestOrder::Follow && unit._squadSlot >= 0 && _commander._bAlive == SW_TRUE && MathUtil::abs( target._x - _commander._x ) > rules._followLeash;
-            if ( bFollowLeashExceeded )
-                target = Target{};
-            else if ( unit._order == ConquestOrder::Hold && distance > def._range )
+            const bool    bHoldOutOfRange      = unit._order == ConquestOrder::Hold && distance > def._range;
+            if ( bFollowLeashExceeded || bHoldOutOfRange )
                 target = Target{};
         }
         if ( target.isValid() == false )
@@ -1189,7 +1188,7 @@ namespace sw
         return home;
     }
 
-    void ConquestSimulation::pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value, int32 team, optional<uint32> unitID )
+    void ConquestSimulation::pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value, int32 team, const optional<uint32>& unitID )
     {
         ConquestEvent event;
         event._kind   = kind;

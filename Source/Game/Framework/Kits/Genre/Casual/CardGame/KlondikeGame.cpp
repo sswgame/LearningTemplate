@@ -101,7 +101,7 @@ namespace sw
         {
             state._arrFaceDownCount[column] = MathUtil::max( 0, state._arrTableau[column].getCount() - 1 );
         }
-        state._stock = remaining;
+        state._stock = std::move( remaining );
         return initializeFromState( settings, state );
     }
 
@@ -305,9 +305,8 @@ namespace sw
         while ( bMoved )
         {
             bMoved = false;
-            for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
+            for ( CardPile& tableau : _state._arrTableau )
             {
-                CardPile& tableau = _state._arrTableau[column];
                 if ( tableau.isEmpty() || canPlaceOnFoundation( tableau.getTop() ) == false )
                     continue;
                 Card card;

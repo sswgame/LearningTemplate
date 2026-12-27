@@ -79,7 +79,7 @@ namespace sw
         };
         ParkElementReader          reader{ *this, layouts, _rules };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement ); // 놀이기구가 하나도 없는 배치는 실패다
-        _rules                            = std::move( reader._rules );
+        _rules                            = reader._rules;
         return bRoot ? result : XMLElementReadResult::makeFailed();
     }
 

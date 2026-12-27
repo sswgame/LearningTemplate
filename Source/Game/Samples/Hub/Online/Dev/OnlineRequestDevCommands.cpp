@@ -242,7 +242,7 @@ namespace sw
             {
                 s_state._peerResult = result.isOk() ? "Ok" : OnlineError::getName( result._errorCode );
                 if ( result.isOk() )
-                    s_state._blockedCount = static_cast<int32>( VectorUtil::countBy<&SocialLink::_state>( result._reply._listLink, SocialLinkState::Blocked ) );
+                    s_state._blockedCount = VectorUtil::countBy<&SocialLink::_state>( result._reply._listLink, SocialLinkState::Blocked );
                 SW_LOG_INFO_ID( "Hub.PeerLinks", "[Hub] 관계 목록의 답: %#, 막은 사람 %#", s_state._peerResult.c_str(), s_state._blockedCount );
             }
 

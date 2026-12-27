@@ -590,7 +590,7 @@ namespace sw
         { applyRevocationScan( std::move( read._value ), read.isOk(), now ); } );
     }
 
-    void LoginLogic::applyRevocationScan( ServiceScanPage<LoginRevocationEntry>&& page, bool bReadOk, UnixMilliseconds now )
+    void LoginLogic::applyRevocationScan( ServiceScanPage<LoginRevocationEntry> page, bool bReadOk, UnixMilliseconds now )
     {
         _revocationScanJob.finish();
         if ( bReadOk == false || _pSecretVault == nullptr )
@@ -873,7 +873,7 @@ namespace sw
         LoginGrant buildGrant;
         if ( tryAcceptBuild( LoginOperation::PlatformLogin, clientInfo, requestTag, buildGrant ) == false )
             return;
-        acceptAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, std::move( buildGrant ), [this, provider = string( provider ), ticketBytes, now, requestTag]( LoginGrant&& attemptGrant )
+        acceptAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, std::move( buildGrant ), [this, provider = string( provider ), ticketBytes, now, requestTag]( const LoginGrant& attemptGrant )
         { prepareVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, attemptGrant, now, requestTag ); } );
     }
 

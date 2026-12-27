@@ -154,7 +154,7 @@ namespace sw
     {
         expected<const NetSecurityDevExtension*> devExtension = DevOnlineExtension<NetSecurityDevExtension>::getOrError();
         if ( devExtension.has_value() == false )
-            return unexpected( std::move( devExtension.error().appendDetail( " - configure the TLS certificate and private key files" ) ) );
+            return unexpected( devExtension.error().appendDetail( " - configure the TLS certificate and private key files" ) );
         return ( *devExtension )->_pEnsureDevCertificate( provider, outCertificateFile, outPrivateKeyFile );
     }
 

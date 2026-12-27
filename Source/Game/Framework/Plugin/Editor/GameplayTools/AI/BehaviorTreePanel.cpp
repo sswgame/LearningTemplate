@@ -70,16 +70,16 @@ namespace sw::editor
             static void drawSummary( const BehaviorTreeEditNode& node )
             {
                 if ( const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>() )
-                    return ImGui::TextDisabled( "%s", pDecorator->_test.c_str() );
-                if ( const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>() )
-                    return ImGui::TextDisabled( "%s", pCondition->_test.c_str() );
-                if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>() )
-                    return ImGui::TextDisabled( "%.2f s", pTimed->_duration.toSeconds() );
-                if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>() )
-                    return ImGui::TextDisabled( "x%d", pRepeat->_count );
-                if ( const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>() )
-                    return ImGui::TextDisabled( "-> %s", pMove->_key.c_str() );
-                if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>() )
+                    ImGui::TextDisabled( "%s", pDecorator->_test.c_str() );
+                else if ( const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>() )
+                    ImGui::TextDisabled( "%s", pCondition->_test.c_str() );
+                else if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>() )
+                    ImGui::TextDisabled( "%.2f s", pTimed->_duration.toSeconds() );
+                else if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>() )
+                    ImGui::TextDisabled( "x%d", pRepeat->_count );
+                else if ( const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>() )
+                    ImGui::TextDisabled( "-> %s", pMove->_key.c_str() );
+                else if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>() )
                     ImGui::TextDisabled( "%s", pSubTree->_tree.empty() ? pSubTree->_slot.c_str() : pSubTree->_tree.c_str() );
             }
 
@@ -472,7 +472,7 @@ namespace sw::editor
                 return true;
             }
             void collectFragmentPositions( const Fragment& /*fragment*/, vector<float2>& /*outListPosition*/ ) const {}
-            void insertFragment( Fragment&& fragment, EditorGraphEditCommand command, const float2& /*offset*/ )
+            void insertFragment( const Fragment& fragment, EditorGraphEditCommand command, const float2& /*offset*/ )
             {
                 if ( command == EditorGraphEditCommand::Duplicate )
                 {

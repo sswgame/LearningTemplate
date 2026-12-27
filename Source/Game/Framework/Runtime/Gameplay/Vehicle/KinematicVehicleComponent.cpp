@@ -173,7 +173,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         motor.setPosition( origin.toLocal( motor.getPosition() ) );
-        _motor = motor;
+        _motor = std::move( motor );
         if ( pRoot != nullptr )
             (void)_teleport.consume( *pRoot ); // 트랜스폼 복원의 순간이동은 되돌린 자리다 — 다음 틱이 모터를 멈추지 않게
     }

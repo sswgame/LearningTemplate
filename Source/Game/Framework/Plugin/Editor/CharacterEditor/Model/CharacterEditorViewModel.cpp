@@ -453,7 +453,7 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdPlugin", "CharEdItemsUnreadable" );
             return;
         }
-        if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), *pItems.get() ) == false )
+        if ( _database.loadFromFolder( string_view( _paths._appearanceFolder.c_str() ), *pItems ) == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdAppearanceDataErrors", TextArgumentList().addText( "issues", _database.getLoadIssues().joinMessages() ) );
             return;
@@ -784,8 +784,7 @@ namespace sw::editor
                 if ( distance <= 0.0f )
                     continue;
                 ++row._movedVertexCount;
-                if ( distance > row._maxDelta )
-                    row._maxDelta = distance;
+                row._maxDelta = MathUtil::max( row._maxDelta, distance );
             }
             summary._listPart.push_back( row );
         }
@@ -799,8 +798,7 @@ namespace sw::editor
             row._listPoint   = penetration._listPoint;
             summary._listPenetration.push_back( row );
             summary._penetrationVertexCount += penetration._vertexCount;
-            if ( penetration._maxDepth > summary._maxPenetrationDepth )
-                summary._maxPenetrationDepth = penetration._maxDepth;
+            summary._maxPenetrationDepth = MathUtil::max( summary._maxPenetrationDepth, penetration._maxDepth );
         }
         summary._listMessage = result._report._listMessage;
         return summary;

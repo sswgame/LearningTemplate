@@ -727,7 +727,10 @@ namespace sw
         const ServiceStoreResult read = getItemTable().read( connection, assetID.getText(), record );
         if ( read != ServiceStoreResult::Ok )
             return read;
-        outTrace._currentID = record._currentID.isEmpty() ? assetID : std::move( record._currentID );
+        if ( record._currentID.isEmpty() )
+            outTrace._currentID = assetID;
+        else
+            outTrace._currentID = std::move( record._currentID );
         outTrace._bModified = record._bModified;
         return read;
     }

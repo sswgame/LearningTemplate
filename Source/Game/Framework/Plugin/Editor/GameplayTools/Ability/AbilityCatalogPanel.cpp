@@ -326,11 +326,8 @@ namespace sw::editor
             reportEdit( _model.setReference( reference, picked ) );
         // 가리키는 항목으로 간다(Reference Viewer 처럼 따라간다).
         const optional<int32> target = ref._target;
-        if ( target.has_value() )
-        {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
-                _selectedEntry = *target;
-        }
+        if ( target.has_value() && EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
+            _selectedEntry = *target;
     }
 
     void AbilityCatalogPanel::drawAddReferenceRows( int32 entry )

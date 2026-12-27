@@ -39,7 +39,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 의도를 조종으로 바꿉니다. 카메라 요와 무관하게 막대를 그대로 읽습니다. */
-        static AircraftInput toAircraftInput( const ControlIntent& intent, optional<int32> rudderIndex );
+        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex );
 
         /** @brief 지금 대기 속력(m/s)입니다. */
         FUNCTION( Watch = "Aircraft.Airspeed", Tooltip = "Speed of the aircraft body in m/s" )

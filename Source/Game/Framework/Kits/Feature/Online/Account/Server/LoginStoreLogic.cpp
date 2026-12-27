@@ -699,7 +699,7 @@ namespace sw
             }
 
             // 충돌(nullopt)은 같은 계정이 그사이 다른 곳에서 로그인했거나 계정 레코드가 바뀐 것이라 다시 읽는다(솔트 · 매개변수가 같으면 계산한 해시를 다시 쓴다)
-            const optional<LoginServiceResult> opened = commitSessionOpen( account._accountID, now, transaction, attempt, outGrant );
+            optional<LoginServiceResult> opened = commitSessionOpen( account._accountID, now, transaction, attempt, outGrant );
             if ( opened.has_value() == false || *opened != LoginResult::Ok )
                 return opened;
             Internal::fillGrantIdentity( account._accountID, profile, outGrant );
@@ -789,7 +789,7 @@ namespace sw
 
             Internal::stageLinkSecret( transaction, accountID, identity._provider, identity._pSealedLinkSecret ); // 게스트는 비밀이 없어 아무것도 붙지 않는다
             // 충돌(nullopt)은 같은 신원이 그사이 계정을 만들었거나 다른 곳에서 로그인한 것이라 다시 읽는다
-            const optional<LoginServiceResult> opened = commitSessionOpen( accountID, now, transaction, attempt, outGrant );
+            optional<LoginServiceResult> opened = commitSessionOpen( accountID, now, transaction, attempt, outGrant );
             if ( opened.has_value() == false || *opened != LoginResult::Ok )
                 return opened;
             Internal::fillGrantIdentity( accountID, profile, outGrant );
@@ -840,7 +840,7 @@ namespace sw
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
             // 충돌이면 같은 토큰으로 그사이 돌아온 쪽이 있다. 다시 읽으면 비밀이 달라서 InvalidToken 이 된다
-            const optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
+            optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
             if ( answer.has_value() == false || *answer != LoginResult::Ok )
                 return answer;
 
@@ -1187,7 +1187,7 @@ namespace sw
                 return staged;
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.delete.request", now );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, static_cast<uint64>( profile._deletionDue.count() ) );
-            const optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
+            optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
             if ( answer.has_value() == false || *answer != LoginResult::Ok )
                 return answer;
             if ( sessionID != 0 )
@@ -1597,7 +1597,7 @@ namespace sw
         if ( staged != LoginResult::Ok )
             return staged;
         // 저장소 오류는 적용됐는지 알 수 없어 kUnavailable 이다. 클라이언트가 다시 로그인하면 그 세션을 밀어낸다
-        const optional<LoginServiceResult> answer = attempt.commitAnswer( inoutTransaction, LoginServiceResult{ LoginResult::Ok } );
+        optional<LoginServiceResult> answer = attempt.commitAnswer( inoutTransaction, LoginServiceResult{ LoginResult::Ok } );
         if ( answer.has_value() == false || *answer != LoginResult::Ok )
             return answer;
 

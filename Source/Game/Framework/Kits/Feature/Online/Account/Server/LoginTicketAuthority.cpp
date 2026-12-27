@@ -144,7 +144,7 @@ namespace sw
             // 개발 키는 DevOnline 단위만 준다 — 그 단위가 없는 구성(배포)은 주 키가 반드시 있어야 한다.
             expected<const AccountDevExtension*> devExtension = DevOnlineExtension<AccountDevExtension>::getOrError();
             if ( devExtension.has_value() == false )
-                return unexpected( std::move( devExtension.error().appendDetail( " - the game ticket master key is required, set the ticketKeySecretEnvironment option" ) ) );
+                return unexpected( devExtension.error().appendDetail( " - the game ticket master key is required, set the ticketKeySecretEnvironment option" ) );
             SW_LOG_WARNING_ID( "LoginTicketKey.AccountKitNoTicketKeySecretEnvironment", "Account kit: no ticketKeySecretEnvironment - using the development ticket key (DevOnline)" );
             Memory::set( outArrKey, ( *devExtension )->_devTicketKeyByte, sizeof( outArrKey ) );
             return {};

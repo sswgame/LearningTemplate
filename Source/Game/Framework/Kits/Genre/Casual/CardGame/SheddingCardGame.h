@@ -40,13 +40,13 @@ namespace sw
     /** @brief 값입니다(0..9 는 숫자 그대로입니다). */
     enum class SheddingCardValue : uint8
     {
-        Zero = 0,
-        Nine = 9,
-        Skip = 10,
-        Reverse,
-        DrawTwo,
-        Wild,
-        WildDrawFour,
+        Zero         = 0,
+        Nine         = 9,
+        Skip         = 10,
+        Reverse      = 11,
+        DrawTwo      = 12,
+        Wild         = 13,
+        WildDrawFour = 14,
     };
 
     /**

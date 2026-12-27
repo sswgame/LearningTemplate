@@ -151,6 +151,8 @@ namespace sw
     public:
         static constexpr int32 kMaxRefundPages = 200; ///< 한 조회가 따라가는 쪽 수의 상한. 토큰이 맴돌아도 끝난다 — 넘으면 구간을 옮기지 않고 경고한다
 
+        ~StoreReceiptValidator() override;
+
         /** @brief 1~20 자리 십진 숫자(uint64 가 담는 자릿수)면 true 입니다. 스토어 거래 id · 주문 번호 · 앱 id 를 주소 · 쿼리에 그대로 싣기 전의 검사다(부호 · 공백 · 구분 글자를 받지 않는다). */
         [[nodiscard]] static bool isNumericID( string_view text );
         /** @brief 응답을 분류합니다. */
@@ -184,7 +186,6 @@ namespace sw
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
         StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient );
-        ~StoreReceiptValidator() override;
 
         /** @brief 영수증 글을 읽어 @p outQuery 를 채웁니다. 요청에 실을 수 없는 글이면 그 까닭(문장이 실패 글이다)입니다 — 스토어에 묻지 않고 Invalid 로 끝납니다. */
         [[nodiscard]] virtual expected<void> readPayload( string_view payload, ReceiptQuery& outQuery ) const = 0;

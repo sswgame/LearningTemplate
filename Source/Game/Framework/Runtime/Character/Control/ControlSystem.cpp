@@ -310,6 +310,7 @@ namespace sw
 
         // 레지스트리의 창은 등록 · 해제가 일어나면 버려야 한다 — 조종자가 판단 중에 오브젝트를 만들 수 있으므로 자리 번호로 돌며 매번 크기를 다시 본다.
         const ComponentRegistry::View<PawnComponent> pawnView = manager.getComponentRegistry().getAll<PawnComponent>();
+        // NOLINTNEXTLINE(modernize-loop-convert): 위 주석대로 자리 번호로 돌며 매번 크기를 다시 본다
         for ( size_t pawnIndex = 0; pawnIndex < pawnView.size(); ++pawnIndex )
         {
             PawnComponent* pPawn = pawnView[pawnIndex];
@@ -320,6 +321,7 @@ namespace sw
             }
         }
         const ComponentRegistry::View<ControllerComponent> controllerView = manager.getComponentRegistry().getAll<ControllerComponent>();
+        // NOLINTNEXTLINE(modernize-loop-convert): 조종자가 판단 중에 오브젝트를 만들면 창이 바뀐다 — 자리 번호로 돌며 매번 크기를 다시 본다
         for ( size_t controllerIndex = 0; controllerIndex < controllerView.size(); ++controllerIndex )
         {
             ControllerComponent* pController = controllerView[controllerIndex];
@@ -368,6 +370,7 @@ namespace sw
 
     void ControlSystem::applyQueuedPossess( GameObjectManager& manager )
     {
+        // NOLINTNEXTLINE(modernize-loop-convert): 빙의 · 놓기가 `queuePossess` 를 다시 부르면 목록이 자란다 — 사본을 꺼내 자리 번호로 돈다
         for ( size_t queuedIndex = 0; queuedIndex < _listQueuedPossess.size(); ++queuedIndex )
         {
             const QueuedPossess  queued      = _listQueuedPossess[queuedIndex];

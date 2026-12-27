@@ -419,7 +419,8 @@ namespace sw
         probe._bounceLeft     = 0;
         ProjectileSimulation simulation;
         (void)simulation.spawn( probe );
-        for ( float32 left = horizon.toSecondsFloat32(); left > 0.0f && simulation.getProjectiles().empty() == false; left -= stepSeconds )
+        const float32 horizonSeconds = horizon.toSecondsFloat32();
+        for ( int32 stepIndex = 0; static_cast<float32>( stepIndex ) * stepSeconds < horizonSeconds && simulation.getProjectiles().empty() == false; ++stepIndex )
         {
             for ( const ProjectileEvent& event : simulation.step( stepSeconds, world ) )
             {

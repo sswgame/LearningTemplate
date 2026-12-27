@@ -266,9 +266,8 @@ namespace sw
         // 하나씩 이 마을의 부탁에 건넨다. 물건 하나는 부탁 하나만 세고, 목표가 세지 않은 나머지는 가방에 남는다.
         const hashed_string deliverKind{ "Deliver" };
         int32               givenCount = 0;
-        for ( size_t requestIndex = 0; requestIndex < _listOpenRequest.size(); ++requestIndex )
+        for ( const hashed_string questID : _listOpenRequest )
         {
-            const hashed_string questID = _listOpenRequest[requestIndex];
             while ( givenCount < count && _pQuestLog->notifyQuest( questID, deliverKind, itemID, 1 ) > 0 )
             {
                 ++givenCount;
@@ -625,10 +624,9 @@ namespace sw
         if ( _listOpenRequest.empty() )
             return;
         size_t keptCount = 0;
-        for ( size_t requestIndex = 0; requestIndex < _listOpenRequest.size(); ++requestIndex )
+        for ( const hashed_string questID : _listOpenRequest )
         {
-            const hashed_string questID = _listOpenRequest[requestIndex];
-            const QuestStatus   status  = _pQuestLog->getStatus( questID );
+            const QuestStatus status = _pQuestLog->getStatus( questID );
             if ( status == QuestStatus::Active )
             {
                 _listOpenRequest[keptCount] = questID;

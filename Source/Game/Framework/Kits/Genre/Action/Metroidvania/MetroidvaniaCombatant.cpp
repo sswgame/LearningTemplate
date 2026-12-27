@@ -13,9 +13,9 @@
 
 namespace sw
 {
-    MetroidvaniaCombatant::MetroidvaniaCombatant( const MetroidvaniaCatalog& catalog, const HealthStateMachine& healthMachine, const RegenGauge& stamina )
+    MetroidvaniaCombatant::MetroidvaniaCombatant( const MetroidvaniaCatalog& catalog, HealthStateMachine healthMachine, const RegenGauge& stamina )
         : _pCatalog{ &catalog }
-        , _healthStateMachine{ healthMachine }
+        , _healthStateMachine{ std::move( healthMachine ) }
         , _stamina{ stamina }
     {
     }
@@ -27,7 +27,7 @@ namespace sw
         if ( healthMachine.initialize( catalog.getRules()._health ) == false || stamina.initialize( catalog.getRules()._stamina ) == false )
             return nullopt;
         return optional<MetroidvaniaCombatant>{
-            MetroidvaniaCombatant{ catalog, healthMachine, stamina }
+            MetroidvaniaCombatant{ catalog, std::move( healthMachine ), stamina }
         };
     }
 

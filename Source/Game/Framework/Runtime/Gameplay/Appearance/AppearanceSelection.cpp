@@ -111,7 +111,8 @@ namespace sw
                 if ( pSchema == nullptr )
                     return {};
                 CustomizationValueSet upgraded;
-                const expected<void>  result = pSchema->migrate( inoutValues, upgraded, pOutListDropped );
+                // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 읽는 묶음, 올린 결과 ) 차례가 맞다 — 제자리 올림이라 읽는 쪽 이름이 inout 이다
+                const expected<void> result = pSchema->migrate( inoutValues, upgraded, pOutListDropped );
                 if ( result.has_value() )
                     inoutValues = std::move( upgraded );
                 return result;
@@ -498,15 +499,12 @@ namespace sw
             const AppearanceSlotRequest* pBaseSlot   = baseSpec.findSlot( request._slot );
             const hashed_string          defaultItem = pBaseSlot != nullptr ? pBaseSlot->_itemID : hashed_string{};
             AppearanceSlotRequest        accepted    = request;
-            if ( request._itemID.empty() == false )
+            if ( request._itemID.empty() == false && itemCatalog.find( request._itemID ) == nullptr )
             {
-                if ( itemCatalog.find( request._itemID ) == nullptr )
-                {
-                    Internal::addFallback( outReport, request._slot, request._itemID, defaultItem, AppearanceFallbackReason::MissingItem );
-                    // 슬롯을 통째로 되돌린다 - 형상 변경이 남으면 지워진 아이템의 외형이 기본 아이템 위에 그대로 보인다
-                    accepted       = pBaseSlot != nullptr ? *pBaseSlot : AppearanceSlotRequest{};
-                    accepted._slot = request._slot;
-                }
+                Internal::addFallback( outReport, request._slot, request._itemID, defaultItem, AppearanceFallbackReason::MissingItem );
+                // 슬롯을 통째로 되돌린다 - 형상 변경이 남으면 지워진 아이템의 외형이 기본 아이템 위에 그대로 보인다
+                accepted       = pBaseSlot != nullptr ? *pBaseSlot : AppearanceSlotRequest{};
+                accepted._slot = request._slot;
             }
             if ( accepted._visibleVisual.empty() == false && database.getVisuals().findVisual( accepted._visibleVisual ) == nullptr )
             {

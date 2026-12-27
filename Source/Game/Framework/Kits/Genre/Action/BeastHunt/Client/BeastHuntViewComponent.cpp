@@ -25,6 +25,43 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 사냥 국면과 괴물 상태에 맞는 안내 글입니다. 알릴 것이 없으면 빈 글입니다. */
+        const utf8* findPromptText( const BeastHuntEncounter& encounter )
+        {
+            switch ( encounter.getPhase() )
+            {
+                case BeastHuntPhase::Carve:
+                    return "갈무리하라";
+                case BeastHuntPhase::Slain:
+                    return "토벌 성공";
+                case BeastHuntPhase::Captured:
+                    return "포획 성공";
+                case BeastHuntPhase::Failed:
+                    return "사냥 실패";
+                case BeastHuntPhase::Hunt:
+                    break;
+            }
+            switch ( encounter.getMonsterState() )
+            {
+                case BeastHuntMonsterState::Fight:
+                    return encounter.isWindingUp() ? "공격이 온다" : ( encounter.isEnraged() ? "분노" : "" );
+                case BeastHuntMonsterState::Flee:
+                    return "절뚝이며 둥지로 달아난다";
+                case BeastHuntMonsterState::Sleep:
+                    return "자는 중: 첫 타격이 크다";
+                case BeastHuntMonsterState::Trapped:
+                    return "함정에 걸렸다";
+                case BeastHuntMonsterState::Mounted:
+                    return "올라탔다: 때리고, 흔들 때 버텨라";
+                case BeastHuntMonsterState::TurfWar:
+                    return "영역 다툼";
+            }
+            return "";
+        }
+    } // namespace
+
     /**
      * @class BeastHuntViewComponent
      * @brief 수렵의 클라이언트 쪽입니다. 준비 · 사냥 입력을 디렉터에 내고, 사냥꾼 · 동행 · 괴물(머리 · 꼬리) · 함정 · 둥지 · 영역 다툼 상대를 프리팹으로 보입니다.
@@ -426,68 +463,6 @@ namespace sw
         supply.append( "  함정 " ).append( encounter.getTraps() ).append( "  마취 " ).append( encounter.getTranqBombs() ).append( "  회복약 " ).append( encounter.getPotions() );
         supply.append( "  인계선 " ).append( encounter.getWires() );
         supply.append( "  전리품 " ).append( static_cast<int32>( encounter.getHaul().size() ) );
-
-        const utf8* pPrompt = "";
-        switch ( encounter.getPhase() )
-        {
-            case BeastHuntPhase::Carve:
-            {
-                pPrompt = "갈무리하라";
-                break;
-            }
-            case BeastHuntPhase::Slain:
-            {
-                pPrompt = "토벌 성공";
-                break;
-            }
-            case BeastHuntPhase::Captured:
-            {
-                pPrompt = "포획 성공";
-                break;
-            }
-            case BeastHuntPhase::Failed:
-            {
-                pPrompt = "사냥 실패";
-                break;
-            }
-            case BeastHuntPhase::Hunt:
-            {
-                switch ( encounter.getMonsterState() )
-                {
-                    case BeastHuntMonsterState::Fight:
-                    {
-                        pPrompt = encounter.isWindingUp() ? "공격이 온다" : ( encounter.isEnraged() ? "분노" : "" );
-                        break;
-                    }
-                    case BeastHuntMonsterState::Flee:
-                    {
-                        pPrompt = "절뚝이며 둥지로 달아난다";
-                        break;
-                    }
-                    case BeastHuntMonsterState::Sleep:
-                    {
-                        pPrompt = "자는 중: 첫 타격이 크다";
-                        break;
-                    }
-                    case BeastHuntMonsterState::Trapped:
-                    {
-                        pPrompt = "함정에 걸렸다";
-                        break;
-                    }
-                    case BeastHuntMonsterState::Mounted:
-                    {
-                        pPrompt = "올라탔다: 때리고, 흔들 때 버텨라";
-                        break;
-                    }
-                    case BeastHuntMonsterState::TurfWar:
-                    {
-                        pPrompt = "영역 다툼";
-                        break;
-                    }
-                }
-                break;
-            }
-        }
         // 탐지 장치를 켠 동안 안내 줄은 약점을 읽어 준다(부위 육질 · 속성 · 뗄 수 있는 부위)
         StringBuilder weakness;
         if ( encounter.isScanning() )
@@ -505,7 +480,7 @@ namespace sw
         }
         if ( encounter.isDiving() )
             status.append( "  숨 " ).append( static_cast<int32>( encounter.getBreath() ) );
-        hud.setLines( status.toString(), supply.toString(), encounter.isScanning() ? weakness.toString() : string{ pPrompt } );
+        hud.setLines( status.toString(), supply.toString(), encounter.isScanning() ? weakness.toString() : string{ findPromptText( encounter ) } );
     }
 } // namespace sw
 

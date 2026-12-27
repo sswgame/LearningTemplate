@@ -181,7 +181,7 @@ namespace sw
 #define SW_CACHE_OPERATION_CHECK( id, carried, keyKind ) \
     case CacheOperation::id:                             \
         return ICacheStoreInternal::isWellFormed##carried( *this );
-            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK )
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_CACHE_OPERATION_CHECK
         }
         return false; // 열거 밖 값(깨진 요청)

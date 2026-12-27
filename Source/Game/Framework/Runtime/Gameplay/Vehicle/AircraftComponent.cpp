@@ -54,7 +54,7 @@ namespace sw
         _rollIndex   = findAnalogIndex( _rollAnalog );
     }
 
-    AircraftInput AircraftComponent::toAircraftInput( const ControlIntent& intent, optional<int32> rudderIndex )
+    AircraftInput AircraftComponent::toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex )
     {
         AircraftInput input{};
         input._pitch  = -intent._move._y;

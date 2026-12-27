@@ -363,6 +363,7 @@ namespace sw
             damage *= rules._criticalScale;
             ++_stats._criticals;
         }
+        // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 체력 피해, 경직 피해 ) 차례가 맞다 — 이름 끝이 닮았을 뿐이다
         const HealthDamageResult applied = health.applyDamage( damage, poise, nullopt );
         if ( foeIndex < 0 && _immobilizeTimer.isActive() )
         {

@@ -180,7 +180,7 @@ namespace sw
         return true;
     }
 
-    bool ModManifest::readAssetPath( const XMLNode& node, ValidationContext& context, vector<string>& outList )
+    bool ModManifest::readAssetPath( const XMLNode& node, ValidationContext& context, vector<string>& outList ) const
     {
         // 층은 덮어쓰기와 같은 경로 규칙이다(정규형 · 기본 에셋만) — 한 에셋을 통째로 바꾸면서 그 위에 차이를 얹는 것은 뜻이 없어 겹치면 거절한다.
         auto [def, bDefRead] = XMLFields::readProperties<ModPathDef>( node, context );

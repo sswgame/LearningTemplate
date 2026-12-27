@@ -704,14 +704,10 @@ namespace sw
         {
             if ( _arrPosition[position]._bNeedsSwitch || isStanding( position ) == false )
                 continue;
-            if ( pWeather != nullptr && pWeather->_chipDivisor > 0 )
-            {
-                if ( MonsterCollectorCatalog::hasSharedType( MonsterBattleInternal::findTypes( *_pCatalog, getActive( position ) ), pWeather->_listChipImmuneType ) == false )
-                {
-                    applyDamage( position, MathUtil::max( 1, getActive( position ).getMaxHP() / pWeather->_chipDivisor ), MonsterBattleEvent::Kind::WeatherDamage,
-                                 _weatherID );
-                }
-            }
+            const bool bWeatherChips = pWeather != nullptr && pWeather->_chipDivisor > 0 &&
+                                       MonsterCollectorCatalog::hasSharedType( MonsterBattleInternal::findTypes( *_pCatalog, getActive( position ) ), pWeather->_listChipImmuneType ) == false;
+            if ( bWeatherChips )
+                applyDamage( position, MathUtil::max( 1, getActive( position ).getMaxHP() / pWeather->_chipDivisor ), MonsterBattleEvent::Kind::WeatherDamage, _weatherID );
 
             MonsterInstance& monster = getActiveMutable( position );
             const int32      maxHP   = monster.getMaxHP();
@@ -745,7 +741,10 @@ namespace sw
                 healByTrait( position, *pHeal );
         }
 
-        if ( _weatherTurns > 0 && --_weatherTurns == 0 )
+        if ( _weatherTurns <= 0 )
+            return;
+        --_weatherTurns;
+        if ( _weatherTurns == 0 )
         {
             pushEvent( MonsterBattleEvent::Kind::WeatherEnded, kPlayerTeam, 0, _weatherID );
             _weatherID = hashed_string{};

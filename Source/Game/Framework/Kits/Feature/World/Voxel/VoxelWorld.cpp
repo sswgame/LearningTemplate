@@ -361,18 +361,12 @@ namespace sw
                 int32 chunkZ = toChunkZ( key );
                 io.value( chunkX );
                 io.value( chunkZ );
-                const auto                   chunkIt = _mapChunk.find( key );
-                const vector<VoxelBlockRun>* pListRun;
-                if ( chunkIt != _mapChunk.end() && chunkIt->second._bModified != SW_FALSE )
-                {
+                const auto chunkIt   = _mapChunk.find( key );
+                const bool bModified = chunkIt != _mapChunk.end() && chunkIt->second._bModified != SW_FALSE;
+                if ( bModified )
                     VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, listScratchRun );
-                    pListRun = &listScratchRun;
-                }
-                else
-                {
-                    pListRun = &_mapStoredChunk.find( key )->second;
-                }
-                for ( const VoxelBlockRun& run : *pListRun )
+                const vector<VoxelBlockRun>& listRun = bModified ? listScratchRun : _mapStoredChunk.find( key )->second;
+                for ( const VoxelBlockRun& run : listRun )
                 {
                     VoxelWorldInternal::writeRun( io, run._block, run._count );
                 }

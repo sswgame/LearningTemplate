@@ -849,7 +849,7 @@ namespace sw
                 ++index; // 넘겨받은 이벤트가 다음 물리 프레임에 적용된다
                 continue;
             }
-            VectorUtil::removeAt( entry._listHashCheck, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( entry._listHashCheck, index );
             if ( bFound )
             {
                 if ( localHash == check._hash )
@@ -903,7 +903,7 @@ namespace sw
             const bool  bRemoved  = bHasGroup == false && track._groupID < maxGroupID && component.hasPendingDamage() == false;
             if ( bRemoved )
             {
-                VectorUtil::removeAt( entry._listChunk, static_cast<size_t>( trackIndex ) );
+                VectorUtil::removeAt( entry._listChunk, trackIndex );
                 continue;
             }
             ++trackIndex;

@@ -340,11 +340,9 @@ namespace sw
         const auto resolveObject = [&manager]( GameObjectHandle handle )
         { return handle.isValid() ? manager.resolveGameObject( handle ) : nullptr; };
 
-        if ( GameObject* pLines = resolveObject( _speedLines ) )
-        {
-            if ( pLines->isActiveSelf() != runner.isShouting() )
-                pLines->setActive( runner.isShouting() );
-        }
+        GameObject* const pLines = resolveObject( _speedLines );
+        if ( pLines != nullptr && pLines->isActiveSelf() != runner.isShouting() )
+            pLines->setActive( runner.isShouting() );
         for ( const CaseInspectModel& model : _listModel )
         {
             GameObject* pObject = resolveObject( model._object );

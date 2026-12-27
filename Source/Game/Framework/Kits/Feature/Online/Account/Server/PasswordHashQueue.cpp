@@ -100,7 +100,7 @@ namespace sw
         return PasswordHashReservation{ this };
     }
 
-    uint64 PasswordHashQueue::submit( PasswordHashReservation&& ticket, PasswordHashRequest&& request )
+    uint64 PasswordHashQueue::submit( PasswordHashReservation ticket, PasswordHashRequest&& request )
     {
         SW_ASSERT( ticket._pQueue == this && "a password hash ticket goes back to the queue that issued it" );
         ticket.release(); // 자리는 이제 일의 것이다 — 완료를 거둘 때 돌려준다

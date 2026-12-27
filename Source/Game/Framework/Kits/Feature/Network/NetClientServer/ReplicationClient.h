@@ -50,6 +50,7 @@ namespace sw
 
     /** @brief 복제 객체 하나의 화면 시각 표본입니다 — 앞뒤 상태와 그 사이의 자리. */
     template <typename TState>
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): `NetSampleRatio` 에 기본 생성자가 없어 이 형식도 기본 생성이 안 된다 — 집합 초기화로만 만든다
     struct NetStateSample
     {
         TState         _from;
