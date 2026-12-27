@@ -127,10 +127,10 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, FilteredManifestEqualsTheManifestOfTh
     SW_EXPECT_TRUE( keptBytes == dlcBytes );
     SW_EXPECT_TRUE( allBytes != baseBytes );
 
-    SW_EXPECT_EQUAL( string( "reflection.dlc_winter.manifest" ), ShaderReflectionLibrary::makeExtensionFileName( "dlc_winter" ) );
-    SW_EXPECT_TRUE( ShaderReflectionLibrary::isExtensionFileName( "reflection.dlc_winter.manifest" ) );
-    SW_EXPECT_FALSE( ShaderReflectionLibrary::isExtensionFileName( ShaderReflectionLibrary::getManifestFileName() ) );
-    SW_EXPECT_FALSE( ShaderReflectionLibrary::isExtensionFileName( "b_ps.dxil" ) );
+    SW_EXPECT_EQUAL( string( "reflection.dlc_winter.manifest" ), ShaderReflectionLibrary::makeDLCManifestFileName( "dlc_winter" ) );
+    SW_EXPECT_TRUE( ShaderReflectionLibrary::isDLCManifestFileName( "reflection.dlc_winter.manifest" ) );
+    SW_EXPECT_FALSE( ShaderReflectionLibrary::isDLCManifestFileName( ShaderReflectionLibrary::getManifestFileName() ) );
+    SW_EXPECT_FALSE( ShaderReflectionLibrary::isDLCManifestFileName( "b_ps.dxil" ) );
     {
         SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
         allBytes.pop_back();

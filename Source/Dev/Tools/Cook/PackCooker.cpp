@@ -1486,7 +1486,7 @@ namespace sw
             /**
              * @brief 본편 도메인들이 골라 둔 DLC 몫의 셰이더 변형(`DomainListing::_listDLCVariant`)을 그 DLC 도메인의 목록으로 옮깁니다. 모든 도메인의 목록을 고른 뒤, 나누기(`planDomain`) 앞에서 부른다.
              * @details 변형은 본편 도메인의 전체 경로(`engine/shaders/bin/dx12/<파일>`)로 DLC 팩에 든다. 리플렉션도 가른다 — 본편 팩의 매니페스트는 그 키를 빼고, DLC 팩은 같은 폴더의 전체 경로로
-             *          그 키만 든 덧붙임 매니페스트(`ShaderReflectionLibrary::makeExtensionFileName`)를 싣는다. 둘 다 스테이징의 매니페스트 하나를 읽어 고른다(`filterReflectionManifest`).
+             *          그 키만 든 덧붙임 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 싣는다. 둘 다 스테이징의 매니페스트 하나를 읽어 고른다(`filterReflectionManifest`).
              *          옮긴 변형을 두 도메인의 `_variantHash` 에 섞는다 — 매니페스트 항목은 경로가 그대로라 몫의 경로 해시만으로는 다시 굽지 않는다.
              * @return 변형이 있는 폴더에 매니페스트가 없거나 싣는 DLC 가 굽는 도메인이 아니면 오류를 남기고 false 입니다.
              */
@@ -1526,7 +1526,7 @@ namespace sw
                             vector<PackItem>& listDLCItem = dlcPlan._listing._listItem;
                             listDLCItem.push_back( makeFileItem( variantID, variant._absPath, PackItemSource::Staged ) );
                             string extensionPath{ folder };
-                            extensionPath.append( ShaderReflectionLibrary::makeExtensionFileName( PackChunkManifest::makeDomainStem( dlcDomain ) ) );
+                            extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackChunkManifest::makeDomainStem( dlcDomain ) ) );
                             const string extensionID = AssetPaths::makeAssetID( basePlan._domain, extensionPath );
                             PackItem*    pExtension  = findItem( listDLCItem, extensionID );
                             if ( pExtension == nullptr )

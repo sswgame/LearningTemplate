@@ -158,7 +158,7 @@ namespace FrameProfileSessionTestUtil
     void runWindow( sw::FrameProfileSessionSubsystem& session, int32 frameCount, const sw::AbsolutePath& path, sw::FrameProfileReport& outReport )
     {
         using namespace sw;
-        session.resetWindow();
+        session.resetMeasureWindow();
         SW_REQUIRE_TRUE( gv_profileFrames.trySet( frameCount ) );
         gv_profileReportPath.set( path.str() );
         const uint64 frameLimit = FrameProfileSessionSubsystem::kWarmupFrames + static_cast<uint64>( frameCount ) + 2; // 여는 프레임 · 워밍업을 버리는 프레임

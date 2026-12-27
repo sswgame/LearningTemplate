@@ -119,7 +119,7 @@ namespace sw
          * @brief 새 측정 창을 받을 수 있게 합니다. 열려 있던 창은 보고 없이 닫습니다. 한 프로세스가 부하 규모를 차례로 잴 때 규모마다 부른다(`AutomationRunner::startLoadWindow`).
          * @details 목표(`gv_profileFrames`)를 넣은 프레임의 끝에 새 창이 열린다. 부르지 않으면 보고를 한 번 낸 세션은 다시 열리지 않는다(실행 인자 계측은 창 하나가 실행 전체다).
          */
-        void resetWindow();
+        void resetMeasureWindow();
         /** @brief 측정 창을 닫고 보고를 냈는가입니다. */
         bool isCompleted() const { return _bReported == SW_TRUE; }
 
@@ -168,7 +168,7 @@ namespace sw
          * @brief 창을 닫습니다 — 제가 연 트레이스 기록 · 계측 요청을 놓고, 측정을 위해 바꾼 실행 설정(페이싱 · 할당 추적 · 콜스택 추적)을 측정 전 값으로 되돌립니다.
          * @details 보고 뒤에도 실행이 이어지면(부하 시나리오 `setExitOnCompletion( false )`) 측정용 전속 페이싱과 할당 추적 비용이 남은 실행 내내 붙었다.
          */
-        void closeWindow( FrameProfilerSubsystem& profiler );
+        void closeMeasureWindow( FrameProfilerSubsystem& profiler );
 
     private:
         /** @struct MeasureWindow @brief 측정 창 하나가 모으는 값입니다. `begin` 이 통째로 새로 만들어 앞 창의 값이 다음 창에 남지 않습니다. */

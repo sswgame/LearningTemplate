@@ -237,7 +237,7 @@ namespace sw
          */
         [[nodiscard]] expected<uint32> selectScale( uint32 requestedScale ) const;
         /** @brief 첫 규모를 잰 뒤 같은 프로세스에서 이어 잴 규모(작은 값부터)입니다. @p request 가 규모를 골랐거나 재지 않는 실행이면 비어 있습니다. */
-        [[nodiscard]] vector<uint32> findLaterScales( const AutomationLoadRequest& request ) const;
+        [[nodiscard]] vector<uint32> collectRemainingScales( const AutomationLoadRequest& request ) const;
     };
 
     /**

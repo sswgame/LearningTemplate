@@ -456,12 +456,12 @@ SW_TEST_CASE( ScenarioFilesTest, LoadMeasuresTheLaterScalesInOneProcess )
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>" ).has_value() );
     const AutomationLoad& load      = *scenario.getTestParams()._load;
-    const vector<uint32>  listLater = load.findLaterScales( AutomationLoadRequest{} );
+    const vector<uint32>  listLater = load.collectRemainingScales( AutomationLoadRequest{} );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listLater.size() );
     SW_EXPECT_EQUAL( 200u, listLater[0] );
     SW_EXPECT_EQUAL( 800u, listLater[1] );
-    SW_EXPECT_TRUE( load.findLaterScales( AutomationLoadRequest{ 50 } ).empty() );
-    SW_EXPECT_TRUE( load.findLaterScales( AutomationLoadRequest{ 0, 0, true } ).empty() );
+    SW_EXPECT_TRUE( load.collectRemainingScales( AutomationLoadRequest{ 50 } ).empty() );
+    SW_EXPECT_TRUE( load.collectRemainingScales( AutomationLoadRequest{ 0, 0, true } ).empty() );
 }
 
 // `{scale}` · `{scale*K}` 는 루트 · `<Launch>` · 단계의 값에서 이번 규모가 된다. 모양이 틀리거나 넘치면, 또 `<Load>` 가 없으면 거절한다 - 안 바뀐 글이 남으면 규모와 상관없는 부하를 잰다.

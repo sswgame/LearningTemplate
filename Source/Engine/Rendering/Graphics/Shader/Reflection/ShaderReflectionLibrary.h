@@ -50,9 +50,9 @@ namespace sw
          *          DLC 팩이 같은 폴더의 전체 경로로 이 파일을 싣는다. 런타임은 폴더의 매니페스트를 처음 읽을 때 붙은 팩의 이 파일들을 함께 합친다(`ShaderReflectionManifestCache::tryGet`).
          *          언리얼이 플러그인 · DLC 마다 셰이더 라이브러리를 따로 열어 함께 조회하는 자리다(기억에 의존).
          */
-        static string makeExtensionFileName( string_view dlcStem );
-        /** @brief @p fileName 이 `makeExtensionFileName` 이 지은 이름이면 true 입니다. 바탕 매니페스트 이름은 아니다. */
-        static bool isExtensionFileName( string_view fileName );
+        static string makeDLCManifestFileName( string_view dlcStem );
+        /** @brief @p fileName 이 `makeDLCManifestFileName` 이 지은 이름이면 true 입니다. 바탕 매니페스트 이름은 아니다. */
+        static bool isDLCManifestFileName( string_view fileName );
 
         /** @brief `filterManifest` 가 키 목록을 쓰는 방식입니다. */
         enum class KeyFilter : uint8

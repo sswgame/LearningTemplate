@@ -398,7 +398,7 @@ namespace sw
         const bool                      bFirstScale = bLaterScale == false && load.has_value() && _pRunner->isActive();
         if ( bFirstScale )
         {
-            _listLaterScale = load->findLaterScales( _loadRequest );
+            _listLaterScale = load->collectRemainingScales( _loadRequest );
             _pChain->repeatCurrentStage( _listLaterScale.size() );
         }
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).

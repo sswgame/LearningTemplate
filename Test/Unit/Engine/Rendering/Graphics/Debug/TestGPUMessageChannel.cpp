@@ -91,7 +91,7 @@ SW_TEST_CASE( GPUMessageTest, RecordNamesTheStageItCameFrom )
         record._x = row._x;
         record._y = row._y;
         utf8 arrWhere[constant::buffer::kMax64];
-        record.formatWhere( arrWhere, sizeof( arrWhere ) );
+        record.formatLocation( arrWhere, sizeof( arrWhere ) );
         SW_EXPECT_EQUAL( string( row._pWhere ), string( arrWhere ) );
     }
 }

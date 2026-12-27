@@ -297,22 +297,22 @@ namespace sw
             return static_cast<uint32>( listReflectionBytes.size() );
         }
 
-        /// @brief DLC 가 더하는 매니페스트 이름의 머리와 꼬리입니다(`ShaderReflectionLibrary::makeExtensionFileName`). 바탕 이름(`getManifestFileName`)과 같은 머리 · 꼬리다.
+        /// @brief DLC 가 더하는 매니페스트 이름의 머리와 꼬리입니다(`ShaderReflectionLibrary::makeDLCManifestFileName`). 바탕 이름(`getManifestFileName`)과 같은 머리 · 꼬리다.
         constexpr string_view kExtensionNamePrefix = "reflection.";
         constexpr string_view kExtensionNameSuffix = ".manifest";
 
         /**
-         * @brief RHI 폴더 @p binFolder 에 붙은 팩(DLC)이 더한 매니페스트(`ShaderReflectionLibrary::makeExtensionFileName`)를 @p ioMapEntry 에 합칩니다. 이미 있는 키는 덮지 않는다.
+         * @brief RHI 폴더 @p binFolder 에 붙은 팩(DLC)이 더한 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 @p ioMapEntry 에 합칩니다. 이미 있는 키는 덮지 않는다.
          * @details 폴더는 그 매니페스트를 처음 읽을 때 한 번만 훑는다. 쿠킹본 폴더가 없는 소스 실행은 합칠 것이 없다.
          */
-        void mergeExtensionManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& ioMapEntry )
+        void mergeDLCManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& ioMapEntry )
         {
             vector<AssetID> listManifestID;
             if ( AssetIO::collectAssets( AssetID{ binFolder }, kExtensionNameSuffix, listManifestID ) != AssetFolderListing::Listed )
                 return;
             for ( const AssetID& manifestID : listManifestID )
             {
-                if ( ShaderReflectionLibrary::isExtensionFileName( PathUtil::getFileNamePart( manifestID.view() ) ) == false )
+                if ( ShaderReflectionLibrary::isDLCManifestFileName( PathUtil::getFileNamePart( manifestID.view() ) ) == false )
                     continue;
                 ShaderReflectionLibrary::EntryMap extension;
                 if ( readManifestInternal( manifestID, extension ) == false )
@@ -330,14 +330,14 @@ namespace sw
         return "reflection.manifest";
     }
 
-    string ShaderReflectionLibrary::makeExtensionFileName( string_view dlcStem )
+    string ShaderReflectionLibrary::makeDLCManifestFileName( string_view dlcStem )
     {
         string name{ kExtensionNamePrefix };
         name.append( dlcStem ).append( kExtensionNameSuffix );
         return name;
     }
 
-    bool ShaderReflectionLibrary::isExtensionFileName( string_view fileName )
+    bool ShaderReflectionLibrary::isDLCManifestFileName( string_view fileName )
     {
         // 바탕 이름(`reflection.manifest`)은 머리와 꼬리가 `.` 하나를 함께 써 둘의 합보다 짧다 — 줄기가 있는 이름만 맞는다.
         const bool bNamed = StringUtil::startsWith( fileName, kExtensionNamePrefix ) && StringUtil::endsWith( fileName, kExtensionNameSuffix );
@@ -416,7 +416,7 @@ namespace sw
             const string                      manifestRelative = PathUtil::joinPath( binDirRel, ShaderReflectionLibrary::getManifestFileName() );
             if ( readManifestInternal( AssetID{ manifestRelative }, loaded ) == false )
                 loaded.clear();
-            mergeExtensionManifestsInternal( binDirRel, loaded ); // 산 DLC 가 본편 셰이더에 더한 변형
+            mergeDLCManifestsInternal( binDirRel, loaded ); // 산 DLC 가 본편 셰이더에 더한 변형
             manifestIter = _mapManifest.emplace( binDirRel, std::move( loaded ) ).first;
         }
 

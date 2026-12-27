@@ -25,7 +25,7 @@ namespace sw
         };
     } // namespace
 
-    void GPUMessageRecord::formatWhere( utf8* pOut, uint32 capacity ) const
+    void GPUMessageRecord::formatLocation( utf8* pOut, uint32 capacity ) const
     {
         if ( isPixel() )
             formatTruncated( pOut, capacity, "pixel %#,%#", _x, _y );
@@ -294,7 +294,7 @@ namespace sw
         utf8                     arrText[constant::buffer::kMax256];
         text.format( group._first._arrArgument, arrText, sizeof( arrText ) );
         utf8 arrWhere[constant::buffer::kMax64];
-        group._first.formatWhere( arrWhere, sizeof( arrWhere ) );
+        group._first.formatLocation( arrWhere, sizeof( arrWhere ) );
         switch ( ShaderMessageText::getSeverity( id ) )
         {
             case LogLevel::Info:

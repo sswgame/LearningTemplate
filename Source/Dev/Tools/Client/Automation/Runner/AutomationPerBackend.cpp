@@ -691,7 +691,7 @@ namespace sw
         const AutomationScenarioTable scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
         for ( const auto& [path, pScenario] : scenarioTable )
         {
-            const bool bMeasuresManyScales = pScenario != nullptr && pScenario->getTestParams()._load.has_value() && pScenario->getTestParams()._load->findLaterScales( params._loadRequest ).empty() == false;
+            const bool bMeasuresManyScales = pScenario != nullptr && pScenario->getTestParams()._load.has_value() && pScenario->getTestParams()._load->collectRemainingScales( params._loadRequest ).empty() == false;
             if ( bMeasuresManyScales )
             {
                 // 자식이 단계를 규모 수만큼 늘리면 부모가 센 단계 번호 · 보고 · 시한과 어긋난다. 재는 실행은 백엔드 하나다.

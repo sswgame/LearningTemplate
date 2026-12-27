@@ -184,7 +184,7 @@ namespace sw
          * @brief 본편 도메인의 셰이더 바이너리 @p binaryID 를 본편 팩 대신 싣는 DLC 도메인(`dlc/<이름>`, 정렬)입니다. 본편만의 닿음(@p uniqueBaseIncluded)이 요청하거나 닿은 출처가 없으면 빈 목록이다(본편 팩의 몫이거나 싣지 않는다).
          * @details 본편 셰이더의 변형을 DLC 의 머티리얼 · 파이프라인만 쓰면 본편 팩은 DLC 가 없을 때와 같아야 하고, 그 DLC 를 산 플레이어는 변형을 받아야 한다. 닿은 출처 묶음에 에셋을 둔 DLC 의 팩이
          *          그 변형을 전체 경로(`engine/shaders/bin/dx12/<파일>`)로 싣는다 — 런타임은 전체 경로를 붙은 모든 팩에서 먼저 찾는다(`PackManager`). 리플렉션은 DLC 팩의 덧붙임 매니페스트가 나른다
-         *          (`ShaderReflectionLibrary::makeExtensionFileName`). 언리얼이 DLC 머티리얼의 셰이더 맵을 DLC 의 셰이더 라이브러리에 싣고, 유니티가 번들마다 그 번들이 쓰는 변형을 싣는 자리다(기억에 의존).
+         *          (`ShaderReflectionLibrary::makeDLCManifestFileName`). 언리얼이 DLC 머티리얼의 셰이더 맵을 DLC 의 셰이더 라이브러리에 싣고, 유니티가 번들마다 그 번들이 쓰는 변형을 싣는 자리다(기억에 의존).
          * @param uniqueIncluded 뿌리 전부의 닿음
          */
         [[nodiscard]] static vector<string> findShaderVariantDLCs( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded, const string& binaryID );

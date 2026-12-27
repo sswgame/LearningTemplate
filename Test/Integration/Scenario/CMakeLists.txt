@@ -161,7 +161,7 @@ if(soak_count GREATER 0)
 endif()
 
 # 부하 시나리오 하나 — 항목 `Scenario.<묶음>.[editor.]load.<이름>` 하나(라벨 load)가 `<Load frames="N" scales="a,b" scope="…"/>` 의 규모를 한 프로세스에서 작은 값부터 잰다
-# (`AutomationLoad::findLaterScales` — 규모 사이에 게임을 처음부터 다시 세우고 최고치를 다시 센다). 큰 규모가 작은 규모를 품어 앞 규모가 데운 풀 · 캐시가 뒤 규모의 최고치를 넘지 않고,
+# (`AutomationLoad::collectRemainingScales` — 규모 사이에 게임을 처음부터 다시 세우고 최고치를 다시 센다). 큰 규모가 작은 규모를 품어 앞 규모가 데운 풀 · 캐시가 뒤 규모의 최고치를 넘지 않고,
 # 프로세스 메모리는 예산이 가장 작은 규모(첫 창)만 본다. 다른 부하 시나리오와는 프로세스를 나누지 않는다 — 앞 시나리오의 잔재가 예산 값에 섞이고, 몫이 돌지 않는 날에 값이 달라진다.
 # 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨이 `load` 하나라
 # 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고 `ctest -L ^load$` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를

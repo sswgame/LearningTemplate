@@ -253,19 +253,19 @@ namespace sw
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.WallFramesMsUs", "[Profile] wall  %# frames in %# ms  = %# us/frame", frames, _report._elapsedMicro / constant::time::kMicrosecondsPerMillisecond, _report._microPerFrame );
         reportHitches();
         reportAllocations( frames );
-        closeWindow( profiler );
+        closeMeasureWindow( profiler );
         return true;
     }
 
-    void FrameProfileSessionSubsystem::resetWindow()
+    void FrameProfileSessionSubsystem::resetMeasureWindow()
     {
         if ( _bActive == SW_TRUE && _bReported == SW_FALSE )
-            closeWindow( engine::getSubsystem<FrameProfilerSubsystem>() ); // 앞 시나리오가 창을 다 채우기 전에 졌다
+            closeMeasureWindow( engine::getSubsystem<FrameProfilerSubsystem>() ); // 앞 시나리오가 창을 다 채우기 전에 졌다
         _bActive   = SW_FALSE;
         _bReported = SW_FALSE;
     }
 
-    void FrameProfileSessionSubsystem::closeWindow( FrameProfilerSubsystem& profiler )
+    void FrameProfileSessionSubsystem::closeMeasureWindow( FrameProfilerSubsystem& profiler )
     {
         // 제가 연 기록만 닫는다 — 시작이 실패했으면(이미 다른 `profile.trace record` 가 돈다) 그 기록을 일찍 끊지 않는다.
         if ( _window._bTraceRecordingStarted )

@@ -934,7 +934,7 @@ namespace sw
         return static_cast<uint32>( selected );
     }
 
-    vector<uint32> AutomationLoad::findLaterScales( const AutomationLoadRequest& request ) const
+    vector<uint32> AutomationLoad::collectRemainingScales( const AutomationLoadRequest& request ) const
     {
         vector<uint32> listLater;
         if ( request._scale != 0 || request._bCheckOnly )
