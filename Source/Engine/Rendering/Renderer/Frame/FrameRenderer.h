@@ -406,7 +406,7 @@ namespace sw
         const GPUFrameTimer& getGPUFrameTimer() const { return _state._gpuFrameClock; }
 
         /** @brief 패스 타입에 해당하는 엔진 PSO 입니다. 없으면 0 입니다. */
-        RHIPipelineStateHandle getEnginePSO( RenderPassKind passType ) const;
+        RHIPipelineStateHandle getEnginePSO( hashed_string passType ) const;
         /**
          * @brief 거르기 @p filter 의 패스가 이 배치를 그리는지 반환합니다. 패스가 머티리얼 define 으로 배치를 거르면(메시 외곽선) 퍼뮤테이션에 그 define 이 있어야 합니다.
          * @details 판정은 `MaterialPassFilter::shouldDraw` 하나로 한다. 머티리얼 PSO 변형과 셰이더 쿠커도 같은 판정을 쓴다. 드로우 루프(`FrameRecorder`)와 같은 함수다.

@@ -177,132 +177,63 @@ namespace sw
                 const bool                bPostOff = settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality;
                 if ( info.shouldSkipWithoutPostProcess() && bPostOff )
                     return false;
-                SW_ASSERT( info.isViewPass() ); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
+                const bool bViewPass = info.isViewPass(); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
+                SW_ASSERT( bViewPass );
+                if ( bViewPass == false )
+                    return false;
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
                 const bool                bShowsScene  = viewModeInfo.usesSceneEffects(); // 값 보기 · 와이어프레임이 아니라 장면 색을 그리는 뷰다
                 // 하늘 패스와 같은 판정이다(값 보기는 하늘을 그리지 않는다).
                 const bool bShowsClouds = bShowsScene && sceneState._bVolumetricClouds == SW_TRUE;
-                // 종류마다 case 를 둔다. `default` 가 없어 종류를 더하면 -Werror=switch 가 여기서 멈춘다. 늘 켜진 종류도 적는다(규칙을 정하지 않은 종류가 늘 켜진 채 지나가지 않게).
-                switch ( pass._type )
+                // 조건은 패스 종류 표의 칸이다(`RenderPassKindInfo::getViewCondition`) — 종류를 더해도 여기를 고치지 않는다. `default` 가 없어 조건을 더하면 -Werror=switch 가 여기서 멈춘다.
+                switch ( info.getViewCondition() )
                 {
-                    case RenderPassKind::ForwardOpaque:
-                    case RenderPassKind::GBuffer:
-                    case RenderPassKind::Lighting:
-                    case RenderPassKind::Transparent:
-                    case RenderPassKind::SSAO:
-                    case RenderPassKind::Bloom:
-                    case RenderPassKind::BloomDownsample:
-                    case RenderPassKind::BloomUpsample:
-                    case RenderPassKind::Outline:
-                    case RenderPassKind::Tonemap:
-                    case RenderPassKind::Present:
-                    case RenderPassKind::MeshOutline:
-                    case RenderPassKind::MeshOutlineDepth:
-                    case RenderPassKind::Sky:
-                    case RenderPassKind::Canvas:
-                    case RenderPassKind::ForwardOnlyOpaque:
-                    case RenderPassKind::HighlightOutline:
-                    case RenderPassKind::HighlightSense:
-                    case RenderPassKind::HighlightOccludedMask:
-                    case RenderPassKind::HighlightOccluded:
-                    case RenderPassKind::Fog:
-                    case RenderPassKind::SceneColorCopy:
-                    case RenderPassKind::SceneDepthCopy:
-                    case RenderPassKind::ScreenSpaceGI:
-                    case RenderPassKind::LensFlare:
-                    case RenderPassKind::LateOcclusion:
-                    case RenderPassKind::Compute:
-                    case RenderPassKind::Fullscreen:
+                    case RenderPassViewCondition::Always:
                         return true;
-                    case RenderPassKind::Shadow:
+                    case RenderPassViewCondition::ShadowTiles:
                         // 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다. 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
                         return pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || sceneState._bLocalShadows == SW_TRUE;
-                    case RenderPassKind::ShadowMoment:
+                    case RenderPassViewCondition::ShadowMomentFilter:
                         return ShadowFilter::usesMomentMap( static_cast<ShadowFilterMode>( frameSettings._shadowFilter ) );
-                    case RenderPassKind::DepthPrepass:
+                    case RenderPassViewCondition::FilledSurfaces:
                         // 와이어프레임(겹침 아님)은 선만 그린다. 면 깊이를 먼저 쓰면 뒤 선이 가려지고 앞 선이 면 깊이와 다투어 끊긴다(프리패스 없는 파이프라인과 같은 그림으로).
                         return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
-                    case RenderPassKind::ContactShadow:
+                    case RenderPassViewCondition::ContactShadows:
                         // 접촉 그림자를 켠 빛이 없는 프레임은 마스크가 모두 1 이다.
                         return sceneState._bContactShadows == SW_TRUE;
-                    case RenderPassKind::TAA:
+                    case RenderPassViewCondition::TemporalAntiAliasing:
                         // 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameRecorder::applyViewProjection).
                         return frameSettings._antiAliasing == AntiAliasingMethod::TAA;
-                    case RenderPassKind::DepthOfField:
+                    case RenderPassViewCondition::DepthOfField:
                         // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
                         return frameSettings._bDepthOfField != SW_FALSE && settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f;
-                    case RenderPassKind::MotionBlur:
-                    case RenderPassKind::MotionBlurTileMax:
-                    case RenderPassKind::MotionBlurNeighborMax:
+                    case RenderPassViewCondition::MotionBlur:
                         return frameSettings._bMotionBlur != SW_FALSE && bMotionStill == false;
-                    case RenderPassKind::Distortion:
-                    case RenderPassKind::DistortionApply:
+                    case RenderPassViewCondition::DistortionBatches:
                         return bShowsScene && sceneState._bDistortionBatches == SW_TRUE;
-                    case RenderPassKind::WeightedTransparent:
+                    case RenderPassViewCondition::OrderIndependentBatches:
                         // 보기 모드와 무관하다 — 정렬 반투명이 뺀 배치라 값 보기에서도 여기서 그린다.
                         return sceneState._bOrderIndependentBatches == SW_TRUE;
-                    case RenderPassKind::ScreenSpaceReflection:
+                    case RenderPassViewCondition::ScreenSpaceReflection:
                         return settings.usesPostProcess() && settings._postProcess._screenSpaceReflectionIntensity > 0.0f;
-                    case RenderPassKind::Decal:
+                    case RenderPassViewCondition::Decals:
                         // 값 보기는 데칼을 덮지 않는다. 꺼지면 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다.
                         return bShowsScene && sceneState._bDecals == SW_TRUE;
-                    case RenderPassKind::PostProcessMaterial:
+                    case RenderPassViewCondition::PostProcessMaterials:
                         // 이 자리에 읽기를 마친 블렌더블이 없으면 꺼지고 출력이 원본을 가리킨다.
                         return settings.shouldDrawPostProcessMaterial( pass._blendableLocation );
-                    case RenderPassKind::VolumetricClouds:
+                    case RenderPassViewCondition::VolumetricClouds:
                         return bShowsClouds;
-                    case RenderPassKind::CloudShadow:
+                    case RenderPassViewCondition::CloudShadows:
                         return bShowsClouds && frameSettings._bCloudShadows != SW_FALSE;
-                    case RenderPassKind::CloudFarBake:
+                    case RenderPassViewCondition::CloudFarBake:
                         return bShowsClouds && frameSettings._bCloudFarBake != SW_FALSE;
-                    case RenderPassKind::SkyTransmittanceLUT:
-                    case RenderPassKind::SkyMultiScatteringLUT:
-                    case RenderPassKind::SkyViewLUT:
-                    case RenderPassKind::SkyAerialPerspective:
+                    case RenderPassViewCondition::SkyAtmosphere:
                         // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다.
                         return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE;
-                    case RenderPassKind::VolumetricFog:
-                    case RenderPassKind::VolumetricFogIntegrate:
+                    case RenderPassViewCondition::VolumetricFog:
                         // 안개 패스와 같은 판정이다(값 보기는 안개를 그리지 않는다).
                         return bShowsScene && sceneState._bVolumetricFog == SW_TRUE;
-                    // 뷰 패스가 아닌 종류(프레임 패스 · 내부 슬롯)는 뷰 그래프에 오지 않는다.
-                    case RenderPassKind::Invalid:
-                    case RenderPassKind::ForwardOpaqueNoDepthWrite:
-                    case RenderPassKind::GPUCull:
-                    case RenderPassKind::InstanceAnimation:
-                    case RenderPassKind::InstanceSort:
-                    case RenderPassKind::InstanceSortMultiPass:
-                    case RenderPassKind::MeshMorph:
-                    case RenderPassKind::MeshSkin:
-                    case RenderPassKind::LightGrid:
-                    case RenderPassKind::VFXSimulation:
-                    case RenderPassKind::VFXMeshInstance:
-                    case RenderPassKind::VFXParticleSort:
-                    case RenderPassKind::DepthHistory:
-                    case RenderPassKind::AutoExposure:
-                    case RenderPassKind::UpscaleEasu:
-                    case RenderPassKind::UpscaleRcas:
-                    case RenderPassKind::HZBBuild:
-                    case RenderPassKind::SceneVoxelize:
-                    case RenderPassKind::ProbeUpdate:
-                    case RenderPassKind::CanvasMarker:
-                    case RenderPassKind::ShadowCacheRestore:
-                    case RenderPassKind::VirtualShadowPageClear:
-                    case RenderPassKind::NanCheck:
-                    case RenderPassKind::IndirectArgsReset:
-                    case RenderPassKind::VisibleInstanceBlockOffsets:
-                    case RenderPassKind::VisibleInstanceCompact:
-                    case RenderPassKind::IndirectArgsCompact:
-                    case RenderPassKind::DeferredTileClassify:
-                    case RenderPassKind::AutoExposureHistogram:
-                    case RenderPassKind::DisplayEncodeHDR10:
-                    case RenderPassKind::DisplayEncodeScRGB:
-                    case RenderPassKind::DisplayCompositeUI:
-                    case RenderPassKind::MeshletCull:
-                    case RenderPassKind::StrandHairSimulate:
-                    case RenderPassKind::WaterRippleSimulate:
-                    case RenderPassKind::Count:
-                        break;
                 }
                 return false;
             }
@@ -432,7 +363,7 @@ namespace sw
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
         // 복사 PSO 와 같은 포맷 한 곳
-        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
+        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( "DepthHistory" ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
         if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
@@ -523,7 +454,7 @@ namespace sw
     void FrameViewResources::updateDeferredTileCapacity( FrameViewTarget& view )
     {
         // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
-        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
+        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( "Lighting" );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
         static const hashed_string                 s_albedoName{ GBufferLayout::kAlbedoName };

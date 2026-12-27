@@ -114,15 +114,15 @@ namespace
  */
 SW_TEST_CASE( RenderPassKindInfoTest, BlendMatchesHowThePassDraws )
 {
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayCompositeUI ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Canvas ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fog ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection ).getBlend() == RenderPassBlend::Premultiplied );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Transparent ).getBlend() == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Decal ).getBlend() == RenderPassBlend::Straight );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayEncodeHDR10 ).getBlend() == RenderPassBlend::None );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DisplayEncodeScRGB ).getBlend() == RenderPassBlend::None );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Present ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DisplayCompositeUI" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Canvas" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Fog" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ScreenSpaceReflection" ).getBlend() == RenderPassBlend::Premultiplied );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Transparent" ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Decal" ).getBlend() == RenderPassBlend::Straight );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DisplayEncodeHDR10" ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DisplayEncodeScRGB" ).getBlend() == RenderPassBlend::None );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Present" ).getBlend() == RenderPassBlend::None );
 }
 
 /**
@@ -133,11 +133,11 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
 {
     const auto hasRole = []( uint64 mask, EngineTextureRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
-    const uint64 taa = RenderPassKindInfo::find( RenderPassKind::TAA ).getReadableRoleMask();
+    const uint64 taa = RenderPassKindInfo::find( "TAA" ).getReadableRoleMask();
     SW_EXPECT_TRUE( hasRole( taa, EngineTextureRole::SourceColor ) );
     SW_EXPECT_TRUE( hasRole( taa, EngineTextureRole::GBufferAlbedo ) );
     SW_EXPECT_FALSE( hasRole( taa, EngineTextureRole::Distortion ) );
-    SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, RenderPassKindInfo::find( RenderPassKind::Shadow ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
+    SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, RenderPassKindInfo::find( "Shadow" ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
 
     EngineTextureRole role = EngineTextureRole::Invalid;
     SW_EXPECT_TRUE( tryParseRoleIndexVariable( "g_SceneDepthIndex", role ) );
@@ -158,8 +158,8 @@ SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
  */
 SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWithTheirShader )
 {
-    const RenderPassKindInfo& prepass = RenderPassKindInfo::find( RenderPassKind::DepthPrepass );
-    const RenderPassKindInfo& shadow  = RenderPassKindInfo::find( RenderPassKind::Shadow );
+    const RenderPassKindInfo& prepass = RenderPassKindInfo::find( "DepthPrepass" );
+    const RenderPassKindInfo& shadow  = RenderPassKindInfo::find( "Shadow" );
     const vector<string>      listDeform{ string( kMaterialVertexDeformDefine ) };
     const vector<string>      listDeformNoShadow{ string( kMaterialVertexDeformDefine ), string( kMaterialShadowCastOffDefine ) };
     const vector<string>      listDeformDither{ string( kMaterialVertexDeformDefine ), string( kAppearanceDitherDefine ) };
@@ -184,12 +184,29 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 SW_TEST_CASE( RenderPassKindInfoTest, NoMeshPassDrawsPostProcessMaterials )
 {
     const vector<string> listPostProcess{ string( kMaterialDomainPostProcessDefine ) };
-    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
     {
-        SW_EXPECT_FALSE( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).getDefaultMaterialFilter().shouldDraw( &listPostProcess ) );
+        SW_EXPECT_FALSE( info.getDefaultMaterialFilter().shouldDraw( &listPostProcess ) );
     }
     SW_EXPECT_TRUE( supportsFadeDither( BlendMode::Opaque ) );
     SW_EXPECT_FALSE( supportsFadeDither( BlendMode::Transparent ) );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 종류의 정체는 줄의 이름이다 — 리터럴 열쇠와 데이터에서 온 이름(대소문자 무시)이 같은 줄을 찾고, 빈 이름은 Invalid 줄이고, 표에 없는 이름은 줄이 없다
+ * @details 변이: 이름 색인(`RenderPassKindTable::makeNameIndex`)의 정렬이 틀리면 줄마다 도는 첫 단언이, `RenderPassKindKey` 가 빈 이름을 Invalid 로 보내지 않으면 넷째 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, KindsAreFoundByNameKey )
+{
+    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+    {
+        SW_EXPECT_TRUE( RenderPassKindInfo::tryGet( hashed_string{ info.getName() } ) == &info );
+        SW_EXPECT_TRUE( &kRenderPassKindTable._arrRow[info.getIndex()] == &info );
+    }
+    static_assert( RenderPassKindInfo::find( "GPUCull" ).isFramePass(), "리터럴 이름은 컴파일 때 줄을 찾는다" );
+    SW_EXPECT_TRUE( &RenderPassKindInfo::find( "GPUCull" ) == &RenderPassKindInfo::find( hashed_string{ "gpucull" } ) ); // XML 의 철자는 대소문자를 가리지 않는다
+    SW_EXPECT_TRUE( &RenderPassKindInfo::find( hashed_string{} ) == &kRenderPassKindTable._arrRow[0] );
+    SW_EXPECT_TRUE( RenderPassKindInfo::tryGet( hashed_string{ "NoSuchPassKind" } ) == nullptr );
 }
 
 /**
@@ -198,7 +215,7 @@ SW_TEST_CASE( RenderPassKindInfoTest, NoMeshPassDrawsPostProcessMaterials )
  */
 SW_TEST_CASE( RenderPassKindInfoTest, MeshOutlineDepthDrawsTheShellWithTheMaterialShader )
 {
-    const RenderPassKindInfo& outlineDepth = RenderPassKindInfo::find( RenderPassKind::MeshOutlineDepth );
+    const RenderPassKindInfo& outlineDepth = RenderPassKindInfo::find( "MeshOutlineDepth" );
     const vector<string>      listOutline{ string( kMaterialOutlineDefine ) };
     const vector<string>      listCutoff{ string( kMaterialOutlineDefine ), string( kMaterialAlphaCutoffDefine ) };
     const vector<string>      listDither{ string( kMaterialOutlineDefine ), string( kAppearanceDitherDefine ) };
@@ -220,9 +237,8 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
     const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     uint32 passDefineCount = 0;
-    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
     {
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) );
         if ( info.getPassDefine() == nullptr )
             continue;
         SW_REQUIRE_TRUE( info.getDefaultShader() != nullptr ); // 표 검사가 이미 막지만 아래 역참조의 전제다

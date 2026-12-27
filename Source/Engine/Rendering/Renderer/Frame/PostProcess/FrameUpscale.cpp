@@ -60,21 +60,21 @@ namespace sw
         const bool                     bSmaller   = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
         const bool                     bCandidate = _pDevice != nullptr && bSpatial && bSmaller && view._settings._upscaleZoom == 0 && pool.hasSize();
         const RenderGraphPassDesc*     pTonemap   = _pipeline.findTonemapPass();
-        const bool                     bPostChain = pTonemap != nullptr && pTonemap->_type == RenderPassKind::Present;
+        const bool                     bPostChain = pTonemap != nullptr && pTonemap->_type == "Present";
         // 이 파이프라인은 Present 가 톤맵까지 한다 — 키울 톤맵한 중간 그림이 없다(EASU 는 톤맵한 색을 받는다). 데이터(파이프라인)와 설정이 맞지 않는 것을 알린다.
         if ( bCandidate && bPostChain )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameUpscale.PipelineTonemapsPresentPass", "Pipeline '%#' tonemaps in its Present pass - FSR 1 needs a tonemapped image to upscale, so this view is upscaled linearly",
                                   _pipeline.getDesc()._name.c_str() );
         }
-        const bool bUpscale = bCandidate && bPostChain == false && _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) != nullptr;
+        const bool bUpscale = bCandidate && bPostChain == false && _psoManager.getEnginePSO( "UpscaleEasu" ) != nullptr;
         if ( bUpscale == false )
         {
             releaseUpscaleIntermediate( view );
             return;
         }
         // EASU PSO 와 같은 포맷 한 곳
-        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( viewportWidth, viewportHeight, RenderPassKindInfo::find( RenderPassKind::UpscaleEasu ).getColorFormats()[0] );
+        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( viewportWidth, viewportHeight, RenderPassKindInfo::find( "UpscaleEasu" ).getColorFormats()[0] );
         if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGB10A2 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );
@@ -95,7 +95,7 @@ namespace sw
         IRHIPassCommandList& cmd = *context._pCmd;
         context.beginRenderPass( RHIRenderPassBeginInfo::color( view._upscaleIntermediate._texture, RHIRenderPassLoadOp::DontCare )
                                      .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._desc._width, view._upscaleIntermediate._desc._height } ) );
-        context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) );
+        context.setPipeline( _psoManager.getEnginePSO( "UpscaleEasu" ) );
         // 원본 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor 칸(fsr1.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         shadermath::FSRRootConstants constants{};
         constants._source             = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
@@ -115,7 +115,7 @@ namespace sw
 
     void FrameUpscale::drawUpscaleRcas( FramePassContext& context, const FrameViewTarget& view, RHIFormat targetFormat, uint32 quarterTurns ) const
     {
-        const RHIPipelineStateHandle pso = _psoManager.findOutputPSO( RenderPassKind::UpscaleRcas, targetFormat ); // 셋업에 없으면 멈춘다
+        const RHIPipelineStateHandle pso = _psoManager.findOutputPSO( "UpscaleRcas", targetFormat ); // 셋업에 없으면 멈춘다
         IRHIPassCommandList&         cmd = *context._pCmd;
         context.setPipeline( pso );
         shadermath::FSRRootConstants constants{};

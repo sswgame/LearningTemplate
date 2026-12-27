@@ -150,8 +150,8 @@ namespace sw
          */
         bool isPassDisabledInView( uint32 passIndex ) const;
         /**
-         * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass<종류>()` 의 답)가 이번 뷰에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
-         * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass<종류>` 가 컴파일 오류로 거절해, 그 종류를 넣어 조용히 false 가 되는 길이 없다.
+         * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass( 종류 )` 의 답)가 이번 뷰에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
+         * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass` 가 오류를 남기고 거절한다.
          */
         bool isPassEnabledInView( const RenderGraphPassDesc* pPass ) const;
         /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
@@ -258,7 +258,7 @@ namespace sw
         struct PassExecuteInput
         {
             FramePassContext&                                      _context;
-            RenderPassKind                                         _passType;
+            hashed_string                                          _passType;
             const RenderGraphPassDesc&                             _passDesc;            ///< 패스 서술
             const vector<RenderGraphPassDesc::ResolvedAttachment>& _declaredColor;       ///< 선언한 컬러 출력(선언 순서). kDrawsDeclaredColor 패스는 비어 있지 않다
             hashed_string                                          _passDepth;           ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
@@ -294,7 +294,7 @@ namespace sw
             RHIBufferHandle                                    _slotStream{ 0 }; ///< 인스턴스 슬롯 스트림(슬롯 1)
             RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 모든 컬링 슬롯의 간접 인자
             uint32                                             _argsBase{ 0 };   ///< 이 패스의 슬롯 구간이 시작하는 원소(`GPUCullLayout::getArgsBase`)
-            RenderPassKind                                     _passType{};
+            hashed_string                                      _passType{};
             const MaterialPassFilter*                          _pMaterialFilter{ nullptr };              ///< 이 패스가 그리는 머티리얼(패스 서술의 거르기 · 서술이 없으면 표의 기본값)
             ShadowCasterFilter                                 _casterFilter{ ShadowCasterFilter::All }; ///< 그림자 캐시의 정적 · 움직임 거르기(패스 컨텍스트의 값)
             uint8                                              _highlightStyleFilter{ 0 };               ///< 강조 패스가 그리는 방식의 비트(`shouldDrawHighlightBatch`). 0 이면 거르지 않는다
@@ -373,7 +373,7 @@ namespace sw
     private:
         /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 뷰 패스 종류가 아니면 nullptr 입니다. */
         FUNCTION( DevOnly )
-        static PassExecutor findPassExecutor( RenderPassKind type );
+        static PassExecutor findPassExecutor( hashed_string type );
         /** @brief 그림자 패스입니다. 깊이 첨부의 역할이 그릴 타일을 고른다(ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일). */
         void executeShadowPass( const PassExecuteInput& input );
         /** @brief 깊이 프리패스입니다. 그린 프레임은 뒤 불투명 패스가 깊이 쓰기 없는 슬롯으로 그린다(`_bHasExecutedDepthPrepass`). */
@@ -398,6 +398,17 @@ namespace sw
         void executeFullscreenOverOutput( const PassExecuteInput& input, RHIPipelineStateHandle pso, RHIBufferSRVIndex passBuffer = kInvalidDescriptorIndex );
         /** @brief 일반 풀스크린 패스(테이블의 kGenericFullscreen)입니다. 선언한 입력을 모두 바인딩하고 선언한 첫 컬러 출력에 그립니다. 이 뷰에서 빠진 패스(`FrameViewResources::applyViewPassSelection`)는 기록하지 않습니다. */
         void executeGenericFullscreenPass( const PassExecuteInput& input );
+        /**
+         * @brief 일반 풀스크린 원형의 그리기 앞 단계입니다 — 이 뷰에서 빠진 패스를 거르고, 컴퓨트 구현이면 그것으로 돌리고, 선언한 입력을 걸고, 톤맵 패스면 자동 노출을 기록합니다.
+         * @return 부른 쪽이 첫 컬러 출력에 그리면 true 입니다. false 면 이 패스의 일은 끝났다(빠졌거나 컴퓨트 구현이 돌았다).
+         */
+        [[nodiscard]] bool prepareGenericFullscreenPass( const PassExecuteInput& input );
+        /** @brief 톤맵 패스입니다. 일반 풀스크린과 같고, 톤맵이 화면에 바로 그릴 수 있는 뷰(`FrameViewTarget::_bTonemapToOutput`)는 주 출력에 그립니다(`drawTonemapToOutput`). */
+        void executeTonemapPass( const PassExecuteInput& input );
+        /** @brief 디퍼드 조명 패스입니다. 타일 분류를 쓸 수 있으면 타일로(`executeTiledLighting`), 아니면 일반 풀스크린 한 장으로 그립니다. */
+        void executeLightingPass( const PassExecuteInput& input );
+        /** @brief 먼 구름 맵 굽기입니다. 일반 풀스크린과 같고, 맵이 이미 있는 프레임은 이번 열 묶음만 가위로 칠합니다(`executeFullscreenColumnSlice`). */
+        void executeCloudFarBakePass( const PassExecuteInput& input );
         /**
          * @brief 일반 풀스크린 패스의 컴퓨트 구현(`_implementation="Compute"` — 블룸 다운샘플 · 피사계 심도)입니다. 원본 · 깊이를 bindless SRV 로, 출력을 RW 로 묶고 8x8 그룹으로 디스패치합니다.
          * @details 효과의 값(블룸 문턱 · 렌즈 · 역뷰-투영 4 열)은 엔진 상수에서 루트 상수로 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 네이티브 bindless 에서만 부른다.
@@ -435,11 +446,11 @@ namespace sw
         void executeHighlightPass( const PassExecuteInput& input );
         /** @brief 하늘입니다. 씬에 하늘이 없거나 뎁스 · 컬러 출력이 없으면 그리지 않습니다. */
         void executeSkyPass( const PassExecuteInput& input );
-        /** @brief 볼륨 구름입니다 — 뷰의 기록을 걸고 저해상도 출력에 걸은 뒤 출력을 기록에 복사합니다. 일반 풀스크린 패스의 실행(`executeGenericFullscreenPass`)이 부릅니다. */
+        /** @brief 볼륨 구름입니다 — 뷰의 기록을 걸고 저해상도 출력에 걸은 뒤 출력을 기록에 복사합니다. 종류의 줄이 이 원형을 고른다(`executor( "VolumetricClouds" )`). */
         void executeVolumetricCloudsPass( const PassExecuteInput& input );
-        /** @brief 볼륨 안개의 froxel 주입 · 누적입니다 — 주입은 기록 비율 · 그림자 표본 수를 상수로 건다. 첨부가 froxel 격자 크기가 아니면 오류를 한 번 남기고 그리지 않습니다. */
+        /** @brief 볼륨 안개의 froxel 주입입니다 — 기록 비율 · 그림자 표본 수를 상수로 걸고 지역 안개 볼륨 버퍼를 건다. 누적 단계는 일반 풀스크린 원형으로 돈다. */
         void executeVolumetricFogPass( const PassExecuteInput& input );
-        /** @brief 안개 패스(`RenderPassKind::Fog`)를 실행합니다. 안개가 없거나 표면 값 보기에서는 그리지 않습니다. 안개 상수는 `FrameFog` 가, 볼륨은 선언한 FogVolume 입력이 준다. */
+        /** @brief 안개 패스(`Fog`)를 실행합니다. 안개가 없거나 표면 값 보기에서는 그리지 않습니다. 안개 상수는 `FrameFog` 가, 볼륨은 선언한 FogVolume 입력이 준다. */
         void executeFogPass( const PassExecuteInput& input );
         /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
         void executeDistortionPass( const PassExecuteInput& input );
@@ -465,7 +476,7 @@ namespace sw
          * @details 베이스 패스(G버퍼 · 포워드 불투명)가 셋을 읽어 셰이딩 전에 표면에 섞는다(언리얼 DBuffer). 데칼이 없는 뷰 · 표면 값 보기는 뷰 패스 고르기가 이 패스를 뺀다.
          */
         void executeDecalPass( const PassExecuteInput& input );
-        /** @brief 렌즈 플레어 패스(`RenderPassKind::LensFlare`)를 실행합니다. 주 시점이 아니거나 스프라이트가 없으면 그리지 않습니다. 스프라이트는 `LensFlareSpriteBuffer` 가 기록 전에 올렸다. */
+        /** @brief 렌즈 플레어 패스(`LensFlare`)를 실행합니다. 주 시점이 아니거나 스프라이트가 없으면 그리지 않습니다. 스프라이트는 `LensFlareSpriteBuffer` 가 기록 전에 올렸다. */
         void executeLensFlarePass( const PassExecuteInput& input );
         /** @brief 최종 출력(백버퍼 · 캡처 · 렌더 텍스처)으로의 블릿입니다. 화면 사각형 · 정수 업스케일 뷰포트를 적용합니다. */
         void executePresentPass( const PassExecuteInput& input );
@@ -508,7 +519,7 @@ namespace sw
          * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
          */
         RHITextureSRVIndex transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
-        /** @brief 이름 바인딩 풀스크린 패스(`RenderPassKind::Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
+        /** @brief 이름 바인딩 풀스크린 패스(`Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
         void executeFullscreenPass( const PassExecuteInput& input );
         /** @brief 패스 @p passDesc 의 첫 컬러 출력의 기록입니다(시간 누적 패스가 자기 지난 출력을 읽는다). 기록이 없으면 nullptr 입니다. */
         const FrameViewHistory* findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const;
@@ -572,7 +583,7 @@ namespace sw
         /** @brief 이 패스의 `g_Flags` 비트 하나(`shaderslot::kPassFlag*`)를 켜거나 끕니다. 다른 비트는 그대로 둡니다. */
         static void setPassFlag( FramePassContext& context, uint32 flag, bool bEnabled );
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
-        RenderResolutionSpace findPassResolutionSpace( RenderPassKind type ) const;
+        RenderResolutionSpace findPassResolutionSpace( hashed_string type ) const;
         /**
          * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭). 그 역할에서 나온 패스 값(원본 텍셀)도 맞춘다.
          */

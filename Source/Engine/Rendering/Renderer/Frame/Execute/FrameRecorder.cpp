@@ -155,7 +155,7 @@ namespace sw
             {
                 return ContainerUtil::containsIf( desc._listPass, [&desc, &name]( const RenderGraphPassDesc& pass )
                 {
-                    if ( pass._type != RenderPassKind::SceneColorCopy || VectorUtil::contains( pass._listOutput, name ) == false )
+                    if ( pass._type != "SceneColorCopy" || VectorUtil::contains( pass._listOutput, name ) == false )
                         return false;
                     const RenderGraphPassDesc::ResolvedAttachment* const pInput  = pass.findInputByRole( EngineTextureRole::SourceColor );
                     const RenderPassAttachment* const                    pSource = pInput != nullptr ? desc.findAttachment( pInput->_attachment ) : nullptr;
@@ -792,7 +792,7 @@ namespace sw
         {
             const float32 sensorHeightMeters = lens._sensorHeight / kMillimetersPerMeter;
             // 반지름은 피사계 심도 패스가 그리는 해상도 공간의 px 다(디퍼드는 TAA 뒤라 출력 공간 — 시간 업스케일이면 렌더보다 크다).
-            const uint32 passHeight = pool.getExtent( findPassResolutionSpace( RenderPassKind::DepthOfField ), false );
+            const uint32 passHeight = pool.getExtent( findPassResolutionSpace( "DepthOfField" ), false );
             cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( 4.0f * lens._aperture * lens._focusDistance );
         }
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ),
@@ -811,7 +811,7 @@ namespace sw
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), flags );
     }
 
-    RenderResolutionSpace FrameRecorder::findPassResolutionSpace( RenderPassKind type ) const
+    RenderResolutionSpace FrameRecorder::findPassResolutionSpace( hashed_string type ) const
     {
         // 종류 칸 조회다(부르는 DepthOfField 는 한 번만 두는 종류). 뷰마다 패스 목록을 훑지 않는다.
         const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
@@ -923,7 +923,7 @@ namespace sw
     {
         // Present 의 SourceColor 입력이 원본이다(계약의 필수 입력 — 로드가 선언을 요구한다). 이름 후보로 "가장 나중 컬러" 를 짐작하지 않는다.
         // Present 는 파이프라인에 한 번이라 종류 칸(`findUniquePass`)이 바로 답한다 — 패스 목록을 프레임마다 훑지 않는다.
-        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass( "Present" );
         if ( pPresent == nullptr )
             return hashed_string{};
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : pPresent->_listResolvedInput )
@@ -991,7 +991,7 @@ namespace sw
         const bool bNoChecks = _pDebugChecks == nullptr || pDevice == nullptr;
         if ( bNoChecks || _pDebugChecks->isNanCheckActive() == false )
             return;
-        _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getDesc()._listPass, _state.getMainView()._transientPool, _psoManager.getComputePSO( RenderPassKind::NanCheck ) );
+        _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getDesc()._listPass, _state.getMainView()._transientPool, _psoManager.getComputePSO( "NanCheck" ) );
     }
 
     bool FrameRecorder::registerPassCallbacks()
@@ -1061,7 +1061,7 @@ namespace sw
                 addExtensionPasses( ExtensionInjectionPoint::PostRenderView );
         };
 
-        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다 — PSO 와 실행이 같은 판정을 본다(`FramePSOManager::createPassPSOs` · `executeGenericFullscreenPass`).
+        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다 — PSO 와 실행이 같은 판정을 본다(`FramePSOManager::createPassPSOs` · `prepareGenericFullscreenPass`).
         const bool                 bNativeBindless = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling();
         const RenderGraphPassDesc* pTonemapPass    = _pipelineResource.findTonemapPass();
         for ( uint32 index = 0; index < passCount; ++index )
@@ -1509,7 +1509,7 @@ namespace sw
         const RenderGraphPassDesc& passDesc = listPass[passIndex];
         // 개발 보기 `gpu.show <첨부>` 는 Present 가 선언 밖 첨부를 읽는 유일한 길이다 — 무엇을 보일지가 실행 중에 바뀌어(개발 명령) 선언으로 적을 수 없다.
         // 패스 몸통은 전체 리스트에 닿지 않으므로 실행기(그래프 문맥의 friend — 이 한 자리)가 몸통 앞에서 이 패스의 리스트로 옮긴다(개발 전용).
-        if ( passDesc._type == RenderPassKind::Present && graphContext._pCommandList != nullptr )
+        if ( passDesc._type == "Present" && graphContext._pCommandList != nullptr )
             prepareVisualizedAttachment( *graphContext._pCommandList );
 
 #if SW_PROFILE_COMPILED
@@ -1571,10 +1571,10 @@ namespace sw
         if ( view._postProcessChainAfterTonemap.isValid() )
             _viewResourceTable.registerTexture( ViewGraphResource::getPostProcessChainAfterTonemap()._name, 0, view._postProcessChainAfterTonemap._texture, RenderGraphAccess::ShaderRead );
         // 이번 장면 깊이로 HZB 를 짓는 패스(화면 공간 반사)와 2 단계 가림의 뒤 단계(주 시점)가 쓰는 깊이 사본 · HZB · 컬링 버퍼.
-        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::ScreenSpaceReflection>() ) );
+        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass( "ScreenSpaceReflection" ) ) );
         _state._graph.importResources( _viewResourceTable );
         // 디퍼드 조명 타일 — 조명 패스가 도는 뷰에서 분류를 돌릴 수 있을 때만(능력 · PSO). 이 그래프 안에서 쓰고 버리므로 그래프가 만든다. 등록이 곧 실행 조건이다(`executeTiledLighting`).
-        if ( isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::Lighting>() ) && isTiledLightingReady( view ) )
+        if ( isPassEnabledInView( _pipelineResource.findUniquePass( "Lighting" ) ) && isTiledLightingReady( view ) )
         {
             constexpr RHIBufferUsage kArgsUsage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
             _state._graph.createBuffer( ViewGraphResource::getDeferredTileArgs()._name, RenderGraphBufferDesc{ static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), kDeferredTileClassCount, kArgsUsage } );
@@ -1766,7 +1766,7 @@ namespace sw
         if ( cache.usesCacheLayer() == false || context._pCmd == nullptr )
             return false;
         // 복원 PSO 가 없으면(셋업이 알렸다) 캐시한 타일의 정적 메시가 빠진다 — 이 프레임은 캐시 없이 다 그린다.
-        if ( _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore ) == nullptr )
+        if ( _psoManager.getEnginePSO( "ShadowCacheRestore" ) == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ShadowCacheNoRestorePSO", "Shadow cache restore PSO is missing - cached point/spot shadows are drawn without the cache" );
             return false;
@@ -1911,7 +1911,7 @@ namespace sw
             context._resourceRegistry.registerTexture( EngineTextureRole::LocalShadowMap, layer._texture, layer._srv );
         }
         // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
-        const RHIPipelineStateHandle                         restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
+        const RHIPipelineStateHandle                         restorePSO = _psoManager.getEnginePSO( "ShadowCacheRestore" );
         vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listMovableTile{ FrameAllocator<ShadowTileRef>{ _frameArena } }; // 패스마다 기록하는 지역 목록이라 아레나에 둔다
         vector<ShadowTileRef, FrameAllocator<ShadowTileRef>> listAllTile{ FrameAllocator<ShadowTileRef>{ _frameArena } };
         listMovableTile.reserve( listTile.size() );
@@ -2090,7 +2090,7 @@ namespace sw
         FramePassContext& context = _scratchPassContext;
         context                   = _state._frameContext;
         context._pCmd             = _pCmd;
-        context._passType         = RenderPassKind::Shadow;
+        context._passType         = "Shadow";
         context._pPassDesc        = pShadowPass;
         context._cullViewIndex    = rain.getCullSlot();
         context._resourceRegistry.reset();
@@ -2115,14 +2115,14 @@ namespace sw
         // 그릴 페이지가 있는 프레임은 PSO 가 있다 — `FrameRenderer::prepareVirtualShadow` 가 없으면 입력을 주지 않는다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
         const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
-        const RHIPipelineStateHandle clearPSO    = _psoManager.getEnginePSO( RenderPassKind::VirtualShadowPageClear );
+        const RHIPipelineStateHandle clearPSO    = _psoManager.getEnginePSO( "VirtualShadowPageClear" );
         if ( pso == nullptr || clearPSO == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.VirtualShadowPages" );
         FramePassContext& context = _scratchPassContext;
         context                   = _state._frameContext;
         context._pCmd             = _pCmd;
-        context._passType         = RenderPassKind::Shadow;
+        context._passType         = "Shadow";
         context._pPassDesc        = pShadowPass;
         context._resourceRegistry.reset();
         registerLightBuffer( context );
@@ -3015,12 +3015,12 @@ namespace sw
     }
 
     // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassKindInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
-    // 실행 함수는 종류 → 함수 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 뷰 패스 종류를 더하고 칸을 빠뜨리면 `findPassExecutor` 의 static_assert 가 멈춘다.
+    // 실행 함수는 종류의 줄이 적은 원형 이름으로 컴파일 때 풀어 둔 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 줄이 적은 원형이 없으면 `findPassExecutor` 의 static_assert 가 멈춘다.
     void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         SW_PROFILE_SCOPE( "RT.Pass.execute" );
         // 타입은 로드 시점에 한 번 해석해 둔 값을 쓴다. 여기서 문자열을 다시 비교하면 디스패치와 PSO 생성이 서로 다른 표기를 받아 줄 여지가 생긴다.
-        const RenderPassKind passType        = passDesc._type;
+        const hashed_string  passType        = passDesc._type;
         const string_view    passName        = passDesc._name.view();
         const hashed_string& depthAttachment = passDesc._depthAttachment;
 
@@ -3088,45 +3088,45 @@ namespace sw
         registerRainOcclusion( context );
     }
 
-    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
+    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( hashed_string type )
     {
-        // 일반 풀스크린 종류는 패스 종류 표의 깃발(`kGenericFullscreen`)이 고르고, 전용 실행이 있는 종류만 줄을 둔다.
+        // 줄은 실행 원형이다 — 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`kGenericFullscreen`)이 고른다.
         using Table = PassExecutorTable<PassExecutor>;
         // clang-format off
         static constexpr Table::Row kArrRow[] = {
-            { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
-            { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
-            { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
-            { RenderPassKind::ForwardOpaque,         &FrameRecorder::executeForwardOpaquePass },
-            { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
-            { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
-            { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
-            { RenderPassKind::WeightedTransparent,   &FrameRecorder::executeWeightedTransparentPass },
-            { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
-            { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
-            { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
-            { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
-            { RenderPassKind::MeshOutlineDepth,      &FrameRecorder::executeMeshOutlineDepthPass },
-            { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::HighlightOccluded,     &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
-            { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
-            { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
-            { RenderPassKind::LensFlare,             &FrameRecorder::executeLensFlarePass },
-            { RenderPassKind::PostProcessMaterial,   &FrameRecorder::executePostProcessMaterialPass },
-            { RenderPassKind::Decal,                 &FrameRecorder::executeDecalPass },
-            { RenderPassKind::TAA,                   &FrameRecorder::executeOverOutputPass },
-            { RenderPassKind::Distortion,            &FrameRecorder::executeDistortionPass },
-            { RenderPassKind::DistortionApply,       &FrameRecorder::executeOverOutputPass },
-            { RenderPassKind::Present,               &FrameRecorder::executePresentPass },
-            { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
+            { "Shadow",                &FrameRecorder::executeShadowPass },
+            { "DepthPrepass",          &FrameRecorder::executeDepthPrepass },
+            { "LateOcclusion",         &FrameRecorder::executeLateOcclusionPass },
+            { "ForwardOpaque",         &FrameRecorder::executeForwardOpaquePass },
+            { "GBuffer",               &FrameRecorder::executeGBufferPass },
+            { "Transparent",           &FrameRecorder::executeTransparentPass },
+            { "WeightedTransparent",   &FrameRecorder::executeWeightedTransparentPass },
+            { "Compute",               &FrameRecorder::executeComputePass },
+            { "NamedFullscreen",       &FrameRecorder::executeFullscreenPass },
+            { "Copy",                  &FrameRecorder::executeSceneColorCopyPass },
+            { "MeshOutline",           &FrameRecorder::executeMeshOutlinePass },
+            { "MeshOutlineDepth",      &FrameRecorder::executeMeshOutlineDepthPass },
+            { "Highlight",             &FrameRecorder::executeHighlightPass },
+            { "Sky",                   &FrameRecorder::executeSkyPass },
+            { "Fog",                   &FrameRecorder::executeFogPass },
+            { "ScreenSpaceReflection", &FrameRecorder::executeScreenSpaceReflectionPass },
+            { "LensFlare",             &FrameRecorder::executeLensFlarePass },
+            { "PostProcessMaterial",   &FrameRecorder::executePostProcessMaterialPass },
+            { "Decal",                 &FrameRecorder::executeDecalPass },
+            { "FullscreenOverOutput",  &FrameRecorder::executeOverOutputPass },
+            { "Distortion",            &FrameRecorder::executeDistortionPass },
+            { "VolumetricClouds",      &FrameRecorder::executeVolumetricCloudsPass },
+            { "VolumetricFog",         &FrameRecorder::executeVolumetricFogPass },
+            { "Tonemap",               &FrameRecorder::executeTonemapPass },
+            { "Lighting",              &FrameRecorder::executeLightingPass },
+            { "CloudFarBake",          &FrameRecorder::executeCloudFarBakePass },
+            { "Present",               &FrameRecorder::executePresentPass },
+            { "Canvas",                &FrameRecorder::executeCanvasPass },
         };
         // clang-format on
         static constexpr Table kTable =
             Table::make( kArrRow, &RenderPassKindInfo::isViewPass, &RenderPassKindInfo::isGenericFullscreen, &FrameRecorder::executeGenericFullscreenPass );
-        static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::findPassExecutor)" );
+        static_assert( kTable._bValid, "뷰 패스 종류의 줄이 적은 실행 원형이 이 표에 하나씩 있어야 하고, 쓰이지 않는 원형이 없어야 한다(FrameRecorder::findPassExecutor)" );
         return kTable.find( type );
     }
 
@@ -3334,57 +3334,72 @@ namespace sw
         context.endRenderPass();
     }
 
-    void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
+    bool FrameRecorder::prepareGenericFullscreenPass( const PassExecuteInput& input )
     {
-        // 일반 풀스크린 패스(테이블의 kGenericFullscreen: Lighting, SSAO, Bloom, BloomDownsample, Outline, Tonemap)다. 선언이 곧 바인딩이다.
-        // 입력은 역할 이름으로 모두 바인딩하고, 타깃은 선언한 첫 컬러 출력이다. 계약(RenderPassInputSignature)이
-        // 로드 시점에 같은 목록을 검사했다. 새 포스트 패스는 테이블의 한 줄로 여기를 탄다.
         FramePassContext&          context  = input._context;
         const RenderGraphPassDesc& passDesc = input._passDesc;
-        const hashed_string*       pTarget  = &input._declaredColor[0]._attachment;
         // 이 뷰에서 빠진 패스는 셋업이 출력 이름을 원본에 잇거나 비웠다(`applyViewPassSelection` — 꺼진 효과, 읽는 패스가 모두 빠진 패스). 아무것도 기록하지 않는다.
         // 후처리를 끈 뷰 · 품질로 꺼지는 효과(`shouldSkipWithoutPostProcess`)도 모두 이 길이다 — 원본을 복사하거나 셰이더가 원본을 고르던 길은 지웠다.
-        if ( getActivePool().isForwarded( *pTarget ) )
-            return;
-        if ( input._passType == RenderPassKind::VolumetricClouds )
-        {
-            executeVolumetricCloudsPass( input );
-            return;
-        }
-        if ( input._passType == RenderPassKind::VolumetricFog || input._passType == RenderPassKind::VolumetricFogIntegrate )
-        {
-            executeVolumetricFogPass( input );
-            return;
-        }
-        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 아래 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
+        if ( getActivePool().isForwarded( input._declaredColor[0]._attachment ) )
+            return false;
+        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
         if ( passDesc.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() ) )
         {
             executeComputeImplementation( input );
-            return;
+            return false;
         }
         registerDeclaredInputs( context, passDesc );
         _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
-        if ( input._passType == RenderPassKind::Tonemap && _pActiveView->_bTonemapToOutput == SW_TRUE )
+        return true;
+    }
+
+    void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
+    {
+        // 일반 풀스크린 패스(테이블의 kGenericFullscreen: SSAO, Bloom, BloomDownsample, Outline 등)다. 선언이 곧 바인딩이다.
+        // 입력은 역할 이름으로 모두 바인딩하고, 타깃은 선언한 첫 컬러 출력이다. 계약(RenderPassInputSignature)이
+        // 로드 시점에 같은 목록을 검사했다. 새 포스트 패스는 테이블의 한 줄로 여기를 탄다.
+        if ( prepareGenericFullscreenPass( input ) == false )
+            return;
+        // PSO 가 0이면 `drawFullscreen` 이 파이프라인 설정을 건너뛴다. 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
+        executeFullscreenInto( input._context, _psoManager.getPassPSO( input._passDesc ), input._declaredColor[0]._attachment );
+    }
+
+    void FrameRecorder::executeTonemapPass( const PassExecuteInput& input )
+    {
+        if ( prepareGenericFullscreenPass( input ) == false )
+            return;
+        if ( _pActiveView->_bTonemapToOutput == SW_TRUE )
         {
             drawTonemapToOutput( input );
             return;
         }
-        // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
-        if ( input._passType == RenderPassKind::Lighting && executeTiledLighting( input, *pTarget ) )
+        executeFullscreenInto( input._context, _psoManager.getPassPSO( input._passDesc ), input._declaredColor[0]._attachment );
+    }
+
+    void FrameRecorder::executeLightingPass( const PassExecuteInput& input )
+    {
+        if ( prepareGenericFullscreenPass( input ) == false )
             return;
+        const hashed_string& target = input._declaredColor[0]._attachment;
+        // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
+        if ( executeTiledLighting( input, target ) )
+            return;
+        executeFullscreenInto( input._context, _psoManager.getPassPSO( input._passDesc ), target );
+    }
 
-        // PSO 가 0이면 `drawFullscreen` 이 파이프라인 설정을 건너뛴다. 대체할 PSO 는 테이블이 정한 것만 쓴다(Tonemap 은 Present).
-        const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
-
+    void FrameRecorder::executeCloudFarBakePass( const PassExecuteInput& input )
+    {
+        if ( prepareGenericFullscreenPass( input ) == false )
+            return;
+        const hashed_string&         target = input._declaredColor[0]._attachment;
+        const RHIPipelineStateHandle pso    = _psoManager.getPassPSO( input._passDesc );
         // 먼 구름 맵은 이번 프레임의 열 묶음만 가위로 칠한다(첨부가 Load 라 나머지 열은 남는다). 통째로 굽는 프레임은 아래 길이다.
-        if ( input._passType == RenderPassKind::CloudFarBake && _pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
+        if ( _pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
         {
-            executeFullscreenColumnSlice( context, pso, *pTarget, _pActiveView->_cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
+            executeFullscreenColumnSlice( input._context, pso, target, _pActiveView->_cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
             return;
         }
-
-        // 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
-        executeFullscreenInto( context, pso, *pTarget );
+        executeFullscreenInto( input._context, pso, target );
     }
 
     bool FrameRecorder::hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location )
@@ -3395,8 +3410,8 @@ namespace sw
 
     bool FrameRecorder::canDrawTonemapToOutput( const FrameViewTarget& view ) const
     {
-        const RenderGraphPassDesc* const pTonemap = _pipelineResource.findUniquePass<RenderPassKind::Tonemap>();
-        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        const RenderGraphPassDesc* const pTonemap = _pipelineResource.findUniquePass( "Tonemap" );
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass( "Present" );
         const bool                       bNoPass  = pTonemap == nullptr || pPresent == nullptr;
         if ( bNoPass || pTonemap->_listResolvedColorOutput.empty() )
             return false;
@@ -3478,7 +3493,7 @@ namespace sw
         {
             const RHISurfaceRotation rotation = to.getRotation();
             context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::DontCare ).setExtent( rotation.getPhysicalExtent() ) );
-            drawFullscreen( context, _psoManager.findOutputPSO( RenderPassKind::Tonemap, to._format ), rotation.getQuarterTurns() );
+            drawFullscreen( context, _psoManager.findOutputPSO( "Tonemap", to._format ), rotation.getQuarterTurns() );
             context._pCmd->endRenderPass(); // Tonemap 은 렌더 패스를 이어 두는 패스일 수 있다 — `context.endRenderPass` 는 닫지 않는다
         };
         drawTo( target );
@@ -3500,7 +3515,7 @@ namespace sw
 
     bool FrameRecorder::isTiledLightingReady( const FrameViewTarget& view ) const
     {
-        bool bReady = view._deferredTileCapacity > 0 && _psoManager.getEnginePSO( RenderPassKind::DeferredTileClassify ) != nullptr;
+        bool bReady = view._deferredTileCapacity > 0 && _psoManager.getEnginePSO( "DeferredTileClassify" ) != nullptr;
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
             bReady = bReady && _state._deferredTilePSOs.find( _psoManager, tileClass ) != nullptr;
@@ -3538,7 +3553,7 @@ namespace sw
         ComputeShaderParameters<DeferredTileClassifyShader> parameters;
         parameters.set( DeferredTileClassifyShader::TileArgs, graphPass.getBufferUAV( ViewGraphResource::getDeferredTileArgs() ) );
         parameters.set( DeferredTileClassifyShader::TileList, graphPass.getBufferUAV( ViewGraphResource::getDeferredTileList() ) );
-        if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::DeferredTileClassify ) ) == false )
+        if ( parameters.apply( cmd, _psoManager.getComputePSO( "DeferredTileClassify" ) ) == false )
             return false;
         constants._albedoIndex = cmd.bindComputeTextureParameter( EngineTextureRole::GBufferAlbedo, albedo._srv );
         constants._mode        = kModeClear;
@@ -3622,7 +3637,7 @@ namespace sw
         }
         // 엔진 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
         uint32       valueSize     = 0;
-        const bool   bDepthOfField = passDesc._type == RenderPassKind::DepthOfField;
+        const bool   bDepthOfField = passDesc._type == "DepthOfField";
         const uint8* pParam        = context._passValues.find( bDepthOfField ? EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ) : EngineConstantNames::getBuiltin().get( EngineConstant::BloomParams ), valueSize );
         if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )
             Memory::copy( constants._arrParam, pParam, sizeof( constants._arrParam ) );
@@ -3840,17 +3855,17 @@ namespace sw
             return;
         // 2 단계 가림의 뒤 단계가 더한 인스턴스는 프리패스에 없었다 — 깊이를 쓰지 않으면 뒤에 그리는 하늘 · 겹친 면이 덮는다.
         // 멀티샘플 깊이에 그리는 파이프라인의 프리패스는 단일 샘플 깊이(가림 · AO · 데칼이 읽는다)만 썼다 — 이 패스가 자기 깊이를 쓴다.
-        const RenderGraphPassDesc* const pPrepass          = _pipelineResource.findUniquePass<RenderPassKind::DepthPrepass>();
+        const RenderGraphPassDesc* const pPrepass          = _pipelineResource.findUniquePass( "DepthPrepass" );
         const bool                       bSameDepth        = pPrepass != nullptr && pPrepass->_depthAttachment == input._passDepth;
         const bool                       bNoLateInstances  = _pActiveView != _pMainView || _framePassRecorder.hasLatePhaseRun() == false;
         const bool                       bPrepassRan       = _bHasExecutedDepthPrepass.load() != 0 && bSameDepth;
         const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
-        const RHIPipelineStateHandle     psoNoDepthWrite   = input._passType == RenderPassKind::ForwardOpaque && bPrepassCoversAll
-                                                               ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
+        const RHIPipelineStateHandle     psoNoDepthWrite   = input._passType == "ForwardOpaque" && bPrepassCoversAll
+                                                               ? _psoManager.getEnginePSO( "ForwardOpaqueNoDepthWrite" )
                                                                : nullptr;
         const RHIPipelineStateHandle     psoForward        = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
-        const bool bOpaquePass = input._passType == RenderPassKind::ForwardOpaque || input._passType == RenderPassKind::ForwardOnlyOpaque;
+        const bool bOpaquePass = input._passType == "ForwardOpaque" || input._passType == "ForwardOnlyOpaque";
         if ( bOpaquePass && _pActiveView == _pMainView )
             drawStrandHair( context );
         context.endRenderPass();
@@ -4054,19 +4069,16 @@ namespace sw
 
     void FrameRecorder::executeVolumetricFogPass( const PassExecuteInput& input )
     {
-        // froxel 주입 · 누적이다. 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
+        // froxel 주입이다(누적은 일반 풀스크린 원형으로 돈다). 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
         FramePassContext&    context = input._context;
         const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
-        if ( input._passType == RenderPassKind::VolumetricFog )
-        {
-            // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
-            const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
-            // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
-            if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
-                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
-        }
+        // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
+        const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
+        // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
+        if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target );
     }
 
@@ -4118,7 +4130,7 @@ namespace sw
         // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
         const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = input._passDesc.findInputByRole( EngineTextureRole::FogVolume );
-        const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::VolumetricFogIntegrate>() ) && findTransient( pVolumeInput->_attachment ) != nullptr;
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass( "VolumetricFogIntegrate" ) ) && findTransient( pVolumeInput->_attachment ) != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), volumeParams );
@@ -4384,7 +4396,7 @@ namespace sw
                 if ( bUpscale )
                     _upscale.drawUpscaleRcas( context, *_pActiveView, to._format, rotation.getQuarterTurns() );
                 else
-                    drawFullscreen( context, _psoManager.findOutputPSO( RenderPassKind::Present, to._format ), rotation.getQuarterTurns() );
+                    drawFullscreen( context, _psoManager.findOutputPSO( "Present", to._format ), rotation.getQuarterTurns() );
                 context.endRenderPass();
             };
             drawTo( target );
@@ -4425,7 +4437,7 @@ namespace sw
     void FrameRecorder::drawCanvasTo( FramePassContext& context, const PresentTarget& to, const CanvasDrawList& list, uint32 quadBase, uint32 colorVisionMode )
     {
         // 미리 돌린 백버퍼면 렌더 영역은 실제 이미지 크기이고 캔버스가 클립 위치 · 가위를 돌린다(canvas.hlsl · `CanvasRenderer::drawList`). 대상 전체가 뷰포트다.
-        const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( RenderPassKind::Canvas, to._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
+        const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( "Canvas", to._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
         const RHISurfaceRotation     rotation = to.getRotation();
         context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::Load ).setExtent( rotation.getPhysicalExtent() ) );
         (void)_state._canvasRenderer.drawList( *context._pCmd, list, quadBase, pso, rotation, colorVisionMode );
@@ -4470,7 +4482,7 @@ namespace sw
         if ( context._pCmd == nullptr )
             return;
         const ScopedGPUPass passScope{ *context._pCmd, pass._graphName.view() };
-        context._passType  = RenderPassKind::Invalid;
+        context._passType  = hashed_string{};
         context._pPassDesc = nullptr;
         preparePassBindings( context );
         ExtensionViewContext view{};

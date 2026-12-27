@@ -1,4 +1,4 @@
-// 하늘 — 스카이 패스(RenderPassKind::Sky)와 대기 LUT 패스 넷(SkyTransmittanceLUT · SkyMultiScatteringLUT · SkyViewLUT · SkyAerialPerspective)이 이 파일 하나다(패스 define 이 고른다).
+// 하늘 — 스카이 패스(Sky)와 대기 LUT 패스 넷(SkyTransmittanceLUT · SkyMultiScatteringLUT · SkyViewLUT · SkyAerialPerspective)이 이 파일 하나다(패스 define 이 고른다).
 //
 // 스카이 패스: 불투명 패스 뒤 · 반투명 앞에 풀스크린 삼각형을 깊이 1 에 그린다. 깊이 테스트(LessEqual)만 하고 쓰지 않으므로 아무것도 그리지 않은 곳(깊이 클리어 1)만 칠해진다.
 // 씬에 하늘이 없으면 패스가 돌지 않는다(FrameRenderer). 모드 셋 — 그러데이션(g_SkyAtmosphereRayleigh.w = 0), 대기 산란(= 1), HDRI(= 2).

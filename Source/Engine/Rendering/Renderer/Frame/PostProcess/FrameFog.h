@@ -1,7 +1,7 @@
 /**
  * @file FrameFog.h
  * @brief 안개와 볼륨 안개(fog.hlsl · volumetric_fog.hlsl)입니다 — 이번 프레임의 안개 상수와 볼륨 안개의 상태 · froxel 패스 상수.
- * @details 안개 패스(`RenderPassKind::Fog`)와 froxel 패스 둘(`VolumetricFog` · `VolumetricFogIntegrate`)은 다른 풀스크린 패스처럼 렌더러의 패스 실행이 그리고,
+ * @details 안개 패스(`Fog`)와 froxel 패스 둘(`VolumetricFog` · `VolumetricFogIntegrate`)은 다른 풀스크린 패스처럼 렌더러의 패스 실행이 그리고,
  *          여기서는 그 패스들이 읽을 값을 준다. 렌더러가 소유한다.
  */
 #pragma once

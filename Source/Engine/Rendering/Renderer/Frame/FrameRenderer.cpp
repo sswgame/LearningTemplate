@@ -627,7 +627,7 @@ namespace sw
         _state._listFrameDecalDraw.clear();
         if ( _state._listFrameDecal.empty() )
             return;
-        if ( _pipelineResource.hasPass( RenderPassKind::Decal ) == false )
+        if ( _pipelineResource.hasPass( "Decal" ) == false )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRenderer.DecalsWithoutDecalPass", "The scene has %# decals but pipeline '%#' has no Decal pass - DBuffer decals need a depth prepass (deferred or forward prepass pipeline) and are not drawn",
                                     static_cast<uint32>( _state._listFrameDecal.size() ), _pipeline._path );
@@ -801,7 +801,7 @@ namespace sw
         if ( requested == LightGridProducer::CPU )
             return LightGridProducer::CPU;
         // GPU 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
-        if ( _psoManager.getEnginePSO( RenderPassKind::LightGrid ) != nullptr )
+        if ( _psoManager.getEnginePSO( "LightGrid" ) != nullptr )
             return LightGridProducer::GPU;
         SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
@@ -898,7 +898,7 @@ namespace sw
 
     void FrameRenderer::prepareRealtimeProbes( const RHIUploadPhase& phase )
     {
-        const bool bPipelineReady = _psoManager.getEnginePSO( RenderPassKind::ProbeUpdate ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::SceneVoxelize ) != nullptr;
+        const bool bPipelineReady = _psoManager.getEnginePSO( "ProbeUpdate" ) != nullptr && _psoManager.getEnginePSO( "SceneVoxelize" ) != nullptr;
         _state._probeUpdater.prepare( phase, _state._listFrameRealtimeProbe, _state._lightBuffer, _state._frameSkySource, _state._bHasFrameSky == SW_TRUE, bPipelineReady,
                                       _state._gpuScene.isEveryMeshCreatedBeforeHandoff() == false, RenderConvergenceSample::readMaxGIError() );
     }
@@ -1005,12 +1005,12 @@ namespace sw
         sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
         const Duration materialClock               = Duration::fromSeconds( _state._gpuScene.getVertexAnimationTime() ); // 셰이더의 g_SwMaterialTime 과 같은 값
         // 먼 구름 맵의 폭은 파이프라인 XML 의 첨부가 정본이다. 패스가 없는 파이프라인은 0(맵을 굽지 않는다).
-        const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass<RenderPassKind::CloudFarBake>();
+        const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass( "CloudFarBake" );
         const RenderPassAttachment* pCloudFarMap  = pCloudFarPass != nullptr ? _pipelineResource.getDesc().findAttachment( pCloudFarPass->_listOutput[0] ) : nullptr;
         const uint32                cloudFarWidth = pCloudFarMap != nullptr ? pCloudFarMap->_width : 0u;
         sceneState._cloudFarInputs                = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock, cloudFarWidth );
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
-        const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
+        const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass( "VolumetricFog" );
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
         _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::getSubsystem<EngineConfig>()._render._volumetricFog );
         sceneState._bVolumetricFog = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
@@ -1116,7 +1116,7 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
-        const uint8 bNanCheck        = RenderPassKindInfo::isDiagnosticRequested( RenderPassKind::NanCheck ) ? SW_TRUE : SW_FALSE;
+        const uint8 bNanCheck        = RenderPassKindInfo::isDiagnosticRequested( "NanCheck" ) ? SW_TRUE : SW_FALSE;
         const bool  bNanCheckChanged = bNanCheck != _bPassResourcesNanCheck;
         _bPassResourcesNanCheck      = bNanCheck;
         if ( _bPassResourcesReady != SW_FALSE )
@@ -1157,9 +1157,9 @@ namespace sw
         _passResourcesBackBufferFormat = _pDevice->getBackBufferFormat();
         _bPassResourcesReady           = SW_TRUE;
         SW_LOG_INFO_ID( "FrameRenderer.PassPSOsCBReady", "Pass PSOs/CB ready (shadow=%# forward=%# transparent=%# deferred=%# bloom=%# outline=%#)",
-                        _psoManager.getEnginePSO( RenderPassKind::Shadow ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ).getPacked(),
-                        _psoManager.getEnginePSO( RenderPassKind::Transparent ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Lighting ).getPacked(),
-                        _psoManager.getEnginePSO( RenderPassKind::Bloom ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Outline ).getPacked() );
+                        _psoManager.getEnginePSO( "Shadow" ).getPacked(), _psoManager.getEnginePSO( "ForwardOpaque" ).getPacked(),
+                        _psoManager.getEnginePSO( "Transparent" ).getPacked(), _psoManager.getEnginePSO( "Lighting" ).getPacked(),
+                        _psoManager.getEnginePSO( "Bloom" ).getPacked(), _psoManager.getEnginePSO( "Outline" ).getPacked() );
     }
 
     void FrameRenderer::createFeaturePSOs()
@@ -1230,7 +1230,7 @@ namespace sw
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
     }
 
-    RHIPipelineStateHandle FrameRenderer::getEnginePSO( RenderPassKind passType ) const
+    RHIPipelineStateHandle FrameRenderer::getEnginePSO( hashed_string passType ) const
     {
         return _psoManager.getEnginePSO( passType );
     }
@@ -1421,7 +1421,7 @@ namespace sw
 
     string_view FrameRenderer::getPresentedAttachmentName() const
     {
-        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass( "Present" );
         return pPresent != nullptr && pPresent->_listInput.empty() == false ? pPresent->_listInput.front().view() : string_view{};
     }
 
@@ -1562,7 +1562,7 @@ namespace sw
         {
             const RenderGraphPassDesc*   pShadowPass = nullptr;
             const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
-            if ( shadowPSO != nullptr && _psoManager.getEnginePSO( RenderPassKind::VirtualShadowPageClear ) != nullptr )
+            if ( shadowPSO != nullptr && _psoManager.getEnginePSO( "VirtualShadowPageClear" ) != nullptr )
             {
                 const float4 column = shadow._lightViewProj.getColumn( 0 );
                 const float3 scale{ column._x, column._y, column._z };
@@ -2105,7 +2105,7 @@ namespace sw
         {
             // 입자 PSO 는 투명 패스 PSO 의 서술 위에 짓는다 — 투명 패스가 없는 파이프라인은 데울 것이 없다.
             RHIPipelineStateDesc transparentDesc{};
-            if ( renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::Transparent ), transparentDesc ) )
+            if ( renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "Transparent" ), transparentDesc ) )
                 inoutListDesc.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
         }
         static void preRenderParticles( FrameRenderer& renderer, const RHIUploadPhase& phase )
@@ -2122,13 +2122,13 @@ namespace sw
         {
             // 가닥 머리카락 PSO 는 불투명 패스 PSO 의 서술 위에 짓는다(디퍼드는 ForwardOnlyOpaque).
             RHIPipelineStateDesc opaqueDesc{};
-            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ), opaqueDesc ) ||
-                                                  renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque ), opaqueDesc );
+            const bool           bHasOpaqueDesc = renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "ForwardOpaque" ), opaqueDesc ) ||
+                                                  renderer._psoManager.getCache().findDesc( renderer._psoManager.getEnginePSO( "ForwardOnlyOpaque" ), opaqueDesc );
             if ( bHasOpaqueDesc )
                 inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )
             {
-                const bool           bDepthPass = pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass;
+                const bool           bDepthPass = pass._type == "Shadow" || pass._type == "DepthPrepass";
                 RHIPipelineStateDesc passDesc{};
                 if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
                     inoutListDesc.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );

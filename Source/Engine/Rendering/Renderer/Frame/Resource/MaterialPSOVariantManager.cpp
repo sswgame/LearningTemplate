@@ -177,7 +177,7 @@ namespace sw
         }
     }
 
-    RenderPSOCache::MaterialPSOEntry MaterialPSOVariantManager::createMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType,
+    RenderPSOCache::MaterialPSOEntry MaterialPSOVariantManager::createMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType,
                                                                                           const GPUShaderPermutation* pPermutation, RenderViewMode viewMode, bool bReverseCulling,
                                                                                           MeshVertexFormat vertexFormat, RHIPipelineStateDesc& outDeferredDesc ) const
     {
@@ -306,7 +306,7 @@ namespace sw
         }
         _listEnsureKey.swap( _listBatchTableKeyScratch );
 
-        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
+        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
@@ -341,7 +341,7 @@ namespace sw
                 if ( bAppearanceDither && supportsFadeDither( entry._blendMode ) == false )
                     continue; // 그 배치는 디더하지 않고 쿠커도 굽지 않는다
                 const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
-                forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
+                forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter )
                 {
                     const bool bTransparentPass = RenderPassKindInfo::find( passType ).usesTransparentBatch();
                     if ( bTransparentPass != bTransparentMaterial || filter.shouldDraw( &permutation._listDefine ) == false )
@@ -387,7 +387,7 @@ namespace sw
                request._vertexFormat == MeshVertexFormat::Packed;
     }
 
-    void MaterialPSOVariantManager::ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
+    void MaterialPSOVariantManager::ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
                                                                uint32 passViewModeMask )
     {
         const bool                  bReverseCulling     = ( request._bReverseCulling != SW_FALSE );
@@ -414,7 +414,7 @@ namespace sw
         } );
     }
 
-    void MaterialPSOVariantManager::ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
+    void MaterialPSOVariantManager::ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
                                                                   bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat )
     {
         // 처음 보는 변형이면 그 기본 변형을 먼저 급한 줄에 넣는다 — 변형보다 먼저 만들어져 그동안 대신 그린다(`resolveBatchPSO`). 부르는 쪽(`ensureMaterialPSOVariant`)이
@@ -426,7 +426,7 @@ namespace sw
             ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, Priority::High, true );
     }
 
-    void MaterialPSOVariantManager::ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation,
+    void MaterialPSOVariantManager::ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const GPUShaderPermutation* pPermutation,
                                                               uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority, bool bBaseVariant,
                                                               const MaterialPassFilter* pBaseFilter )
     {
@@ -564,7 +564,7 @@ namespace sw
         _listBatchTableKey.swap( _listBatchTableKeyScratch );
         _listBatchPSO.clear();
         _listBatchPSORow.clear();
-        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& )
+        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
@@ -594,10 +594,10 @@ namespace sw
         outListKey.push_back( viewModeMask );
         outListKey.push_back( static_cast<uint64>( reinterpret_cast<uintptr_t>( _pCache ) ) );
         outListKey.push_back( _pCache->getGeneration() );
-        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& )
+        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& )
         {
             outListKey.push_back( passPSO.getPacked() );
-            outListKey.push_back( static_cast<uint64>( passType ) );
+            outListKey.push_back( passType.getIndex() ); // 종류 이름의 intern 번호(프로세스 안의 키라 저장하지 않는다)
         } );
         // 요청의 퍼뮤테이션 번호는 이번 스냅샷 목록의 번호라 같은 번호가 다른 해시를 가리킬 수 있다 — 표가 읽는 해시 셋을 함께 접는다(`resolveBatchPSO`).
         const auto appendRequests = [&]( const vector<MaterialPSORequest>& listRequest )

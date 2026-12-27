@@ -216,7 +216,7 @@ namespace sw
                 string             _vertexEntryPoint;
                 string             _pixelEntryPoint;
                 vector<string>     _listPermutation;
-                RenderPassKind     _passType{ RenderPassKind::Invalid };
+                hashed_string      _passType{ hashed_string{} };
                 MaterialPassFilter _materialFilter; ///< 이 패스가 그리는 머티리얼(런타임과 같은 값 — 파이프라인 패스는 서술의 거르기, 표 · 내부 슬롯은 표의 기본값)
                 vector<string>     _listOrigin;     ///< 이 패스를 낸 파이프라인(`ShaderCookRequest::_listOrigin` 의 한 묶음 — 표의 패스는 비었다)
                 bool               _bUsesMaterialShader{ false };
@@ -237,7 +237,7 @@ namespace sw
             }
 
             /** @brief 패스 종류 @p passType 의 메시 패스입니다. 빈 진입점은 스테이지 기본값이다(`ShaderStageInfo::resolveEntryPoint`). */
-            static MeshPassInfo makeMeshPassInfo( RenderPassKind passType, const RenderPassShaderSelection& shader, const RenderPassShaderStages& stages, const MaterialPassFilter& materialFilter,
+            static MeshPassInfo makeMeshPassInfo( hashed_string passType, const RenderPassShaderSelection& shader, const RenderPassShaderStages& stages, const MaterialPassFilter& materialFilter,
                                                   const vector<string>& listOrigin, string_view vertexEntryPoint, string_view pixelEntryPoint )
             {
                 const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
@@ -401,7 +401,7 @@ namespace sw
                         appendPassStages( outListRequest, passStages, listPipelineOrigin, readableRoleMask );
                         appendInternalSlotMeshPasses( pass, pipelineResource, engineDefaultAssets, listPipelineOrigin, outListMeshPass, outListRequest );
                         // 디퍼드 조명의 타일 종류 변형 — 런타임(FramePSOManager::createPassPSOs)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
-                        for ( uint32 tileClass = 0; pass._type == RenderPassKind::Lighting && tileClass < kDeferredTileClassCount; ++tileClass )
+                        for ( uint32 tileClass = 0; pass._type == "Lighting" && tileClass < kDeferredTileClassCount; ++tileClass )
                         {
                             const RenderPassShaderSelection tileShader = pass.selectDeferredTileShader( tileClass, engineDefaultAssets );
                             outListRequest.addUniqueRequest( tileShader._shaderPath, kDeferredTileVertexEntryPoint, ShaderStage::Vertex, tileShader._listDefine, listPipelineOrigin,
@@ -420,18 +420,17 @@ namespace sw
             }
 
             /**
-             * @brief 1-1) 파이프라인 패스 @p pass 를 대신 그리는 내부 슬롯(`_targetSourceType` 이 그 종류 — 깊이 프리패스 뒤의 `ForwardOpaqueNoDepthWrite`)의 메시 패스입니다.
+             * @brief 1-1) 파이프라인 패스 @p pass 를 대신 그리는 내부 슬롯(표의 `targetSource` 가 그 종류 — 깊이 프리패스 뒤의 `ForwardOpaqueNoDepthWrite`)의 메시 패스입니다.
              * @details 내부 슬롯은 서술 없이 표로 셰이더를 고르지만 화면 속도 쓰기는 대신 그리는 패스의 출력 선언이 정한다(`RenderPassKindInfo::selectShader` 의 대상 서술).
              *          런타임(`FramePSOManager::makePassPSODesc`)이 같은 대상 서술로 고르므로, 그 선언이 속도를 쓸 때의 define 조합을 여기서 더한다 — 표 단계(2)는 속도 없는 조합을 낸다.
              */
             static void appendInternalSlotMeshPasses( const RenderGraphPassDesc& pass, const RenderPipelineAsset& pipeline, const EngineDefaultAssets& engineDefaultAssets, const vector<string>& listOrigin,
                                                       vector<MeshPassInfo>& outListMeshPass, RequestList& outListRequest )
             {
-                for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
+                for ( const RenderPassKindInfo& slotInfo : kRenderPassKindTable._arrRow )
                 {
-                    const RenderPassKind      slotType      = static_cast<RenderPassKind>( typeIndex );
-                    const RenderPassKindInfo& slotInfo      = RenderPassKindInfo::find( slotType );
-                    const bool                bVelocitySlot = slotInfo.getTargetSourceKind() == pass._type && RenderPassKindInfo::writesVelocityTo( slotType, &pass ) && slotInfo.getDefaultShader() != nullptr;
+                    const hashed_string slotType{ slotInfo.getName() };
+                    const bool          bVelocitySlot = slotInfo.getTargetSourceKind() == pass._type && RenderPassKindInfo::writesVelocityTo( slotType, &pass ) && slotInfo.getDefaultShader() != nullptr;
                     if ( bVelocitySlot == false )
                         continue;
                     const RenderPassShaderSelection slotShader = RenderPassKindInfo::selectShader( slotType, nullptr, &pass, engineDefaultAssets );
@@ -451,10 +450,9 @@ namespace sw
             static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outListMeshPass,
                                                       RequestList& outListRequest )
             {
-                for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
+                for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
                 {
-                    const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
-                    const RenderPassKindInfo& info     = RenderPassKindInfo::find( passType );
+                    const hashed_string passType{ info.getName() };
                     // 파이프라인 퍼뮤테이션을 요구하는 패스는 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
                     if ( info.getDefaultShader() == nullptr || info.needsPassDesc() )
                         continue;

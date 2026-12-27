@@ -17,11 +17,11 @@
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
 {
     struct ExtensionProgramDesc;
+    struct RenderGraphPassDesc;
     struct RHICapabilities;
     struct ShaderCompileDesc;
 
@@ -43,7 +43,7 @@ namespace sw
     {
     public:
         /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 파이프라인 패스(@p pPassDesc)는 XML 값 그대로이고, 내부 슬롯(nullptr)은 표의 값입니다. */
-        static void applyPassRenderState( RHIPipelineStateDesc& desc, RenderPassKind passType, const RenderGraphPassDesc* pPassDesc );
+        static void applyPassRenderState( RHIPipelineStateDesc& desc, hashed_string passType, const RenderGraphPassDesc* pPassDesc );
 
         /**
          * @brief 렌더러의 디바이스 변수 · 파이프라인 에셋 · GPUScene 을 읽는 관리자를 만듭니다. 셋은 이 관리자보다 오래 산다(렌더러의 멤버).
@@ -83,7 +83,7 @@ namespace sw
          * @details 파이프라인이 선언한 그래픽스 뷰 패스 종류면 그 종류의 첫 패스 PSO 다(`getPassPSO`) — 종류로만 묻는 쪽(비 가림 · 입자 원본 · 셋업 로그)의 자리다.
          *          패스를 실행하는 쪽은 `getPassPSO` 로 자기 패스의 것을 받는다(같은 종류가 여럿이면 둘째 패스의 PSO 가 다르다).
          */
-        RHIPipelineStateHandle getEnginePSO( RenderPassKind passType ) const;
+        RHIPipelineStateHandle getEnginePSO( hashed_string passType ) const;
         /**
          * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_listPass` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
          * @details 열쇠는 패스 이름이다(`RenderGraphPassDesc::_name`). 서술 · 머티리얼 필터가 앞 패스와 같으면 그 패스의 PSO 를 함께 쓴다.
@@ -93,15 +93,15 @@ namespace sw
         /**
          * @brief 컴퓨트 패스 타입의 엔진 PSO 와 그 PSO 에서 풀어 둔 매개변수 표입니다(`ComputeShaderParameters::apply` 가 받는다). 없으면 빈 값입니다. 프레임 패스 규칙은 `getEnginePSO` 와 같다.
          */
-        ComputePipeline getComputePSO( RenderPassKind passType ) const;
-        /** @brief 파이프라인 컴퓨트 패스(`RenderPassKind::Compute` · 풀스크린 패스의 컴퓨트 구현) @p passName 의 PSO 와 매개변수 표입니다. 없으면 빈 값입니다. */
+        ComputePipeline getComputePSO( hashed_string passType ) const;
+        /** @brief 파이프라인 컴퓨트 패스(`Compute` · 풀스크린 패스의 컴퓨트 구현) @p passName 의 PSO 와 매개변수 표입니다. 없으면 빈 값입니다. */
         ComputePipeline findPipelineComputePSO( const hashed_string& passName ) const;
         /**
          * @brief 주 출력에 그리는 패스(Present, Canvas, RCAS)의 PSO 를 대상 포맷별로 찾습니다.
          * @details 조회만 한다. 패스 실행(태스크 워커) 중에 불리므로 없다고 만들면 안 된다. 셋업에 없는 포맷이면 대신 그리지 않고 멈춘다(`reportFatalError`) —
          *          돌려준 PSO 는 0 이 아니다. 언리얼이 PSO 초기화자의 RenderTargetFormats 를 바인딩된 타깃에서 뽑아 PSO 캐시 키로 삼는 것과 같다.
          */
-        RHIPipelineStateHandle findOutputPSO( RenderPassKind passType, RHIFormat targetFormat ) const;
+        RHIPipelineStateHandle findOutputPSO( hashed_string passType, RHIFormat targetFormat ) const;
 
         /**
          * @brief 서술들의 앞단(셰이더 컴파일 · 정점 리플렉션 · 바인딩 레이아웃, `PreparedGraphicsPSO`)을 워커가 한 번에 짓습니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가

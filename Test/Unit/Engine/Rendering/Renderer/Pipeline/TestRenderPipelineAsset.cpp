@@ -47,7 +47,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\" _blendPreset=\"Transparent\" _cullMode=\"None\"" ) );
     RHIPipelineStateDesc desc{};
-    FramePSOManager::applyPassRenderState( desc, RenderPassKind::ForwardOpaque, &asset.getDesc()._listPass[0] );
+    FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._listPass[0] );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthWrite ) );                // 표는 깊이를 쓴다
     SW_EXPECT_TRUE( desc._renderState._arrBlendTarget[0] == BlendTargetState::makeStraightAlpha() ); // 표는 섞지 않는다
@@ -56,7 +56,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
 
     RenderPipelineAsset noDepth;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( noDepth, "_bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _cullMode=\"Front\"", "ForwardOpaque", false ) );
-    FramePSOManager::applyPassRenderState( desc, RenderPassKind::ForwardOpaque, &noDepth.getDesc()._listPass[0] );
+    FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &noDepth.getDesc()._listPass[0] );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_TRUE( desc._depthStencilFormat == RHIFormat::Unknown );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::Front );
@@ -66,12 +66,12 @@ SW_TEST_CASE( RenderPipelineAssetTest, XMLStateReachesThePSO )
 SW_TEST_CASE( RenderPipelineAssetTest, InternalSlotsUseTheTable )
 {
     RHIPipelineStateDesc desc{};
-    FramePSOManager::applyPassRenderState( desc, RenderPassKind::ForwardOpaqueNoDepthWrite, nullptr );
+    FramePSOManager::applyPassRenderState( desc, "ForwardOpaqueNoDepthWrite", nullptr );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthWrite ) );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::Back );
 
-    FramePSOManager::applyPassRenderState( desc, RenderPassKind::Canvas, nullptr );
+    FramePSOManager::applyPassRenderState( desc, "Canvas", nullptr );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( desc._renderState._bEnableDepthTest ) );
     SW_EXPECT_TRUE( desc._renderState._arrBlendTarget[0] == BlendTargetState::makePremultipliedAlpha() );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );
@@ -214,6 +214,24 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadingModelMatchesPasses )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "_shadingModel=\"Ray\"" ) ) );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 패스 종류는 종류 표의 이름이다 — 대소문자만 다른 이름은 같은 종류이고, 표에 없는 이름은 로드 오류다
+ * @details 변이: `validate` 가 `validatePassKindsKnown` 을 먼저 돌리지 않으면 뒤 규칙의 `RenderPassKindInfo::find` 가 모르는 이름에서 멈춘다(오류 로그가 아니라 프로세스 종료).
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, UnknownPassKindNameIsALoadError )
+{
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassKindUnknown" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    StringBuilder<constant::buffer::kMax256> knownPassBuilder;
+    knownPassBuilder.appendFormat( "_type=\"forwardopaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( knownPassBuilder.view(), "_shadingModel=\"Forward\"" ) ) );
+    SW_EXPECT_TRUE( asset.hasPass( "ForwardOpaque" ) );
+    StringBuilder<constant::buffer::kMax256> unknownPassBuilder;
+    unknownPassBuilder.appendFormat( "_type=\"ForwardOpaqe\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( unknownPassBuilder.view(), "_shadingModel=\"Forward\"" ) ) );
+}
+
 namespace
 {
     struct ComputePassTestUtil
@@ -286,9 +304,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputePassLoads )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, ComputePassTestUtil::makeXML( ComputePassTestUtil::withShader( "_computeEntryPoint=\"MyCS\"" ), "<item>A</item>", "<item>B</item>" ) ) );
     const RenderGraphPassDesc& pass = asset.getDesc()._listPass[0];
-    SW_EXPECT_TRUE( pass._type == RenderPassKind::Compute );
+    SW_EXPECT_TRUE( pass._type == "Compute" );
     SW_EXPECT_EQUAL( string( "MyCS" ), pass._computeEntryPoint );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Compute ).isPipelineComputePass() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Compute" ).isPipelineComputePass() );
 }
 
 /**
@@ -468,10 +486,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
     SW_REQUIRE_TRUE( deferred.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) );
     for ( const RenderGraphPassDesc& pass : deferred.getDesc()._listPass )
     {
-        if ( pass._type == RenderPassKind::Transparent )
+        if ( pass._type == "Transparent" )
             SW_EXPECT_TRUE( pass._resolvedRenderState.isAnyBlendEnabled() );
         // 디퍼드 조명은 G버퍼 패스가 장면 색에 먼저 적은 자체 발광 위에 더한다(G버퍼 명세 판 3).
-        if ( pass._type == RenderPassKind::Lighting )
+        if ( pass._type == "Lighting" )
             SW_EXPECT_TRUE( pass._resolvedRenderState.isAnyBlendEnabled() );
     }
 }
@@ -634,7 +652,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
     uint32 shadowCount = 0;
     for ( const RenderGraphPassDesc& pass : forward.getDesc()._listPass )
     {
-        shadowCount += pass._type == RenderPassKind::Shadow ? 1u : 0u;
+        shadowCount += pass._type == "Shadow" ? 1u : 0u;
         SW_EXPECT_FALSE( pass._name.empty() );
     }
     SW_EXPECT_EQUAL( 2u, shadowCount );
@@ -695,13 +713,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassDescriptionOverridesTheMaterialFilter
     SW_EXPECT_TRUE( filter.shouldDraw( &listDistortion ) );
     SW_EXPECT_FALSE( filter.shouldDraw( &listPlain ) );
     SW_EXPECT_FALSE( filter.shouldDraw( nullptr ) );                                                                  // 머티리얼 없는 배치는 필수 define 이 없다
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ForwardOpaque ).getDefaultMaterialFilter().isEmpty() ); // 표는 그대로다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ForwardOpaque" ).getDefaultMaterialFilter().isEmpty() ); // 표는 그대로다
 
     // 비운 칸은 표의 기본값 — 디퍼드 G버퍼는 포워드 전용 머티리얼을 뺀다
     RenderPipelineAsset deferred;
     SW_REQUIRE_TRUE( deferred.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) );
     const RenderGraphPassDesc* pGBuffer = VectorUtil::findIf( deferred.getDesc()._listPass, []( const RenderGraphPassDesc& pass )
-    { return pass._type == RenderPassKind::GBuffer; } );
+    { return pass._type == "GBuffer"; } );
     SW_REQUIRE_TRUE( pGBuffer != nullptr );
     SW_EXPECT_EQUAL( string( kMaterialForwardOnlyDefine ), pGBuffer->_resolvedMaterialFilter._excludedDefine );
 
@@ -725,8 +743,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
     RenderPipelineAsset forward;
     SW_REQUIRE_TRUE( forward.load( AssetID{ "engine/pipelines/forward/forward_pipeline.xml" }, SerializeFormat::XML ) );
     SW_EXPECT_LOG( "RenderPipelineAsset.UniquePassRepeatableType" );
-    SW_EXPECT_TRUE( forward.findUniquePass( RenderPassKind::Shadow ) == nullptr );
-    SW_EXPECT_TRUE( forward.hasPass( RenderPassKind::Shadow ) );
+    SW_EXPECT_TRUE( forward.findUniquePass( "Shadow" ) == nullptr );
+    SW_EXPECT_TRUE( forward.hasPass( "Shadow" ) );
 
     const RenderGraphPassDesc* pCascade = forward.findShadowPassByDepthRole( EngineTextureRole::ShadowMap );
     const RenderGraphPassDesc* pLocal   = forward.findShadowPassByDepthRole( EngineTextureRole::LocalShadowMap );
@@ -736,9 +754,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
 
     const RenderGraphPassDesc* pTonemap = forward.findTonemapPass();
     SW_REQUIRE_TRUE( pTonemap != nullptr );
-    SW_EXPECT_TRUE( pTonemap->_type == RenderPassKind::Tonemap ); // 톤맵 자리의 후처리 체인이 톤맵한다
-    SW_EXPECT_TRUE( forward.findUniquePass<RenderPassKind::Transparent>() != nullptr );
-    SW_EXPECT_TRUE( forward.findUniquePass<RenderPassKind::Lighting>() == nullptr ); // 포워드에는 없다
+    SW_EXPECT_TRUE( pTonemap->_type == "Tonemap" ); // 톤맵 자리의 후처리 체인이 톤맵한다
+    SW_EXPECT_TRUE( forward.findUniquePass( "Transparent" ) != nullptr );
+    SW_EXPECT_TRUE( forward.findUniquePass( "Lighting" ) == nullptr ); // 포워드에는 없다
 }
 
 /**
@@ -762,7 +780,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_EXPECT_EQUAL( string( "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" ), mobile._path );
     SW_REQUIRE_TRUE( mobile._asset != nullptr );
     SW_EXPECT_TRUE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthPrepass ) );
-    SW_EXPECT_FALSE( mobile._asset->hasPass( RenderPassKind::VolumetricClouds ) ); // 모바일 계열의 뺀 패스를 물려받는다
+    SW_EXPECT_FALSE( mobile._asset->hasPass( "VolumetricClouds" ) ); // 모바일 계열의 뺀 패스를 물려받는다
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::VolumetricClouds ) );
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::VolumetricFog ) ); // 모바일 설정 층이 두 기능을 끈다(씬 쿠킹 `SceneRenderFeatureTest`)
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthOfField ) );  // 피사계 심도 · 모션 블러도 모바일 층이 끈다
@@ -881,7 +899,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource 
     RenderPipelineAsset prepass;
     SW_REQUIRE_TRUE( prepass.load( AssetID{ string_view( "engine/pipelines/forward/forward_prepass_pipeline.xml" ) }, SerializeFormat::XML ) );
     SW_EXPECT_TRUE( prepass.supportsFeature( RenderPipelineFeature::AmbientOcclusion ) );
-    const RenderGraphPassDesc* pOpaque = prepass.findUniquePass<RenderPassKind::ForwardOpaque>();
+    const RenderGraphPassDesc* pOpaque = prepass.findUniquePass( "ForwardOpaque" );
     SW_REQUIRE_TRUE( pOpaque != nullptr );
     SW_EXPECT_TRUE( ContainerUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
@@ -1065,9 +1083,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
         return string( xml.view() );
     };
     const string_view kShader = "_shaderPath=\"dev/engine/shaders/custom/fullscreen_trail.hlsl\"";
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isViewPass() );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isRepeatableViewPass() );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isGenericFullscreen() ); // 역할 계약이 없다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Fullscreen" ).isViewPass() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Fullscreen" ).isRepeatableViewPass() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "Fullscreen" ).isGenericFullscreen() ); // 역할 계약이 없다
 
     RenderPipelineAsset named;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( named, makeXML( "Name", kShader, "<item>A</item><item>D</item>", 2 ) ) );
@@ -1219,8 +1237,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
     SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
     const RenderGraphPassDesc* pJitterPass = deferred.findTemporalJitterPass();
     SW_REQUIRE_TRUE( pJitterPass != nullptr );
-    SW_EXPECT_TRUE( pJitterPass->_type == RenderPassKind::TAA );
-    const RenderGraphPassDesc* pCloudPass = deferred.findUniquePass<RenderPassKind::VolumetricClouds>();
+    SW_EXPECT_TRUE( pJitterPass->_type == "TAA" );
+    const RenderGraphPassDesc* pCloudPass = deferred.findUniquePass( "VolumetricClouds" );
     SW_REQUIRE_TRUE( pCloudPass != nullptr );
     SW_EXPECT_TRUE( pCloudPass->_resolvedHistoryRole == EngineTextureRole::GBufferAlbedo );
 
@@ -1276,20 +1294,20 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
 SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
 {
     using Resource = RenderPassEngineResource;
-    static_assert( RenderPassKindInfo::find( RenderPassKind::Present ).usesEngineResource( Resource::UpscaleIntermediate ), "FSR 중간 RT 는 Present 가 쓴다" );
-    static_assert( RenderPassKindInfo::find( RenderPassKind::LateOcclusion ).usesEngineResource( Resource::SceneDepthAttachment ) &&
-                       RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection ).usesEngineResource( Resource::SceneDepthAttachment ) == false,
+    static_assert( RenderPassKindInfo::find( "Present" ).usesEngineResource( Resource::UpscaleIntermediate ), "FSR 중간 RT 는 Present 가 쓴다" );
+    static_assert( RenderPassKindInfo::find( "LateOcclusion" ).usesEngineResource( Resource::SceneDepthAttachment ) &&
+                       RenderPassKindInfo::find( "ScreenSpaceReflection" ).usesEngineResource( Resource::SceneDepthAttachment ) == false,
                    "장면 깊이 쓰기는 2 단계 가림의 뒤 단계만 선언한다" );
 
     RenderGraphPassDesc shadow;
-    shadow._type              = RenderPassKind::Shadow;
+    shadow._type              = "Shadow";
     shadow._resolvedDepthRole = EngineTextureRole::LocalShadowMap;
     SW_EXPECT_TRUE( shadow.usesEngineResource( Resource::ShadowCacheLayer ) );
     shadow._resolvedDepthRole = EngineTextureRole::ShadowMap;
     SW_EXPECT_FALSE( shadow.usesEngineResource( Resource::ShadowCacheLayer ) ); // 방향광 그림자는 캐시 층이 없다
 
     RenderGraphPassDesc postMaterial;
-    postMaterial._type              = RenderPassKind::PostProcessMaterial;
+    postMaterial._type              = "PostProcessMaterial";
     postMaterial._blendableLocation = PostProcessBlendableLocation::BeforeTonemap;
     SW_EXPECT_TRUE( postMaterial.usesEngineResource( Resource::PostProcessChainBeforeTonemap ) );
     SW_EXPECT_FALSE( postMaterial.usesEngineResource( Resource::PostProcessChainAfterTonemap ) );
@@ -1302,18 +1320,18 @@ SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
  */
 SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
 {
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Compute ).isComputePass() );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::GPUCull ).isComputePass() );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::GPUCull ).isPipelineComputePass() );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::BloomDownsample ).isComputePass() );
-    static_assert( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isViewPass() && RenderPassKindInfo::find( RenderPassKind::Shadow ).isRepeatableViewPass(), "표의 범위 칸은 컴파일 때 답한다" );
-    static_assert( RenderPassKindInfo::find( RenderPassKind::GPUCull ).isFramePass() && RenderPassKindInfo::find( RenderPassKind::InstanceSort ).isPipelinePass() == false, "컬링 안의 정렬 디스패치는 XML 에 적지 않는다" );
-    static_assert( RenderPassKindInfo::find( RenderPassKind::Present ).isOutputPass() && RenderPassKindInfo::find( RenderPassKind::Present ).shouldDrawSceneMeshes() == false,
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Compute" ).isComputePass() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "GPUCull" ).isComputePass() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "GPUCull" ).isPipelineComputePass() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "BloomDownsample" ).isComputePass() );
+    static_assert( RenderPassKindInfo::find( "Fullscreen" ).isViewPass() && RenderPassKindInfo::find( "Shadow" ).isRepeatableViewPass(), "표의 범위 칸은 컴파일 때 답한다" );
+    static_assert( RenderPassKindInfo::find( "GPUCull" ).isFramePass() && RenderPassKindInfo::find( "InstanceSort" ).isPipelinePass() == false, "컬링 안의 정렬 디스패치는 XML 에 적지 않는다" );
+    static_assert( RenderPassKindInfo::find( "Present" ).isOutputPass() && RenderPassKindInfo::find( "Present" ).shouldDrawSceneMeshes() == false,
                    "Present 는 출력 패스이고 씬 메시를 그리지 않는다(빠진 break 로 MeshOutline 줄이 되면 진다)" );
 
     vector<RenderGraphPassDesc> listPass( 1 );
     RenderGraphPassDesc&        pass = listPass[0];
-    pass._type                       = RenderPassKind::BloomDownsample;
+    pass._type                       = "BloomDownsample";
     pass._implementation             = RenderPassExecutionMode::Compute;
     pass._listInput                  = { "Source" };
     pass._listOutput                 = { "Bright" };
@@ -1321,7 +1339,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
     SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Bright", false ) ); // 에뮬 백엔드는 픽셀 구현이 돈다
     SW_EXPECT_FALSE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Source", true ) );
 
-    pass._type           = RenderPassKind::Compute;
+    pass._type           = "Compute";
     pass._implementation = RenderPassExecutionMode::Pixel;
     SW_EXPECT_TRUE( RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, "Source", false ) ); // RW 칸 바인딩은 입력도 RW 로 읽는다
     pass._inputBinding = RenderPassInputBinding::Name;
@@ -1336,25 +1354,25 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
 SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
 {
     const EngineDefaultAssets&   assets = engine::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderStages shadow = RenderPassKindInfo::enumerateShaderStages( RenderPassKind::Shadow, nullptr, nullptr, {}, assets );
+    const RenderPassShaderStages shadow = RenderPassKindInfo::enumerateShaderStages( "Shadow", nullptr, nullptr, {}, assets );
     SW_EXPECT_TRUE( shadow.hasStage( ShaderStage::Vertex ) && shadow.hasStage( ShaderStage::Pixel ) == false ); // 컬러 출력이 없다
-    const RenderPassShaderStages cull = RenderPassKindInfo::enumerateShaderStages( RenderPassKind::GPUCull, nullptr, nullptr, {}, assets );
+    const RenderPassShaderStages cull = RenderPassKindInfo::enumerateShaderStages( "GPUCull", nullptr, nullptr, {}, assets );
     SW_REQUIRE_EQUAL( size_t{ 1 }, cull._listStage.size() );
     SW_EXPECT_TRUE( cull._listStage[0]._stage == ShaderStage::Compute );
     SW_EXPECT_EQUAL( string( "CSMain" ), cull._listStage[0]._entryPoint );
 
     RenderPipelineAsset deferred;
     SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
-    const RenderGraphPassDesc* pLighting = deferred.findUniquePass<RenderPassKind::Lighting>();
+    const RenderGraphPassDesc* pLighting = deferred.findUniquePass( "Lighting" );
     SW_REQUIRE_TRUE( pLighting != nullptr );
-    const RenderPassShaderStages lighting = RenderPassKindInfo::enumerateShaderStages( RenderPassKind::Lighting, pLighting, pLighting, deferred.getDesc()._listAttachment, assets );
+    const RenderPassShaderStages lighting = RenderPassKindInfo::enumerateShaderStages( "Lighting", pLighting, pLighting, deferred.getDesc()._listAttachment, assets );
     SW_EXPECT_TRUE( lighting.hasStage( ShaderStage::Vertex ) && lighting.hasStage( ShaderStage::Pixel ) );
     SW_EXPECT_FALSE( lighting._computeImplementation.has_value() );
 
     RenderGraphPassDesc downsample;
-    downsample._type                   = RenderPassKind::BloomDownsample;
+    downsample._type                   = "BloomDownsample";
     downsample._implementation         = RenderPassExecutionMode::Compute;
-    const RenderPassShaderStages bloom = RenderPassKindInfo::enumerateShaderStages( RenderPassKind::BloomDownsample, &downsample, &downsample, {}, assets );
+    const RenderPassShaderStages bloom = RenderPassKindInfo::enumerateShaderStages( "BloomDownsample", &downsample, &downsample, {}, assets );
     SW_REQUIRE_TRUE( bloom._computeImplementation.has_value() );
     SW_EXPECT_TRUE( VectorUtil::contains( bloom._computeImplementation->_listDefine, string( kPassComputeImplementationDefine ) ) );
     SW_EXPECT_TRUE( bloom.hasStage( ShaderStage::Pixel ) ); // 에뮬 백엔드가 쓰는 픽셀 구현도 함께 나온다(출력 선언이 없으면 표의 RT 수)
@@ -1368,15 +1386,15 @@ SW_TEST_CASE( RenderPipelineAssetTest, WaveOperationVariantFollowsDeviceCapabili
 {
     const string   noWave{ kNoWaveOperationsDefine };
     vector<string> listDefine;
-    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, true, listDefine );
+    RenderPassKindInfo::appendWaveOperationDefine( "GPUCull", true, listDefine );
     SW_EXPECT_TRUE( listDefine.empty() );
-    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, false, listDefine );
+    RenderPassKindInfo::appendWaveOperationDefine( "GPUCull", false, listDefine );
     SW_EXPECT_TRUE( VectorUtil::contains( listDefine, noWave ) );
-    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, false, listDefine );
+    RenderPassKindInfo::appendWaveOperationDefine( "GPUCull", false, listDefine );
     SW_EXPECT_EQUAL( size_t{ 1 }, listDefine.size() ); // 두 번 붙이지 않는다
 
     vector<string> listResetDefine;
-    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::IndirectArgsReset, false, listResetDefine ); // 같은 파일이지만 웨이브를 쓰지 않는 커널
+    RenderPassKindInfo::appendWaveOperationDefine( "IndirectArgsReset", false, listResetDefine ); // 같은 파일이지만 웨이브를 쓰지 않는 커널
     SW_EXPECT_TRUE( listResetDefine.empty() );
 }
 
@@ -1506,7 +1524,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, StencilNeedsTheDepthAttachment )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableStencil=\"true\" _stencilRef=\"7\" _stencilFrontCompare=\"Equal\" _stencilFrontPass=\"Replace\"" ) );
     RHIPipelineStateDesc desc{};
-    FramePSOManager::applyPassRenderState( desc, RenderPassKind::ForwardOpaque, &asset.getDesc()._listPass[0] );
+    FramePSOManager::applyPassRenderState( desc, "ForwardOpaque", &asset.getDesc()._listPass[0] );
     SW_EXPECT_EQUAL( 7, static_cast<int32>( desc._renderState._stencilRef ) );
     SW_EXPECT_TRUE( desc._renderState._stencilFrontCompare == CompareOp::Equal );
     SW_EXPECT_TRUE( desc._renderState._stencilFrontPass == StencilOp::Replace );
@@ -1571,19 +1589,19 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneVelocity</item><item>SceneDepth</item>" ) ) );
     const RenderGraphPassDesc& pass = asset.getDesc()._listPass[0];
-    SW_EXPECT_TRUE( RenderPassKindInfo::writesVelocityTo( RenderPassKind::ForwardOpaque, &pass ) );
-    SW_EXPECT_TRUE( RenderPassKindInfo::writesVelocityTo( RenderPassKind::ForwardOpaqueNoDepthWrite, &pass ) ); // 내부 슬롯은 ForwardOpaque 의 선언을 본다
-    SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( RenderPassKind::Transparent, &pass ) );              // 반투명은 속도를 쓰지 않는다
-    SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( RenderPassKind::ForwardOpaque, nullptr ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::writesVelocityTo( "ForwardOpaque", &pass ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::writesVelocityTo( "ForwardOpaqueNoDepthWrite", &pass ) ); // 내부 슬롯은 ForwardOpaque 의 선언을 본다
+    SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( "Transparent", &pass ) );              // 반투명은 속도를 쓰지 않는다
+    SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( "ForwardOpaque", nullptr ) );
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( RenderPassKind::ForwardOpaque, &pass, &pass, assets )._listDefine, kVelocityDefine ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( RenderPassKind::ForwardOpaqueNoDepthWrite, nullptr, &pass, assets )._listDefine, kVelocityDefine ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( RenderPassKindInfo::selectShader( RenderPassKind::ForwardOpaqueNoDepthWrite, nullptr, nullptr, assets )._listDefine, kVelocityDefine ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( "ForwardOpaque", &pass, &pass, assets )._listDefine, kVelocityDefine ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( "ForwardOpaqueNoDepthWrite", nullptr, &pass, assets )._listDefine, kVelocityDefine ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( RenderPassKindInfo::selectShader( "ForwardOpaqueNoDepthWrite", nullptr, nullptr, assets )._listDefine, kVelocityDefine ) );
 
     // 속도를 선언하지 않은 파이프라인은 첨부도 define 도 없다.
     RenderPipelineAsset withoutVelocity;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutVelocity, VelocityTestUtil::makeXML( "ForwardOpaque", "<item>SceneColor</item><item>SceneDepth</item>" ) ) );
-    SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( RenderPassKind::ForwardOpaque, &withoutVelocity.getDesc()._listPass[0] ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( "ForwardOpaque", &withoutVelocity.getDesc()._listPass[0] ) );
 }
 
 /** @brief [RenderPipelineAssetTest] 화면 속도 출력은 깊이를 쓰는 불투명 패스의 둘째 컬러 출력이고 명세의 포맷이다 — 어기면 읽기 오류다 */
@@ -1627,7 +1645,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
         {
             bAnyWriter         = bAnyWriter || RenderPassKindInfo::writesVelocityTo( pass._type, &pass );
-            const bool bReader = pass._type == RenderPassKind::TAA || pass._type == RenderPassKind::MotionBlur;
+            const bool bReader = pass._type == "TAA" || pass._type == "MotionBlur";
             if ( bReader == false )
                 continue;
             const bool bReadsVelocity = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
@@ -1646,22 +1664,22 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
 {
     RenderPipelineAsset mobile;
     SW_REQUIRE_TRUE( mobile.load( AssetID{ "engine/pipelines/forward/forward_mobile_pipeline.xml" }, SerializeFormat::XML ) );
-    for ( const RenderPassKind type : { RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::CloudFarBake, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
-                                        RenderPassKind::DepthOfField, RenderPassKind::MotionBlur, RenderPassKind::DepthPrepass, RenderPassKind::TAA } )
+    for ( const hashed_string type : std::initializer_list<hashed_string>{ "VolumetricClouds", "CloudShadow", "CloudFarBake", "VolumetricFog", "VolumetricFogIntegrate",
+                                        "DepthOfField", "MotionBlur", "DepthPrepass", "TAA" } )
     {
         SW_EXPECT_FALSE( mobile.hasPass( type ) );
     }
-    for ( const RenderPassKind type : { RenderPassKind::SceneColorCopy, RenderPassKind::SceneDepthCopy, RenderPassKind::Distortion, RenderPassKind::DistortionApply } )
+    for ( const hashed_string type : std::initializer_list<hashed_string>{ "SceneColorCopy", "SceneDepthCopy", "Distortion", "DistortionApply" } )
     {
         SW_EXPECT_TRUE( mobile.hasPass( type ) );
     }
     const vector<RenderGraphPassDesc>& listPass = mobile.getDesc()._listPass;
     const RenderGraphPassDesc*         pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
-            { return pass._type == RenderPassKind::Present; } );
+            { return pass._type == "Present"; } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
     const size_t presentIndex = static_cast<size_t>( pPresent - listPass.data() );
     SW_REQUIRE_TRUE( presentIndex + 1 < listPass.size() );
-    SW_EXPECT_TRUE( listPass[presentIndex + 1]._type == RenderPassKind::Canvas );
+    SW_EXPECT_TRUE( listPass[presentIndex + 1]._type == "Canvas" );
     const RenderGraphPassDesc* pTonemap = mobile.findTonemapPass();
     SW_REQUIRE_TRUE( pTonemap != nullptr );
     const bool bReadsBright = ContainerUtil::containsIf( pTonemap->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
@@ -1683,7 +1701,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline 
     const vector<string> listOutline{ string( kMaterialOutlineDefine ) };
     const vector<string> listForwardOnly{ string( kMaterialForwardOnlyDefine ) };
     const vector<string> listGlass{ string( kMaterialTranslucentDefine ) };
-    const auto           removePass = []( RenderPipelineAsset& asset, RenderPassKind type )
+    const auto           removePass = []( RenderPipelineAsset& asset, hashed_string type )
     {
         RenderPipelineDesc desc = asset.getDesc();
         SW_EXPECT_TRUE( VectorUtil::removeIf( desc._listPass, [type]( const RenderGraphPassDesc& pass )
@@ -1708,19 +1726,19 @@ SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline 
 
     RenderPipelineAsset forward;
     SW_REQUIRE_TRUE( forward.load( AssetID{ "engine/pipelines/forward/forward_pipeline.xml" }, SerializeFormat::XML ) );
-    removePass( forward, RenderPassKind::Distortion );
-    removePass( forward, RenderPassKind::MeshOutline );
+    removePass( forward, "Distortion" );
+    removePass( forward, "MeshOutline" );
     SW_EXPECT_TRUE( findMissing( forward, listDistortion ) == kMaterialDistortionDefine );
     SW_EXPECT_TRUE( findMissing( forward, listOutline ) == kMaterialOutlineDefine );
     SW_EXPECT_TRUE( findMissing( forward, listGlass ).empty() ); // 기능 define 이 없는 반투명은 그대로 그린다
-    removePass( forward, RenderPassKind::Transparent );
+    removePass( forward, "Transparent" );
     SW_EXPECT_TRUE( findMissing( forward, listGlass ) == RenderPipelineAsset::kMissingSceneColorPass );
 
     // 디퍼드의 G버퍼는 포워드 전용을 빼므로 그 머티리얼은 포워드 전용 불투명 패스가 그린다.
     RenderPipelineAsset deferred;
     SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
     SW_EXPECT_TRUE( findMissing( deferred, listForwardOnly ).empty() );
-    removePass( deferred, RenderPassKind::ForwardOnlyOpaque );
+    removePass( deferred, "ForwardOnlyOpaque" );
     SW_EXPECT_TRUE( findMissing( deferred, listForwardOnly ) == RenderPipelineAsset::kMissingSceneColorPass );
     SW_EXPECT_TRUE( findMissing( deferred, {} ).empty() );
 }
@@ -1802,33 +1820,33 @@ SW_TEST_CASE( RenderPipelineAssetTest, GPUMessageDefineFollowsTheRequestForEvery
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
     const string               messages{ kGPUMessagesDefine };
     const string               present{ kPassPresentDefine };
-    for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
+    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
     {
-        const RenderPassKind type = static_cast<RenderPassKind>( typeIndex );
-        if ( RenderPassKindInfo::find( type ).getDefaultShader() == nullptr )
+        const hashed_string type{ info.getName() };
+        if ( info.getDefaultShader() == nullptr )
             continue;
         const vector<string> listDefine = RenderPassKindInfo::selectShader( type, nullptr, nullptr, assets )._listDefine;
         SW_EXPECT_EQUAL( GPUMessageChannel::isRequested(), VectorUtil::contains( listDefine, messages ) );
-        SW_EXPECT_EQUAL( type == RenderPassKind::Present, VectorUtil::contains( listDefine, present ) );
+        SW_EXPECT_EQUAL( type == "Present", VectorUtil::contains( listDefine, present ) );
     }
 }
 
 /** @brief [RenderPipelineAssetTest] 화면 왜곡 누적은 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치만 왜곡 퍼뮤테이션으로 그리고, 적용은 사본 · 왜곡 · 깊이를 읽는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
 {
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Distortion ).isPipelinePass() );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DistortionApply ).isPipelinePass() );
-    const RenderPassKindInfo& accumulate = RenderPassKindInfo::find( RenderPassKind::Distortion );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Distortion" ).isPipelinePass() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DistortionApply" ).isPipelinePass() );
+    const RenderPassKindInfo& accumulate = RenderPassKindInfo::find( "Distortion" );
     SW_EXPECT_TRUE( accumulate.usesTransparentBatch() );
     SW_EXPECT_FALSE( accumulate.writesDepth() );
     const vector<string> listDistortion{ string( kMaterialDistortionDefine ), string( "MATERIAL_BLEND_TRANSLUCENT" ) };
     const vector<string> listPlain{ string( "MATERIAL_BLEND_TRANSLUCENT" ) };
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Distortion ).getDefaultMaterialFilter().shouldDraw( &listDistortion ) );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Distortion ).getDefaultMaterialFilter().shouldDraw( &listPlain ) );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Distortion ).getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 왜곡이 없다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( &listDistortion ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( &listPlain ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 왜곡이 없다
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( RenderPassKind::Distortion, nullptr, nullptr, assets )._listDefine, string( kPassDistortionDefine ) ) );
-    const RenderPassInputSignature* pApply = RenderPassInputSignature::find( RenderPassKind::DistortionApply );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( "Distortion", nullptr, nullptr, assets )._listDefine, string( kPassDistortionDefine ) ) );
+    const RenderPassInputSignature* pApply = RenderPassInputSignature::find( "DistortionApply" );
     SW_REQUIRE_TRUE( pApply != nullptr );
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneColorCopy ) );
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::Distortion ) );
@@ -1848,9 +1866,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
         size_t                             transparentIndex = listPass.size();
         for ( size_t index = 0; index < listPass.size(); ++index )
         {
-            accumulateIndex  = listPass[index]._type == RenderPassKind::Distortion ? index : accumulateIndex;
-            applyIndex       = listPass[index]._type == RenderPassKind::DistortionApply ? index : applyIndex;
-            transparentIndex = listPass[index]._type == RenderPassKind::Transparent ? index : transparentIndex;
+            accumulateIndex  = listPass[index]._type == "Distortion" ? index : accumulateIndex;
+            applyIndex       = listPass[index]._type == "DistortionApply" ? index : applyIndex;
+            transparentIndex = listPass[index]._type == "Transparent" ? index : transparentIndex;
         }
         SW_REQUIRE_TRUE_MSG( accumulateIndex < applyIndex && applyIndex < transparentIndex, pPath );
         const RenderGraphPassDesc& accumulate = listPass[accumulateIndex];
@@ -1900,8 +1918,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, OrderIndependentPipelinesDrawTheMaterialO
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
         const vector<RenderGraphPassDesc>& listPass     = asset.getDesc()._listPass;
-        const RenderGraphPassDesc*         pAccumulate  = asset.findUniquePass<RenderPassKind::WeightedTransparent>();
-        const RenderGraphPassDesc*         pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+        const RenderGraphPassDesc*         pAccumulate  = asset.findUniquePass( "WeightedTransparent" );
+        const RenderGraphPassDesc*         pTransparent = asset.findUniquePass( "Transparent" );
         const RenderGraphPassDesc*         pResolve     = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
         { return pass._name == hashed_string( "TransparentResolve" ); } );
         SW_REQUIRE_TRUE_MSG( pAccumulate != nullptr && pTransparent != nullptr && pResolve != nullptr, pPath );
@@ -1959,7 +1977,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PostProcessStartsAfterTheSceneIsDrawn )
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
         const vector<RenderGraphPassDesc>& listPass     = asset.getDesc()._listPass;
         const size_t                       startIndex   = asset.findPostProcessStart();
-        const RenderGraphPassDesc* const   pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+        const RenderGraphPassDesc* const   pTransparent = asset.findUniquePass( "Transparent" );
         const RenderGraphPassDesc* const   pTonemap     = asset.findTonemapPass();
         SW_REQUIRE_TRUE_MSG( startIndex < listPass.size() && pTransparent != nullptr && pTonemap != nullptr, pPath );
         SW_EXPECT_TRUE_MSG( &listPass[startIndex] > pTransparent && &listPass[startIndex] <= pTonemap, pPath );
@@ -2008,10 +2026,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineResolvesBeforeTranspar
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( asset.load( AssetID{ "engine/pipelines/forward/forward_multisample_pipeline.xml" }, SerializeFormat::XML ) );
     const RenderPipelineDesc&  desc         = asset.getDesc();
-    const RenderGraphPassDesc* pPrepass     = asset.findUniquePass<RenderPassKind::DepthPrepass>();
-    const RenderGraphPassDesc* pOpaque      = asset.findUniquePass<RenderPassKind::ForwardOpaque>();
-    const RenderGraphPassDesc* pSky         = asset.findUniquePass<RenderPassKind::Sky>();
-    const RenderGraphPassDesc* pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+    const RenderGraphPassDesc* pPrepass     = asset.findUniquePass( "DepthPrepass" );
+    const RenderGraphPassDesc* pOpaque      = asset.findUniquePass( "ForwardOpaque" );
+    const RenderGraphPassDesc* pSky         = asset.findUniquePass( "Sky" );
+    const RenderGraphPassDesc* pTransparent = asset.findUniquePass( "Transparent" );
     const RenderGraphPassDesc* pResolve     = VectorUtil::findIf( desc._listPass, []( const RenderGraphPassDesc& pass )
     { return pass._name == hashed_string( "SceneColorResolve" ); } );
     SW_REQUIRE_TRUE( pPrepass != nullptr && pOpaque != nullptr );
@@ -2042,8 +2060,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineKeepsOutlineDepth )
 {
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( asset.load( AssetID{ "engine/pipelines/forward/forward_multisample_pipeline.xml" }, SerializeFormat::XML ) );
-    const RenderGraphPassDesc* pOutline      = asset.findUniquePass<RenderPassKind::MeshOutline>();
-    const RenderGraphPassDesc* pOutlineDepth = asset.findUniquePass<RenderPassKind::MeshOutlineDepth>();
+    const RenderGraphPassDesc* pOutline      = asset.findUniquePass( "MeshOutline" );
+    const RenderGraphPassDesc* pOutlineDepth = asset.findUniquePass( "MeshOutlineDepth" );
     SW_REQUIRE_TRUE( pOutline != nullptr && pOutlineDepth != nullptr );
     SW_EXPECT_TRUE( pOutlineDepth->_depthAttachment == hashed_string( "SceneDepth" ) );
     SW_EXPECT_TRUE( pOutline < pOutlineDepth );
@@ -2162,7 +2180,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PostProcessMaterialPassesNameOneLocation 
     uint32 locationMask = 0;
     for ( const RenderGraphPassDesc& pass : deferred.getDesc()._listPass )
     {
-        if ( pass._type == RenderPassKind::PostProcessMaterial )
+        if ( pass._type == "PostProcessMaterial" )
             locationMask |= 1u << static_cast<uint32>( pass._blendableLocation );
     }
     const uint32 expected = ( 1u << static_cast<uint32>( PostProcessBlendableLocation::BeforeTonemap ) ) | ( 1u << static_cast<uint32>( PostProcessBlendableLocation::AfterTonemap ) ) |
@@ -2233,7 +2251,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentHasItsOwnRoleBesideTheDepth )
         uint32 momentPassCount{ 0 };
         for ( const RenderGraphPassDesc& pass : asset.getDesc()._listPass )
         {
-            const bool bMomentPass = pass._type == RenderPassKind::ShadowMoment;
+            const bool bMomentPass = pass._type == "ShadowMoment";
             momentPassCount += bMomentPass ? 1u : 0u;
             bool bReadsMoment{ false };
             bool bReadsDepth{ false };
@@ -2311,7 +2329,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
     RenderPipelineAsset asset;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, xml ) );
 
-    const RenderPassKind arrBasePass[] = { RenderPassKind::GBuffer, RenderPassKind::ForwardOpaque, RenderPassKind::ForwardOpaque };
+    const hashed_string arrBasePass[] = { "GBuffer", "ForwardOpaque", "ForwardOpaque" };
     const string_view    arrPath[]     = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" };
     for ( size_t pipelineIndex = 0; pipelineIndex < SW_COUNT_OF( arrPath ); ++pipelineIndex )
     {
@@ -2323,8 +2341,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
         size_t                             baseIndex    = listPass.size();
         for ( size_t index = 0; index < listPass.size(); ++index )
         {
-            prepassIndex = listPass[index]._type == RenderPassKind::DepthPrepass ? index : prepassIndex;
-            decalIndex   = listPass[index]._type == RenderPassKind::Decal ? index : decalIndex;
+            prepassIndex = listPass[index]._type == "DepthPrepass" ? index : prepassIndex;
+            decalIndex   = listPass[index]._type == "Decal" ? index : decalIndex;
             baseIndex    = listPass[index]._type == arrBasePass[pipelineIndex] ? index : baseIndex;
         }
         SW_REQUIRE_TRUE( prepassIndex < decalIndex && decalIndex < baseIndex && baseIndex < listPass.size() );
@@ -2341,9 +2359,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
 /** @brief [RenderPipelineAssetTest] 볼륨 구름은 하늘 앞에서 저해상도 첨부에 걷고 스카이 패스가 그것을 선택 입력으로 읽는다 — 하늘이 없는 2D 파이프라인에는 없다 */
 SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
 {
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricClouds ).isViewPass() );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricClouds ).shouldCullWhenUnconsumed() ); // 구름이 없는 뷰는 출력이 없다
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Sky ).getInputContract().hasRole( EngineTextureRole::SkyClouds ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "VolumetricClouds" ).isViewPass() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "VolumetricClouds" ).shouldCullWhenUnconsumed() ); // 구름이 없는 뷰는 출력이 없다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Sky" ).getInputContract().hasRole( EngineTextureRole::SkyClouds ) );
     for ( const string_view path : { string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ), string_view( "engine/pipelines/forward/forward_pipeline.xml" ), string_view( "engine/pipelines/forward/forward_prepass_pipeline.xml" ) } )
     {
         RenderPipelineAsset engine;
@@ -2353,8 +2371,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
         size_t                             skyIndex   = listPass.size();
         for ( size_t index = 0; index < listPass.size(); ++index )
         {
-            cloudIndex = listPass[index]._type == RenderPassKind::VolumetricClouds ? index : cloudIndex;
-            skyIndex   = listPass[index]._type == RenderPassKind::Sky ? index : skyIndex;
+            cloudIndex = listPass[index]._type == "VolumetricClouds" ? index : cloudIndex;
+            skyIndex   = listPass[index]._type == "Sky" ? index : skyIndex;
         }
         SW_REQUIRE_TRUE( cloudIndex < skyIndex && skyIndex < listPass.size() );
         SW_REQUIRE_EQUAL( size_t( 1 ), listPass[cloudIndex]._listResolvedColorOutput.size() );
@@ -2370,7 +2388,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
     SW_REQUIRE_TRUE( flat.load( AssetID{ "engine/pipelines/forward/forward_2d_pipeline.xml" }, SerializeFormat::XML ) );
     for ( const RenderGraphPassDesc& pass : flat.getDesc()._listPass )
     {
-        SW_EXPECT_TRUE( pass._type != RenderPassKind::VolumetricClouds );
+        SW_EXPECT_TRUE( pass._type != "VolumetricClouds" );
     }
 }
 
@@ -2402,10 +2420,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
         size_t                             fogIndex    = listPass.size();
         for ( size_t index = 0; index < listPass.size(); ++index )
         {
-            viewIndex   = listPass[index]._type == RenderPassKind::SkyViewLUT ? index : viewIndex;
-            aerialIndex = listPass[index]._type == RenderPassKind::SkyAerialPerspective ? index : aerialIndex;
-            skyIndex    = listPass[index]._type == RenderPassKind::Sky ? index : skyIndex;
-            fogIndex    = listPass[index]._type == RenderPassKind::Fog ? index : fogIndex;
+            viewIndex   = listPass[index]._type == "SkyViewLUT" ? index : viewIndex;
+            aerialIndex = listPass[index]._type == "SkyAerialPerspective" ? index : aerialIndex;
+            skyIndex    = listPass[index]._type == "Sky" ? index : skyIndex;
+            fogIndex    = listPass[index]._type == "Fog" ? index : fogIndex;
         }
         SW_REQUIRE_TRUE( viewIndex < skyIndex && aerialIndex < fogIndex && fogIndex < listPass.size() );
         bool bSkyReadsView = false;
@@ -2431,9 +2449,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
  */
 SW_TEST_CASE( RenderPipelineAssetTest, LateOcclusionSitsBetweenDepthPrepassAndBasePass )
 {
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::LateOcclusion ).isViewPass() );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::LateOcclusion ).isFramePass() );
-    const RenderPassKind arrBasePass[] = { RenderPassKind::GBuffer, RenderPassKind::ForwardOpaque };
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "LateOcclusion" ).isViewPass() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "LateOcclusion" ).isFramePass() );
+    const hashed_string arrBasePass[] = { "GBuffer", "ForwardOpaque" };
     const string_view    arrPath[]     = { "engine/pipelines/deferred/deferred_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" };
     for ( size_t pipelineIndex = 0; pipelineIndex < SW_COUNT_OF( arrPath ); ++pipelineIndex )
     {
@@ -2445,8 +2463,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, LateOcclusionSitsBetweenDepthPrepassAndBa
         size_t                             baseIndex    = listPass.size();
         for ( size_t index = 0; index < listPass.size(); ++index )
         {
-            prepassIndex = listPass[index]._type == RenderPassKind::DepthPrepass ? index : prepassIndex;
-            lateIndex    = listPass[index]._type == RenderPassKind::LateOcclusion ? index : lateIndex;
+            prepassIndex = listPass[index]._type == "DepthPrepass" ? index : prepassIndex;
+            lateIndex    = listPass[index]._type == "LateOcclusion" ? index : lateIndex;
             baseIndex    = listPass[index]._type == arrBasePass[pipelineIndex] ? index : baseIndex;
         }
         SW_REQUIRE_TRUE( prepassIndex < lateIndex && lateIndex < baseIndex && baseIndex < listPass.size() );
@@ -2491,10 +2509,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, FrameGraphDeclarationsLoad )
     SW_REQUIRE_EQUAL( size_t( 3 ), asset.getDesc()._listResource.size() );
     SW_EXPECT_TRUE( asset.getDesc()._listResource[2]._kind == RenderGraphResourceKind::Persistent );
     SW_REQUIRE_EQUAL( size_t( 1 ), asset.getDesc()._listFramePass.size() );
-    SW_EXPECT_TRUE( asset.getDesc()._listFramePass[0]._type == RenderPassKind::GPUCull );
+    SW_EXPECT_TRUE( asset.getDesc()._listFramePass[0]._type == "GPUCull" );
     SW_EXPECT_EQUAL( size_t( 2 ), asset.getDesc()._listFramePass[0]._listInput.size() );
-    SW_EXPECT_TRUE( asset.hasFramePass( RenderPassKind::GPUCull ) );
-    SW_EXPECT_FALSE( asset.hasFramePass( RenderPassKind::LightGrid ) );
+    SW_EXPECT_TRUE( asset.hasFramePass( "GPUCull" ) );
+    SW_EXPECT_FALSE( asset.hasFramePass( "LightGrid" ) );
 }
 
 /**
@@ -2643,9 +2661,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
         const utf8* const   pPath = id.c_str();
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
-        for ( const RenderPassKind type : { RenderPassKind::DepthHistory, RenderPassKind::HZBBuild, RenderPassKind::VFXSimulation, RenderPassKind::VFXParticleSort, RenderPassKind::VFXMeshInstance,
-                                            RenderPassKind::InstanceAnimation, RenderPassKind::MeshMorph, RenderPassKind::MeshSkin, RenderPassKind::GPUCull, RenderPassKind::LightGrid,
-                                            RenderPassKind::SceneVoxelize, RenderPassKind::ProbeUpdate, RenderPassKind::CanvasMarker } )
+        for ( const hashed_string type : std::initializer_list<hashed_string>{ "DepthHistory", "HZBBuild", "VFXSimulation", "VFXParticleSort", "VFXMeshInstance",
+                                            "InstanceAnimation", "MeshMorph", "MeshSkin", "GPUCull", "LightGrid",
+                                            "SceneVoxelize", "ProbeUpdate", "CanvasMarker" } )
         {
             SW_EXPECT_TRUE_MSG( asset.hasFramePass( type ), pPath );
         }
@@ -2660,16 +2678,16 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeImplementationIsATableChoice )
     SW_EXPECT_LOG( "RenderPipelineAsset.PassNoComputeImplementation" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::BloomDownsample ).hasComputeImplementation() );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DepthOfField ).hasComputeImplementation() );
-    SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Bloom ).hasComputeImplementation() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "BloomDownsample" ).hasComputeImplementation() );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "DepthOfField" ).hasComputeImplementation() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "Bloom" ).hasComputeImplementation() );
 
     // 셰이더는 픽셀 구현과 같은 파일 · define 에 컴퓨트 define 하나를 더한다 — 쿠커와 런타임이 같은 함수를 부른다.
     RenderGraphPassDesc downsample{};
-    downsample._type                        = RenderPassKind::BloomDownsample;
+    downsample._type                        = "BloomDownsample";
     downsample._implementation              = RenderPassExecutionMode::Compute;
     const EngineDefaultAssets&      assets  = engine::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderSelection pixel   = RenderPassKindInfo::selectShader( RenderPassKind::BloomDownsample, &downsample, &downsample, assets );
+    const RenderPassShaderSelection pixel   = RenderPassKindInfo::selectShader( "BloomDownsample", &downsample, &downsample, assets );
     const RenderPassShaderSelection compute = downsample.selectComputeShader( assets );
     SW_EXPECT_EQUAL( pixel._shaderPath, compute._shaderPath );
     SW_EXPECT_TRUE( VectorUtil::contains( compute._listDefine, string( kPassComputeImplementationDefine ) ) );
@@ -2692,17 +2710,17 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     RenderPipelineAsset deferred;
     SW_REQUIRE_TRUE( deferred.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) );
     const RenderGraphPassDesc* pLighting = VectorUtil::findIf( deferred.getDesc()._listPass, []( const RenderGraphPassDesc& pass )
-    { return pass._type == RenderPassKind::Lighting; } );
+    { return pass._type == "Lighting"; } );
     SW_REQUIRE_NOT_NULL( pLighting );
     const EngineDefaultAssets&      assets   = engine::getSubsystem<EngineDefaultAssets>();
-    const RenderPassShaderSelection lighting = RenderPassKindInfo::selectShader( RenderPassKind::Lighting, pLighting, pLighting, assets );
+    const RenderPassShaderSelection lighting = RenderPassKindInfo::selectShader( "Lighting", pLighting, pLighting, assets );
     const RenderPassShaderSelection complex  = pLighting->selectDeferredTileShader( SW_DEFERRED_TILE_CLASS_COMPLEX, assets );
     const RenderPassShaderSelection simple   = pLighting->selectDeferredTileShader( SW_DEFERRED_TILE_CLASS_SIMPLE, assets );
     SW_EXPECT_EQUAL( lighting._shaderPath, simple._shaderPath );
     SW_EXPECT_EQUAL( lighting._listDefine.size() + 1, simple._listDefine.size() );
     SW_EXPECT_TRUE( VectorUtil::contains( simple._listDefine, string( "SW_DEFERRED_TILE_CLASS=1" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( complex._listDefine, string( "SW_DEFERRED_TILE_CLASS=0" ) ) );
-    const RenderPassKindInfo& classify = RenderPassKindInfo::find( RenderPassKind::DeferredTileClassify );
+    const RenderPassKindInfo& classify = RenderPassKindInfo::find( "DeferredTileClassify" );
     SW_EXPECT_TRUE( classify.isComputePass() && classify.needsGPUCulling() );
 }
 
@@ -2723,11 +2741,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
     for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
     {
         const RenderGraphPassDesc& pass = listPass[passIndex];
-        if ( pass._type == RenderPassKind::SSAO )
+        if ( pass._type == "SSAO" )
             ssaoIndex = passIndex;
         const bool bReadsAO = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
         { return input._attachment == hashed_string( "AOColor" ); } );
-        if ( pass._type == RenderPassKind::Lighting )
+        if ( pass._type == "Lighting" )
         {
             lightIndex   = passIndex;
             bLightReadAO = bReadsAO;
@@ -2818,7 +2836,7 @@ namespace
     {
         RenderGraphPassDesc pass{};
         pass._name = "Trail";
-        pass._type = RenderPassKind::Fullscreen;
+        pass._type = "Fullscreen";
         RenderGraphPassDesc::ResolvedAttachment input{};
         input._indexConstant = hashed_string( "g_SceneColorIndex" );
         pass._listResolvedInput.push_back( input );

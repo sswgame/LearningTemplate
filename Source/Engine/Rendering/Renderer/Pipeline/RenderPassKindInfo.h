@@ -1,11 +1,11 @@
 /**
  * @file RenderPassKindInfo.h
- * @brief 패스 종류(`RenderPassKind`) 하나에 대한 사실을 한 항목에 모은 테이블입니다.
+ * @brief 패스 종류 하나에 대한 사실을 한 항목에 모은 테이블입니다. 종류의 정체는 줄의 이름이다(파이프라인 XML 의 `_type`).
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
- *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
- *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰 패스면 실행기의 종류 → 함수 표 `FrameRecorder::findPassExecutor` · 뷰 켜짐 규칙 표에, 프레임 패스면 `FramePassRecorder::findPassExecutor` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
- *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
+ *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 이름으로 읽습니다(`RenderPassKindInfo::find( "GPUCull" )`).
+ *          패스 종류를 하나 추가하려면 표(`RenderPassKindTable::makeTable`)에 줄 하나를 더합니다 — 고치는 곳은 그 줄 하나다. 뷰에서 켜지는 조건(`viewCondition`)과 실행 원형(`executor`)도 그 줄이 고른다.
+ *          새 실행 원형이 필요할 때만 실행기의 원형 표(`FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`)에 줄을 더한다. 줄이 적은 이름이 그 표에 없으면 static_assert 가 멈춘다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -73,10 +73,10 @@ namespace sw
      */
     inline constexpr const utf8* kPassBloomDownsampleDefine = "SW_PASS_BLOOM_DOWNSAMPLE=1";
 
-    /** @brief 블룸 업 단계(`RenderPassKind::BloomUpsample`)가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 아래 단계를 텐트로 키워 산란만큼 섞는 퍼뮤테이션을 고릅니다. */
+    /** @brief 블룸 업 단계(`BloomUpsample`)가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 아래 단계를 텐트로 키워 산란만큼 섞는 퍼뮤테이션을 고릅니다. */
     inline constexpr const utf8* kPassBloomUpsampleDefine = "SW_PASS_BLOOM_UPSAMPLE=1";
 
-    /** @brief 볼륨 안개 누적 패스가 volumetric_fog.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 froxel 주입이다(`RenderPassKind::VolumetricFogIntegrate`). */
+    /** @brief 볼륨 안개 누적 패스가 volumetric_fog.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 froxel 주입이다(`VolumetricFogIntegrate`). */
     inline constexpr const utf8* kPassVolumetricFogIntegrateDefine = "SW_PASS_VOLUMETRIC_FOG_INTEGRATE=1";
 
     /**
@@ -88,7 +88,7 @@ namespace sw
 
     /** @brief 왜곡 누적 패스가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 왜곡 오프셋 하나로 바꾸고 왜곡 훅(`computeMaterialDistortion`)을 부른다(material_shader_main.hlsli). */
     inline constexpr const utf8* kPassDistortionDefine = "SW_PASS_DISTORTION=1";
-    /** @brief 가중 누적 패스(`RenderPassKind::WeightedTransparent`)가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 가중 색 · 투과율과 무게 두 타깃으로 바꾼다(binding_output.hlsli). */
+    /** @brief 가중 누적 패스(`WeightedTransparent`)가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력을 가중 색 · 투과율과 무게 두 타깃으로 바꾼다(binding_output.hlsli). */
     inline constexpr const utf8* kPassWeightedTransparentDefine = "SW_PASS_WEIGHTED_TRANSPARENT=1";
 
     /** @brief 컴퓨트 구현(`RenderPassExecutionMode::Compute`)이 패스 셰이더에 추가하는 define 입니다. 같은 파일의 `CSMain` 이 이 define 아래에 있다. */
@@ -99,29 +99,29 @@ namespace sw
     inline constexpr const utf8* kPassSkyMultiScatteringLUTDefine = "SW_PASS_SKY_MULTI_SCATTERING_LUT=1";
     inline constexpr const utf8* kPassSkyViewLUTDefine            = "SW_PASS_SKY_VIEW_LUT=1";
     inline constexpr const utf8* kPassSkyAerialPerspectiveDefine  = "SW_PASS_SKY_AERIAL_PERSPECTIVE=1";
-    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 구름 그림자 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudShadow`).
+    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 구름 그림자 맵 굽기로 만드는 define 입니다(`CloudShadow`).
     inline constexpr const utf8* kPassCloudShadowDefine = "SW_PASS_CLOUD_SHADOW=1";
-    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 먼 구름 맵 굽기로 만드는 define 입니다(`RenderPassKind::CloudFarBake`).
+    /// @brief 볼륨 구름 셰이더(volumetric_clouds.hlsl)를 먼 구름 맵 굽기로 만드는 define 입니다(`CloudFarBake`).
     inline constexpr const utf8* kPassCloudFarBakeDefine = "SW_PASS_CLOUD_FAR_BAKE=1";
 
     /** @brief FSR 1 의 RCAS 단계가 fsr1.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 EASU 단계입니다. */
     inline constexpr const utf8* kPassFSRRcasDefine = "SW_PASS_FSR_RCAS=1";
-    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 개수 되돌리기 커널로 만든다(`RenderPassKind::IndirectArgsReset`).
+    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 개수 되돌리기 커널로 만든다(`IndirectArgsReset`).
     inline constexpr const utf8* kPassIndirectArgsResetDefine = "SW_CULL_RESET_ARGS=1";
-    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 차례 보존 압축의 블록 시작 커널로 만든다(`RenderPassKind::VisibleInstanceBlockOffsets`).
+    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 차례 보존 압축의 블록 시작 커널로 만든다(`VisibleInstanceBlockOffsets`).
     inline constexpr const utf8* kPassVisibleInstanceBlockOffsetsDefine = "SW_CULL_BLOCK_OFFSETS=1";
-    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 차례 보존 압축의 흩뿌리기 커널로 만든다(`RenderPassKind::VisibleInstanceCompact`).
+    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 차례 보존 압축의 흩뿌리기 커널로 만든다(`VisibleInstanceCompact`).
     inline constexpr const utf8* kPassVisibleInstanceCompactDefine = "SW_CULL_COMPACT_INSTANCES=1";
-    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 압축 커널로 만든다(`RenderPassKind::IndirectArgsCompact`).
+    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 압축 커널로 만든다(`IndirectArgsCompact`).
     inline constexpr const utf8* kPassIndirectArgsCompactDefine = "SW_CULL_COMPACT_ARGS=1";
-    /// @brief 투명 정렬 셰이더(instance_sort.hlsl)를 다단 정렬 커널로 만든다(`RenderPassKind::InstanceSortMultiPass`). 없으면 같은 파일이 워크그룹 하나짜리 정렬이다.
+    /// @brief 투명 정렬 셰이더(instance_sort.hlsl)를 다단 정렬 커널로 만든다(`InstanceSortMultiPass`). 없으면 같은 파일이 워크그룹 하나짜리 정렬이다.
     inline constexpr const utf8* kPassInstanceSortMultiPassDefine = "SW_SORT_MULTI_PASS=1";
-    /// @brief 자동 노출 셰이더(auto_exposure.hlsl)를 히스토그램 컴퓨트 커널로 만든다(`RenderPassKind::AutoExposureHistogram`). 없으면 같은 파일이 1x1 풀스크린이다.
+    /// @brief 자동 노출 셰이더(auto_exposure.hlsl)를 히스토그램 컴퓨트 커널로 만든다(`AutoExposureHistogram`). 없으면 같은 파일이 1x1 풀스크린이다.
     inline constexpr const utf8* kPassAutoExposureHistogramDefine = "SW_PASS_AUTO_EXPOSURE_HISTOGRAM=1";
     /// @brief 화면 출력 인코딩의 퍼뮤테이션입니다(display_encode.hlsli — 1 HDR10 PQ, 2 scRGB 선형. 0 SDR 은 인코딩 패스가 없다).
     inline constexpr const utf8* kPassDisplayOutputHDR10Define = "SW_DISPLAY_OUTPUT=1";
     inline constexpr const utf8* kPassDisplayOutputScRGBDefine = "SW_DISPLAY_OUTPUT=2";
-    /// @brief display_encode.hlsl 을 UI 합성 패스로 만든다(`RenderPassKind::DisplayCompositeUI`). 없으면 같은 파일이 인코딩이다.
+    /// @brief display_encode.hlsl 을 UI 합성 패스로 만든다(`DisplayCompositeUI`). 없으면 같은 파일이 인코딩이다.
     inline constexpr const utf8* kPassDisplayUICompositeDefine = "SW_DISPLAY_UI_COMPOSITE=1";
 
     /** @brief Present 패스의 define 입니다. 같은 셰이더(fullscreen_blit · post_chain)가 다른 패스에서도 그려, 화면에 내는 색을 셰이더 메시지로 적는 자리를 Present 로 가른다(present_output.hlsli). */
@@ -156,9 +156,6 @@ namespace sw
      * @details 값까지 컴파일러가 DX11(FXC 매크로) · WebGPU(DXC 인자)에 늘 넣는 `SW_NO_WAVE_OPS=1`(`ShaderBackendRunResult`)과 같은 글이라 두 정의가 겹쳐도 같은 매크로다.
      */
     inline constexpr const utf8* kNoWaveOperationsDefine = "SW_NO_WAVE_OPS=1";
-
-    /** @brief `RenderPassKind` 열거자 수입니다(끝 표식 `Count`, 테스트가 리플렉션의 열거자 수와 대조합니다). */
-    inline constexpr uint32 kRenderPassKindCount = static_cast<uint32>( RenderPassKind::Count );
 
     /** @brief 디퍼드 조명 타일 분류의 종류 수 · 타일 한 변(px)입니다 — 셰이더와 같은 표(deferred_tile_class.hlsli)의 값입니다. */
     inline constexpr uint32 kDeferredTileClassCount = SW_DEFERRED_TILE_CLASS_COUNT;
@@ -292,7 +289,7 @@ namespace sw
         Graphics,          ///< 그래픽스 PSO 로 그린다
         GraphicsOrCompute, ///< 그래픽스가 기본이고, XML `_implementation="Compute"` 면 같은 셰이더 파일의 `CSMain`(define `SW_PASS_COMPUTE`)이 네이티브 bindless 에서 돈다(블룸 다운샘플 · 피사계 심도)
         EngineCompute,     ///< 표의 셰이더로 도는 컴퓨트 PSO 다(`CSMain`)
-        PipelineCompute,   ///< XML 이 셰이더를 고르는 컴퓨트 PSO 다(`RenderPassKind::Compute`). 셰이더가 패스마다 달라 PSO 를 패스 이름으로 찾는다(`FramePSOManager::findPipelineComputePSO`)
+        PipelineCompute,   ///< XML 이 셰이더를 고르는 컴퓨트 PSO 다(`Compute`). 셰이더가 패스마다 달라 PSO 를 패스 이름으로 찾는다(`FramePSOManager::findPipelineComputePSO`)
     };
 
     /**
@@ -340,21 +337,75 @@ namespace sw
         CloudLayer,          ///< 차례 밖 — 구름 · 빛 값과 바람이 흘린 칸(`CloudFarInputs`)만 본다. 시선 · 카메라는 보지 않는다(먼 구름 맵)
     };
 
+    /**
+     * @enum RenderPassViewCondition
+     * @brief 뷰 패스가 이번 뷰에서 할 일이 있는 조건입니다(패스 종류 표의 칸 `_viewCondition`). 값을 읽어 판정하는 곳은 뷰 패스 고르기 하나다(`FrameViewResources::applyViewPassSelection`).
+     * @details 종류마다 `case` 를 두던 자리다 — 종류를 더할 때 고르기 코드를 고치지 않고 표의 줄이 조건을 고른다. 조건이 보는 값은 뷰 설정 · 프레임 설정 · 씬 상태(`ViewPassSceneState`)다.
+     *          "장면을 그리는 뷰" 는 값 보기 · 와이어프레임이 아닌 뷰다(`RenderViewModeInfo::usesSceneEffects`).
+     */
+    ENUM()
+    enum class RenderPassViewCondition : uint8
+    {
+        Always = 0,              ///< 늘 돈다
+        ShadowTiles,             ///< 점광 · 스폿 아틀라스 패스(깊이 역할 LocalShadowMap)는 그림자 칸을 받은 빛이 있을 때만, 방향광 패스는 늘
+        ShadowMomentFilter,      ///< 그림자 필터가 모멘트 맵을 읽는다(지수 · 분산)
+        FilledSurfaces,          ///< 면을 채워 그리는 뷰다(겹침이 아닌 와이어프레임은 선만 그려 깊이를 먼저 쓰지 않는다)
+        ContactShadows,          ///< 접촉 그림자를 켠 빛이 이 뷰에 닿는다
+        TemporalAntiAliasing,    ///< 안티에일리어싱이 TAA 다
+        DepthOfField,            ///< 설정이 켰고 조리개가 있고 원근 투영이다
+        MotionBlur,              ///< 설정이 켰고 카메라나 물체가 움직였다(컷은 끈다)
+        DistortionBatches,       ///< 장면을 그리는 뷰에 왜곡 배치가 있다
+        OrderIndependentBatches, ///< 순서 무관 반투명 배치가 있다(보기 모드와 무관하다)
+        ScreenSpaceReflection,   ///< 후처리를 켠 뷰의 반사 세기가 0 보다 크다
+        Decals,                  ///< 장면을 그리는 뷰에 데칼이 걸친다
+        PostProcessMaterials,    ///< 패스의 블렌더블 자리에 그릴 머티리얼이 있다
+        VolumetricClouds,        ///< 장면을 그리는 뷰의 하늘에 볼륨 구름이 있다
+        CloudShadows,            ///< 볼륨 구름이 있고 구름 그림자를 켰다
+        CloudFarBake,            ///< 볼륨 구름이 있고 먼 구름 맵을 켰다
+        SkyAtmosphere,           ///< 장면을 그리는 뷰의 하늘이 대기 모드다
+        VolumetricFog,           ///< 장면을 그리는 뷰가 볼륨 안개를 계산한다
+    };
+
     struct RenderPassKindTable;
     struct RenderPassShaderSelection;
     struct RenderPassShaderStages;
 
     /**
+     * @struct RenderPassKindKey
+     * @brief 패스 종류의 이름 열쇠입니다(이름 해시 하나, 대소문자 무시). 글자 리터럴은 컴파일 때, 데이터에서 온 이름(`RenderGraphPassDesc::_type`)은 intern 표의 해시로 만든다.
+     * @details 종류를 가리키는 코드는 열거자 대신 이름을 적는다(`RenderPassKindInfo::find( "GPUCull" )`) — 종류를 더할 때 고치는 곳이 표의 줄 하나다(유니티 `ShaderTagId` · 언리얼 `FName` 상수 자리).
+     *          `HashedNameLiteral` 을 상속하지 않는다 — 그 형식은 리터럴만 받고 이 열쇠는 데이터의 이름도 받는다. 빈 이름은 Invalid 줄의 열쇠다(종류를 적지 않은 패스).
+     */
+    struct RenderPassKindKey
+    {
+        static constexpr string_view kInvalidName{ "Invalid" };
+
+        NameHash _hash;
+
+        template <size_t N>
+        constexpr RenderPassKindKey( const utf8 ( &name )[N] ) noexcept
+            : _hash{ hashed_string::computeHash( string_view{ name, N - 1 } ) }
+        {
+        }
+        RenderPassKindKey( const hashed_string& name ) noexcept
+            : _hash{ name.empty() ? hashed_string::computeHash( kInvalidName ) : name.getHash() }
+        {
+        }
+    };
+
+    /**
      * @struct RenderPassKindInfo
-     * @brief 패스 종류 하나의 사실입니다. `find` 가 enum 값으로 찾습니다.
-     * @details 종류 값으로 묻는 판정 · 셰이더 고르기도 이 형식의 정적 함수다(`RHIFormatInfoTable::find` 와 같은 꼴).
+     * @brief 패스 종류 하나의 사실입니다. `find` 가 이름 열쇠로 찾습니다.
+     * @details 종류 이름으로 묻는 판정 · 셰이더 고르기도 이 형식의 정적 함수다(`RHIFormatInfoTable::find` 와 같은 꼴).
      */
     struct RenderPassKindInfo
     {
-        /** @brief 패스 종류의 사실을 반환합니다. 표 밖의 값이면 오류로 멈춘다(`RenderPassKindInfo::reportOutOfRange`). 표가 헤더에 있어 컴파일 때도 답한다. */
-        [[nodiscard]] static constexpr const RenderPassKindInfo& find( RenderPassKind type );
-        /** @brief 표 밖의 종류 값(잘못된 캐스트 · 낡은 열거 값)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-        [[noreturn]] SW_API static void reportOutOfRange( uint32 value );
+        /** @brief 패스 종류의 사실을 반환합니다. 표에 없는 이름이면 오류로 멈춘다(`RenderPassKindInfo::reportUnknownKind`). 표가 헤더에 있어 리터럴 이름은 컴파일 때도 답한다(없는 이름은 컴파일 오류). */
+        [[nodiscard]] static constexpr const RenderPassKindInfo& find( RenderPassKindKey kind );
+        /** @brief 이름 열쇠의 줄입니다. 표에 없으면 nullptr 입니다 — 로드 검증이 데이터의 철자를 거절할 때 쓴다(`RenderPipelineAsset::validate`). */
+        [[nodiscard]] static constexpr const RenderPassKindInfo* tryGet( RenderPassKindKey kind );
+        /** @brief 표에 없는 종류 이름(코드의 오타 · 검증을 지나지 않은 데이터)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
+        [[noreturn]] SW_API static void reportUnknownKind( NameHash nameHash );
 
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
@@ -365,14 +416,14 @@ namespace sw
          * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 테이블의 기본값만 씁니다.
          * @param pTargetDesc 컬러 출력을 정하는 서술입니다(`writesVelocityTo`). 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 파이프라인 패스의 서술입니다.
          */
-        SW_API static RenderPassShaderSelection selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+        SW_API static RenderPassShaderSelection selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                               const EngineDefaultAssets& engineDefaultAssets );
 
         /**
          * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `kWritesVelocity` 이고 @p pTargetDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
-         * @param pTargetDesc 컬러 타깃을 정하는 서술입니다. 파이프라인 패스는 자기 서술, 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 대신 그리는 패스(`_targetSourceType`)의 서술입니다. nullptr 이면 false 입니다.
+         * @param pTargetDesc 컬러 타깃을 정하는 서술입니다. 파이프라인 패스는 자기 서술, 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 대신 그리는 패스(`getTargetSourceKind`)의 서술입니다. nullptr 이면 false 입니다.
          */
-        SW_API static bool writesVelocityTo( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc );
+        SW_API static bool writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pTargetDesc );
 
         /**
          * @brief 패스 하나가 컴파일하는 셰이더 스테이지(경로 · 진입점 · define)를 정합니다. 런타임 PSO 생성(`FramePSOManager`)과 셰이더 쿠커(`ShaderCookRequestCollector`)가 이 답 하나로 돈다.
@@ -382,17 +433,17 @@ namespace sw
          * @param pTargetDesc 컬러 출력을 정하는 서술입니다. 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 패스의 서술입니다.
          * @param listAttachment 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
          */
-        SW_API static RenderPassShaderStages enumerateShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+        SW_API static RenderPassShaderStages enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                     const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets );
 
         /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 칸이 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
-        SW_API static bool isDiagnosticRequested( RenderPassKind type );
+        SW_API static bool isDiagnosticRequested( hashed_string type );
 
         /**
          * @brief 웨이브 연산을 쓰는 패스(`kUsesWaveOperations`)에 장치가 웨이브 능력이 없으면(@p bWaveOperations 거짓) `kNoWaveOperationsDefine` 을 더합니다.
          * @details 런타임 PSO 생성은 장치 능력으로, 쿠커는 참 · 거짓 둘 다로 부른다 — 장치 능력은 쿠킹 때 모르므로 두 변형을 모두 굽는다.
          */
-        SW_API static void appendWaveOperationDefine( RenderPassKind type, bool bWaveOperations, vector<string>& inoutListDefine );
+        SW_API static void appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutListDefine );
 
         // 표의 칸은 모두 private 이고 아래 게터 · 질의로만 읽는다 — 칸을 직접 읽으면 표의 뜻(예: 고정 포맷이 없으면 선언을 본다)을 쓰는 곳마다 다시 풀었다.
         /** @brief 파이프라인 XML 이 `_shaderPath` 를 적지 않았을 때 쓰는 셰이더(EngineDefaultAssets 의 항목)입니다. nullptr 이면 엔진 PSO 가 없습니다. */
@@ -417,14 +468,16 @@ namespace sw
          * @details TAA · 볼륨 구름은 `GBufferAlbedo` 칸에 건다. 기록 전용 칸을 두면 에뮬 백엔드의 엔진 칸이 하나 는다. 서술 없이 표만으로 만드는 PSO 의 계약 검사도 이 값을 본다.
          */
         constexpr EngineTextureRole getDefaultHistoryRole() const { return _defaultHistoryRole; }
-        /** @brief 이 줄의 종류입니다(표의 칸 번호와 같다). */
-        constexpr RenderPassKind getType() const { return _type; }
+        /** @brief 이 줄의 종류 이름입니다(파이프라인 XML 의 `_type` 철자, 글자 상수라 프로그램 내내 산다). */
+        constexpr const utf8* getName() const { return _pName; }
+        /** @brief 표에서 이 줄의 번호입니다(0 은 Invalid 줄). 종류마다 칸 하나인 배열(`PassExecutorTable` · 파이프라인의 조회 표)의 번호다. 저장하지 않는다 — 줄 차례가 바뀌면 달라진다. */
+        constexpr uint32 getIndex() const { return _index; }
         /**
-         * @brief 엔진 내부 슬롯이 대신 그리는 파이프라인 패스 종류입니다 — PSO 의 컬러 출력 포맷을 그 패스의 선언에서 읽는다. Invalid 면 자기 선언을 쓴다.
+         * @brief 엔진 내부 슬롯이 대신 그리는 파이프라인 패스 종류의 이름입니다 — PSO 의 컬러 출력 포맷을 그 패스의 선언에서 읽는다. 빈 이름이면 자기 선언을 쓴다.
          * @details 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 XML 에 나오지 않아 자기 선언이 없다. 선언 없이 만들면 포맷을 알 수 없어 장면 색이 HDR 일 때
          *          PSO(RGBA8)와 렌더 타깃이 어긋났다(D3D12 ExecuteIndirect 검증 · Vulkan 렌더 패스 비호환). 셰이더 · 깊이 · 블렌드는 그대로 자기 표에서 정한다(쿠커와 같은 답).
          */
-        constexpr RenderPassKind getTargetSourceKind() const { return _targetSourceType; }
+        hashed_string getTargetSourceKind() const { return _pTargetSourceKind != nullptr ? hashed_string{ _pTargetSourceKind } : hashed_string{}; }
         /**
          * @brief 컴퓨트 셰이더의 매개변수 표(셰이더 형식의 `kParameters`, `ComputeShaderParameters.h`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
          * @details 빈 표는 이름으로 거는 자원이 없는 셰이더(루트 상수 · bindless 만)다 — 셰이더가 자원을 선언하면 PSO 생성이 오류로 멈춘다. 정의는 표 뒤(형식이 그때 완전하다).
@@ -440,6 +493,14 @@ namespace sw
         constexpr bool hasSideEffects() const { return hasFlag( RenderPassTraitFlag::kHasSideEffects ); }
         /** @brief 지난 프레임 출력을 다시 읽어도 되는지 정하는 프레임 값입니다(None 이면 늘 굽는다). 뷰 패스 고르기가 본다. */
         constexpr RenderPassCacheInputs getCacheInputs() const { return _cacheInputs; }
+        /** @brief 이 패스가 이번 뷰에서 할 일이 있는 조건입니다(Always 면 늘 돈다). 뷰 패스 고르기가 본다. */
+        constexpr RenderPassViewCondition getViewCondition() const { return _viewCondition; }
+        /**
+         * @brief 이 종류를 그리는 실행 원형의 이름입니다. nullptr 이면 일반 풀스크린 깃발이 원형을 고르거나 파이프라인 패스가 아니다.
+         * @details 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 모른다 — 이름만 적는다. 이름과 함수의 짝은 실행기 쪽 표가 컴파일 때 맞춘다
+         *          (`PassExecutorTable` — `FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`. 표에 없는 이름은 static_assert 가 멈춘다).
+         */
+        constexpr const utf8* getExecutorName() const { return _pExecutor; }
 
         // 깃발(`RenderPassTraitFlag`)은 private 칸이고 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
         // 깃발 하나를 읽는 질의의 뜻은 그 깃발 상수의 설명이다. 깃발 둘 이상에서 나오는 질의만 따로 적는다.
@@ -492,9 +553,9 @@ namespace sw
 
         // 실행 종류 · 범위는 private 칸이고 아래 이름 있는 질의로만 읽는다 — 같은 질문을 깃발 · 종류 비교 · 구현 칸으로 따로 묻던 곳이 갈라져 Compute 종류를 그래픽스로 본 결함이 났다.
 
-        /** @brief 컴퓨트 PSO 로 도는 종류인지 반환합니다(표의 엔진 컴퓨트 · XML 이 셰이더를 고르는 `RenderPassKind::Compute`). 그래픽스 PSO 를 만들지 않는다. */
+        /** @brief 컴퓨트 PSO 로 도는 종류인지 반환합니다(표의 엔진 컴퓨트 · XML 이 셰이더를 고르는 `Compute`). 그래픽스 PSO 를 만들지 않는다. */
         constexpr bool isComputePass() const { return _execution == RenderPassExecution::EngineCompute || _execution == RenderPassExecution::PipelineCompute; }
-        /** @brief XML 이 컴퓨트 셰이더를 고르는 종류(`RenderPassKind::Compute`)인지 반환합니다. 첨부를 RW 텍스처로 묶고 PSO 를 패스 이름으로 찾는다. */
+        /** @brief XML 이 컴퓨트 셰이더를 고르는 종류(`Compute`)인지 반환합니다. 첨부를 RW 텍스처로 묶고 PSO 를 패스 이름으로 찾는다. */
         constexpr bool isPipelineComputePass() const { return _execution == RenderPassExecution::PipelineCompute; }
         /** @brief 그래픽스 패스지만 컴퓨트 구현(`_implementation="Compute"`)을 고를 수 있는 종류인지 반환합니다. 구현을 실제로 고른 패스인지는 `RenderGraphPassDesc::usesComputeImplementation` 이다. */
         constexpr bool hasComputeImplementation() const { return _execution == RenderPassExecution::GraphicsOrCompute; }
@@ -650,19 +711,23 @@ namespace sw
         // 칸의 뜻은 같은 이름의 getter 에 적는다.
         DataPath EngineDefaultAssets::*   _pDefaultShader{ nullptr };
         const utf8*                       _pPassDefine{ nullptr };
+        const utf8*                       _pExecutor{ nullptr };
         const utf8*                       _pRequiredMaterialDefine{ nullptr };
         const utf8*                       _pExcludedMaterialDefine{ nullptr };
         const RHIFormat*                  _pColorFormat{ nullptr };
         RenderPassBlend                   _blend{ RenderPassBlend::None };
         RenderPassInputSignature          _inputContract{};
         EngineTextureRole                 _defaultHistoryRole{ EngineTextureRole::Invalid };
-        RenderPassKind                    _type{ RenderPassKind::Invalid };
-        RenderPassKind                    _targetSourceType{ RenderPassKind::Invalid };
+        const utf8*                       _pName{ nullptr };
+        NameHash                          _nameHash{ 0 }; ///< `_pName` 의 열쇠 해시입니다(`RenderPassKindKey`). 표의 색인이 이 값으로 줄을 찾는다
+        uint32                            _index{ 0 };
+        const utf8*                       _pTargetSourceKind{ nullptr };
         const ComputeShaderParameterInfo* _pComputeParameters{ nullptr };
         uint32                            _computeParameterCount{ 0 };
         uint32                            _colorTargetCount{ 1 };
         RenderPassVisibility              _requiredVisibleBatches{ RenderPassVisibility::None };
         RenderPassCacheInputs             _cacheInputs{ RenderPassCacheInputs::None };
+        RenderPassViewCondition           _viewCondition{ RenderPassViewCondition::Always };
         uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr }; ///< nullptr 이면 진단 패스가 아니다
         uint8                            _highlightStyleMask{ 0 };
     };
