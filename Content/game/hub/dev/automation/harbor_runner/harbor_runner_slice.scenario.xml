@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  항구 심부름꾼 미니게임(harborrunner — 허브의 디렉터 HarborRunnerGameModeComponent)의 이기는 판과 지는 판. 플레이어와 같은 입력(공통 Move 의 W · A · S, Interact 의 E)만 쓰고, 지는 판에 다시 들어갈 때만 개발 명령(minigame.enter)을 쓴다.
+  이기는 판: 삼륜차에 타고 북으로 달려 3번 잔교(z 30) · 소금시장(z 62)에 닿는다(배달) → 세우고 내려 장부꾼을 길 끝까지 따라간다(미행) → 경보가 울리면 남쪽으로 달아나 그물 다락(x -10, z 50)에 숨는다(도주) → 결과 → 허브.
+  지는 판: 허브에서 다시 들어가 배달까지 하고 차에 앉은 채 장부꾼을 보낸다. 놓치면 시장에 닿은 자리에 내려서 다시 서고(다시 하기 1 번), 또 놓치면 한도를 넘어 진다.
+  자리: 차고(0, 0), 장부꾼의 길 (0, 74) → (0, 98) → (-20, 98) 3 m/s, 초소 (-20, 118). 걷기 4.5 m/s, 삼륜차 12 m/s. 닿는 반경 5 m, 들킴 4 m 안 1 초, 놓침 22 m 밖 5 초, 수배는 4 초마다 하나씩 식는다.
+  감시 값: Quest.Stage · Quest.Status(일지) · Match.Result · HarborRunner.Driving · .Wanted · .Retries · Pawn.Seat · Vehicle.ForwardSpeed · WalkTalk.Distance · LawPursuitComponent._sentCount.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harbor_runner/harbor_runner_slice.scenario.xml -unattended
+-->
+<Scenario name="game.harbor_runner.harbor_runner_slice" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harborrunner"/>
+	<WaitUntil watch="Minigame.Active" is="harborrunner" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Pawn.Controller" target="Runner" is="PlayerController" timeoutFrames="60"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="load" timeoutFrames="60"/>
+	<Expect watch="Quest.Status" target="harbor_errands" is="Active"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="HarborRunner.Driving" target="HarborErrands" equals="0"/>
+	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="0"/>
+	<Expect watch="HarborRunner.Wanted" target="HarborErrands" equals="0"/>
+	<Expect watch="Object.Property" target="Runner" key="CharacterAppearanceComponent._presetID" is="TownsfolkFemale"/>
+	<!-- 배달: 곁의 삼륜차에 타고(E) 북으로 달린다. 잔교에서 싣고 시장에 닿으면 미행으로 넘어간다 -->
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Pawn.Seat" target="Runner" is="Trike" timeoutFrames="60"/>
+	<Expect watch="HarborRunner.Driving" target="HarborErrands" equals="1"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="deliver" timeoutFrames="600"/>
+	<Expect watch="Object.Z" target="Trike" atLeast="24"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="tail" timeoutFrames="600"/>
+	<Expect watch="Object.Z" target="Trike" atLeast="56"/>
+	<Release slot="Key.W"/>
+	<!-- 세우고(달리는 쪽의 반대로 당기면 브레이크다) 내린다 -->
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Trike" atMost="0.5" timeoutFrames="300"/>
+	<Release slot="Key.S"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="HarborRunner.Driving" target="HarborErrands" equals="0" timeoutFrames="60"/>
+	<!-- 미행: 장부꾼(3 m/s)보다 빨리 걸으므로(4.5 m/s) 9 m 벌어질 때마다 10 m 쯤 따라붙는다. 길은 북으로 24 m, 서쪽으로 20 m 다 -->
+	<Expect watch="Object.DistanceTo" target="Runner" key="Courier" atLeast="4"/>
+	<WaitUntil watch="Object.DistanceTo" target="Runner" key="Courier" atLeast="9" timeoutFrames="600"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Runner" atLeast="72" timeoutFrames="600"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.DistanceTo" target="Runner" key="Courier" atLeast="9" timeoutFrames="600"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Runner" atLeast="82" timeoutFrames="600"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.DistanceTo" target="Runner" key="Courier" atLeast="9" timeoutFrames="600"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Runner" atLeast="92" timeoutFrames="600"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="Object.DistanceTo" target="Runner" key="Courier" atLeast="9" timeoutFrames="600"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Object.X" target="Runner" atMost="-10" timeoutFrames="600"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="evade" timeoutFrames="900"/>
+	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="0"/>
+	<!-- 도주: 장부꾼이 길 끝에 닿으면 경보가 울려 수배 2 가 되고 초소에서 둘이 나선다. 남쪽으로 달아나 그물 다락에 선다 — 못 본 채 8 초면 수배가 풀린다 -->
+	<WaitUntil watch="HarborRunner.Wanted" target="HarborErrands" equals="2" timeoutFrames="10"/>
+	<WaitUntil watch="Object.Property" target="WatchPost" key="LawPursuitComponent._sentCount" equals="2" timeoutFrames="30"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.Z" target="Runner" atMost="51" timeoutFrames="900"/>
+	<Release slot="Key.S"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="900"/>
+	<Expect watch="Quest.Status" target="harbor_errands" is="Completed"/>
+	<Expect watch="HarborRunner.Wanted" target="HarborErrands" equals="0"/>
+	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="0"/>
+	<Expect watch="Object.Property" target="WatchPost" key="LawPursuitComponent._sentCount" equals="0"/> <!-- 수배가 풀리면 거둔다 -->
+	<!-- 결과를 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 지는 판: 새 판은 다시 하기 0 번 · 첫 단계부터 연다 -->
+	<DevCommand line="minigame.enter harborrunner"/>
+	<WaitUntil watch="Minigame.Active" is="harborrunner" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Pawn.Controller" target="Runner" is="PlayerController" timeoutFrames="60"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="load" timeoutFrames="60"/>
+	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="0"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Pawn.Seat" target="Runner" is="Trike" timeoutFrames="60"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="tail" timeoutFrames="1200"/>
+	<Release slot="Key.W"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="Trike" atMost="0.5" timeoutFrames="300"/>
+	<Release slot="Key.S"/>
+	<!-- 차에 앉은 채 장부꾼을 보낸다 — 22 m 밖에 5 초면 놓친 것이고, 시장에 닿은 자리(z 57 쯤)에 내려서 다시 선다. 장부꾼도 길의 처음으로 돌아간다 -->
+	<WaitUntil watch="HarborRunner.Retries" target="HarborErrands" equals="1" timeoutFrames="900"/>
+	<Expect watch="HarborRunner.Driving" target="HarborErrands" equals="0"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<WaitUntil watch="WalkTalk.Distance" target="Courier" atMost="1" timeoutFrames="30"/>
+	<Expect watch="Object.Z" target="Runner" near="57" tolerance="2"/> <!-- 차(z 60 쯤)가 아니라 시장에 닿은 자리다 -->
+	<!-- 또 놓치면 한도(1 번)를 넘어 퀘스트가 실패하고 판을 진다 -->
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="900"/>
+	<Expect watch="Quest.Status" target="harbor_errands" is="Failed"/>
+	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

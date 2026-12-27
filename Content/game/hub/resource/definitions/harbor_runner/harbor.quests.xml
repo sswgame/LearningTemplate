@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 항구 심부름꾼(maps/harbor_runner)의 심부름 한 줄 — 단계가 심부름이고 time(초)이 그 단계의 제한 시간이다. 넘기면 퀘스트가 실패해 판을 진다.
+     목표 종류는 디렉터(HarborRunnerGameModeComponent)가 판정한다: Drive(운전석에 앉아 target 오브젝트에 닿는다) · Reach(걸어서든 타고든 닿는다) ·
+     Tail(target 의 걷는 이를 들키지도 놓치지도 않고 길 끝까지 따라간다) · Evade(target 법 지역에 신고가 들어가고, 수배가 풀릴 때까지 붙잡히지 않는다).
+     배달 = load → deliver, 미행 = tail, 도주 = evade → hide. text 는 HUD 가 보이는 글이고 현지화 키다(localization/hub). 다시 받을 판이 없어 재도전은 Never 다. -->
+<QuestCatalog>
+	<Quest id="harbor_errands" retry="Never">
+		<Stage id="load" next="deliver" time="40" text="Drive the trike to pier 3 and load the crate"><Objective kind="Drive" target="Pier3"/></Stage>
+		<Stage id="deliver" next="tail" time="40" text="Deliver the crate to the brine market"><Objective kind="Drive" target="BrineMarket"/></Stage>
+		<Stage id="tail" next="evade" time="60" text="Tail the ledger man - not too close, not too far"><Objective kind="Tail" target="Courier"/></Stage>
+		<Stage id="evade" next="hide" time="45" text="The quay watch is after you - shake them off"><Objective kind="Evade" target="quay"/></Stage>
+		<Stage id="hide" next="done" time="40" text="Lie low at the net loft"><Objective kind="Reach" target="NetLoft"/></Stage>
+		<Stage id="done" complete="true"/>
+	</Quest>
+</QuestCatalog>

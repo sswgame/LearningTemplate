@@ -76,6 +76,12 @@
        맵의 Mansion 오브젝트에 GhostHuntGameModeComponent → GhostHuntViewComponent(Game_Client_GhostHunt) → HUDControllerComponent 가 그 순서로 붙는다.
        여러 방을 잇는 탐험이라 안에서 저장한다. 입력은 걷기 공통 레이어와 GhostHunt 레이어(input/ghost_hunt/ghost_hunt.input.xml)만 켠다. 시나리오 automation/ghost_hunt/ghost_hunt_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="ghosthunt" map="guid:7ac46e6a34064c9480b66e88ea711ee1" entry="SceneSwitch" portalSlot="22" saveAllowed="true" features="GhostHunt" inputContexts="Movement,GhostHunt" catalogs="ghosts"/>
+  <!-- 항구 심부름꾼 미니게임(잿돛 부두의 심부름 셋 — 배달 · 미행 · 도주) — 키트 없이 GameFramework 런타임(Quest · Vehicle · Law · Respawn)과 허브의 디렉터 HarborRunnerGameModeComponent 로 선다.
+       심부름은 퀘스트 한 줄(definitions/harbor_runner/harbor.quests.xml)의 단계이고 단계마다 제한 시간이 있다. 끝까지 하면 이기고(결과 값 money), 제한 시간을 넘기거나 다시 하기 한도(들킴 · 놓침 · 붙잡힘)를 넘으면 진다.
+       퀘스트 · 법(harbor.law.xml) 카탈로그는 맵의 디렉터가 씬 참조로 받는다(게임 기능으로 걸 것이 없다). 맵의 HarborErrands 오브젝트에 디렉터 → HUDControllerComponent 가 그 순서로 붙는다.
+       입력은 걷기 · 운전(Move)과 타고 내리기(Interact)의 공통 레이어와 HarborRunner 레이어(input/harbor_runner/harbor_runner.input.xml — 삼륜차 핸드브레이크 · 부스트)만 켠다. 짧은 판이라 안에서 저장하지 않는다(탄 채 · 쫓기는 채를 되살리지 않는다).
+       허브 입구는 자리 59 다(automation/hub/hub_portals). 시나리오 automation/harbor_runner/harbor_runner_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="harborrunner" map="guid:39ffa174ece0479c91897d7184244fd4" entry="SceneSwitch" portalSlot="59" saveAllowed="false" inputContexts="Movement,Interaction,HarborRunner"/>
   <!-- 허브 농장 미니게임(농장 생활) — Farming 키트. 옛 게임 HarvestValley 를 미니게임으로 흡수했다. 키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 맵의 FarmGameModeComponent(밭 · 하루 · 날씨)와
        FarmVillageGameModeComponent(NPC 일과)가 판을 돌린다. 농사 키(Farm.*)는 꺼져 있는 입력 레이어 Farming(definitions/harvest_valley/farm.input.xml)이고 미니게임이 켠다 — 허브 · 다른 미니게임의 E · Space 와 겹치지 않는다.
        입력 레이어 스택에 든 레이어만 발화하므로(InputMap::isLayerActiveInternal) 걷기(Movement) · 현황(Menu)도 함께 적는다.

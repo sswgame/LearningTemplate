@@ -1,0 +1,355 @@
+<Scene formatVersion="0" name="HarborRunner">
+	<!-- 항구 심부름꾼 판(maps/harbor_runner) — 잿돛 부두. 남쪽 차고에서 북쪽으로: 3번 잔교(z 30) · 소금시장(z 62) · 장부꾼의 길(z 74 → 98, 서쪽으로 x -20) · 감시대 초소(z 118). 그물 다락은 서쪽(x -10, z 50)이다.
+	     심부름은 definitions/harbor_runner/harbor.quests.xml 의 단계이고, 닿을 곳 · 미행 대상은 목표의 target 과 같은 이름의 오브젝트다. 차는 건물과 부딪히지 않는다(바디 없는 탈것). -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="-2,22,-16" _localRotation="0.9380474,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+					<FollowCameraComponent _localID="15357652970512560881" _gameMode="20" _offset="0,22,-16" _minFarPlane="300" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.75,-2.3,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.93,0.82,1" _intensity="1.4" _ambient="0.38" _shadowExtent="30" _shadowDistance="70" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 부두 바닥 — x -60..50, z -20..130. 차(바디 없는 탈것)의 땅 광선과 걷는 몸이 같이 딛는다. -->
+		<node id="3" name="Quay">
+			<GameObject _schemaVersion="0" _name="Quay" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-5,-0.5,55" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="55,0.5,75" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="110,1,150" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:4d4bf5a109be9458f9b57d913e137a49" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 심부름꾼 모리 — Move 로 걷고 E(Interact)로 삼륜차에 타고 내린다. 부두 감시대(팀 1)의 눈에 보이는 몸이다(팀 0). -->
+		<node id="4" name="Runner">
+			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-2,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkFemale" _seed="5" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
+						<_listButton>
+							<item>Interact</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4.5" _sprintSpeed="4.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
+					<MountInteractionComponent _localID="2913885659885966394" _interactButton="Interact" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 배달 삼륜차 퍼핀 — 운전석 하나. 앞은 +Z 다. 핸드브레이크 · 부스트는 HarborRunner 레이어의 액션이다. 튜닝(vehicles/harbor_runner/trike)이 점프 모듈을 꺼 Jump 버튼은 쓰이지 않는다(컴포넌트가 이름을 요구한다). -->
+		<node id="5" name="Trike">
+			<GameObject _schemaVersion="0" _name="Trike" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.55,0" _localRotation="0,0,0" _localScale="1.3,0.5,2.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903305" _localPosition="0,1.15,0.75" _localRotation="0,0,0" _localScale="1.1,0.7,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903306" _localPosition="0,0.8,-0.6" _localRotation="0,0,0" _localScale="3.8,3.8,3.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
+						<_listButton>
+							<item>Interact</item>
+							<item>HarborRunner.Handbrake</item>
+							<item>HarborRunner.Boost</item>
+							<item>Jump</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<KinematicVehicleComponent _localID="3610959554269325066" _tuning="guid:3e839625e28f41a098149e7c0810b25d" _driftButton="HarborRunner.Handbrake" _boostButton="HarborRunner.Boost" _jumpButton="Jump" _bUsePhysicsGround="true" />
+					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _bDriverSeat="true" />
+					<VehicleExitComponent _localID="14315915080128068609" _exitButton="Interact" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 조종자 — 심부름 일지(QuestLogComponent)를 든다. 디렉터의 _playerState 가 가리킨다. -->
+		<node id="6" name="PlayerController">
+			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
+				<_listComponent>
+					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" _bManageViewTarget="false" />
+					<QuestLogComponent _localID="4956706425476081741" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 닿을 곳 셋 — 이름이 퀘스트 목표의 target 이다. 원판 지름이 닿는 반경(_rules._reachRadius 5 m)의 두 배다. -->
+		<node id="10" name="Pier3">
+			<GameObject _schemaVersion="0" _name="Pier3" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.02,0" _localRotation="0,0,0" _localScale="10,0.04,10" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cylinder" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="BrineMarket">
+			<GameObject _schemaVersion="0" _name="BrineMarket" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,62" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.02,0" _localRotation="0,0,0" _localScale="10,0.04,10" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cylinder" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="NetLoft">
+			<GameObject _schemaVersion="0" _name="NetLoft" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-10,0,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.02,0" _localRotation="0,0,0" _localScale="10,0.04,10" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cylinder" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 장부꾼 베크 — 미행 단계에 들어서면 디렉터가 켜고 CourierPath 를 처음부터 걷게 한다(북 24 m → 서 20 m, 3 m/s). -->
+		<node id="13" name="Courier">
+			<GameObject _schemaVersion="0" _name="Courier" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,74" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="11" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<WalkAndTalkComponent _localID="8823014470015530917" _path="14" _speed="3" _waitDistance="0" _lineSpacing="4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="CourierPath">
+			<GameObject _schemaVersion="0" _name="CourierPath" _bActive="true">
+				<_listComponent>
+					<SplineComponent _localID="1299529188794216424" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _samplesPerSegment="16" _type="Linear" _bClosed="false">
+						<_listControlPoint>
+							<item>0,0,74</item>
+							<item>0,0,98</item>
+							<item>-20,0,98</item>
+						</_listControlPoint>
+					</SplineComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 부두 감시대 초소 — 수배 단계의 추적자 수만큼 꺼 둔 감시대원을 이 자리에서 내보내고 거둔다. -->
+		<node id="15" name="WatchPost">
+			<GameObject _schemaVersion="0" _name="WatchPost" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-20,0,118" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<LawPursuitComponent _localID="8802144070180011015">
+						<_listUnit>
+							<item>WatchmanA</item>
+							<item>WatchmanB</item>
+						</_listUnit>
+					</LawPursuitComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="WatchmanA">
+			<GameObject _schemaVersion="0" _name="WatchmanA" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-20,0,118" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="21" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<StealthObserverComponent _localID="8802144070180011016" _team="1" _moveSpeed="3.2" _alarmRadius="0" />
+					<LawWitnessComponent _localID="8802144070180011017" _bLawman="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="17" name="WatchmanB">
+			<GameObject _schemaVersion="0" _name="WatchmanB" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-20,0,118" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="22" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
+					<StealthObserverComponent _localID="8802144070180011016" _team="1" _moveSpeed="3.2" _alarmRadius="0" />
+					<LawWitnessComponent _localID="8802144070180011017" _bLawman="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 디렉터 — 퀘스트 harbor_errands 의 단계를 심부름으로 돌린다. HUD 는 같은 오브젝트의 HUDControllerComponent 다. -->
+		<node id="20" name="HarborErrands">
+			<GameObject _schemaVersion="0" _name="HarborErrands" _bActive="true">
+				<_listComponent>
+					<HarborRunnerGameModeComponent _localID="5903377120046120001" _playerState="6" _resultHold="3" _winReward="150" _questDataPath="guid:0a57bde837fa487b8f1f53ef99dc23cb" _lawDataPath="guid:1407c6ba210e4a05892f0002db6d41d7" _questID="harbor_errands" _runner="4" _alarmCrime="ledger_theft" _retryLimit="1" _retryDelay="1.5">
+						<_rules _reachRadius="5" _detectDistance="4" _loseDistance="22" _detectGrace="1" _loseGrace="5" _arrestDistance="1.5" />
+					</HarborRunnerGameModeComponent>
+					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:fe854aab244e4f52bf25fb28e3686009" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="30" name="NetShed">
+			<GameObject _schemaVersion="0" _name="NetShed" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="12,1.5,14" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="3.0,1.5,2.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.693,-0.207" _localRotation="0,0,0" _localScale="4.972,1.935,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ecfee57df61e013bf69e9dad61bc5c8a" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.93" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="31" name="SaltHouse">
+			<GameObject _schemaVersion="0" _name="SaltHouse" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="14,1.25,40" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="2.5,1.25,4.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.411,0" _localRotation="0,1.5708,0" _localScale="4.979,1.613,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:bc9ca3c514a91e54acbf99d4d52459da" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.947" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="32" name="FishHall">
+			<GameObject _schemaVersion="0" _name="FishHall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="16,1.5,66" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="4.0,1.5,2.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.633,0" _localRotation="0,0,0" _localScale="6.629,1.333,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:1b999290bacba3438a6cd61d19687a40" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.512" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="33" name="RopeWalk">
+			<GameObject _schemaVersion="0" _name="RopeWalk" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-24,1.5,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="3.0,1.5,2.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.693,-0.207" _localRotation="0,0,0" _localScale="4.972,1.935,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ecfee57df61e013bf69e9dad61bc5c8a" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.93" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="34" name="Chandlery">
+			<GameObject _schemaVersion="0" _name="Chandlery" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-26,1.25,62" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="2.5,1.25,4.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.411,0" _localRotation="0,1.5708,0" _localScale="4.979,1.613,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:bc9ca3c514a91e54acbf99d4d52459da" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.947" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="35" name="CustomsShed">
+			<GameObject _schemaVersion="0" _name="CustomsShed" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="14,1.5,92" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="4.0,1.5,2.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.633,0" _localRotation="0,0,0" _localScale="6.629,1.333,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:1b999290bacba3438a6cd61d19687a40" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="2.512" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="36" name="SailLoft">
+			<GameObject _schemaVersion="0" _name="SailLoft" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-34,1.5,104" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="3.0,1.5,2.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.693,-0.207" _localRotation="0,0,0" _localScale="4.972,1.935,2.759" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:ecfee57df61e013bf69e9dad61bc5c8a" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.93" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="37" name="WatchHouse">
+			<GameObject _schemaVersion="0" _name="WatchHouse" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,1.25,126" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0" _bTrigger="false">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="2.5,1.25,4.0" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-1.411,0" _localRotation="0,1.5708,0" _localScale="4.979,1.613,3.846" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:bc9ca3c514a91e54acbf99d4d52459da" _materialPath="guid:b00079d9e2298b73d3a4ad02a2b10a4d" _boundsRadius="1.947" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="40" name="Crate0">
+			<GameObject _schemaVersion="0" _name="Crate0" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0,31" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="41" name="Crate1">
+			<GameObject _schemaVersion="0" _name="Crate1" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-5.2,0,29.4" _localRotation="0,0.4,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="42" name="Crate2">
+			<GameObject _schemaVersion="0" _name="Crate2" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="4,0,33" _localRotation="0,0.8,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="43" name="Crate3">
+			<GameObject _schemaVersion="0" _name="Crate3" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3.4,0,64" _localRotation="0,1.2,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="44" name="Crate4">
+			<GameObject _schemaVersion="0" _name="Crate4" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4.5,0,63" _localRotation="0,1.6,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4.762,4.762,4.762" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

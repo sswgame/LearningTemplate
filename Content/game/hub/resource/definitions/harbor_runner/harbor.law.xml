@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 항구 심부름꾼(maps/harbor_runner)의 법 — 부두 감시대. 도주 심부름이 시작되면 장부 훔치기가 신고돼 수배 2 가 되고 초소(WatchPost)의 감시대원 둘이 나선다.
+     감시대가 보지 못하는 동안 4 초마다 수배가 하나씩 식는다(따돌리는 데 8 초). 현상금 · 형기 칸은 이 판이 쓰지 않아 기본값이다. -->
+<LawCatalog currency="Dollar">
+	<Crime id="ledger_theft" bounty="80" wanted="2"/>
+	<Region id="quay" wantedCooldown="4" maxWanted="3"/>
+	<Pursuit name="search" level="1" lawmen="1"/>
+	<Pursuit name="hunt" level="2" lawmen="2"/>
+</LawCatalog>

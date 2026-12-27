@@ -517,6 +517,13 @@
 				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Deliver the crate to the brine market"
+		       source="Deliver the crate to the brine market"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Development tree" source="Development tree" context="TextWidget._text">
 			<origins>
 				<item>game/ui/iron_front/hud.ui.xml</item>
@@ -578,6 +585,13 @@
 		<entry key="Driftwood" source="Driftwood" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Drive the trike to pier 3 and load the crate"
+		       source="Drive the trike to pier 3 and load the crate"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dubious Food" source="Dubious Food" context="Item name">
@@ -721,9 +735,23 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Errand blown - back to where it began"
+		       source="Errand blown - back to where it began"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Escaped" source="Escaped" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Every errand run - the harbor owes you one"
+		       source="Every errand run - the harbor owes you one"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Every room is lit" source="Every room is lit" context="TextWidget._text">
@@ -1715,6 +1743,11 @@
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lie low at the net loft" source="Lie low at the net loft" context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Life" source="Life" context="TextWidget._text">
 			<origins>
 				<item>game/ui/rhythm/hud.ui.xml</item>
@@ -2321,6 +2354,11 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Second chances" source="Second chances" context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Seconds to start" source="Seconds to start" context="TextWidget._text">
 			<origins>
 				<item>game/ui/kart_racing/hud.ui.xml</item>
@@ -2621,6 +2659,13 @@
 				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Tail the ledger man - not too close, not too far"
+		       source="Tail the ledger man - not too close, not too far"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       source="Take the offer (J)   Ask for more (K)"
 		       context="TextWidget._text">
@@ -2731,6 +2776,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The errands slipped away - the harbor moves on without you"
+		       source="The errands slipped away - the harbor moves on without you"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="The front holds - the colossus is down"
 		       source="The front holds - the colossus is down"
 		       context="TextWidget._text">
@@ -2830,6 +2882,13 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The quay watch is after you - shake them off"
+		       source="The quay watch is after you - shake them off"
+		       context="Quest objective">
+			<origins>
+				<item>game/definitions/harbor_runner/harbor.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="The quiet way worked." source="The quiet way worked." context="tutorial.hint._text">
 			<origins>
 				<item>game/maps/wild_west/prairie.scene.xml</item>
@@ -2926,7 +2985,18 @@
 		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
 				<item>game/ui/party_arena/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Too close - he will notice you" source="Too close - he will notice you" context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Too far - you are losing him" source="Too far - you are losing him" context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Torch" source="Torch" context="Item name">
@@ -3042,6 +3112,11 @@
 		<entry key="Walkie-Talkie" source="Walkie-Talkie" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wanted" source="Wanted" context="TextWidget._text">
+			<origins>
+				<item>game/ui/harbor_runner/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ward Gem" source="Ward Gem" context="Item name">
