@@ -2,8 +2,8 @@
 #include "pch.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
-#include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioMusicDef.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
+#include "Engine/Audio/Asset/AudioMusicDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"

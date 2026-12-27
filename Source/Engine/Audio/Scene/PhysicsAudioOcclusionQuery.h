@@ -9,7 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 namespace sw

@@ -15,9 +15,9 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 
 namespace sw::editor
 {

@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"

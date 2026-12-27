@@ -7,8 +7,8 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"

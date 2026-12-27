@@ -20,7 +20,7 @@
 #include "Engine/Animation/Notify/AnimationNotifyCatalog.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"

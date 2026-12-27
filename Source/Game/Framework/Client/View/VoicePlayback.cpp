@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSubsystem.h"

@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioEventLibrary.h"
+#include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Audio/AudioPublishedState.h"
 
 namespace sw

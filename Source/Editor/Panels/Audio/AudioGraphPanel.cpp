@@ -21,7 +21,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/Audio/Model/AudioGraphViewModel.h"
 
-#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Text/Localization/LocalizedText.h"

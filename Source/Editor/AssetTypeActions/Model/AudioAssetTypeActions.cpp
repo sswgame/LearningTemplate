@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
-#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 
 namespace sw::editor

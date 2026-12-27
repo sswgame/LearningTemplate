@@ -15,8 +15,8 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioSubsystem.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Text/Localization/LocalizedText.h"

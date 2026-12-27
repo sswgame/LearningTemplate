@@ -24,7 +24,7 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/Audio/Model/AudioEventEditModel.h"
 
-#include "Engine/Audio/AudioEventLibrary.h"
+#include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
