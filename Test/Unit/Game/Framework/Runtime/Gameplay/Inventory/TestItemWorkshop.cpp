@@ -16,6 +16,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 SW_TEST_FILE_BEGIN( TestItemWorkshop )
 
@@ -356,6 +357,54 @@ SW_TEST_CASE( ItemWorkshopTest, SetBonusNeedsPiecesAndExclusivePairsAreRefused )
     equipment.restoreWorn( { makeWorn( "MainHand", "bow" ), makeWorn( "OffHand", "shield" ) }, bag );
     SW_EXPECT_NOT_NULL( equipment.findEquipped( hashed_string( "MainHand" ) ) );
     SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "shield" ) ) );
+}
+
+/**
+ * @brief [ItemWorkshopTest] 태그 수 효과는 낀 장비 가운데 그 태그(하위 태그 포함)를 단 것의 수로 걸리고, 채운 단계가 모두 걸리며, 벗으면 빠진다
+ * @details 변이: `EquipmentSetCatalog::collectBonusEffects` 가 `<TagSet>` 을 돌지 않으면 투구를 낀 뒤의 단언부터 효과가 비어 진다.
+ */
+SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
+{
+    (void)test::declareTestTag( "ItemWorkshopTest.Ember.Deep" ); // 부모 `ItemWorkshopTest.Ember` 도 선언된다
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="ember_helm" slot="Head" tags="ItemWorkshopTest.Ember"/>
+  <Item id="ember_boots" slot="Feet" tags="ItemWorkshopTest.Ember.Deep"/>
+  <Item id="plain_blade" slot="MainHand"/>
+</ItemCatalog>)",
+                                                 "ItemWorkshopTest" ) );
+    ValidationContext context;
+    XMLDocument       document;
+    SW_REQUIRE_TRUE( document.parseData( R"(<EquipmentSetCatalog>
+  <TagSet tag="ItemWorkshopTest.Ember"><Bonus count="1" effects="GE_Spark"/><Bonus count="2" effects="GE_Blaze"/></TagSet>
+</EquipmentSetCatalog>)",
+                                         "ItemWorkshopTest" ) );
+    EquipmentSetCatalog sets;
+    SW_REQUIRE_TRUE( sets.load( document.getRoot(), context, XMLSourceText{ "ItemWorkshopTest", document.getSourceText() } ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sets.getTagSets().size() );
+
+    Equipment                   equipment{ items, "Head,Feet,MainHand", &sets, nullptr };
+    vector<InventorySlot>       listRemoved;
+    vector<EquipmentWornEffect> listEffect;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "MainHand" ), ItemWorkshopTestUtil::makePiece( "plain_blade" ), listRemoved ) == EquipResult::Ok );
+    equipment.collectWornEffects( listEffect );
+    SW_EXPECT_TRUE( listEffect.empty() ); // 태그 없는 장비는 세지 않는다
+
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), ItemWorkshopTestUtil::makePiece( "ember_helm" ), listRemoved ) == EquipResult::Ok );
+    equipment.collectWornEffects( listEffect );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
+    SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Spark" ) );
+    SW_EXPECT_TRUE( listEffect[0]._source == hashed_string( "tag:ItemWorkshopTest.Ember/1" ) );
+
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Feet" ), ItemWorkshopTestUtil::makePiece( "ember_boots" ), listRemoved ) == EquipResult::Ok ); // 하위 태그도 센다
+    equipment.collectWornEffects( listEffect );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listEffect.size() ); // 채운 단계가 모두 걸린다
+    SW_EXPECT_TRUE( listEffect[1]._effectID == hashed_string( "GE_Blaze" ) );
+
+    SW_REQUIRE_TRUE( equipment.unequip( hashed_string( "Head" ), listRemoved ) == EquipResult::Ok );
+    equipment.collectWornEffects( listEffect );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
+    SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Spark" ) );
 }
 
 /** @brief [ItemWorkshopTest] 조합 결과는 재료의 강화 단계와 끼운 것을 잇고, 결과에 칸이 모자라면 남은 것은 가방에 돌려준다 */

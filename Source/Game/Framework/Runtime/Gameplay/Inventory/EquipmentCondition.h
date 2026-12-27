@@ -101,7 +101,7 @@ namespace sw
     struct EquipmentWornEffect
     {
         hashed_string _effectID{};
-        hashed_string _source{}; ///< 어디서 왔는지 — 슬롯("Head"), 끼운 칸("MainHand/0"), 세트("set:Knight/2")
+        hashed_string _source{}; ///< 어디서 왔는지 — 슬롯("Head"), 끼운 칸("MainHand/0"), 세트("set:Knight/2"), 태그 수("tag:Engraving.Flame/2")
     };
 
     /**
@@ -125,7 +125,10 @@ namespace sw
         virtual void collectSetItems( const hashed_string& setID, vector<hashed_string>& outListItemID ) const = 0;
         /** @brief 두 아이템을 함께 낄 수 없는 조합(`<Exclusive>`)인지입니다. */
         virtual bool isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const = 0;
-        /** @brief 낀 조각 수가 채운 세트 효과(`<Bonus>`)를 모두 추가합니다. 숨김 슬롯은 세지 않습니다. */
-        virtual void collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, vector<EquipmentWornEffect>& outListEffect ) const = 0;
+        /**
+         * @brief 낀 조각 수가 채운 세트 효과와, 낀 장비의 태그 수가 채운 태그 수 효과(`<Bonus>`)를 모두 추가합니다. 숨김 슬롯은 세지 않습니다.
+         * @param catalog 낀 아이템의 태그를 읽을 아이템 카탈로그입니다(세트는 아이템 id 만 알고 태그는 아이템 정의에 있다).
+         */
+        virtual void collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outListEffect ) const = 0;
     };
 } // namespace sw
