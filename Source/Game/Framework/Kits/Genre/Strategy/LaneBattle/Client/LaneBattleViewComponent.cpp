@@ -71,6 +71,8 @@ namespace sw
         void                             placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
         void                             updateHUD( const LaneBattleMatch& match, int32 player );
         const AssetRef<MeshAssetFormat>& findUnitMesh( LaneUnitKind kind ) const;
+        /** @brief 어빌리티 칸 @p slot(0 ~ `LaneBattleMatch::kCastWard`)을 쓰는 입력 액션입니다. 입력 읽기와 HUD 의 키 표기가 이 한 표를 쓴다. */
+        const hashed_string& getCastAction( int32 slot ) const;
 
         static bool submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id );
         /** @brief @p point 에 가장 가까운, @p team 이 보는 적입니다. @p origin 에서 겨눔 거리 밖은 보지 않습니다. */
@@ -257,6 +259,13 @@ namespace sw
         _bPreviewShown = 1;
     }
 
+    const hashed_string& LaneBattleViewComponent::getCastAction( const int32 slot ) const
+    {
+        const hashed_string* const arrCast[] = { &_qAction, &_wAction, &_eAction, &_rAction, &_spellAction, &_wardAction };
+        static_assert( SW_COUNT_OF( arrCast ) == LaneBattleMatch::kCastWard + 1, "어빌리티 칸마다 액션이 하나다" );
+        return *arrCast[slot];
+    }
+
     void LaneBattleViewComponent::updateHUD( const LaneBattleMatch& match, int32 player )
     {
         const LaneBattleCatalog& catalog  = *match.getCatalog();
@@ -319,15 +328,15 @@ namespace sw
             }
             else
             {
-                // 기술: 키 · id · 등급 · 남은 재사용 시간(초). 낱말이 없는 기호 글이다.
-                const utf8* const                        arrKey[] = { "Q", "F", "E", "R", "G", "T" };
+                // 기술: 키 · id · 등급 · 남은 재사용 시간(초). 낱말이 없는 기호 글이다. 키는 글자를 적지 않고 액션 태그로 둔다 — 텍스트 위젯이 입력 맵의 바인딩에서
+                // 지금 장치의 표기로 바꾼다(`[action=이름]`, `UIActionGlyphSource`). 키를 다시 묶거나 패드를 쥐면 표기가 따라온다.
                 StringBuilder<constant::buffer::kMax512> abilities;
                 for ( int32 slot = 0; slot <= LaneBattleMatch::kCastWard; ++slot )
                 {
                     const LaneAbilityDef* const pAbility = match.findAbility( player, slot );
                     if ( pAbility == nullptr )
                         continue;
-                    abilities.appendFormat( "%# %#", arrKey[slot], pAbility->_id.c_str() );
+                    abilities.appendFormat( "[action=%#] %#", getCastAction( slot ).c_str(), pAbility->_id.c_str() );
                     if ( slot < LaneChampion::kSkillSlots )
                         abilities.appendFormat( " r%#", champion._rank[slot] );
                     if ( champion._cooldown[slot] > Duration::zero() )
@@ -518,11 +527,10 @@ namespace sw
             _aimPoint = target != kNoLaneIndex ? match.getUnits()[static_cast<size_t>( target )]._position : float2{ self._position._x, self._position._y + kAimForward };
         }
 
-        const hashed_string* const arrCast[] = { &_qAction, &_wAction, &_eAction, &_rAction, &_spellAction, &_wardAction };
-        int32                      held      = kNoSlot;
+        int32 held = kNoSlot;
         for ( int32 slot = 0; slot <= LaneBattleMatch::kCastWard; ++slot )
         {
-            if ( input.isActionDown( *arrCast[slot] ) && held == kNoSlot )
+            if ( input.isActionDown( getCastAction( slot ) ) && held == kNoSlot )
                 held = slot;
         }
         const int32 released = held == kNoSlot ? _aimSlot : kNoSlot;
