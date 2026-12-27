@@ -117,8 +117,20 @@ namespace sw
         }
         FUNCTION( Watch = "Fighting.DraftBans", Tooltip = "Choices banned in the open draft" )
         int32 getDraftBanCount() const { return _setup.isActive() ? static_cast<int32>( _setup.findDraft()->getBans().size() ) : 0; }
-        /** @brief 훈련 대전이면 1 입니다(`setTraining`). */
+        FUNCTION( Watch = "Fighting.Training", Tooltip = "1 while the match is a training match" )
         int32 getTraining() const { return _setup.isTraining() ? 1 : 0; }
+        FUNCTION( Watch = "Fighting.PlayerHeight", Tooltip = "Height of the player fighter above the floor in metres" )
+        optional<float32> findPlayerHeight() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._y; } );
+        }
+        FUNCTION( Watch = "Fighting.PlayerProjectile", Tooltip = "Frames left of the projectile the player fighter fired (0 while none flies)" )
+        optional<int32> findPlayerProjectile() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._projectile._framesLeft; } );
+        }
         /** @brief 캐릭터의 절대 자리입니다(무대 중심이 원점, y 는 점프 · 저글 높이). */
         AbsolutePosition getFighterPosition( int32 player ) const;
         /** @brief 캐릭터의 체력 비율(0..1)입니다. 판이 열리지 않았으면 0 입니다. */
