@@ -82,7 +82,7 @@ namespace sw
     {
 #define REGISTER_TICK_MODE( Name ) Name,
 #include "Core/ReflectionSchema/PredefinedTickMode.xxx" // 열거자마다의 뜻은 표에 있다
-#undef REGISTER_TICK_MODE,
+#undef REGISTER_TICK_MODE
     };
 
     /**
