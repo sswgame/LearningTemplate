@@ -12,6 +12,8 @@ namespace sw
     {
         struct ModuleLibraryPatchInternal
         {
+            static constexpr int32 kExecutableMagicByte = 0x7F; ///< ELF 머리의 첫 바이트
+
             static constexpr uint64 kElfHeaderSize     = 64;
             static constexpr uint64 kProgramHeaderSize = 56;
             static constexpr uint64 kDynamicEntrySize  = 16;
@@ -97,7 +99,7 @@ namespace sw
             {
                 if ( bytes.size() < kElfHeaderSize )
                     return false;
-                const bool bElfMagic = bytes[0] == 0x7F && bytes[1] == 'E' && bytes[2] == 'L' && bytes[3] == 'F';
+                const bool bElfMagic = bytes[0] == kExecutableMagicByte && bytes[1] == 'E' && bytes[2] == 'L' && bytes[3] == 'F';
                 const bool b64Little = bytes[4] == 2 && bytes[5] == 1; // ELFCLASS64 · ELFDATA2LSB
                 if ( bElfMagic == false || b64Little == false )
                     return false;
@@ -385,8 +387,8 @@ namespace sw
         uint32                remaining = generation;
         for ( uint32 digitIndex = 0; digitIndex < ModuleLibraryPatchInternal::kGenerationDigits; ++digitIndex )
         {
-            name[extensionPosition - 1 - digitIndex] = kDigits[remaining % 36];
-            remaining /= 36;
+            name[extensionPosition - 1 - digitIndex] = kDigits[remaining % StringUtil::kMaxNumberBase];
+            remaining /= StringUtil::kMaxNumberBase;
         }
         return name;
     }

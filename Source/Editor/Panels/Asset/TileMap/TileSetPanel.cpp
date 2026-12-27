@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -30,6 +31,12 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr int32 kTileRuleRowIDBase  = 1000; ///< 목록마다 겹치지 않는 ImGui id 구간
+        constexpr int32 kTileNeighborIDBase = 2000;
+    } // namespace
+
     /**
      * @class TileSetPanel
      * @brief 타일셋 편집 창입니다. 파일 머리말 참고.
@@ -327,10 +334,10 @@ namespace sw::editor
             {
                 const TileRule& rule = brush._listRule[static_cast<size_t>( ruleIndex )];
                 {
-                    const ScopedEditorID                   idScope( 1000 + ruleIndex );
+                    const ScopedEditorID                   idScope( kTileRuleRowIDBase + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
                     formatTruncated( label, "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
-                                     rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
+                                     rule._visual._listFrameCell.empty() ? int32{ constant::invalid_index::kInt32 } : rule._visual._listFrameCell.front() );
                     if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
                         _model.selectRule( ruleIndex );
                     EditorAutomationTags::recordFormat( "tileSet.rule.%#", ruleIndex );
@@ -378,10 +385,10 @@ namespace sw::editor
             const int32 neighbor = kArrNeighborOfCell[cell];
             if ( neighbor < 0 )
             {
-                drawCellImage( visual._listFrameCell.empty() ? -1 : visual._listFrameCell.front(), buttonSide );
+                drawCellImage( visual._listFrameCell.empty() ? int32{ constant::invalid_index::kInt32 } : visual._listFrameCell.front(), buttonSide );
                 continue;
             }
-            const ScopedEditorID idScope( 2000 + neighbor );
+            const ScopedEditorID idScope( kTileNeighborIDBase + neighbor );
             const utf8           arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
             if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, EditorSize::measured( buttonSide, buttonSide ) ) ) )
                 (void)_model.cycleNeighbor( neighbor ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)

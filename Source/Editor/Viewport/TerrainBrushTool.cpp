@@ -32,6 +32,13 @@ namespace sw::editor
     {
         struct TerrainBrushToolInternal
         {
+            static constexpr float32 kResolutionComboColumns = 16.0f;
+            static constexpr float32 kWindowOffsetX          = 12.0f;
+            static constexpr float32 kWindowOffsetY          = 48.0f;
+            static constexpr float32 kMaxBrushRadius         = 64.0f;
+            static constexpr float32 kMinBrushStrength       = 0.05f;
+            static constexpr float32 kMaxBrushStrength       = 60.0f;
+
             /** @brief 마우스를 가져가는 소유자 표시입니다(주소만 비교한다 — `EditorViewportMouseCapture`). */
             static constexpr utf8 kClaimOwner = 0;
             /** @brief 안쪽 원(감쇠 시작)의 알파입니다. */
@@ -56,7 +63,7 @@ namespace sw::editor
                 {
                     const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( current == 0 || state._bStroking );
                     const string             preview       = state._resizeResolution > 0 ? to_string( state._resizeResolution ) : string{ "-" };
-                    EditorChrome::setNextItemWidthColumns( 16.0f );
+                    EditorChrome::setNextItemWidthColumns( kResolutionComboColumns );
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
                     {
                         vector<uint32> listResolution;
@@ -117,15 +124,15 @@ namespace sw::editor
             {
                 TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
                 TerrainBrushParams&    params    = viewModel.getParams();
-                ImGui::SetNextWindowPos( ImVec2{ args._canvasPosition._x + 12.0f, args._canvasPosition._y + 48.0f }, ImGuiCond_FirstUseEver );
+                ImGui::SetNextWindowPos( ImVec2{ args._canvasPosition._x + kWindowOffsetX, args._canvasPosition._y + kWindowOffsetY }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Mode" ) );
                     EditorWidgets::comboEnum( SW_WIDGET_ID( "##Mode" ), params._mode );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Radius" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Radius" ), &params._radius, 0.5f, 64.0f, "%.1f m" );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Radius" ), &params._radius, 0.5f, kMaxBrushRadius, "%.1f m" );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Strength" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Strength" ), &params._strength, 0.05f, 60.0f, "%.2f /s", ImGuiSliderFlags_Logarithmic );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Strength" ), &params._strength, kMinBrushStrength, kMaxBrushStrength, "%.2f /s", ImGuiSliderFlags_Logarithmic );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Falloff" ) );
                     EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Falloff" ), &params._falloff, 0.0f, 1.0f, "%.2f" );
                     if ( TerrainBrush::getTarget( params._mode ) == TerrainBrushTarget::LayerWeight )

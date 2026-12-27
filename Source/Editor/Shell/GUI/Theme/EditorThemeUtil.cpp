@@ -25,6 +25,13 @@ namespace sw::editor
     {
         struct EditorThemeUtilInternal
         {
+            static constexpr float32 kLightThemeStateDamping = 0.25f; ///< 밝은 바탕에서는 상태 색을 덜 어둡게 한다
+            static constexpr float32 kThemeWindowColumns     = 61.0f;
+            static constexpr float32 kThemeWindowLines       = 20.0f;
+            static constexpr float32 kMaxWindowRounding      = 12.0f;
+            static constexpr float32 kMaxFrameRounding       = 8.0f;
+            static constexpr float32 kMaxTabRounding         = 8.0f;
+
             /**
              * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`SW_EDITOR_PREFERENCES`)이 가리키는 그 인스턴스 하나다 —
              *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `EditorPreferencesFile::get<EditorAppearanceConfig>()` 다.
@@ -103,7 +110,7 @@ namespace sw::editor
             static ImVec4 makeStateTone( const Color& color, float32 amount, float32 alpha = 1.0f )
             {
                 const float32 luminance = color.getLuminance();
-                return adjustBrightness( color, luminance < 0.5f ? 1.0f + amount : 1.0f - amount * 0.25f, alpha );
+                return adjustBrightness( color, luminance < 0.5f ? 1.0f + amount : 1.0f - amount * kLightThemeStateDamping, alpha );
             }
 
             /**
@@ -419,7 +426,7 @@ namespace sw::editor
         if ( pOpen != nullptr && *pOpen == false )
             return;
 
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 61.0f, 20.0f ), EditorSizeCond::FirstUse );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( EditorThemeUtilInternal::kThemeWindowColumns, EditorThemeUtilInternal::kThemeWindowLines ), EditorSizeCond::FirstUse );
         if ( ImGui::Begin( makeIconLabel( SW_EDITOR_ICON( "Palette" ), SW_LOCKEY( "EdButton", "ThemeLookAndFeel" ), "Theme & Look and Feel" ), pOpen, ImGuiWindowFlags_NoCollapse ) )
         {
             EditorThemeConfig editorConfig = getActiveTheme();
@@ -489,15 +496,15 @@ namespace sw::editor
             float32 tabRadius       = SW_THEME_METRIC( "Radius", "Tab" );
             bool    bMetricsChanged = false;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "WindowRounding" ) );
-            bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##WindowRounding" ), &windowRadius, 0.0f, 12.0f, "%.0f px" );
+            bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##WindowRounding" ), &windowRadius, 0.0f, EditorThemeUtilInternal::kMaxWindowRounding, "%.0f px" );
             bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeWindowRounding" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "FrameRounding" ) );
-            bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##FrameRounding" ), &frameRadius, 0.0f, 8.0f, "%.0f px" );
+            bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##FrameRounding" ), &frameRadius, 0.0f, EditorThemeUtilInternal::kMaxFrameRounding, "%.0f px" );
             bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeFrameRounding" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TabRounding" ) );
-            bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##TabRounding" ), &tabRadius, 0.0f, 8.0f, "%.0f px" );
+            bMetricsChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##TabRounding" ), &tabRadius, 0.0f, EditorThemeUtilInternal::kMaxTabRounding, "%.0f px" );
             bSaveEdit = bSaveEdit || ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeTabRounding" ) );
 

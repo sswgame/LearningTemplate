@@ -32,6 +32,12 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr int32 kSpriteKeyRowIDBase       = 1000; ///< 목록마다 겹치지 않는 ImGui id 구간
+        constexpr int32 kSpriteAnimationRowIDBase = 2000;
+    } // namespace
+
     /**
      * @brief 프레임 목록 · 이름 붙은 애니메이션 구간 · 선택적 TransformAnimation 키를 편집합니다 (AnimationGraph과 별개)
      * @details 문서는 런타임 타입 `SpriteClipAsset` 하나입니다 — 게임이 읽는 것과 같은 파서 · 같은 구조체를 편집합니다.
@@ -327,7 +333,7 @@ namespace sw::editor
         {
             for ( int32 keyIndex = keyList.getBegin(); keyIndex < keyList.getEnd(); ++keyIndex )
             {
-                const ScopedEditorID                   idScope( 1000 + keyIndex );
+                const ScopedEditorID                   idScope( kSpriteKeyRowIDBase + keyIndex );
                 fixed_string<constant::buffer::kMax32> label;
                 formatstring( label, "Key %#", keyIndex );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
@@ -525,7 +531,7 @@ namespace sw::editor
         {
             for ( int32 animationIndex = animationList.getBegin(); animationIndex < animationList.getEnd(); ++animationIndex )
             {
-                const ScopedEditorID idScope( 2000 + animationIndex );
+                const ScopedEditorID idScope( kSpriteAnimationRowIDBase + animationIndex );
                 if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
                     _model.selectAnimation( animationIndex );
             }

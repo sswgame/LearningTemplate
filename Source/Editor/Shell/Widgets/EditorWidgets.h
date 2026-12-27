@@ -450,6 +450,9 @@ namespace sw::editor
     class SW_EDITOR_API EditorWidgets
     {
     public:
+        static constexpr float32 kVectorLabelColumns = 14.0f; ///< 벡터 칸 앞 라벨의 글자 칸 수
+        static constexpr float32 kDefaultDragSpeed   = 0.1f;
+
         /**
          * @brief 지금 활성인 위젯(끌기 · 글 입력)이 있으면 `Continuous`, 없으면 `Commit` 입니다. 편집 알림 · 구간 닫기가 이 값으로 되돌리기 단계를 묶는다.
          * @details ImGui 위젯 상태를 편집 상호작용 값으로 바꾸는 곳은 여기 하나다. ImGui 컨텍스트가 없으면(헤드리스) `Commit` 이다.
@@ -463,8 +466,8 @@ namespace sw::editor
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
          * @param labelWidth 이름표 열 폭입니다. 글을 담으니 `EditorWidth::columns` 로 넘긴다.
          */
-        static bool drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, EditorWidth labelWidth = EditorWidth::columns( 14.0f ),
-                                        float32 speed = 0.1f );
+        static bool drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, EditorWidth labelWidth = EditorWidth::columns( kVectorLabelColumns ),
+                                        float32 speed = kDefaultDragSpeed );
 
         /**
          * @brief 컴포넌트용 접이식 카드 UI 를 그립니다(패널 형태). 범위가 열린 카드의 `TreePop` 과 카드 id 를 닫습니다.

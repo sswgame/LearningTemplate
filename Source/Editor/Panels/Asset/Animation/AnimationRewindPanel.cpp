@@ -18,6 +18,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kMinRewindHistory = 0.001f; ///< 0 으로 나누지 않게 하는 기록 길이의 아래 끝(초)
+    } // namespace
+
     SW_EDITOR_PANEL( AnimationRewindPanel, AnimationRewindPanel::kPanelID, EditorPanelCategory::Tool, AnimationRewind );
 
     AnimationRewindPanel::AnimationRewindPanel()
@@ -93,7 +98,7 @@ namespace sw::editor
         if ( _viewState._bScrubbing == SW_FALSE )
             _scrubSecondsAgo = 0.0f;
         // 왼쪽이 과거다. 값은 "가장 늦은 기록에서 몇 초 전" 이라 눈금자 시각(0 = 가장 이른 기록)으로 뒤집어 준다.
-        const float64  range = static_cast<float64>( MathUtil::max( history, 0.001f ) );
+        const float64  range = static_cast<float64>( MathUtil::max( history, kMinRewindHistory ) );
         EditorTimeline ruler;
         ruler._pID              = "##RewindTimeline";
         ruler._viewEnd          = range;

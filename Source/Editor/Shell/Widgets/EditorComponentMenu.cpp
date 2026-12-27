@@ -20,6 +20,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kComponentSearchColumns = 24.0f;
+    } // namespace
+
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
         const EditorComponentTypeMenu&         menu     = getInEditorScope<EditorWidgetStateSubsystem>().acquireComponentTypeMenu();
@@ -32,7 +37,7 @@ namespace sw::editor
 
         if ( bFocusSearch )
             ImGui::SetKeyboardFocusHere();
-        EditorChrome::setNextItemWidthColumns( 24.0f );
+        EditorChrome::setNextItemWidthColumns( kComponentSearchColumns );
         const string_view                        markPrefix{ pMarkPrefix };
         StringBuilder<constant::buffer::kMax256> searchMark;
         searchMark.appendFormat( "%#.search", markPrefix );

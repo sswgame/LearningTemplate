@@ -35,6 +35,11 @@ namespace sw::editor
     {
         struct EditorViewportClientInternal
         {
+            static constexpr float32 kWheelDeadZone   = 0.01f;
+            static constexpr float32 kTopViewPitch    = 89.9f; ///< 바로 위(90°)는 위 방향이 무너진다
+            static constexpr float32 kSideViewYaw     = 90.0f;
+            static constexpr int32   kGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
+
             /** @brief 오른쪽 단추를 누른 동안 켜는 비행 레이어입니다(`editor.input.xml`). */
             static constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
 
@@ -126,7 +131,7 @@ namespace sw::editor
                 processShortcutKeys();
 
             // 휠은 직교 보기에서 확대 · 축소, 원근 보기에서 궤도 거리 줌(dolly)이다. 가운데 단추 끌기는 팬이다(언리얼 · 유니티 · Godot).
-            const bool bWheel = bWindowHovered && MathUtil::abs( pointer._wheel ) > 0.01f;
+            const bool bWheel = bWindowHovered && MathUtil::abs( pointer._wheel ) > EditorViewportClientInternal::kWheelDeadZone;
             if ( bAlt )
             {
                 _camera.processOrbitInput( pointer );
@@ -175,11 +180,11 @@ namespace sw::editor
             toggleMaximize();
         // 직교 보기(Blender, Godot 키패드). 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환한다.
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewTop ) )
-            _camera.setOrthographicView( 89.9f, 0.0f );
+            _camera.setOrthographicView( EditorViewportClientInternal::kTopViewPitch, 0.0f );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewFront ) )
             _camera.setOrthographicView( 0.0f, 0.0f );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewRight ) )
-            _camera.setOrthographicView( 0.0f, -90.0f );
+            _camera.setOrthographicView( 0.0f, -EditorViewportClientInternal::kSideViewYaw );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportToggleOrthographic ) )
             _camera.toggleOrthographic();
     }
@@ -229,8 +234,8 @@ namespace sw::editor
         {
             const float4x4& viewProj = frame._viewProj;
 
-            float32 arrView[16];
-            float32 arrProj[16];
+            float32 arrView[EditorViewportClientInternal::kGizmoMatrixSize];
+            float32 arrProj[EditorViewportClientInternal::kGizmoMatrixSize];
             EditorViewportProjection::storeGizmoMatrix( arrView, frame._view );
             EditorViewportProjection::storeGizmoMatrix( arrProj, frame._projection );
 

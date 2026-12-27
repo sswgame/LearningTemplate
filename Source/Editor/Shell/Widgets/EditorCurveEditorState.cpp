@@ -26,6 +26,17 @@ namespace sw::editor
     {
         struct EditorCurveEditorStateInternal
         {
+            static constexpr float32 kOneDecimalStep       = 0.1f; ///< 눈금 간격이 이보다 크면 소수 한 자리로 적는다
+            static constexpr float32 kTwoDecimalStep       = 0.01f;
+            static constexpr float32 kZeroLabelRatio       = 0.01f; ///< 0 에 붙은 눈금은 -0 대신 0 으로 적는다
+            static constexpr float32 kEmptyLabelPadX       = 4.0f;
+            static constexpr float32 kPreviewFrameInset    = 4.0f;
+            static constexpr float32 kPreviewLineThickness = 1.5f;
+            static constexpr float32 kMinPreviewWidth      = 32.0f;
+            static constexpr float32 kMinPreviewHeight     = 8.0f;
+            static constexpr float32 kMinCanvasSize        = 64.0f;
+            static constexpr float32 kTangentHandleRatio   = 0.8f;
+
             static constexpr EditorPx kKeyRadius{ 4.5f };        ///< 키 점 반지름
             static constexpr EditorPx kPickRadius{ 8.0f };       ///< 키 · 손잡이를 맞히는 반경
             static constexpr EditorPx kTangentLength{ 40.0f };   ///< 접선 손잡이 길이
@@ -58,9 +69,9 @@ namespace sw::editor
             {
                 if ( step >= 1.0f )
                     return "%.0f";
-                if ( step >= 0.1f )
+                if ( step >= kOneDecimalStep )
                     return "%.1f";
-                if ( step >= 0.01f )
+                if ( step >= kTwoDecimalStep )
                     return "%.2f";
                 return "%.3f";
             }
@@ -83,7 +94,7 @@ namespace sw::editor
                 {
                     const float32 x = view.toScreen( time, 0.0f )._x;
                     drawList.AddLine( ImVec2{ x, top }, ImVec2{ x, bottom }, lineColor );
-                    formatstring( label, getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
+                    formatstring( label, getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * kZeroLabelRatio ? 0.0f : time );
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
                 const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, gridMin );
@@ -92,7 +103,7 @@ namespace sw::editor
                 {
                     const float32 y = view.toScreen( 0.0f, value )._y;
                     drawList.AddLine( ImVec2{ left, y }, ImVec2{ right, y }, lineColor );
-                    formatstring( label, getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
+                    formatstring( label, getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * kZeroLabelRatio ? 0.0f : value );
                     drawList.AddText( ImVec2{ left + 2.0f, y - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
             }
@@ -105,14 +116,14 @@ namespace sw::editor
                 drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, background, ImGui::GetStyle().FrameRounding );
                 if ( curve._listKey.empty() )
                 {
-                    drawList.AddText( ImVec2{ minPoint.x + 4.0f, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
+                    drawList.AddText( ImVec2{ minPoint.x + kEmptyLabelPadX, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
                     return;
                 }
                 EditorCurveView view{};
                 view._frameMin  = float2{ minPoint.x + 2.0f, minPoint.y + 2.0f };
-                view._frameSize = float2{ size.x - 4.0f, size.y - 4.0f };
+                view._frameSize = float2{ size.x - kPreviewFrameInset, size.y - kPreviewFrameInset };
                 view.fitToCurve( curve, 0.0f );
-                drawCurveLine( drawList, view, curve, ImGui::GetColorU32( ImGuiCol_PlotLines ), 1.5f, MathUtil::max( view._frameSize._x / kPreviewSamples, 1.0f ) );
+                drawCurveLine( drawList, view, curve, ImGui::GetColorU32( ImGuiCol_PlotLines ), kPreviewLineThickness, MathUtil::max( view._frameSize._x / kPreviewSamples, 1.0f ) );
             }
 
             /** @brief 고른 키의 시각 · 값 · 보간 칸입니다. 입력을 마쳤으면 true 입니다. */
@@ -326,8 +337,8 @@ namespace sw::editor
 
     bool EditorCurveEditorState::drawPreview( const utf8* pID, const FloatCurve& curve, const EditorHeight& height )
     {
-        const float32 width = MathUtil::max( ImGui::GetContentRegionAvail().x, 32.0f );
-        const ImVec2  size{ width, MathUtil::max( height.toImGui(), 8.0f ) };
+        const float32 width = MathUtil::max( ImGui::GetContentRegionAvail().x, EditorCurveEditorStateInternal::kMinPreviewWidth );
+        const ImVec2  size{ width, MathUtil::max( height.toImGui(), EditorCurveEditorStateInternal::kMinPreviewHeight ) };
         const bool    bClicked = ImGui::InvisibleButton( pID, size );
         EditorCurveEditorStateInternal::paintPreview( curve, size, ImGui::GetColorU32( ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg ) );
         if ( curve._listKey.empty() == false )
@@ -347,7 +358,7 @@ namespace sw::editor
         bool bFinished = EditorCurveEditorStateInternal::drawSelectedKeyProperties( state );
 
         const ImVec2 available = ImGui::GetContentRegionAvail();
-        const ImVec2 size{ MathUtil::max( available.x, 64.0f ), MathUtil::max( available.y, 64.0f ) };
+        const ImVec2 size{ MathUtil::max( available.x, EditorCurveEditorStateInternal::kMinCanvasSize ), MathUtil::max( available.y, EditorCurveEditorStateInternal::kMinCanvasSize ) };
         ImGui::InvisibleButton( "##curveCanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
         EditorAutomationTags::recordFormat( "%#.canvas", pMarkScope );
         const bool   bHovered = ImGui::IsItemHovered();
@@ -387,7 +398,7 @@ namespace sw::editor
                 {
                     const float2 handle = view.computeTangentHandle( key, bLeave, handleLength );
                     drawList.AddLine( EditorCurveEditorStateInternal::toImVec2( center ), EditorCurveEditorStateInternal::toImVec2( handle ), selectColor );
-                    drawList.AddCircleFilled( EditorCurveEditorStateInternal::toImVec2( handle ), keyRadius * 0.8f, selectColor );
+                    drawList.AddCircleFilled( EditorCurveEditorStateInternal::toImVec2( handle ), keyRadius * EditorCurveEditorStateInternal::kTangentHandleRatio, selectColor );
                 }
             }
             drawList.AddCircleFilled( EditorCurveEditorStateInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );

@@ -35,6 +35,13 @@ namespace sw::editor
     {
         struct EditorNodeGraphInternal
         {
+            static constexpr float32 kAccentWashAlpha          = 0.16f;
+            static constexpr float32 kSearchFieldColumns       = 29.0f;
+            static constexpr float32 kMinimapNodeAlpha         = 0.55f;
+            static constexpr float32 kPinDotRatio              = 0.3f;
+            static constexpr float32 kPinRingThickness         = 1.5f;
+            static constexpr float32 kSelectionBorderThickness = 3.0f;
+
             /** @brief 노드를 놓을 캔버스 위치입니다 — 노드 편집기는 노드 위치를 정수로 내려 든다. 내리지 않은 위치를 데이터에 실으면 다음 프레임에 편집기 위치와 달라 "옮기기" 편집이 하나 더 쌓였다(되돌리기가 추가 대신 그것을 되돌렸다). */
             static float2 toNodePosition( const ImVec2& canvasPoint ) { return float2{ MathUtil::floor( canvasPoint.x ), MathUtil::floor( canvasPoint.y ) }; }
 
@@ -225,7 +232,7 @@ namespace sw::editor
         const ImVec4 border                              = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) );
         const ImVec4 mutedText                           = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
         const ImVec4 accent                              = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
-        const ImVec4 accentWash                          = ImVec4{ accent.x, accent.y, accent.z, 0.16f };
+        const ImVec4 accentWash                          = ImVec4{ accent.x, accent.y, accent.z, EditorNodeGraphInternal::kAccentWashAlpha };
         const ImVec4 accentEdge                          = ImVec4{ accent.x, accent.y, accent.z, 0.5f };
         style.Colors[ed::StyleColor_Bg]                  = windowBg;
         style.Colors[ed::StyleColor_Grid]                = border;
@@ -383,7 +390,7 @@ namespace sw::editor
         {
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
-            EditorChrome::setNextItemWidthColumns( 29.0f );
+            EditorChrome::setNextItemWidthColumns( EditorNodeGraphInternal::kSearchFieldColumns );
             StringBuilder<constant::buffer::kMax256> titleMark;
             titleMark.appendFormat( "%#.comment.title", _markScope );
             const bool bSubmitted = EditorWidgets::drawHintField( "##commentTitle", _renameText, SW_LOCKEY( "EdCommon", "GraphCommentHint" ), titleMark.c_str(), true )._bSubmitted;
@@ -706,7 +713,7 @@ namespace sw::editor
             {
                 ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
                 const ImVec4          muted     = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
-                const ImU32           nodeColor = ImGui::ColorConvertFloat4ToU32( ImVec4{ muted.x, muted.y, muted.z, 0.55f } );
+                const ImU32           nodeColor = ImGui::ColorConvertFloat4ToU32( ImVec4{ muted.x, muted.y, muted.z, EditorNodeGraphInternal::kMinimapNodeAlpha } );
                 const ImU32           pickColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
                 const ImU32           failColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) );
                 unordered_set<uint32> uniqueIssueNode;
@@ -768,7 +775,7 @@ namespace sw::editor
             const vector<EditorGraphNodeKind>& listKind = _listAddKind;
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
-            EditorChrome::setNextItemWidthColumns( 29.0f );
+            EditorChrome::setNextItemWidthColumns( EditorNodeGraphInternal::kSearchFieldColumns );
             StringBuilder<constant::buffer::kMax256> searchMark;
             searchMark.appendFormat( "%#.addNode.search", _markScope );
             const bool      bEnter    = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
@@ -934,9 +941,9 @@ namespace sw::editor
         const ImU32  color     = EditorColorUtil::toImU32( getPinTypeColor( pinType ) );
         ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
         if ( bConnected )
-            pDrawList->AddCircleFilled( center, size * 0.3f, color );
+            pDrawList->AddCircleFilled( center, size * EditorNodeGraphInternal::kPinDotRatio, color );
         else
-            pDrawList->AddCircle( center, size * 0.3f, color, 0, 1.5f );
+            pDrawList->AddCircle( center, size * EditorNodeGraphInternal::kPinDotRatio, color, 0, EditorNodeGraphInternal::kPinRingThickness );
     }
 
     void EditorNodeGraph::drawNodeIssues() const
@@ -952,7 +959,7 @@ namespace sw::editor
             const ImVec2 position = ed::GetNodePosition( nodeID );
             const ImVec2 size     = ed::GetNodeSize( nodeID );
             pDrawList->AddRect( ImVec2{ position.x - 2.0f, position.y - 2.0f }, ImVec2{ position.x + size.x + 2.0f, position.y + size.y + 2.0f }, color,
-                                ed::GetStyle().NodeRounding, 0, 3.0f );
+                                ed::GetStyle().NodeRounding, 0, EditorNodeGraphInternal::kSelectionBorderThickness );
             if ( hovered == nodeID )
             {
                 ed::Suspend();

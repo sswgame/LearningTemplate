@@ -22,6 +22,11 @@ namespace sw::editor
     {
         struct EditorChromeInternal
         {
+            static constexpr float32 kAllPanelsWindowColumns = 120.0f;
+            static constexpr float32 kAllPanelsWindowLines   = 32.0f;
+            static constexpr float32 kGroupFrameRounding     = 3.0f;
+            static constexpr float32 kGroupItemSpacingX      = 4.0f;
+
             static constexpr float32 kMaxPanelViewportRatio = 0.9f; ///< 처음 여는 떠 있는 창이 주 뷰포트 작업 영역에서 차지할 수 있는 최대 비율
 
             static ImGuiWindowFlags toImGuiPanelFlags( EditorPanelFlags flags )
@@ -165,7 +170,7 @@ namespace sw::editor
         // 내용에 비해 작아 내부 Child 가 한 줄 높이로 눌리고, 그러면 덤프가 "내용 없음" 으로 읽는다.
         // 측정하는 것이 목적이므로 첫 사용에 넉넉한 크기를 준다(사용자가 줄이면 그대로 따른다).
         if ( EditorDockLayout::isOpeningAllPanels() )
-            setNextWindowExtent( EditorTextExtent::ofText( 120.0f, 32.0f ), EditorSizeCond::FirstUse );
+            setNextWindowExtent( EditorTextExtent::ofText( EditorChromeInternal::kAllPanelsWindowColumns, EditorChromeInternal::kAllPanelsWindowLines ), EditorSizeCond::FirstUse );
 
         bool bVisible = false;
         {
@@ -420,7 +425,7 @@ namespace sw::editor
     {
         const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
         },
-                                                                                  { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );
+                                                                                  { { ImGuiStyleVar_FrameRounding, EditorPx{ EditorChromeInternal::kGroupFrameRounding } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ EditorChromeInternal::kGroupItemSpacingX }, EditorPx{ 2.0f } } } );
         ScopedEditorChrome              scope  = beginGroup();
         scope._styleVarCount                   = pushed._varCount;
         return scope;

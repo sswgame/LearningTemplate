@@ -125,9 +125,9 @@ namespace sw::editor
             StringUtil::appendNumber( text, count );
             text.push_back( ',' );
         }
-        const float32 arrValue[11] = { fracture._impactPoint._x, fracture._impactPoint._y, fracture._impactPoint._z, fracture._clusterRadius,
-                                       fracture._clusterFraction, fracture._sliceJitter, fracture._interiorUvScale, fracture._interiorColor._r,
-                                       fracture._interiorColor._g, fracture._interiorColor._b, fracture._interiorColor._a };
+        const float32 arrValue[] = { fracture._impactPoint._x, fracture._impactPoint._y, fracture._impactPoint._z, fracture._clusterRadius,
+                                     fracture._clusterFraction, fracture._sliceJitter, fracture._interiorUvScale, fracture._interiorColor._r,
+                                     fracture._interiorColor._g, fracture._interiorColor._b, fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
             text += ";";

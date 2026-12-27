@@ -32,6 +32,8 @@ namespace sw::editor
     {
         struct EditorPlayToolbarInternal
         {
+            static constexpr float32 kTimeScaleDragSpeed = 0.01f;
+
             using Section = EditorPlayToolbarSection;
 
             static constexpr const utf8* kUnsavedPopupID  = "##UnsavedScenePlay";
@@ -161,7 +163,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 float32 timeScale = state._timeScale;
                 ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldShortEm" ) ) );
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, 0.01f, GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, "x%.2f" ) )
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, kTimeScaleDragSpeed, GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, "x%.2f" ) )
                     model.setTimeScale( timeScale );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayTimeScale" ) );
                 // 되돌리기는 메뉴에 드러내 숨은 오른쪽 클릭 동작이 되지 않게 한다.

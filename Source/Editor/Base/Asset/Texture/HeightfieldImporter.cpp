@@ -30,6 +30,8 @@ namespace sw::editor
     {
         struct HeightfieldImporterInternal
         {
+            static constexpr uint32 kHoleThreshold16 = 128u * 257u; ///< 8 비트 기준 128 미만이 구멍이다(16 비트 표본)
+
             static constexpr string_view kImportDigestHeader = "SWHEIGHTFIELDIMPORT 0";
             static constexpr string_view kHoleSuffix         = "_holes";
             static constexpr string_view kSplatSuffix        = "_splat";
@@ -145,7 +147,7 @@ namespace sw::editor
                     for ( uint32 cellX = 0; cellX < cells; ++cellX )
                     {
                         // 16 비트로 읽었다. 8 비트 기준으로 128 미만이 구멍이다.
-                        const bool bHole                                                      = listSample[static_cast<size_t>( cellZ ) * static_cast<uint32>( width ) + cellX] < 128u * 257u;
+                        const bool bHole                                                      = listSample[static_cast<size_t>( cellZ ) * static_cast<uint32>( width ) + cellX] < kHoleThreshold16;
                         inoutData._listHoleCell[static_cast<size_t>( cellZ ) * cells + cellX] = bHole ? 1u : 0u;
                         bAnyHole                                                              = bAnyHole || bHole;
                     }

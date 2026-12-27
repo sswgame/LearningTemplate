@@ -47,6 +47,13 @@ namespace sw::editor
          */
         struct AnimationGraphPanelInternal
         {
+            static constexpr float32  kConditionedLinkThickness = 2.5f;
+            static constexpr float32  kLinkThickness            = 1.5f;
+            static constexpr float32  kNewNodeOrigin            = 40.0f; ///< 새 노드를 계단처럼 벌려 놓는다
+            static constexpr float32  kNewNodeStepX             = 40.0f;
+            static constexpr float32  kNewNodeStepY             = 30.0f;
+            static constexpr Duration kMaxTransitionBlend       = Duration::fromSeconds( 10.0 );
+
             /** @brief 노드 더하기 메뉴에서 클립 상태의 번호입니다. 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
             static constexpr uint32 kClipStateKindID = 0;
             /** @brief 몽타주 섹션 시작 칸의 끌기 속도(초 / 픽셀)와 상한(초)입니다. */
@@ -300,7 +307,7 @@ namespace sw::editor
             const bool   bConditioned = link._condition != AnimationConditionKind::None;
             const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "Text" ) );
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinOut( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinIn( link._toNode ) ), color,
-                      bConditioned ? 2.5f : 1.5f );
+                      bConditioned ? AnimationGraphPanelInternal::kConditionedLinkThickness : AnimationGraphPanelInternal::kLinkThickness );
         }
         // 미리보기가 전이를 탔으면 그 링크에 흐름을 보인다(플레이 중 현재 전이 강조).
         const uint32 flowLinkID = _preview.takeFlowLinkID();
@@ -446,8 +453,8 @@ namespace sw::editor
         GraphNode n{};
         n._id                 = computeNextNodeID();
         n._name               = pName; // 겹치면 아래 `applyNodeRules` 가 번호를 붙인다
-        n._position._x        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 40.0f;
-        n._position._y        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 30.0f;
+        n._position._x        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._listNode.size() ) * AnimationGraphPanelInternal::kNewNodeStepX;
+        n._position._y        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._listNode.size() ) * AnimationGraphPanelInternal::kNewNodeStepY;
         const uint32 nodeID   = n._id;
         const float2 position = n._position;
         _graph._listNode.push_back( std::move( n ) );
@@ -951,7 +958,7 @@ namespace sw::editor
         ImGui::SameLine();
         // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
         const bool bBlendSetBefore = pLink->_blend.has_value();
-        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), Duration::fromSeconds( 10.0 ), "(player default)" );
+        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blend, Duration::zero(), AnimationGraphPanelInternal::kMaxTransitionBlend, "(player default)" );
         EditorAutomationTags::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
         bEdited = pLink->_blend.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;

@@ -21,6 +21,8 @@ namespace sw::editor
     {
         struct EditorDebugHUDViewInternal
         {
+            static constexpr float32 kBoxCornerRadius = 6.0f;
+            static constexpr float32 kMinGraphMax     = 0.001f;
 
             /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
             static constexpr EditorPx kPadding{ 8.0f };
@@ -71,8 +73,8 @@ namespace sw::editor
         const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin.toScreen();
         const float32 y0    = canvasPosition._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin.toScreen();
         const float32 boxH  = height + padding * 2.0f;
-        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), 6.0f );
-        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), 6.0f );
+        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), EditorDebugHUDViewInternal::kBoxCornerRadius );
+        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), EditorDebugHUDViewInternal::kBoxCornerRadius );
 
         const float32 valueX = x0 + padding + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen();
         float32       y      = y0 + padding;
@@ -99,7 +101,7 @@ namespace sw::editor
                 const vector<float32>& listValue = writer.getGraph();
                 const float32          graphH    = EditorDebugHUDViewInternal::kGraphHeight.toScreen();
                 const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t{ 1 } ) );
-                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), 0.001f );
+                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), EditorDebugHUDViewInternal::kMinGraphMax );
                 for ( size_t index = 0; index < listValue.size(); ++index )
                 {
                     const float32 ratio = MathUtil::clamp( listValue[index] / maxValue, 0.0f, 1.0f );

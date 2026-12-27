@@ -17,6 +17,9 @@ namespace sw
     {
         struct DevConsoleControllerInternal
         {
+            static constexpr uint32 kFirstPrintableCodepoint = 0x20;
+            static constexpr uint32 kDeleteCodepoint         = 0x7F;
+
             /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다(`DevConsoleController::ActionIndex` 자리). 이름은 그 맵에서 만든 `DefaultInputActions` 상수입니다. */
             static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kArrActionName = EnumArray<DevConsoleController::ActionIndex, const utf8*>::makeKeyed( {
                 {        DevConsoleController::ActionIndex::Toggle,         DefaultInputActions::kDevConsoleToggle},
@@ -190,7 +193,7 @@ namespace sw
         {
             const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
             // Enter, Tab, Backspace 는 액션으로 받는다. 그 키가 함께 내는 제어 문자(\r, \t, DEL)는 글자가 아니다.
-            if ( codepoint < 0x20 || codepoint == 0x7F )
+            if ( codepoint < DevConsoleControllerInternal::kFirstPrintableCodepoint || codepoint == DevConsoleControllerInternal::kDeleteCodepoint )
                 continue;
             if ( _inputLine.size() >= kMaxInputLength )
                 return;

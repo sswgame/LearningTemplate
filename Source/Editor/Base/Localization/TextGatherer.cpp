@@ -303,7 +303,7 @@ namespace sw
                 uint32 digit{ 0 };
                 while ( digitCount < maxDigits && CharUtil::tryParseHexDigit( _cursor.peek(), digit ) )
                 {
-                    value = value * 16 + digit;
+                    value = value * StringUtil::kHexBase + digit;
                     ++digitCount;
                     _cursor.advance();
                 }

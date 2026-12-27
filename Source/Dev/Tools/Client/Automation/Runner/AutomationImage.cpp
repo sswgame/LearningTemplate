@@ -16,6 +16,8 @@ namespace sw
     {
         struct AutomationImageInternal
         {
+            static constexpr uint32 kExpectedMaxValue = 255; ///< 8 비트 채널의 PPM 만 받는다
+
             /** @brief PPM 헤더의 다음 수를 읽습니다(공백과 `#` 주석은 건너뜁니다). */
             [[nodiscard]] static bool readHeaderNumber( const uint8* pData, size_t size, size_t& inoutCursor, uint32& outValue )
             {
@@ -68,7 +70,7 @@ namespace sw
                 if ( bNotPpmMagic )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "not a binary PPM (P6)" } );
                 const bool bBrokenPpmHeader = readHeaderNumber( pData, size, cursor, layout._width ) == false || readHeaderNumber( pData, size, cursor, layout._height ) == false ||
-                                              readHeaderNumber( pData, size, cursor, maxValue ) == false || layout._width == 0 || layout._height == 0 || maxValue != 255 || cursor >= size;
+                                              readHeaderNumber( pData, size, cursor, maxValue ) == false || layout._width == 0 || layout._height == 0 || maxValue != kExpectedMaxValue || cursor >= size;
                 if ( bBrokenPpmHeader )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
                 // 헤더 끝의 공백 하나 — 공백이 아니면(`255X`) 그 바이트를 화소로 읽어야 할지 알 수 없다.

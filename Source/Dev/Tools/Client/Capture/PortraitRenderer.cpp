@@ -39,6 +39,12 @@ namespace sw
     {
         struct PortraitRendererInternal
         {
+            static constexpr float32 kMinSubjectRadius  = 0.05f;
+            static constexpr float32 kMinFieldOfView    = 0.1f;
+            static constexpr float32 kMaxFieldOfView    = 2.5f;
+            static constexpr float32 kMinNearPlane      = 0.01f;
+            static constexpr float32 kKeyLightIntensity = 2.2f; ///< 초상 조명
+            static constexpr float32 kKeyLightAmbient   = 0.35f;
 
             /** @brief 첫 픽셀(구석 — 배경)과 RGB 가 다른 픽셀이 하나라도 있으면 true 입니다. 캡처는 계약 포맷 RGBA8 이고 행 사이에 빈틈이 있을 수 있다. */
             static bool hasVisibleSubject( const PortraitCapture& capture )
@@ -154,10 +160,10 @@ namespace sw
         }
 
         const float3  center = bounds.getCenter();
-        const float32 radius = MathUtil::max( 0.05f, bounds.getExtents().getLength() );
+        const float32 radius = MathUtil::max( PortraitRendererInternal::kMinSubjectRadius, bounds.getExtents().getLength() );
 
         // 카메라: 대상 정면(+Z) 쪽에서 요와 피치만큼 돌아 경계 구가 시야각 안에 들도록 물러난다.
-        const float32    fieldOfViewY = MathUtil::clamp( request._fieldOfViewY, 0.1f, 2.5f );
+        const float32    fieldOfViewY = MathUtil::clamp( request._fieldOfViewY, PortraitRendererInternal::kMinFieldOfView, PortraitRendererInternal::kMaxFieldOfView );
         const float32    distance     = radius * MathUtil::max( 1.0f, request._padding ) / MathUtil::sin( fieldOfViewY * 0.5f );
         const float3     toCamera{ MathUtil::sin( request._yaw ) * MathUtil::cos( request._pitch ), MathUtil::sin( request._pitch ),
                                    MathUtil::cos( request._yaw ) * MathUtil::cos( request._pitch ) };
@@ -166,7 +172,7 @@ namespace sw
         if ( pCamera == nullptr )
             return false;
         pCamera->setFieldOfViewY( fieldOfViewY );
-        pCamera->setNearPlane( MathUtil::max( 0.01f, distance - radius * 2.0f ) );
+        pCamera->setNearPlane( MathUtil::max( PortraitRendererInternal::kMinNearPlane, distance - radius * 2.0f ) );
         pCamera->setFarPlane( distance + radius * 2.0f );
         pCamera->setLocalPosition( center + toCamera * distance );
         pCamera->lookAt( center );
@@ -180,8 +186,8 @@ namespace sw
         {
             pKeyLight->setLocalLightDirection( DirectionalLightComponent::kSlantedKeyDirection );
             pKeyLight->setLocalRotation( pKeyLight->getLocalRotation() + float3{ 0.0f, request._yaw, 0.0f } ); // 요는 마지막에 도는 축이라 더하면 된다
-            pKeyLight->setIntensity( 2.2f );
-            pKeyLight->setAmbient( 0.35f );
+            pKeyLight->setIntensity( PortraitRendererInternal::kKeyLightIntensity );
+            pKeyLight->setAmbient( PortraitRendererInternal::kKeyLightAmbient );
         }
 
         // 스튜디오 씬 → 패킷은 게임 스레드가, 그리기 · 읽기는 렌더 스레드가 한다(`SceneCapture`).

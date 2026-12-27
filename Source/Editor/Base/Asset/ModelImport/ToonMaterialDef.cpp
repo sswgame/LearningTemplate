@@ -33,6 +33,9 @@ namespace sw::editor
          */
         struct ToonMaterialDefInternal
         {
+            static constexpr float32 kScreenOutlineWidthScale = 0.005f; ///< MToon 외곽선 폭을 엔진 단위로 옮기는 배율
+            static constexpr float32 kWorldOutlineWidthScale  = 0.01f;
+
             /** @brief 화면 외곽선이 아닐 때의 외곽선 최대 거리입니다(`ToonMaterialDef::_outlineMaxDistance` 의 초기값과 같은 "제한 없음"). */
             static constexpr float32 kUnlimitedOutlineDistance = 1000.0f;
             /** @brief 0.x 의 MToon 이 아닌 셰이더입니다. glTF 기본 머티리얼을 평면 툰으로 옮깁니다. */
@@ -301,7 +304,7 @@ namespace sw::editor
                     inoutDesc._outlineMode = ToonOutlineMode::Screen;
                 else
                     return unexpected( Error{ ErrorKind::Unsupported, "unknown _OutlineWidthMode", to_string( outlineMode ) } );
-                inoutDesc._outlineWidth         = floats._outlineWidth * ( inoutDesc._outlineMode == ToonOutlineMode::Screen ? 0.005f : 0.01f );
+                inoutDesc._outlineWidth         = floats._outlineWidth * ( inoutDesc._outlineMode == ToonOutlineMode::Screen ? kScreenOutlineWidthScale : kWorldOutlineWidthScale );
                 const float32 scaledMaxDistance = floats._outlineScaledMaxDistance;
                 inoutDesc._outlineMaxDistance   = scaledMaxDistance > 0.0f && inoutDesc._outlineMode == ToonOutlineMode::Screen ? scaledMaxDistance : kUnlimitedOutlineDistance;
                 // _OutlineColorMode 가 0 이면 고정 색이고 빛을 섞지 않는다. 1 이면 섞는다.

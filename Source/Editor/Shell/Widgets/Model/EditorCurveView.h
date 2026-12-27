@@ -25,6 +25,8 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorCurveView
     {
+        static constexpr float32 kDefaultFitSlackRatio = 0.1f;
+
         float2  _frameMin{};        ///< 화면 영역 왼쪽 위(픽셀)
         float2  _frameSize{ 1.0f }; ///< 화면 영역 크기(픽셀)
         float32 _timeMin{ 0.0f };   ///< 왼쪽 끝 시간
@@ -37,7 +39,7 @@ namespace sw::editor
         /** @brief 화면 좌표 → 커브 좌표입니다. */
         void toCurve( const float2& screen, float32& outTime, float32& outValue ) const;
         /** @brief 키와 곡선이 모두 보이게 범위를 맞춥니다(가장자리에 @p paddingRatio 만큼 여유). 키가 없으면 [0,1] × [0,1] 입니다. */
-        void fitToCurve( const FloatCurve& curve, float32 paddingRatio = 0.1f );
+        void fitToCurve( const FloatCurve& curve, float32 paddingRatio = kDefaultFitSlackRatio );
         /** @brief 화면 점 @p screen 에서 @p radius 픽셀 안의 가장 가까운 키입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
         uint32 findKeyAt( const FloatCurve& curve, const float2& screen, float32 radius ) const;
         /** @brief 키 접선 손잡이의 화면 위치입니다. 키에서 접선 방향으로 화면 길이 @p lengthPixels 떨어진 점이다. @p bLeave 면 나가는 쪽(오른쪽)입니다. */

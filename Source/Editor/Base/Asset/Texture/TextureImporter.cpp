@@ -596,6 +596,8 @@ namespace sw::editor
          */
         struct TextureImporterInternal
         {
+            static constexpr int32 kMaxChannelByte = 255;
+
             /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
             static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 0";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
@@ -943,7 +945,7 @@ namespace sw::editor
         {
             for ( size_t index = 0; index < totalPixels; ++index )
             {
-                pData[index * 4 + 1] = static_cast<uint8>( 255 - pData[index * 4 + 1] );
+                pData[index * 4 + 1] = static_cast<uint8>( TextureImporterInternal::kMaxChannelByte - pData[index * 4 + 1] );
             }
         }
 
@@ -958,7 +960,7 @@ namespace sw::editor
             }
 
             if ( layout._bForceOpaqueAlpha != SW_FALSE )
-                pPixel[3] = 255;
+                pPixel[3] = TextureImporterInternal::kMaxChannelByte;
         }
     }
 

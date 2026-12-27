@@ -54,6 +54,9 @@ namespace sw::editor
     {
         struct EditorPreviewPanelInternal
         {
+            static constexpr float32 kSpeedComboColumns  = 6.0f;
+            static constexpr float32 kScrubSliderColumns = 16.0f;
+
             /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
             static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
             static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
@@ -181,7 +184,7 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "%#.step", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
-            EditorChrome::setNextItemWidthColumns( 6.0f );
+            EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kSpeedComboColumns );
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kArrPreviewSpeed ) ); ++index )
@@ -211,7 +214,7 @@ namespace sw::editor
                 ruler._pTimeLabelFormat = "%.2f s";
                 ruler._pMark            = scrubMark.c_str();
                 ruler._pTooltip         = SW_LOCKEY( "EdCommon", "PreviewScrubTip" );
-                EditorChrome::setNextItemWidthColumns( 16.0f );
+                EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kScrubSliderColumns );
                 ruler._width                      = EditorWidth::measured( labelWidth + ImGui::CalcItemWidth() ); // 막대 폭은 앞 슬라이더와 같은 16 칸
                 const EditorTimelineResult result = ruler.drawRuler( _scrubTimeline );
                 if ( result._bTimeChanged != SW_FALSE )

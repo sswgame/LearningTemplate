@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/unordered_map.h"
@@ -225,7 +226,7 @@ namespace sw
                 if ( pBoat == nullptr )
                     return false;
                 const BoatState& state = pBoat->getState();
-                if ( MathUtil::abs( state._yawRate ) < 1.0e-3f )
+                if ( MathUtil::abs( state._yawRate ) < MathUtil::kCoarseEpsilon )
                     outValue.setText( "straight" );
                 else
                     outValue.setNumber( MathUtil::abs( state._forwardSpeed / state._yawRate ) );
@@ -306,7 +307,7 @@ namespace sw
                     return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
                 return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
                                                   sample._pKind->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
-                                                  sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
+                                                  sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? int32{ constant::invalid_index::kInt32 } : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
                                                   sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
                                                   sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
             }

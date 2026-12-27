@@ -3,6 +3,7 @@
 #include "Editor/Panels/Asset/TileMap/Model/TileMapViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
@@ -29,6 +30,8 @@ namespace sw::editor
     {
         struct TileMapViewModelInternal
         {
+            static constexpr int32 kMaxByte = 255;
+
             /** @brief 0..1 틴트를 바이트로 반올림합니다. 내리면 스포이트로 집어 칠할 때마다 값이 한 단계씩 줄어든다. */
             [[nodiscard]] static bool isSameVisual( const TileMapData::Visual& first, const TileMapData::Visual& second )
             {
@@ -591,8 +594,8 @@ namespace sw::editor
                 TileMapData::Visual visual{};
                 if ( _bErase == SW_FALSE )
                 {
-                    visual._height  = static_cast<uint8>( MathUtil::clamp( _paintHeight, 0, 255 ) );
-                    visual._atlasID = static_cast<uint8>( MathUtil::clamp( _atlasID, 0, 255 ) );
+                    visual._height  = static_cast<uint8>( MathUtil::clamp( _paintHeight, 0, TileMapViewModelInternal::kMaxByte ) );
+                    visual._atlasID = static_cast<uint8>( MathUtil::clamp( _atlasID, 0, TileMapViewModelInternal::kMaxByte ) );
                     visual._tintR   = unorm8::fromFloat( _arrTint[0] ).getRaw();
                     visual._tintG   = unorm8::fromFloat( _arrTint[1] ).getRaw();
                     visual._tintB   = unorm8::fromFloat( _arrTint[2] ).getRaw();
@@ -976,7 +979,7 @@ namespace sw::editor
     int2 TileMapViewModel::findCellAt( float32 localX, float32 localY, float32 cellSize )
     {
         if ( cellSize <= 0.0f )
-            return int2{ -1, -1 };
+            return int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
         return int2{ GridTopology::floorToCoordinate( localX / cellSize ), GridTopology::floorToCoordinate( localY / cellSize ) };
     }
 

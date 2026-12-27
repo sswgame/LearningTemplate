@@ -16,6 +16,8 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float32 kColliderWireThickness = 1.5f;
+
         /**
          * @brief BoxCollider2D 사각형을 모읍니다 — 물리가 판정하는 그 상자(월드 회전 · 스케일을 받은 것)입니다.
          * @details 씬 전체를 훑지 않고 매니저의 콜라이더 레지스트리를 봅니다(`EditorViewportVisualizerArgs::_pListCollider`). 색은 테마 토큰 `ColliderWire` 입니다.
@@ -25,7 +27,7 @@ namespace sw::editor
             if ( args._pListCollider == nullptr )
                 return;
             EditorVisualizerLine prototype{};
-            prototype._thickness = 1.5f;
+            prototype._thickness = kColliderWireThickness;
             prototype._colorRole = EditorVisualizerColorRole::ColliderWire;
             for ( const BoxCollider2DComponent* pBox : *args._pListCollider )
             {

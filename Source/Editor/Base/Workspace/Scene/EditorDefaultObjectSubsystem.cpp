@@ -23,6 +23,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float64 kDefaultValueCompareEpsilon = 1e-6;
+    } // namespace
+
     /** @brief 프리팹 하나의 씬 밖 원형입니다. 에셋이 바뀌면(다시 읽음) 매니저째 새로 짓는다. */
     struct EditorDefaultObjectSubsystem::PrefabDefault
     {
@@ -126,7 +131,7 @@ namespace sw::editor
         if ( StringUtil::parseDouble( string_view{ current }, currentNumber ) && StringUtil::parseDouble( string_view{ prop._metadata->_defaultValue }, defaultNumber ) )
         {
             const float64 scale = MathUtil::max( MathUtil::abs( defaultNumber ), 1.0 );
-            return MathUtil::abs( currentNumber - defaultNumber ) <= 1e-6 * scale;
+            return MathUtil::abs( currentNumber - defaultNumber ) <= kDefaultValueCompareEpsilon * scale;
         }
         return StringUtil::equals( string_view{ current }, string_view{ prop._metadata->_defaultValue }, TextCase::IgnoreCase );
     }

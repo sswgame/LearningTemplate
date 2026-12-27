@@ -60,9 +60,9 @@ namespace sw
                     }
                     return false;
                 };
-                const float4 kLoaded( 0.2f, 0.9f, 0.3f, 1.0f );
-                const float4 kInRange( 0.95f, 0.85f, 0.2f, 1.0f );
-                const float4 kOutside( 0.5f, 0.5f, 0.5f, 0.6f );
+                const float4 kLoaded{ 0.2f, 0.9f, 0.3f, 1.0f };
+                const float4 kInRange{ 0.95f, 0.85f, 0.2f, 1.0f };
+                const float4 kOutside{ 0.5f, 0.5f, 0.5f, 0.6f };
                 for ( int32 z = center._z - reach; z <= center._z + reach; ++z )
                 {
                     for ( int32 x = center._x - reach; x <= center._x + reach; ++x )

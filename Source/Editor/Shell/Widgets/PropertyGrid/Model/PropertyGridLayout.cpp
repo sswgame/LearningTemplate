@@ -3,6 +3,7 @@
 #include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/String/StringBuilder.h"
@@ -107,7 +108,7 @@ namespace sw::editor
         }
         if ( kind == ReflectUnitKind::Ratio )
         {
-            unit._scale     = 100.0f;
+            unit._scale     = constant::ratio::kPercent<float32>;
             unit._dragSpeed = kPercentDragSpeed;
             unit._suffix    = "%";
             return unit;

@@ -42,6 +42,7 @@ namespace sw::editor
     {
         struct EditorPropertyGridInternal
         {
+            static constexpr float32 kNameColumnWidth = 150.0f;
 
             /** @brief 자체 테스트 표식 하나(`<머리>.<꼬리>`)를 방금 그린 항목으로 남깁니다. 테스트가 꺼져 있으면 글을 짓지 않는다. */
             static void recordMark( const utf8* pHead, const string& tail )
@@ -415,7 +416,7 @@ namespace sw::editor
         // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
         ScopedEditorTable table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
                                                                      {
-                                                                         EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 150.0f }
+                                                                         EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ EditorPropertyGridInternal::kNameColumnWidth }
                                                                             ) ),
                                                                          { "Value", ImGuiTableColumnFlags_WidthStretch }
         },

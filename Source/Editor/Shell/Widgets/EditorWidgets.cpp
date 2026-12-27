@@ -44,6 +44,16 @@ namespace sw::editor
     {
         struct EditorWidgetsInternal
         {
+            static constexpr float32 kHeaderButtonExtraWidth         = 3.0f;
+            static constexpr float32 kSelectedHeaderAlpha            = 0.85f;
+            static constexpr float32 kSelectedHeaderHoverBrightness  = 1.15f;
+            static constexpr float32 kSelectedHeaderActiveBrightness = 1.30f;
+            static constexpr float32 kHeaderHoverAlpha               = 0.70f;
+            static constexpr float32 kHeaderActiveAlpha              = 0.90f;
+            static constexpr float32 kActiveToggleOffsetLines        = 2.2f;
+            static constexpr float32 kClearButtonWidth               = 24.0f;
+            static constexpr float32 kClearButtonGap                 = 4.0f;
+
             /** @brief 64 비트 id 를 바이트째 id 스택에 넣습니다 — `PushID( int )` 는 위 32 비트를 버려 위 비트만 다른 오브젝트 · 컴포넌트 id 가 같은 위젯 id 가 된다. */
             static void pushID64( uint64 id )
             {
@@ -344,7 +354,7 @@ namespace sw::editor
             };
 
             const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
-            const ImVec2  buttonSize{ lineHeight + 3.0f, lineHeight };
+            const ImVec2  buttonSize{ lineHeight + EditorWidgetsInternal::kHeaderButtonExtraWidth, lineHeight };
 
             // 비단락(|=)으로 세 축을 모두 그린다.
             bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed );
@@ -368,17 +378,17 @@ namespace sw::editor
         if ( bAccent )
         {
             const Color accent = SW_THEME_COLOR( "Base", "Accent" );
-            ImGui::PushStyleColor( ImGuiCol_Header, EditorColorUtil::toImVec4( accent.withAlpha( 0.85f ) ) );
-            ImGui::PushStyleColor( ImGuiCol_HeaderHovered, EditorColorUtil::toImVec4( accent.scaleBrightness( 1.15f ).withAlpha( 1.0f ) ) );
-            ImGui::PushStyleColor( ImGuiCol_HeaderActive, EditorColorUtil::toImVec4( accent.scaleBrightness( 1.30f ).withAlpha( 1.0f ) ) );
+            ImGui::PushStyleColor( ImGuiCol_Header, EditorColorUtil::toImVec4( accent.withAlpha( EditorWidgetsInternal::kSelectedHeaderAlpha ) ) );
+            ImGui::PushStyleColor( ImGuiCol_HeaderHovered, EditorColorUtil::toImVec4( accent.scaleBrightness( EditorWidgetsInternal::kSelectedHeaderHoverBrightness ).withAlpha( 1.0f ) ) );
+            ImGui::PushStyleColor( ImGuiCol_HeaderActive, EditorColorUtil::toImVec4( accent.scaleBrightness( EditorWidgetsInternal::kSelectedHeaderActiveBrightness ).withAlpha( 1.0f ) ) );
         }
         else
         {
             const Color headerColor = SW_THEME_COLOR( "Base", "HeaderBg" );
             const Color accent      = SW_THEME_COLOR( "Base", "Accent" );
             ImGui::PushStyleColor( ImGuiCol_Header, EditorColorUtil::toImVec4( headerColor.withAlpha( 1.0f ) ) );
-            ImGui::PushStyleColor( ImGuiCol_HeaderHovered, EditorColorUtil::toImVec4( accent.withAlpha( 0.70f ) ) );
-            ImGui::PushStyleColor( ImGuiCol_HeaderActive, EditorColorUtil::toImVec4( accent.withAlpha( 0.90f ) ) );
+            ImGui::PushStyleColor( ImGuiCol_HeaderHovered, EditorColorUtil::toImVec4( accent.withAlpha( EditorWidgetsInternal::kHeaderHoverAlpha ) ) );
+            ImGui::PushStyleColor( ImGuiCol_HeaderActive, EditorColorUtil::toImVec4( accent.withAlpha( EditorWidgetsInternal::kHeaderActiveAlpha ) ) );
         }
 
         float32 lineHeight = 0.0f;
@@ -396,7 +406,7 @@ namespace sw::editor
 
         if ( pBActive != nullptr )
         {
-            ImGui::SameLine( availX - lineHeight * 2.2f );
+            ImGui::SameLine( availX - lineHeight * EditorWidgetsInternal::kActiveToggleOffsetLines );
             EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##active", pBActive } );
             drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardActive" ) );
         }
@@ -1059,8 +1069,8 @@ namespace sw::editor
                 drawPropertyRowLabel( pLabel );
 
             const float32 availWidth    = ImGui::GetContentRegionAvail().x;
-            const float32 clearBtnWidth = EditorPx{ 24.0f }.toScreen();
-            const float32 inputWidth    = ( assetPath.empty() == false ) ? ( availWidth - clearBtnWidth - 4.0f ) : availWidth;
+            const float32 clearBtnWidth = EditorPx{ EditorWidgetsInternal::kClearButtonWidth }.toScreen();
+            const float32 inputWidth    = ( assetPath.empty() == false ) ? ( availWidth - clearBtnWidth - EditorWidgetsInternal::kClearButtonGap ) : availWidth;
 
             const utf8* pDisplayPath = assetPath.empty() ? SW_LOCKEY( "EdCommon", "AssetSlotNone" ) : assetPath.c_str();
             // 단추 id 는 고정한다. 보이는 글(경로)을 id 로 쓰면 경로가 바뀔 때마다 다른 위젯이 되어 누름 · 끌어 놓기 상태가 끊긴다.

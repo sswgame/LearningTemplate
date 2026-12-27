@@ -41,6 +41,8 @@ namespace sw::editor
     {
         struct EditorSceneCommandsInternal
         {
+            static constexpr float32 kPlacementTopReach = 10.0f; ///< 놓을 자리 위로 이만큼까지의 윗면을 받침으로 본다
+
             /** @brief 서브트리를 자식부터(후위 순서) 모읍니다. 마지막이 pObject 입니다. */
             static void collectSubtreeChildFirst( GameObject* pObject, vector<GameObject*>& outListObject )
             {
@@ -545,7 +547,7 @@ namespace sw::editor
             if ( pOther->isActiveInHierarchy() && pOther->getWorldBox( otherBox ) )
             {
                 const float32 topY                    = otherBox._max._y;
-                const bool    bSupportsPlacementOnTop = topY <= translation._y + 10.0f && ( topY > hitY || bHit == false ) && otherBox._min._x <= translation._x &&
+                const bool    bSupportsPlacementOnTop = topY <= translation._y + EditorSceneCommandsInternal::kPlacementTopReach && ( topY > hitY || bHit == false ) && otherBox._min._x <= translation._x &&
                                                         translation._x <= otherBox._max._x && otherBox._min._z <= translation._z && translation._z <= otherBox._max._z;
                 if ( bSupportsPlacementOnTop )
                 {

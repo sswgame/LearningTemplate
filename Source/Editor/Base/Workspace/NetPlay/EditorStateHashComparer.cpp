@@ -3,6 +3,7 @@
 #include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -15,7 +16,7 @@ namespace sw::editor
     EditorStateHashComparer::EditorStateHashComparer()
         : _arrSource{}
         , _arrChannel{}
-        , _arrClientProcess{ -1, -1 }
+        , _arrClientProcess{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }
         , _comparison{}
         , _listDifferingObject{}
         , _lastError{}
@@ -182,7 +183,7 @@ namespace sw::editor
 
     int32 EditorStateHashComparer::getClientOrigin( int32 sourceIndex ) const
     {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount ? _arrClientProcess[sourceIndex] : -1;
+        return 0 <= sourceIndex && sourceIndex < kSourceCount ? _arrClientProcess[sourceIndex] : int32{ constant::invalid_index::kInt32 };
     }
 
     bool EditorStateHashComparer::hasChannelOrigin( int32 sourceIndex ) const

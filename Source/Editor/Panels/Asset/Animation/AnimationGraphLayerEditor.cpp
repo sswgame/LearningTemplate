@@ -34,6 +34,9 @@ namespace sw::editor
     {
         struct AnimationGraphLayerEditorInternal
         {
+            static constexpr float32 kWeightBarTopRatio    = 0.2f;
+            static constexpr float32 kWeightBarBottomRatio = 0.8f;
+
             /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
             static constexpr float32 kBoneTreeLines = 12.0f;
             /** @brief 가중치 막대의 폭(글자 칸)입니다. */
@@ -416,8 +419,8 @@ namespace sw::editor
         const float32        barWidth  = EditorChrome::measureColumns( Internal::kWeightBarColumns );
         const ImVec2         start     = ImGui::GetCursorScreenPos();
         const float32        height    = ImGui::GetTextLineHeight();
-        const float32        barTop    = start.y + height * 0.2f;
-        const float32        barBottom = start.y + height * 0.8f;
+        const float32        barTop    = start.y + height * AnimationGraphLayerEditorInternal::kWeightBarTopRatio;
+        const float32        barBottom = start.y + height * AnimationGraphLayerEditorInternal::kWeightBarBottomRatio;
         // 가중치 막대는 데이터라 강조색이다(바탕 칸 위에 값만큼). 이름은 이 본의 항목이면 본문 색, 물려받았거나 닿지 않으면 흐린 색이다.
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );

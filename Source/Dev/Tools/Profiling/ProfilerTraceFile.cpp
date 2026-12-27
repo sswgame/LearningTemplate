@@ -271,6 +271,9 @@ namespace sw
 
         struct ProfilerTraceFileInternal
         {
+            static constexpr int64 kNoTimestamp                     = -1; ///< 아직 읽은 시각이 없다
+            static constexpr int32 kMicrosecondsPerTenthMillisecond = 100;
+
             /** @brief 느린 틱 저장 사이의 최소 간격입니다. 저장 자체가 틱을 늦추므로 연달아 잡지 않습니다. */
             static constexpr Duration kSlowFrameCooldown = Duration::fromSeconds( 30 );
 
@@ -819,7 +822,7 @@ namespace sw
         if ( FileUtil::collectFiles( folder, ".json", listFile, ScanDepth::TopOnly ) == false )
             return {};
         AbsolutePath latest;
-        int64        latestTimestamp = -1;
+        int64        latestTimestamp = ProfilerTraceFileInternal::kNoTimestamp;
         for ( const AbsolutePath& file : listFile )
         {
             const string name{ PathUtil::getFileNamePart( file.str() ) };
@@ -830,7 +833,7 @@ namespace sw
             if ( underscore == string::npos )
                 continue;
             const size_t timestampEnd = name.find( '.', underscore );
-            int64        timestamp{ -1 };
+            int64        timestamp{ ProfilerTraceFileInternal::kNoTimestamp };
             if ( StringUtil::parseInt64( string_view( name ).substr( underscore + 1, timestampEnd - underscore - 1 ), timestamp ) == false )
                 continue; // 이름에 시각이 없으면 이 도구가 쓴 파일이 아니다
             if ( timestamp > latestTimestamp )
@@ -969,7 +972,7 @@ namespace sw
             ProfilerTraceMeta                        meta      = makeCurrentMeta( processName );
             const uint64                             tickMicro = ( capture._slowEndNanos - capture._slowBeginNanos ) / constant::time::kNanosecondsPerMicrosecond;
             StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "Slow tick %#.%# ms", tickMicro / constant::time::kMicrosecondsPerMillisecond, ( tickMicro % constant::time::kMicrosecondsPerMillisecond ) / 100 );
+            textBuilder.appendFormat( "Slow tick %#.%# ms", tickMicro / constant::time::kMicrosecondsPerMillisecond, ( tickMicro % constant::time::kMicrosecondsPerMillisecond ) / ProfilerTraceFileInternal::kMicrosecondsPerTenthMillisecond );
             meta._listMarker.push_back(
                 { textBuilder.toString(), capture._slowBeginNanos } );
             const AbsolutePath     path  = makeDefaultTracePath( "slowtick", meta._wallUnixMilliseconds );

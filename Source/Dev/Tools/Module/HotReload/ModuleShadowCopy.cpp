@@ -23,6 +23,9 @@ namespace sw
     {
         struct ModuleShadowCopyInternal
         {
+            static constexpr int32 kCopyRetryCount             = 10;
+            static constexpr int32 kCopyRetryDelayMilliseconds = 100;
+
             static void copyDebugSymbolsIfPresent( const AbsolutePath& originalModulePath, const AbsolutePath& shadowModulePath )
             {
                 // 원본 심볼은 Bin/Symbols 에, 섀도 복사본의 심볼은 그 복사본 옆에 둔다.
@@ -126,11 +129,11 @@ namespace sw
 
     bool ModuleShadowCopy::readModuleFile( const AbsolutePath& path, vector<uint8>& outBytes )
     {
-        for ( int32 retryIndex = 0; retryIndex < 10; ++retryIndex )
+        for ( int32 retryIndex = 0; retryIndex < ModuleShadowCopyInternal::kCopyRetryCount; ++retryIndex )
         {
             if ( FileUtil::readFile( path, outBytes ).has_value() )
                 return true;
-            ThreadUtil::sleep( Duration::fromMilliseconds( 100 ) ); // 재시도 간격: 링커 · 백신이 막 쓴 모듈 파일을 잠깐 쥔다(잠금이 풀렸다는 OS 알림이 없다)
+            ThreadUtil::sleep( Duration::fromMilliseconds( ModuleShadowCopyInternal::kCopyRetryDelayMilliseconds ) ); // 재시도 간격: 링커 · 백신이 막 쓴 모듈 파일을 잠깐 쥔다(잠금이 풀렸다는 OS 알림이 없다)
         }
         return false;
     }

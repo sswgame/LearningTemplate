@@ -51,6 +51,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kMinPreviewTimeline = 0.001f; ///< 0 으로 나누지 않게 하는 재생 길이의 아래 끝(초)
+    } // namespace
+
     struct PropertyInfo;
 
     class IRHIDevice;
@@ -495,7 +500,7 @@ namespace sw::editor
         const bool bActive      = _model.readAnimationTime( player, time, duration );
         float32    scrubSeconds = time;
         {
-            const float64  range = static_cast<float64>( MathUtil::max( duration, 0.001f ) );
+            const float64  range = static_cast<float64>( MathUtil::max( duration, kMinPreviewTimeline ) );
             EditorTimeline ruler;
             ruler._pID          = "##uipreviewanimationtime";
             ruler._viewEnd      = range;

@@ -25,6 +25,8 @@ namespace sw::editor
     {
         struct CatalogTableEditorInternal
         {
+            static constexpr float32 kRowShadeAlpha = 0.12f;
+
             static constexpr EditorPx kColumnWidth{ 130.0f };            ///< 96 DPI 기준입니다
             static constexpr float32  kCurveKeyFieldColumns = 16.0f;     ///< 곡선 키 줄의 칸 폭(글자 칸 수)
             static constexpr EditorPx kChildColumnWidth{ 120.0f };       ///< 수와 Children · Curves 단추
@@ -297,7 +299,7 @@ namespace sw::editor
             if ( bAbsent && bEditing == false )
             {
                 cellStyle.push( EditorStyleColor{
-                    ImGuiCol_FrameBg, Color{ 0.0f, 0.0f, 0.0f, 0.12f }
+                    ImGuiCol_FrameBg, Color{ 0.0f, 0.0f, 0.0f, CatalogTableEditorInternal::kRowShadeAlpha }
                 } ); // 속성이 없는 칸은 어둡게 — 비어 있는 값과 다르다
             }
             if ( bDim && bEditing == false )

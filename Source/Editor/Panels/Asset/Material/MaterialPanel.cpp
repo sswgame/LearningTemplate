@@ -33,6 +33,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kPreviewRingRatioLimit = 0.999f; ///< 구의 가장자리(반지름 1)에서 법선이 무너지지 않게 한다
+    } // namespace
+
     /**
      * @brief 마스터 머티리얼 XML을 편집합니다.
      * @details 미리보기는 둘이다 — 렌더러가 그리는 미리보기 씬의 구(`EditorPreviewPanel`, 메인 씬과 섞이지 않는다)와,
@@ -401,7 +406,7 @@ namespace sw::editor
             for ( int32 ring = 1; ring <= kRingCount; ++ring )
             {
                 // 가장자리일수록 촘촘하게 — 빛이 꺾이는 테두리가 매끈하다.
-                const float32 ringRatio = MathUtil::sin( static_cast<float32>( ring ) / static_cast<float32>( kRingCount ) * MathUtil::kHalfPi ) * 0.999f;
+                const float32 ringRatio = MathUtil::sin( static_cast<float32>( ring ) / static_cast<float32>( kRingCount ) * MathUtil::kHalfPi ) * kPreviewRingRatioLimit;
                 for ( int32 segment = 0; segment < kSegmentCount; ++segment )
                 {
                     const float32 angle = static_cast<float32>( segment ) / static_cast<float32>( kSegmentCount ) * MathUtil::kTwoPi;
