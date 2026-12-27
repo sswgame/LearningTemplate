@@ -12,6 +12,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Base/Network/NetStickAxis.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -144,12 +146,11 @@ namespace sw
     struct SeaCrewInput
     {
         REFLECT_BODY();
-        static constexpr float32 kStickStep = 0.05f; ///< 축 네 칸의 `Step`
 
         PROPERTY()
         uint32 _tick{ 0 }; ///< 보낸 때의 예측 틱(`NetSelfPose::getTick`). 호스트는 자리와 함께 돌려주기만 한다
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
-        float32 _walkX{ 0.0f };
+        float32 _walkX{ 0.0f }; ///< 축 네 칸의 양자화는 `NetStickAxis` 가 안다
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
         float32 _walkY{ 0.0f };
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
@@ -185,20 +186,18 @@ namespace sw
         static float2 mergeStick( const float2& local, const float2& crew ) { return isStickHeld( local ) ? local : crew; }
 
         /** @brief 호스트가 쓰는 걷기입니다(양자화한 축을 다시 자른 값). 자기 몸 예측이 호스트와 같은 값으로 걷습니다. */
-        float2 computeWalk() const { return clampStick( float2{ MathUtil::round( _walkX / kStickStep ) * kStickStep, MathUtil::round( _walkY / kStickStep ) * kStickStep } ); }
+        float2 computeWalk() const { return clampStick( float2{ NetStickAxis::toReceived( _walkX ), NetStickAxis::toReceived( _walkY ) } ); }
         float2 getHelm() const { return float2{ _helmX, _helmY }; }
         /** @brief 한 번짜리 명령이나 돛 조정이 있으면 true 입니다. */
         bool hasCommand() const { return ( _bAttack | _bFire | _bDock | _bDive | _bFish | _bUpgrade | _bAnchor ) != 0 || _trimDelta != 0.0f; }
-        /** @brief 축 값이 실리는 양자화 칸 번호입니다(`Step`). */
-        static int32 quantizeStick( float32 value ) { return MathUtil::roundToInt<int32>( value / kStickStep ); }
         /**
          * @brief 두 입력의 축이 다르면 true 입니다. 양자화한 값으로 견준다 — 호스트가 받는 값이 같으면 같다(`BossRaidMemberInput::isSameAs` 와 같은 판정).
          * @details 날 값을 허용 오차로 견주면 한 칸 안에서 떨리는 스틱이 프레임마다 "새 입력" 이 되어 같은 바이트를 다시 보내고, 칸 경계를 오차 안에서 넘은 값은 보내지 않는다.
          */
         bool hasDifferentStick( const SeaCrewInput& other ) const
         {
-            const bool bSameWalk = quantizeStick( _walkX ) == quantizeStick( other._walkX ) && quantizeStick( _walkY ) == quantizeStick( other._walkY );
-            const bool bSameHelm = quantizeStick( _helmX ) == quantizeStick( other._helmX ) && quantizeStick( _helmY ) == quantizeStick( other._helmY );
+            const bool bSameWalk = NetStickAxis::isSameOnWire( _walkX, other._walkX ) && NetStickAxis::isSameOnWire( _walkY, other._walkY );
+            const bool bSameHelm = NetStickAxis::isSameOnWire( _helmX, other._helmX ) && NetStickAxis::isSameOnWire( _helmY, other._helmY );
             return bSameWalk == false || bSameHelm == false;
         }
     };

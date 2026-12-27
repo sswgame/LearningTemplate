@@ -183,6 +183,12 @@ namespace sw
             return equalsWithSchema( requireSchema<T>(), &a, &b );
         }
 
+        /**
+         * @brief `PROPERTY( Step, Min, Max )` 실수 칸에 @p value 를 실으면 받는 쪽이 읽는 값입니다(범위 밖 값은 경계). 쓰기가 거절하는 값(NaN · 무한대) · 범위면 비어 있습니다.
+         * @details 보내는 쪽의 예측이 받는 쪽과 같은 값으로 돌게 하거나, 두 값이 같은 바이트로 실리는지 견줄 때 씁니다. 식은 쓰기 · 읽기와 한 벌이라 손으로 다시 적지 않습니다.
+         */
+        [[nodiscard]] static optional<float32> findSteppedValue( float32 value, float32 minValue, float32 maxValue, float32 step );
+
         /** @brief 스트림 머리에 싣는 스키마 해시입니다. */
         template <typename T>
         [[nodiscard]] static uint64 getSchemaHash()

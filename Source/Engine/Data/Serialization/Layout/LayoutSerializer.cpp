@@ -92,6 +92,19 @@ namespace sw
                 const bool bFiniteRange = MathUtil::isFinite( minValue ) && MathUtil::isFinite( maxValue );
                 return bFiniteRange && minValue < maxValue && step > 0.0f;
             }
+
+            /** @brief 유한한 @p value 가 실리는 칸 번호입니다(범위 밖은 경계 칸). 쓰기와 `findSteppedValue` 가 이 식 하나를 쓴다. */
+            static uint32 computeQuantizedIndex( const float32 value, const float32 minValue, const float32 maxValue, const float32 step, const uint32 indexCount ) noexcept
+            {
+                const float32 clamped = MathUtil::clamp( value, minValue, maxValue );
+                return MathUtil::min( indexCount, MathUtil::roundToInt<uint32>( ( clamped - minValue ) / step ) );
+            }
+
+            /** @brief 칸 번호 @p index 의 값입니다. 마지막 칸은 간격의 반올림 오차로 최댓값을 넘을 수 있어 최댓값으로 자른다(쓰기가 경계로 자른 값과 같은 칸이다). 읽기와 `findSteppedValue` 가 이 식 하나를 쓴다. */
+            static float32 computeQuantizedValue( const uint32 index, const float32 minValue, const float32 maxValue, const float32 step ) noexcept
+            {
+                return MathUtil::min( maxValue, minValue + static_cast<float32>( index ) * step );
+            }
         };
     } // namespace
 
@@ -180,9 +193,7 @@ namespace sw
         uint32 indexCount = 0;
         if ( MathUtil::isFinite( value ) == false || tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
             return false;
-        const float32 clamped = MathUtil::clamp( value, minValue, maxValue );
-        const uint32  index   = MathUtil::min( indexCount, MathUtil::roundToInt<uint32>( ( clamped - minValue ) / step ) );
-        writer.writeBits( index, BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
+        writer.writeBits( LayoutSerializerInternal::computeQuantizedIndex( value, minValue, maxValue, step, indexCount ), BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
         return true;
     }
 
@@ -194,8 +205,7 @@ namespace sw
         const uint32 index = reader.readBits( BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
         if ( index > indexCount )
             return LayoutReadResult::OutOfRange;
-        // 마지막 칸은 간격의 반올림 오차로 최댓값을 넘을 수 있습니다. 그 칸의 값은 최댓값입니다(쓰기가 경계로 자른 값과 같은 칸입니다).
-        outValue = MathUtil::min( maxValue, minValue + static_cast<float32>( index ) * step );
+        outValue = LayoutSerializerInternal::computeQuantizedValue( index, minValue, maxValue, step );
         return LayoutReadResult::Ok;
     }
 
@@ -1041,6 +1051,14 @@ namespace sw
         if ( bodyEnd == LayoutReadResult::Ok )
             SerializePostReadEntry::apply( typeFqn.view(), pObject ); // 안쪽 의존 객체는 `readField` 가 이미 세웠다
         return bodyEnd;
+    }
+
+    optional<float32> LayoutSerializer::findSteppedValue( const float32 value, const float32 minValue, const float32 maxValue, const float32 step )
+    {
+        uint32 indexCount = 0;
+        if ( MathUtil::isFinite( value ) == false || LayoutFieldCodec::tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
+            return nullopt;
+        return LayoutSerializerInternal::computeQuantizedValue( LayoutSerializerInternal::computeQuantizedIndex( value, minValue, maxValue, step, indexCount ), minValue, maxValue, step );
     }
 
     bool LayoutSerializer::equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB )
