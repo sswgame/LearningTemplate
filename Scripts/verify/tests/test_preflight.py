@@ -141,11 +141,16 @@ class PreflightTest(unittest.TestCase):
         self.root = Path(temp.name)
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).parent.mkdir(parents=True)   # 빌드가 만드는 표 — 빌드 뒤 단계가 있는지 본다
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).touch()
+        self.write_load_policy(1)
         self.slots = verify_config.CpuSlots(2, self.root / "slots")   # load 단계가 쥐는 토큰 — 이 기계에서 도는 작업자의 토큰과 섞지 않는다
         self.addCleanup(self.slots.close)   # 임시 폴더 정리보다 먼저 돈다(열린 잠금 파일은 Windows 에서 지워지지 않는다)
         patcher = mock.patch.object(preflight_stages, "get_machine_slots", return_value=self.slots)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def write_load_policy(self, blocks: int) -> None:
+        (self.root / "Scripts/verify").mkdir(parents=True, exist_ok=True)
+        (self.root / "Scripts/verify/Verify.json").write_text(f'{{"_comment": "테스트 표", "_loadBlocksPush": {blocks}}}', encoding="utf-8")
 
     def shell(self, fails: Fails | str = lambda line: False, skipped: Sequence[str] = (), **options: object) -> FakeShell:
         return FakeShell(self.root, (lambda line: fails in line) if isinstance(fails, str) else fails, skipped, **options)
@@ -534,6 +539,13 @@ class StageTest(PreflightTest):
         """빈 예산 · 표에 없는 시나리오 · 할당 수 · 메모리 같은 결함은 끝 줄 LOAD_OVER_BUDGET= 가 없다 — 다시 돌려도 같아 곧바로 진다."""
         shell, failed = self.run_load([True], ["[load-budget] game.testbed.load.characters x50: 예산이 비었거나"])
         self.assertEqual(failed, "부하 예산 표 · 보고 결함 - build/Verify/loadbudget.log")
+        self.assertEqual(self.commands(shell), [self.LOAD, self.BUDGET])
+
+    def test_load_failure_does_not_block_push_when_policy_is_off(self) -> None:
+        """`_loadBlocksPush` 0 이면 예산 결함이 있어도 단계가 지지 않는다(판정 명령은 그대로 돈다)."""
+        self.write_load_policy(0)
+        shell, failed = self.run_load([True], ["[load-budget] game.testbed.load.characters x50: 예산이 비었거나"])
+        self.assertIsNone(failed)
         self.assertEqual(self.commands(shell), [self.LOAD, self.BUDGET])
 
     def test_load_over_budget_items_repeat_and_use_median(self) -> None:

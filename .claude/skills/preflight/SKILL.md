@@ -25,6 +25,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - `changed` 표의 줄마다 실패 종류 · 까닭 · 갈래가 있으니 그 갈래 몫으로 고친다(`전제` 는 시나리오의 가정, `백엔드 <이름>` 은 그 백엔드). 골든 · 스냅숏(`MissingBaseline` · 골든 불일치 · `golden-review` · `regen-goldens`)은 `scenario-debug` 5 절이 정본이다. 맞으면 커밋하고 `--from changed` 로 잇는다.
    - 격리 표(`Scripts/verify/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|load|linux` 로 그 단계부터.
+   - **load 는 지금 push 를 막지 않는다**(Verify.json `_loadBlocksPush` 0, 사용자 지시 2026-12-27: 리팩토링 뒤 성능 측정에서 다시 잰다). 지면 경고만 남고 진 묶음은 `build/Verify/load_groups.json` 에 쌓인다. 1 로 되돌리면 아래 줄대로 고친다.
    - `load` 단계가 "예산이 비었거나" · "잰 조건 … 이 예산의 조건 … 과 다르다" 로 지면 결함이 아니라 예산 표가 이 기계 · 시나리오와 맞지 않는 것이다. 메인 폴더에서 `py -3 -m Scripts load-budget fill` 로 채운 `Scripts/verify/LoadBudgets.json` 을 커밋하고 `--from load` 로 잇는다(`fill` 은 증가율 · 할당 · 메모리 기울기에 지는 시나리오를 채우지 않는다. 그 결함을 먼저 고친다). 시간 퇴행(프레임 중앙값 · p95 · 스코프 · 증가율)은 단계가 이미 두 번 더 돌려 본 중앙값이고 할당 수 · 호출 수 · 메모리는 다시 돌려도 같은 값이라, 코드에서 원인을 찾는다. 의도한 비용 증가면 그 시나리오의 줄을 지우고 fill 로 다시 채워 커밋 본문에 전 · 후 값을 적는다. 끝 줄의 `load 미룬 항목 N` 은 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않아 뒤로 미룬 부하 항목 수다. 진 시나리오는 `build/Verify/load_groups.json` 에 남아 통과할 때까지 맨 앞에서 돌고, 몫에 다 들지 않아 남으면 load 가 진다(`--from load` 로 잇는다).
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
    - 단계가 시한(`Timeout`)으로 지면 멈춘 자식을 먼저 찾고, 일이 늘어 정상으로 넘긴 것이 `verify-history` 단계 시간으로 확인될 때만 `TimeLimits.json` 칸을 올린다.
@@ -57,7 +58,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 
 ## 지킬 것
 
-- 검증하는 앱의 창은 화면에 보인다(Verify.json `_showWindows`, 사용자 지시 2026-12-27. 부하 측정은 숨긴다). 테스트를 하나씩 보려면 `--show` 를 준다. 판정 · 골든은 같다.
+- 검증하는 앱의 창을 보일지는 Verify.json `_showWindows` 다(지금 0, 사용자 지시 2026-12-27 무인 진행. 부하 측정은 늘 숨긴다). 테스트를 하나씩 보려면 `--show` 를 준다. 판정 · 골든은 같다.
 - 키트는 Release 에서만 지어진다. 온라인 키트 테스트는 `UnitTests.OnlineKits` 가 돌린다.
 - 검증 빌드 중에 그 트리를 다시 빌드하거나, 테스트 단계 중에 다시 짓지 않는다.
 - 주기 검증은 `Bin/` 의 App 을 쥔다. 묶음 검증 · `merge-branch` 는 시작에서 스스로 물러나게 하지만, 메인 폴더에서 손으로 짓거나 App 을 띄울 때는 `build/Verify/periodic.lock.stop` 을 만들고 `build/Verify/periodic.log` 끝에 `PERIODIC_RESULT=INTERRUPTED` 가 찍힌 뒤에 한다(돌고 있지 않았으면 줄이 생기지 않는다. 표지는 지우지 않는다 — 다음 묶음 검증이 주기 검증을 다시 띄울 때 지운다).
