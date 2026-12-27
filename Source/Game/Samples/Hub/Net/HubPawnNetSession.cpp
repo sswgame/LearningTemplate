@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/HubPawnNetSession.h"
+#include "Game/Samples/Hub/Net/HubPawnNetSession.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 

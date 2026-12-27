@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/HubSimulation.h"
+#include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"

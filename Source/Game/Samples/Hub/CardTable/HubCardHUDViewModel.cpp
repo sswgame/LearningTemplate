@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/HubCardHUDViewModel.h"
+#include "Game/Samples/Hub/CardTable/HubCardHUDViewModel.h"
 
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
@@ -8,7 +8,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
-#include "Game/Samples/Hub/HubCardTableComponent.h"
+#include "Game/Samples/Hub/CardTable/HubCardTableComponent.h"
 
 namespace sw
 {

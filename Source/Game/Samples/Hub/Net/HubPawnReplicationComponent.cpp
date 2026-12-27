@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/HubPawnReplicationComponent.h"
+#include "Game/Samples/Hub/Net/HubPawnReplicationComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -32,7 +32,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
-#include "Game/Samples/Hub/HubSimulationComponent.h"
+#include "Game/Samples/Hub/Simulation/HubSimulationComponent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 

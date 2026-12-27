@@ -19,7 +19,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Samples/Hub/HubSimulation.h"
+#include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 namespace sw
 {

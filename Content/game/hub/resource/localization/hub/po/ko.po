@@ -1346,52 +1346,52 @@ msgctxt "Hub.RemovedForOther"
 msgid "You were removed from the room."
 msgstr "방에서 내보내졌습니다."
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Blue"
 msgid "B"
 msgstr "파랑"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Card"
 msgid "{color}{value}"
 msgstr "{color}{value}"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.DrawTwo"
 msgid "+2"
 msgstr "+2"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Green"
 msgid "G"
 msgstr "초록"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Red"
 msgid "R"
 msgstr "빨강"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Reverse"
 msgid "V"
 msgstr "리버스"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Skip"
 msgid "S"
 msgstr "스킵"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Wild"
 msgid "W"
 msgstr "와일드"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.WildDrawFour"
 msgid "W+4"
 msgstr "와일드+4"
 
-#: Source/Game/Samples/Hub/HubCardHUDViewModel.cpp
+#: Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Yellow"
 msgid "Y"
 msgstr "노랑"

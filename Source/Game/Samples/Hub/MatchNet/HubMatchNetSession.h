@@ -25,7 +25,7 @@
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
-#include "Game/Samples/Hub/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

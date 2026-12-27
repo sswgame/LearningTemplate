@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/HubSimulationComponent.h"
+#include "Game/Samples/Hub/Simulation/HubSimulationComponent.h"
 
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"

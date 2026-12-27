@@ -549,7 +549,7 @@
     "Source/Game/Samples/Hub/Client/Dev/StressTestScene.cpp": {"float": 24, "integer": 18, "hex": 3},
     "Source/Game/Samples/Hub/Client/Dev/TestbedRenderDemo.cpp": {"float": 12},
     "Source/Game/Samples/Hub/Client/Dev/UIStressTestScreen.cpp": {"float": 26},
-    "Source/Game/Samples/Hub/HubSimulationComponent.cpp": {"float": 2},
+    "Source/Game/Samples/Hub/Simulation/HubSimulationComponent.cpp": {"float": 2},
     "Source/Game/Samples/Hub/Shooter3D/Dev/ShooterNetSimulationGame.cpp": {"float": 2},
     "Source/Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.cpp": {"float": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.cpp": {"float": 3},

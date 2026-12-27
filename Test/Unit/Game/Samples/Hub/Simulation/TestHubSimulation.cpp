@@ -2,7 +2,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Game/Samples/Hub/HubSimulation.h"
+#include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/Base/WorldOrigin.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/HubCardTableComponent.h"
+#include "Game/Samples/Hub/CardTable/HubCardTableComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -21,7 +21,7 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Samples/Hub/HubCardHUDViewModel.h"
+#include "Game/Samples/Hub/CardTable/HubCardHUDViewModel.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Reflection/EnumNameCache.h"

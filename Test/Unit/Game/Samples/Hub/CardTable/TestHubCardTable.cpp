@@ -8,8 +8,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
-#include "Game/Samples/Hub/HubCardHUDViewModel.h"
-#include "Game/Samples/Hub/HubCardTableComponent.h"
+#include "Game/Samples/Hub/CardTable/HubCardHUDViewModel.h"
+#include "Game/Samples/Hub/CardTable/HubCardTableComponent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"

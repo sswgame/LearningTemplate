@@ -17,11 +17,11 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
-#include "Game/Samples/Hub/HubNetMessageRange.h"
-#include "Game/Samples/Hub/HubSimulation.h"
-#include "Game/Samples/Hub/IHubServer.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
+#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Net/IHubServer.h"
 #include "Game/Samples/Hub/Server/HubProfileStore.h"
+#include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
