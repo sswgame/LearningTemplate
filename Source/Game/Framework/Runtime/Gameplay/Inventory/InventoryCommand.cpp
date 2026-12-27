@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <initializer_list>
 
 namespace sw
@@ -276,7 +278,10 @@ namespace sw
             *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         }
         loaded._value._number = reader.readFiniteFloat4();
-        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Reroll ) )
+        // 종류의 범위는 열거 정보에서 읽는다 — 마지막 열거자 이름을 여기 적으면 종류를 더할 때마다 이 줄도 고쳐야 하고, 빠뜨리면 새 종류를 조용히 거절한다.
+        const EnumInfo* const pKinds     = EnumNameCache::findEnumInfo<InventoryCommandKind>();
+        const bool            bKnownKind = pKinds != nullptr && pKinds->isDeclaredValue( kind );
+        if ( reader.hasFailed() || bKnownKind == false )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );
         *this        = loaded;

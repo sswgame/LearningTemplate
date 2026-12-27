@@ -48,7 +48,11 @@
 #include "Game/Samples/Hub/FeatureDemo/DeliveryCarrierComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -74,15 +78,42 @@ namespace sw
             static constexpr int32           kMaxAuctionListings = 3;
             static constexpr int32           kAuctionHistory     = 16;
 
-            /** @brief 명령마다 캐릭터 가방이 있어야 하는지입니다(목록 `SW_COMMERCE_OP_LIST` 의 둘째 칸, 명령 번호 차례). */
-            static constexpr bool kArrNeedsBag[] = {
-#define SW_COMMERCE_OP_NEEDS_BAG( id, bNeedsBag ) bNeedsBag,
-                SW_COMMERCE_OP_LIST( SW_COMMERCE_OP_NEEDS_BAG )
-#undef SW_COMMERCE_OP_NEEDS_BAG
-            };
+            /** @brief @p pType 이 내장 타입 @p T 이면 true 입니다. */
+            template <typename T>
+            static bool isBuiltin( const ReflectTypeOps* pType )
+            {
+                return pType != nullptr && pType->_builtinIndex == ReflectBuiltinOf<T>::kIndex;
+            }
 
-            /** @brief @p op 가 캐릭터 가방을 쓰는 명령이면 true 입니다. 명령이 아닌 값(`Count`)은 false 입니다. */
-            static constexpr bool needsBag( CommerceOp op ) { return op < CommerceOp::Count && kArrNeedsBag[static_cast<size_t>( op )]; }
+            /**
+             * @brief 명령 @p command 의 인자를 @p function 의 선언 차례로 @p outListArgument 에 담습니다.
+             * @return 명령 함수의 꼴(`bool` 을 돌려주고 인자가 `hashed_string` 하나 · `int32` 셋까지)이 아니면 false 입니다 — 기록의 이름으로 다른 꼴의 반사 함수를 부르지 않는다.
+             */
+            [[nodiscard]] static bool tryMakeArguments( const FunctionInfo& function, const CommerceCommand& command, vector<ReflectedValue>& outListArgument )
+            {
+                if ( isBuiltin<bool>( function._pReturnType ) == false )
+                    return false;
+                int32 nameCount   = 0;
+                int32 numberCount = 0;
+                for ( const FunctionParameterInfo& parameter : function._listParameter )
+                {
+                    if ( isBuiltin<hashed_string>( parameter._pType ) && nameCount == 0 )
+                    {
+                        outListArgument.push_back( ReflectedValue::make( command._name ) );
+                        ++nameCount;
+                    }
+                    else if ( isBuiltin<int32>( parameter._pType ) && numberCount < CommerceCommand::kMaxNumbers )
+                    {
+                        outListArgument.push_back( ReflectedValue::make( command._arrNumber[numberCount] ) );
+                        ++numberCount;
+                    }
+                    else
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
         };
     } // namespace
 
@@ -108,6 +139,7 @@ namespace sw
         , _counterKind{}
         , _counterPlace{}
         , _bShelvesDirty{ SW_TRUE }
+        , _bApplying{ SW_FALSE }
         , _conditionContext{}
     {
     }
@@ -133,7 +165,7 @@ namespace sw
         if ( bInRange == false || listRow[static_cast<size_t>( row )]._bEnabled == false )
             return false;
         const CommerceCommand command = _listCounterCommand[static_cast<size_t>( row )];
-        return submit( command._op, command._name, command._first, command._second, command._third ); // 거절된 까닭은 `Commerce.LastResult` 다
+        return submitCommand( command ); // 거절된 까닭은 `Commerce.LastResult` 다
     }
 
     string CommerceDemoComponent::describePanelRow( int32 row ) const
@@ -146,18 +178,6 @@ namespace sw
     {
         _listCounterRow.push_back( CommerceKioskRow{ std::move( label ), false } );
         _listCounterCommand.push_back( CommerceCommand{} );
-    }
-
-    void CommerceDemoComponent::addCommandRow( string label, CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third )
-    {
-        _listCounterRow.push_back( CommerceKioskRow{ std::move( label ), true } );
-        CommerceCommand command{};
-        command._op     = op;
-        command._name   = name;
-        command._first  = first;
-        command._second = second;
-        command._third  = third;
-        _listCounterCommand.push_back( command );
     }
 
     void CommerceDemoComponent::collectKioskRows( vector<CommerceKioskRow>& outListRow )
@@ -224,7 +244,7 @@ namespace sw
                 if ( delta.empty() == false )
                     line.appendFormat( "   (%#)", delta.c_str() );
             }
-            addCommandRow( string( line.view() ), CommerceOp::Pick, itemID, 1, 0, 0 );
+            addCommandRow( string( line.view() ), "pick", itemID, 1 );
         }
         int64 total = 0;
         for ( const ShopStockDef& stock : pShop->_listStock )
@@ -237,13 +257,13 @@ namespace sw
             total += price.has_value() ? static_cast<int64>( *price ) * picked : 0;
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "In basket: %# x %#", itemID.c_str(), picked );
-            addCommandRow( string( line.view() ), CommerceOp::ReturnItem, itemID, 1, 0, 0 );
+            addCommandRow( string( line.view() ), "returnItem", itemID, 1 );
         }
         if ( _basket->getItems().isEmpty() == false )
         {
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "Checkout   total %#", total );
-            addCommandRow( string( line.view() ), CommerceOp::Checkout, hashed_string{}, 0, 0, 0 );
+            addCommandRow( string( line.view() ), "checkout" );
         }
     }
 
@@ -253,11 +273,11 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "Savings %#   Debt %#", getSavings(), getDebt() );
         addHeaderRow( string( line.view() ) );
-        addCommandRow( "Deposit 10", CommerceOp::Deposit, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Withdraw 10", CommerceOp::Withdraw, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Borrow 10", CommerceOp::Borrow, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Repay 10", CommerceOp::Repay, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Buy storage tab", CommerceOp::BuyTab, hashed_string{}, 0, 0, 0 );
+        addCommandRow( "Deposit 10", "deposit", kStep );
+        addCommandRow( "Withdraw 10", "withdraw", kStep );
+        addCommandRow( "Borrow 10", "borrow", kStep );
+        addCommandRow( "Repay 10", "repay", kStep );
+        addCommandRow( "Buy storage tab", "buyTab" );
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pPiece = bag.findFilledSlot( slot );
@@ -265,7 +285,7 @@ namespace sw
                 continue;
             line.clear();
             line.appendFormat( "Store: %# x %#", pPiece->_itemID.c_str(), pPiece->_count );
-            addCommandRow( string( line.view() ), CommerceOp::StoreItem, pPiece->_itemID, slot, pPiece->_count, 0 );
+            addCommandRow( string( line.view() ), "storeItem", slot, pPiece->_count );
         }
         for ( int32 tab = 0; tab < _vault->getTabCount(); ++tab )
         {
@@ -277,13 +297,13 @@ namespace sw
                     continue;
                 line.clear();
                 line.appendFormat( "Take (tab %#): %# x %#", tab, pPiece->_itemID.c_str(), pPiece->_count );
-                addCommandRow( string( line.view() ), CommerceOp::TakeItem, pPiece->_itemID, tab, slot, pPiece->_count );
+                addCommandRow( string( line.view() ), "takeItem", tab, slot, pPiece->_count );
             }
         }
         // 송금 줄은 맨 뒤에 둔다(앞줄의 번호가 유지된다)
         line.clear();
         line.appendFormat( "Transfer 10 to partner   partner savings %#", getPartnerSavings() );
-        addCommandRow( string( line.view() ), CommerceOp::Transfer, hashed_string{}, kStep, 0, 0 );
+        addCommandRow( string( line.view() ), "transfer", kStep );
     }
 
     void CommerceDemoComponent::collectPostKioskRows( const Inventory& bag )
@@ -294,21 +314,21 @@ namespace sw
             line.clear();
             line.appendFormat( "Parcel %# to %#   days %#   due %#%#", parcel._id, parcel._destination.c_str(), parcel._daysLeft, parcel._feeDue,
                                parcel._bReturned == SW_TRUE ? "   returned" : "" );
-            addCommandRow( string( line.view() ), CommerceOp::ClaimParcel, _counterPlace, parcel._id, 0, 0 ); // 도착지가 아니면 `NotHere` 다
+            addCommandRow( string( line.view() ), "claimParcel", _counterPlace, parcel._id ); // 도착지가 아니면 `NotHere` 다
         }
         if ( _contract.isActive() )
         {
             // 적재 표시: 동료가 지는 화물의 상태 · 남은 날
             line.clear();
             line.appendFormat( "Cargo %# percent on carrier   days left %#   to %#", getCargoPercent(), _contract.getDaysLeft(), _contract.getJob()._destination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::CompleteJob, _counterPlace, 0, 0, 0 );
+            addCommandRow( string( line.view() ), "completeJob", _counterPlace );
             if ( _contract.isLoaded() )
             {
                 line.clear();
                 line.appendFormat( "Walk %#   route %# percent", _contract.getCarrier()._name.c_str(), getCargoProgress() );
-                addCommandRow( string( line.view() ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Walk ), 0, 0 );
-                addCommandRow( "Run (damages cargo)", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Run ), 0, 0 );
-                addCommandRow( "Stop", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Stop ), 0, 0 );
+                addCommandRow( string( line.view() ), "moveCargo", static_cast<int32>( DeliveryMovement::Walk ) );
+                addCommandRow( "Run (damages cargo)", "moveCargo", static_cast<int32>( DeliveryMovement::Run ) );
+                addCommandRow( "Stop", "moveCargo", static_cast<int32>( DeliveryMovement::Stop ) );
             }
             else
             {
@@ -316,19 +336,19 @@ namespace sw
                 {
                     line.clear();
                     line.appendFormat( "Load cargo on %#", carrierName.c_str() );
-                    addCommandRow( string( line.view() ), CommerceOp::LoadCargo, carrierName, 0, 0, 0 );
+                    addCommandRow( string( line.view() ), "loadCargo", carrierName );
                 }
             }
         }
         else
         {
-            addCommandRow( "Take delivery job", CommerceOp::AcceptJob, hashed_string{}, 0, 0, 0 );
+            addCommandRow( "Take delivery job", "acceptJob" );
         }
         if ( countAuctionMail() > 0 )
         {
             line.clear();
             line.appendFormat( "Claim %# auction mail", countAuctionMail() );
-            addCommandRow( string( line.view() ), CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
+            addCommandRow( string( line.view() ), "auctionClaim" );
         }
         if ( _counterPlace != _depotName )
             return; // 소포는 발송지 창구에서만 부친다
@@ -339,10 +359,10 @@ namespace sw
                 continue;
             line.clear();
             line.appendFormat( "Send %# x %# to %#", pPiece->_itemID.c_str(), pPiece->_count, _jobDestination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, 0 );
+            addCommandRow( string( line.view() ), "sendParcel", _jobDestination, slot, pPiece->_count );
             line.clear();
             line.appendFormat( "Send %# x %# to %#   collect on delivery", pPiece->_itemID.c_str(), pPiece->_count, _jobDestination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, 1 );
+            addCommandRow( string( line.view() ), "sendParcelCollect", _jobDestination, slot, pPiece->_count );
         }
     }
 
@@ -356,9 +376,9 @@ namespace sw
             line.appendFormat( "%# x %#   bid %#   buyout %#   avg %#   days %#", listing._piece._itemID.c_str(), listing._piece._count, listing._bid, listing._buyoutPrice,
                                _auction->computeAveragePrice( listing._piece._itemID ), listing._daysLeft );
             if ( listing._seller == player )
-                addCommandRow( string( line.view() ), CommerceOp::AuctionCancel, listing._piece._itemID, listing._id, 0, 0 );
+                addCommandRow( string( line.view() ), "auctionCancel", listing._id );
             else
-                addCommandRow( string( line.view() ), CommerceOp::AuctionBid, player, listing._id, static_cast<int32>( _auction->computeMinBid( listing ) ), 0 );
+                addCommandRow( string( line.view() ), "auctionBid", player, listing._id, static_cast<int32>( _auction->computeMinBid( listing ) ) );
         }
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
@@ -369,10 +389,10 @@ namespace sw
             const int32 start = pItem->_value > 0 ? pItem->_value : 1;
             line.clear();
             line.appendFormat( "Sell %#   start %#   buyout %#", pPiece->_itemID.c_str(), start, start * 2 );
-            addCommandRow( string( line.view() ), CommerceOp::AuctionList, pPiece->_itemID, slot, start, start * 2 );
+            addCommandRow( string( line.view() ), "auctionList", slot, start, start * 2 );
         }
         if ( countAuctionMail() > 0 )
-            addCommandRow( "Claim mail", CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
+            addCommandRow( "Claim mail", "auctionClaim" );
     }
 
     void CommerceDemoComponent::collectGuildKioskRows()
@@ -382,7 +402,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "Join the guild   fee %#", rules._joinFee );
-            addCommandRow( string( line.view() ), CommerceOp::GuildJoin, hashed_string{}, 0, 0, 0 );
+            addCommandRow( string( line.view() ), "guildJoin" );
             return;
         }
         StringBuilder<constant::buffer::kMax256> line;
@@ -390,7 +410,7 @@ namespace sw
         addHeaderRow( string( line.view() ) );
         line.clear();
         line.appendFormat( "Commission: bring %# x %#   reward %#", rules._commissionItem.c_str(), rules._commissionCount, rules._commissionReward );
-        addCommandRow( string( line.view() ), CommerceOp::GuildTurnIn, rules._commissionItem, 0, 0, 0 );
+        addCommandRow( string( line.view() ), "guildTurnIn" );
     }
 
     void CommerceDemoComponent::collectBoxKioskRows()
@@ -407,7 +427,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "Open box   price %#   today %#/%#", _boxPrice, _boxesToday, _boxDailyLimit );
-        addCommandRow( string( line.view() ), CommerceOp::OpenBox, hashed_string{}, 0, 0, 0 );
+        addCommandRow( string( line.view() ), "openBox" );
     }
 
     bool CommerceDemoComponent::startGame()
@@ -534,24 +554,21 @@ namespace sw
         return _contract.isActive() ? static_cast<int32>( _contract.getCondition() * CommerceDemoComponentInternal::kPercent + 0.5f ) : 0;
     }
 
-    bool CommerceDemoComponent::submit( CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third )
+    bool CommerceDemoComponent::submitCommand( const CommerceCommand& command )
     {
-        const string_view text      = name.view();
-        const bool        bTooLong  = text.size() > static_cast<size_t>( CommerceDemoComponentInternal::kMaxNameBytes );
+        const string_view function  = command._function.view();
+        const string_view text      = command._name.view();
+        const size_t      maxBytes  = static_cast<size_t>( CommerceDemoComponentInternal::kMaxNameBytes );
+        const bool        bTooLong  = function.size() > maxBytes || text.size() > maxBytes;
         const bool        bNotReady = isStarted() == false;
         if ( bNotReady || bTooLong )
             return false;
-        CommerceCommand command{};
-        command._op     = op;
-        command._name   = name;
-        command._first  = first;
-        command._second = second;
-        command._third  = third;
         BitWriter bytes;
-        bytes.writeVarUint( static_cast<uint64>( op ) );
-        bytes.writeVarInt( first );
-        bytes.writeVarInt( second );
-        bytes.writeVarInt( third );
+        bytes.writeBlob( reinterpret_cast<const uint8*>( function.data() ), static_cast<int32>( function.size() ) );
+        for ( const int32 number : command._arrNumber )
+        {
+            bytes.writeVarInt( number );
+        }
         bytes.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
         return ControlSystem::acceptCommand( getOwner(), bytes, [this, &command]( const AcceptedGameCommand& accepted )
         { run( command, accepted ); } );
@@ -560,215 +577,57 @@ namespace sw
     void CommerceDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
         CommerceCommand command{};
-        const uint32    op = reader.readVarUint<uint32>();
-        command._first     = reader.readVarInt<int32>();
-        command._second    = reader.readVarInt<int32>();
-        command._third     = reader.readVarInt<int32>();
+        vector<uint8>   functionBytes;
+        const bool      bFunctionRead = reader.readBlob( functionBytes, CommerceDemoComponentInternal::kMaxNameBytes );
+        for ( int32& number : command._arrNumber )
+        {
+            number = reader.readVarInt<int32>();
+        }
         vector<uint8> nameBytes;
         const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoComponentInternal::kMaxNameBytes );
-        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op >= static_cast<uint32>( CommerceOp::Count );
+        // 기록의 함수 이름은 바깥 글이라 이름 표에 새로 넣지 않는다 — 이미 있는 이름(함수 이름)만 찾는다.
+        command._function  = hashed_string::findInterned( string_view( reinterpret_cast<const utf8*>( functionBytes.data() ), functionBytes.size() ) );
+        const bool bRead   = bFunctionRead && bNameRead && reader.hasFailed() == false;
+        const bool bBroken = bRead == false || command._function.empty();
         if ( bBroken || isStarted() == false )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
             return;
         }
-        command._op   = static_cast<CommerceOp>( op );
         command._name = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         run( command, accepted );
     }
 
     void CommerceDemoComponent::run( const CommerceCommand& command, const AcceptedGameCommand& accepted )
     {
+        const TypeInfo* const     pType     = getCachedTypeInfo();
+        const FunctionInfo* const pFunction = pType != nullptr ? pType->findMethod( command._function ) : nullptr;
+        vector<ReflectedValue>    listArgument;
+        if ( pFunction == nullptr || CommerceDemoComponentInternal::tryMakeArguments( *pFunction, command, listArgument ) == false )
+        {
+            SW_LOG_ERROR_ID( "CommerceDemo.CommandUnknown", "'%#' 에 시연 명령 '%#' 이 없습니다 — `bool` 을 돌려주고 `hashed_string` 하나 · `int32` 셋까지 받는 `FUNCTION` 만 명령입니다", getOwnerName().c_str(),
+                             command._function.c_str() );
+            return;
+        }
         _bShelvesDirty = SW_TRUE;
         refreshConditionContext();
-        // 가방을 쓰는 명령은 캐릭터 가방이 없으면 여기서 끝난다. 아래 갈래의 `pBag` 은 그 명령들만 쓰고, 거기서는 늘 있다.
-        Inventory* pBag = nullptr;
-        if ( CommerceDemoComponentInternal::needsBag( command._op ) )
-        {
-            GameObjectManager* const           pManager   = findMutableManager();
-            CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
-            pBag                                          = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
-            if ( pBag == nullptr )
-            {
-                _lastResult = hashed_string( "NoCharacter" );
-                return;
-            }
-        }
-        switch ( command._op )
-        {
-            case CommerceOp::Talk:
-            {
-                talkToShop();
-                break;
-            }
-            case CommerceOp::Pick:
-            {
-                _lastResult = hashed_string( _basket->pick( *_shop, command._name, command._first ) ? "Ok" : "Refused" );
-                break;
-            }
-            case CommerceOp::ReturnItem:
-            {
-                _lastResult = hashed_string( _basket->returnItem( command._name, command._first ) ? "Ok" : "Refused" );
-                break;
-            }
-            case CommerceOp::Deposit:
-            {
-                setResult( _bank->deposit( _wallet, command._first ) );
-                break;
-            }
-            case CommerceOp::Withdraw:
-            {
-                setResult( _bank->withdraw( _wallet, command._first ) );
-                break;
-            }
-            case CommerceOp::Borrow:
-            {
-                setResult( _bank->borrow( _wallet, command._first ) );
-                break;
-            }
-            case CommerceOp::Repay:
-            {
-                setResult( _bank->repay( _wallet, command._first ) );
-                break;
-            }
-            case CommerceOp::BuyTab:
-            {
-                setResult( _vault->buyTab( _wallet ) );
-                break;
-            }
-            case CommerceOp::ClaimParcel:
-            {
-                setResult( _board->claim( command._first, command._name, *_vault, _wallet ) );
-                break;
-            }
-            case CommerceOp::AcceptJob:
-            {
-                DeliveryJobDef job{};
-                job._destination = _jobDestination;
-                job._currency    = _currency;
-                job._reward      = _jobReward;
-                job._daysLimit   = _jobDays;
-                job._distance    = _jobDistance;
-                setResult( _contract.accept( job ) );
-                break;
-            }
-            case CommerceOp::LoadCargo:
-            {
-                GameObjectManager* const              pManager = findMutableManager();
-                GameObject* const                     pObject  = pManager != nullptr ? pManager->findGameObjectByName( command._name ) : nullptr;
-                const DeliveryCarrierComponent* const pCarrier = pObject != nullptr ? pObject->getComponent<DeliveryCarrierComponent>() : nullptr;
-                setResult( _contract.load( pCarrier != nullptr ? pCarrier->makeDef() : DeliveryCarrierDef{} ) );
-                break;
-            }
-            case CommerceOp::MoveCargo:
-            {
-                const bool bValid = _contract.isLoaded() && 0 <= command._first && command._first < static_cast<int32>( DeliveryMovement::Count );
-                if ( bValid )
-                    _contract.setMovement( static_cast<DeliveryMovement>( command._first ) );
-                _lastResult = hashed_string( bValid ? "Ok" : "Refused" );
-                break;
-            }
-            case CommerceOp::DamageCargo:
-            {
-                _contract.damage( static_cast<float32>( command._first ) / CommerceDemoComponentInternal::kPercent );
-                _lastResult = hashed_string( "Ok" );
-                break;
-            }
-            case CommerceOp::CompleteJob:
-            {
-                int64 paid = 0;
-                setResult( _contract.complete( command._name, _wallet, paid ) );
-                break;
-            }
-            case CommerceOp::CollectStall:
-            {
-                setResult( _stall->collect( _wallet ) );
-                break;
-            }
-            case CommerceOp::AdvanceDay:
-            {
-                runDayAdvance();
-                _lastResult = hashed_string( "Ok" );
-                break;
-            }
-            case CommerceOp::Transfer:
-            {
-                setResult( _bank->transferTo( *_partnerBank, command._first ) );
-                break;
-            }
-            case CommerceOp::AuctionBid:
-            {
-                const bool bPlayer = command._name == hashed_string( CommerceDemoComponentInternal::kPlayerName );
-                setResult( _auction->bid( command._name, bPlayer ? _wallet : _npcWallet, command._first, command._second ) );
-                break;
-            }
-            case CommerceOp::AuctionCancel:
-            {
-                setResult( _auction->cancel( hashed_string( CommerceDemoComponentInternal::kPlayerName ), command._first ) );
-                break;
-            }
-            case CommerceOp::GuildJoin:
-            {
-                setResult( _guild->join( _wallet ) );
-                break;
-            }
-            case CommerceOp::Checkout:
-            {
-                setResult( _basket->checkout( *_shop, _wallet, *pBag ) );
-                break;
-            }
-            case CommerceOp::StoreItem:
-            {
-                setResult( _vault->deposit( *pBag, command._first, command._second ) );
-                break;
-            }
-            case CommerceOp::TakeItem:
-            {
-                setResult( _vault->withdraw( *pBag, command._first, command._second, command._third ) );
-                break;
-            }
-            case CommerceOp::SendParcel:
-            {
-                const bool bCollectOnDelivery = command._third != 0;
-                setResult( _board->send( *pBag, command._first, command._second, _depotName, command._name, _routeDistance, true, bCollectOnDelivery, _wallet ) );
-                break;
-            }
-            case CommerceOp::ListStall:
-            {
-                setResult( _stall->list( *pBag, command._first, command._second, command._third ) );
-                break;
-            }
-            case CommerceOp::ReclaimStall:
-            {
-                setResult( _stall->reclaim( *pBag ) );
-                break;
-            }
-            case CommerceOp::AuctionList:
-            {
-                setResult( _auction->list( hashed_string( CommerceDemoComponentInternal::kPlayerName ), *pBag, _wallet, command._first, 1, command._second, command._third ) );
-                break;
-            }
-            case CommerceOp::AuctionClaim:
-            {
-                setResult( _auction->claim( hashed_string( CommerceDemoComponentInternal::kPlayerName ), _wallet, *pBag ) );
-                break;
-            }
-            case CommerceOp::GuildTurnIn:
-            {
-                setResult( _guild->turnIn( *pBag, _wallet ) );
-                applyGuildDiscount();
-                break;
-            }
-            case CommerceOp::OpenBox:
-            {
-                runOpenBox( *pBag );
-                break;
-            }
-            case CommerceOp::Count:
-            {
-                break; // 명령이 아니다
-            }
-        }
+        GameObjectManager* const           pManager   = findMutableManager();
+        CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
+        _pCommandBag                                  = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
+        _bApplying                                    = SW_TRUE;
+        // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        const ReflectCallResult called = ReflectionInvoke::call( *pFunction, this, listArgument );
+        _bApplying                     = SW_FALSE;
+        _pCommandBag                   = nullptr;
+        if ( called != ReflectCallResult::Ok )
+            SW_LOG_ERROR_ID( "CommerceDemo.CommandCallFailed", "시연 명령 '%#' 을 부르지 못했습니다: %#", command._function.c_str(), getEnumName( called ) );
+    }
+
+    Inventory* CommerceDemoComponent::findCommandBag()
+    {
+        if ( _pCommandBag == nullptr )
+            _lastResult = hashed_string( "NoCharacter" );
+        return _pCommandBag;
     }
 
     void CommerceDemoComponent::refreshConditionContext()
@@ -781,168 +640,312 @@ namespace sw
         _shop->setConditionContext( &_conditionContext );
     }
 
-    void CommerceDemoComponent::talkToShop()
+    bool CommerceDemoComponent::talk()
     {
+        if ( isApplying() == false )
+            return submit( "talk" );
         GameObjectManager* const           pManager    = findMutableManager();
         CharacterEquipmentComponent* const pCharacter  = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
         ReputationComponent* const         pReputation = pCharacter != nullptr ? pCharacter->getOwner().getComponent<ReputationComponent>() : nullptr;
         if ( pReputation == nullptr || pReputation->isOpen() == false )
         {
             _lastResult = hashed_string( "NoReputation" );
-            return;
+            return true;
         }
         // 날은 가게가 지낸 날 수다(시계의 날 넘김과 `advanceDay` 명령이 함께 올린다)
         setResult( pReputation->requireReputation().performRequired( _shopFaction, BondRules::kTalkActivity, _shop->findRuntime( _shopID )->_dayCount ) );
-    }
-
-    bool CommerceDemoComponent::talk()
-    {
-        return submit( CommerceOp::Talk, hashed_string{}, 0, 0, 0 );
+        return true;
     }
 
     bool CommerceDemoComponent::pick( const hashed_string& itemID, int32 count )
     {
-        return submit( CommerceOp::Pick, itemID, count, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "pick", itemID, count );
+        _lastResult = hashed_string( _basket->pick( *_shop, itemID, count ) ? "Ok" : "Refused" );
+        return true;
     }
 
     bool CommerceDemoComponent::returnItem( const hashed_string& itemID, int32 count )
     {
-        return submit( CommerceOp::ReturnItem, itemID, count, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "returnItem", itemID, count );
+        _lastResult = hashed_string( _basket->returnItem( itemID, count ) ? "Ok" : "Refused" );
+        return true;
     }
 
     bool CommerceDemoComponent::checkout()
     {
-        return submit( CommerceOp::Checkout, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "checkout" );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _basket->checkout( *_shop, _wallet, *pBag ) );
+        return true;
     }
 
     bool CommerceDemoComponent::deposit( int32 amount )
     {
-        return submit( CommerceOp::Deposit, hashed_string{}, amount, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "deposit", amount );
+        setResult( _bank->deposit( _wallet, amount ) );
+        return true;
     }
 
     bool CommerceDemoComponent::withdraw( int32 amount )
     {
-        return submit( CommerceOp::Withdraw, hashed_string{}, amount, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "withdraw", amount );
+        setResult( _bank->withdraw( _wallet, amount ) );
+        return true;
     }
 
     bool CommerceDemoComponent::borrow( int32 amount )
     {
-        return submit( CommerceOp::Borrow, hashed_string{}, amount, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "borrow", amount );
+        setResult( _bank->borrow( _wallet, amount ) );
+        return true;
     }
 
     bool CommerceDemoComponent::repay( int32 amount )
     {
-        return submit( CommerceOp::Repay, hashed_string{}, amount, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "repay", amount );
+        setResult( _bank->repay( _wallet, amount ) );
+        return true;
     }
 
     bool CommerceDemoComponent::transfer( int32 amount )
     {
-        return submit( CommerceOp::Transfer, hashed_string{}, amount, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "transfer", amount );
+        setResult( _bank->transferTo( *_partnerBank, amount ) );
+        return true;
     }
 
     bool CommerceDemoComponent::buyTab()
     {
-        return submit( CommerceOp::BuyTab, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "buyTab" );
+        setResult( _vault->buyTab( _wallet ) );
+        return true;
     }
 
     bool CommerceDemoComponent::storeItem( int32 bagSlot, int32 count )
     {
-        return submit( CommerceOp::StoreItem, hashed_string{}, bagSlot, count, 0 );
+        if ( isApplying() == false )
+            return submit( "storeItem", bagSlot, count );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _vault->deposit( *pBag, bagSlot, count ) );
+        return true;
     }
 
     bool CommerceDemoComponent::takeItem( int32 tab, int32 slot, int32 count )
     {
-        return submit( CommerceOp::TakeItem, hashed_string{}, tab, slot, count );
+        if ( isApplying() == false )
+            return submit( "takeItem", tab, slot, count );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _vault->withdraw( *pBag, tab, slot, count ) );
+        return true;
     }
 
     bool CommerceDemoComponent::sendParcel( const hashed_string& destination, int32 bagSlot, int32 count )
     {
-        return submit( CommerceOp::SendParcel, destination, bagSlot, count, 0 );
+        if ( isApplying() == false )
+            return submit( "sendParcel", destination, bagSlot, count );
+        sendFromBag( destination, bagSlot, count, false );
+        return true;
+    }
+
+    bool CommerceDemoComponent::sendParcelCollect( const hashed_string& destination, int32 bagSlot, int32 count )
+    {
+        if ( isApplying() == false )
+            return submit( "sendParcelCollect", destination, bagSlot, count );
+        sendFromBag( destination, bagSlot, count, true );
+        return true;
+    }
+
+    void CommerceDemoComponent::sendFromBag( const hashed_string& destination, int32 bagSlot, int32 count, bool bCollectOnDelivery )
+    {
+        Inventory* const pBag = findCommandBag();
+        if ( pBag != nullptr )
+            setResult( _board->send( *pBag, bagSlot, count, _depotName, destination, _routeDistance, true, bCollectOnDelivery, _wallet ) );
     }
 
     bool CommerceDemoComponent::claimParcel( const hashed_string& place, int32 parcelID )
     {
-        return submit( CommerceOp::ClaimParcel, place, parcelID, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "claimParcel", place, parcelID );
+        setResult( _board->claim( parcelID, place, *_vault, _wallet ) );
+        return true;
     }
 
     bool CommerceDemoComponent::acceptJob()
     {
-        return submit( CommerceOp::AcceptJob, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "acceptJob" );
+        DeliveryJobDef job{};
+        job._destination = _jobDestination;
+        job._currency    = _currency;
+        job._reward      = _jobReward;
+        job._daysLimit   = _jobDays;
+        job._distance    = _jobDistance;
+        setResult( _contract.accept( job ) );
+        return true;
     }
 
     bool CommerceDemoComponent::damageCargo( int32 percent )
     {
-        return submit( CommerceOp::DamageCargo, hashed_string{}, percent, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "damageCargo", percent );
+        _contract.damage( static_cast<float32>( percent ) / CommerceDemoComponentInternal::kPercent );
+        _lastResult = hashed_string( "Ok" );
+        return true;
     }
 
     bool CommerceDemoComponent::loadCargo( const hashed_string& carrierName )
     {
-        return submit( CommerceOp::LoadCargo, carrierName, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "loadCargo", carrierName );
+        GameObjectManager* const              pManager = findMutableManager();
+        GameObject* const                     pObject  = pManager != nullptr ? pManager->findGameObjectByName( carrierName ) : nullptr;
+        const DeliveryCarrierComponent* const pCarrier = pObject != nullptr ? pObject->getComponent<DeliveryCarrierComponent>() : nullptr;
+        setResult( _contract.load( pCarrier != nullptr ? pCarrier->makeDef() : DeliveryCarrierDef{} ) );
+        return true;
     }
 
     bool CommerceDemoComponent::moveCargo( int32 movement )
     {
-        return submit( CommerceOp::MoveCargo, hashed_string{}, movement, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "moveCargo", movement );
+        const bool bValid = _contract.isLoaded() && 0 <= movement && movement < static_cast<int32>( DeliveryMovement::Count );
+        if ( bValid )
+            _contract.setMovement( static_cast<DeliveryMovement>( movement ) );
+        _lastResult = hashed_string( bValid ? "Ok" : "Refused" );
+        return true;
     }
 
     bool CommerceDemoComponent::completeJob( const hashed_string& place )
     {
-        return submit( CommerceOp::CompleteJob, place, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "completeJob", place );
+        int64 paid = 0;
+        setResult( _contract.complete( place, _wallet, paid ) );
+        return true;
     }
 
     bool CommerceDemoComponent::listStall( int32 bagSlot, int32 count, int32 price )
     {
-        return submit( CommerceOp::ListStall, hashed_string{}, bagSlot, count, price );
+        if ( isApplying() == false )
+            return submit( "listStall", bagSlot, count, price );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _stall->list( *pBag, bagSlot, count, price ) );
+        return true;
     }
 
     bool CommerceDemoComponent::collectStall()
     {
-        return submit( CommerceOp::CollectStall, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "collectStall" );
+        setResult( _stall->collect( _wallet ) );
+        return true;
     }
 
     bool CommerceDemoComponent::reclaimStall()
     {
-        return submit( CommerceOp::ReclaimStall, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "reclaimStall" );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _stall->reclaim( *pBag ) );
+        return true;
     }
 
     bool CommerceDemoComponent::advanceDay()
     {
-        return submit( CommerceOp::AdvanceDay, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "advanceDay" );
+        runDayAdvance();
+        _lastResult = hashed_string( "Ok" );
+        return true;
     }
 
     bool CommerceDemoComponent::auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice )
     {
-        return submit( CommerceOp::AuctionList, hashed_string{}, bagSlot, startPrice, buyoutPrice );
+        if ( isApplying() == false )
+            return submit( "auctionList", bagSlot, startPrice, buyoutPrice );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _auction->list( hashed_string( CommerceDemoComponentInternal::kPlayerName ), *pBag, _wallet, bagSlot, 1, startPrice, buyoutPrice ) );
+        return true;
     }
 
     bool CommerceDemoComponent::auctionBid( const hashed_string& bidder, int32 listingID, int32 amount )
     {
-        return submit( CommerceOp::AuctionBid, bidder, listingID, amount, 0 );
+        if ( isApplying() == false )
+            return submit( "auctionBid", bidder, listingID, amount );
+        const bool bPlayer = bidder == hashed_string( CommerceDemoComponentInternal::kPlayerName );
+        setResult( _auction->bid( bidder, bPlayer ? _wallet : _npcWallet, listingID, amount ) );
+        return true;
     }
 
     bool CommerceDemoComponent::auctionCancel( int32 listingID )
     {
-        return submit( CommerceOp::AuctionCancel, hashed_string{}, listingID, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "auctionCancel", listingID );
+        setResult( _auction->cancel( hashed_string( CommerceDemoComponentInternal::kPlayerName ), listingID ) );
+        return true;
     }
 
     bool CommerceDemoComponent::auctionClaim()
     {
-        return submit( CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "auctionClaim" );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _auction->claim( hashed_string( CommerceDemoComponentInternal::kPlayerName ), _wallet, *pBag ) );
+        return true;
     }
 
     bool CommerceDemoComponent::guildJoin()
     {
-        return submit( CommerceOp::GuildJoin, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "guildJoin" );
+        setResult( _guild->join( _wallet ) );
+        return true;
     }
 
     bool CommerceDemoComponent::guildTurnIn()
     {
-        return submit( CommerceOp::GuildTurnIn, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "guildTurnIn" );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        setResult( _guild->turnIn( *pBag, _wallet ) );
+        applyGuildDiscount();
+        return true;
     }
 
     bool CommerceDemoComponent::openBox()
     {
-        return submit( CommerceOp::OpenBox, hashed_string{}, 0, 0, 0 );
+        if ( isApplying() == false )
+            return submit( "openBox" );
+        Inventory* const pBag = findCommandBag();
+        if ( pBag == nullptr )
+            return true;
+        runOpenBox( *pBag );
+        return true;
     }
 
     float32 CommerceDemoComponent::getBoxOdds( const hashed_string& itemID ) const

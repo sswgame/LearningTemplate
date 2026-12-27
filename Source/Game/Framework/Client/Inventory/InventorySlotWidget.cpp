@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/UI/WidgetTree/WidgetTree.h"
+
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
@@ -38,6 +40,12 @@ namespace sw
         return reply;
     }
 
+    void InventorySlotWidget::handleClick()
+    {
+        ButtonWidget::handleClick();
+        _screen.onSlotClicked( _bagSlot );
+    }
+
     InventoryEquipSlotWidget::InventoryEquipSlotWidget( const hashed_string& equipSlot )
         : ButtonWidget{}
         , _equipSlot{ equipSlot }
@@ -62,6 +70,14 @@ namespace sw
                 listMatch.push_back( SlotMatch{ pButton, pSlot } );
         }
         return listMatch;
+    }
+
+    void InventoryEquipSlotWidget::handleClick()
+    {
+        ButtonWidget::handleClick();
+        InventoryScreen* const pScreen = getTree() != nullptr ? castTo<InventoryScreen>( getTree()->getScreen() ) : nullptr;
+        if ( pScreen != nullptr )
+            pScreen->onEquipSlotClicked( *this );
     }
 
     InventoryCommand InventoryEquipSlotWidget::makeCommand( int32 heldSlot ) const

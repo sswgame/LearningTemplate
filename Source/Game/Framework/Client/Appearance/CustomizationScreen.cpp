@@ -25,7 +25,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -338,25 +337,15 @@ namespace sw
             _bEdited = SW_TRUE;
     }
 
-    bool CustomizationScreen::onCommand( const hashed_string& command, Widget& source )
+    void CustomizationScreen::apply()
     {
-        const optional<CustomizationScreenCommand> parsed = tryParseEnum<CustomizationScreenCommand>( command.view() );
-        if ( parsed.has_value() == false )
-            return UIScreen::onCommand( command, source );
-        switch ( *parsed )
-        {
-            case CustomizationScreenCommand::Apply:
-            {
-                _bEdited = SW_FALSE; // 고른 값을 남긴다
-                close();
-                break;
-            }
-            case CustomizationScreenCommand::Cancel:
-            {
-                return onBack();
-            }
-        }
-        return true;
+        _bEdited = SW_FALSE; // 고른 값을 남긴다
+        close();
+    }
+
+    void CustomizationScreen::cancel()
+    {
+        (void)onBack();
     }
 
     void CustomizationScreen::onClosing()
