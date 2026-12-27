@@ -82,6 +82,7 @@ namespace sw
 
     RemoteConfig::RemoteConfig()
         : _mapEntry{}
+        , _mapSetDuringReload{}
         , _snapshotHash{ 0 }
         , _store{}
         , _lastReloadResult{ ServiceStoreResult::Ok }
@@ -245,6 +246,9 @@ namespace sw
     {
         _bReloadInFlight  = SW_FALSE;
         _lastReloadResult = result;
+        // 이 다시 읽기가 도는 사이 끝난 바꾸기(지는 길에서는 이미 `_mapEntry` 에 있다)
+        map<string, Entry> mapSetDuringReload;
+        mapSetDuringReload.swap( _mapSetDuringReload );
         if ( result != ServiceStoreResult::Ok )
         {
             if ( bCancelled )
@@ -253,6 +257,13 @@ namespace sw
             return;
         }
         _mapEntry.swap( inoutMapEntry );
+        // 읽기가 그 바꾸기의 커밋보다 먼저 표를 훑었으면 읽은 값이 옛 판이다 — 키마다 버전이 높은 쪽을 남긴다(읽은 표에 없는 키는 그 뒤에 쓴 것이다)
+        for ( auto& [key, entry] : mapSetDuringReload )
+        {
+            const auto readIt = _mapEntry.find( key );
+            if ( readIt == _mapEntry.end() || readIt->second._version < entry._version )
+                _mapEntry[key] = std::move( entry );
+        }
         computeSnapshotHash();
     }
 
@@ -264,6 +275,8 @@ namespace sw
         Entry& entry   = _mapEntry[key];
         entry._value   = value;
         entry._version = version;
+        if ( _bReloadInFlight == SW_TRUE )
+            _mapSetDuringReload[key] = entry;
         computeSnapshotHash();
     }
 } // namespace sw
