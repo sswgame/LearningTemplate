@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -45,8 +46,11 @@ namespace sw
         [[nodiscard]] virtual bool setStat( string_view statID, int64 value ) = 0;
         /** @brief 클라우드 저장 파일을 씁니다(같은 이름은 덮어쓴다). 바이트는 값으로 받아 구현이 저장소에 그대로 넘긴다(호출자는 옮겨 준다). */
         [[nodiscard]] virtual bool writeCloudFile( string_view fileName, vector<uint8> bytes ) = 0;
-        /** @brief 클라우드 저장 파일을 읽습니다. 없으면 false 이고 @p outBytes 는 비어 있습니다. */
-        [[nodiscard]] virtual bool readCloudFile( string_view fileName, vector<uint8>& outBytes ) = 0;
+        /**
+         * @brief 클라우드 저장 파일을 읽습니다. 읽었을 때만 @p outBytes 에 바이트가 있습니다.
+         * @details 없는 파일(`Missing`)과 있는데 읽지 못한 파일(`Invalid` — 깨짐 · I/O 오류 · 쓸 수 없는 이름)을 가른다. 둘을 접으면 부르는 쪽이 읽지 못한 파일을 새 진행으로 덮는다.
+         */
+        [[nodiscard]] virtual ReadResult readCloudFile( string_view fileName, vector<uint8>& outBytes ) = 0;
         /** @brief 프레임마다 부릅니다(SDK 콜백 펌프). */
         virtual void update() = 0;
     };

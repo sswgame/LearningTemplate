@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -72,24 +73,23 @@ namespace sw
         /**
          * @brief 상태 @p state 를 판 @p gameMode 의 진행 파일로 씁니다. 플랫폼이 서지 않았거나 이름이 틀리거나(`findProgressFileName`) 실을 수 없으면 false 입니다.
          * @details 이 실행이 읽지 못한 파일(`readProgress` 가 false)도 쓰지 않고 false 다 — 새 빌드가 남겼거나 고칠 수 있는 파일을 빈 진행으로 덮지 않는다.
-         *          키트마다 "읽었나" 깃발을 들지 않게 여기 한 곳이 기억한다. 사용자가 진행을 일부러 비울 때는 `discardRefusedProgress` 뒤에 쓴다.
+         *          키트마다 "읽었나" 깃발을 들지 않게 여기 한 곳이 기억한다(`readStateFile`). 사용자가 진행을 일부러 비울 때는 `discardRefusedProgress` 뒤에 쓴다.
          */
         template <typename TState>
         [[nodiscard]] bool writeProgress( const GameModeComponent& gameMode, const TState& state )
         {
             const string_view fileName = findProgressFileName( gameMode );
-            return fileName.empty() == false && isProgressFileRefused( fileName ) == false && writeStateFile( fileName, state );
+            return fileName.empty() == false && writeStateFile( fileName, state );
         }
-        /** @brief 판 @p gameMode 의 진행 파일을 @p inoutState 로 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 이름이나 파일이 틀렸으면 false 이고 상태는 그대로입니다. */
+        /**
+         * @brief 판 @p gameMode 의 진행 파일을 @p inoutState 로 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true 입니다.
+         *        이름이 틀렸거나, 플랫폼이 있는 파일을 읽지 못했거나, 파일이 틀렸으면 false 이고 상태는 그대로입니다.
+         */
         template <typename TState>
         [[nodiscard]] bool readProgress( const GameModeComponent& gameMode, TState& inoutState )
         {
             const string_view fileName = findProgressFileName( gameMode );
-            if ( fileName.empty() )
-                return false;
-            const bool bRead = readStateFile( fileName, inoutState );
-            recordProgressRead( fileName, bRead );
-            return bRead;
+            return fileName.empty() == false && readStateFile( fileName, inoutState );
         }
         /** @brief 판 @p gameMode 의 읽지 못한 진행 파일을 버리기로 합니다 — 다음 `writeProgress` 가 그 파일을 덮습니다. 사용자가 진행을 일부러 비울 때만 부릅니다. */
         void discardRefusedProgress( const GameModeComponent& gameMode );
@@ -128,29 +128,38 @@ namespace sw
         const StatCatalog* findCatalog() const { return _catalog.findBound(); }
 
     private:
+        /** @brief 이 실행이 읽지 못한 파일(`readStateFile` 이 false)이면 쓰지 않고 false 입니다 — 통계 · 업적 파일도 같은 길이라 읽지 못한 파일을 빈 상태로 덮지 않는다. */
         template <typename TState>
         [[nodiscard]] bool writeStateFile( string_view fileName, const TState& state )
         {
             vector<uint8> bytes;
-            return StateIO::writeBytes( state, bytes ) && writeProgressFile( fileName, std::move( bytes ) );
+            return isProgressFileRefused( fileName ) == false && StateIO::writeBytes( state, bytes ) && writeProgressFile( fileName, std::move( bytes ) );
         }
-        /** @brief 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 파일이 틀렸으면 false 입니다. */
+        /**
+         * @brief 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true 입니다. 플랫폼이 있는 파일을 읽지 못했거나(`ReadResult::Invalid`) 파일이 틀렸으면 false 이고,
+         *        그 파일은 이 실행의 `writeStateFile` 이 덮지 않습니다(결과를 여기 한 곳이 적는다).
+         */
         template <typename TState>
         [[nodiscard]] bool readStateFile( string_view fileName, TState& inoutState )
         {
-            vector<uint8> bytes;
-            if ( readProgressFile( fileName, bytes ) == false )
-                return true;
-            Archive archive( bytes.data(), bytes.size() );
-            return inoutState.readState( archive );
+            vector<uint8>    bytes;
+            const ReadResult result = readProgressFile( fileName, bytes );
+            bool             bKept  = result == ReadResult::Missing;
+            if ( result == ReadResult::Read )
+            {
+                Archive archive( bytes.data(), bytes.size() );
+                bKept = inoutState.readState( archive );
+            }
+            recordProgressRead( fileName, bKept );
+            return bKept;
         }
         [[nodiscard]] bool writeProgressFile( string_view fileName, vector<uint8> bytes );
         /** @brief 이 실행이 진행 파일 @p fileName 의 읽기를 거절했으면 true 입니다. */
         [[nodiscard]] bool isProgressFileRefused( string_view fileName ) const;
-        /** @brief 진행 파일 @p fileName 을 읽은 결과를 적습니다(읽혔으면 거절 목록에서 뺀다). */
+        /** @brief 진행 파일 @p fileName 을 읽은 결과를 적습니다(읽혔거나 없었으면 거절 목록에서 뺀다). */
         void recordProgressRead( string_view fileName, bool bRead );
-        /** @brief 플랫폼이 서지 않았거나 파일이 없으면 false 이고 @p outBytes 는 비어 있습니다. */
-        [[nodiscard]] bool readProgressFile( string_view fileName, vector<uint8>& outBytes );
+        /** @brief 플랫폼의 읽기 결과 그대로입니다(`IPlatformServices::readCloudFile`). 플랫폼이 서지 않았으면 `Missing` 이고, 읽었을 때만 @p outBytes 에 바이트가 있습니다. */
+        [[nodiscard]] ReadResult readProgressFile( string_view fileName, vector<uint8>& outBytes );
         /**
          * @brief 통계 · 업적을 @p catalog(묶인 판)로 새로 엽니다(값은 비어 있다 — 부르는 쪽이 `loadFromPlatform` 한다). 업적 정의가 틀리면 오류를 남기고 false 이며, 이때 통계 · 업적은 닫힌 채다.
          * @details 닫힌 동안 `save` 는 false 를 돌려 플랫폼 파일을 빈 상태로 덮지 않는다.

@@ -207,16 +207,16 @@ SW_TEST_CASE( LocalPlatformServicesTest, CloudFilesStayInTheFolder )
     const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
     const vector<uint8>                     bytes{ 1, 2, 3 };
     vector<uint8>                           read{ 9 };
-    SW_EXPECT_FALSE( platform->readCloudFile( "save.bin", read ) );
+    SW_EXPECT_TRUE( platform->readCloudFile( "save.bin", read ) == ReadResult::Missing );
     SW_EXPECT_TRUE( read.empty() );
     SW_REQUIRE_TRUE( platform->writeCloudFile( "save.bin", bytes ) );
-    SW_REQUIRE_TRUE( platform->readCloudFile( "save.bin", read ) ); // 읽기는 앞서 맡긴 쓰기 뒤에 돈다
+    SW_REQUIRE_TRUE( platform->readCloudFile( "save.bin", read ) == ReadResult::Read ); // 읽기는 앞서 맡긴 쓰기 뒤에 돈다
     SW_EXPECT_TRUE( read == bytes );
     const utf8* arrOutside[] = { "", "../save.bin", "a/b", "a\\b", "C:save.bin", "save.bin:stream", "..", "Save.bin" };
     for ( const utf8* pName : arrOutside )
     {
         SW_EXPECT_FALSE_MSG( platform->writeCloudFile( pName, bytes ), pName );
-        SW_EXPECT_FALSE_MSG( platform->readCloudFile( pName, read ), pName );
+        SW_EXPECT_TRUE_MSG( platform->readCloudFile( pName, read ) == ReadResult::Invalid, pName ); // 없는 파일(Missing)로 접지 않는다
     }
 }
 
