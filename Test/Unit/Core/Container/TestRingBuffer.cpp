@@ -224,7 +224,7 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerFullPushesOnlyFreeRoom )
 
 /**
  * @brief [RingBufferTest] (SPSC) 바깥 소비자 계약: 위치는 늘기만 하는 uint32, 칸은 `data()[위치 & (용량 - 1)]`, 읽기 위치를 늘리면 그만큼 자리가 난다.
- * @details 웹 워클릿(Engine/Audio/Web/WebAudioBackend.js)이 주소만 받아 이 규칙으로 읽는다. JS 쪽은 `Test/Scripts/verify/test_verify_commands.py` 가 같은 규칙으로 돌린다.
+ * @details 웹 워클릿(Engine/Audio/Web/WebAudioBackend.js)이 주소만 받아 이 규칙으로 읽는다. JS 쪽은 `Scripts/Test/verify/test_verify_commands.py` 가 같은 규칙으로 돌린다.
  */
 SW_TEST_CASE( RingBufferTest, ExternalConsumerReadsByPositionMask )
 {

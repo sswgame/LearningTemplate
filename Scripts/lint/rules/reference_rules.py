@@ -21,7 +21,7 @@ from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATC
                              get_line_of, is_reflection_input, match_brace, match_paren, read_xml_catalog_roots, strip_code)
 from common.file_store import lock_shared_file
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, GAME_NAME, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER, is_test_path
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER, is_test_path
 from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, list_repo_files, open_facts,
                                read_staged_renames, read_text, write_json)
 from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,
@@ -811,7 +811,7 @@ def _classify_path(relative: str) -> str | None:
         return "dict_header"
     if suffix in CONTENT_EXTENSIONS and LAYOUT.is_asset_path(relative):
         return "dict_content"
-    if relative.startswith(("Scripts/", SCRIPT_TEST_ROOT, "Test/Integration/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/reference_rules.py":
+    if relative.startswith(("Scripts/", "Test/Integration/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/reference_rules.py":
         return "dict_script"
     return None
 

@@ -108,7 +108,7 @@ class AssetReferenceFieldListCommand(Command):
     - 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다.
     - 칸을 일부만 짓는 구성(서버 · Client · 정적)은 `--add-only` 로 있던 줄에 더하기만 한다(서버만 지은 새 체크아웃도 표가 있고, 다른 구성이 쓴 칸은 지우지 않는다).
     - 여러 빌드 폴더가 동시에 갱신한다(구성 · 게임마다). 읽기 → 합치기 → 쓰기를 프로세스 사이 잠금 하나로 묶고 원자 교체로 쓴다(`common.file_store`) —
-      예전에는 둘이 같은 옛 표를 읽고 차례로 덮어 앞 빌드의 주인 줄을 잃었다. 회귀 검사: `Test/Scripts/generators/test_build_steps.py`(CTest `Scripts.BuildSteps`).
+      예전에는 둘이 같은 옛 표를 읽고 차례로 덮어 앞 빌드의 주인 줄을 잃었다. 회귀 검사: `Scripts/Test/generators/test_build_steps.py`(CTest `Scripts.BuildSteps`).
     """
 
     name = "asset-reference-field-list"

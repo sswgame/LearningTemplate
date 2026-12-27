@@ -76,7 +76,7 @@ def normalize_path(path_string: PathLike) -> str:
 
 
 UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Test/Unit/Engine/Audio/<파일>.cpp` 는 `Source/Engine/Audio/` 의 테스트)
-SCRIPT_TEST_ROOT = "Test/Scripts/"   # 스크립트 테스트 뿌리. 아래는 `Scripts/` 와 같은 폴더 이름이다(`Test/Scripts/lint/test_*.py` 는 `Scripts/lint/` 의 테스트)
+SCRIPT_TEST_ROOT = "Scripts/Test/"   # 스크립트 테스트 뿌리(도구 옆 한곳 — 사용자 결정 2026-12-27). 아래는 `Scripts/` 와 같은 폴더 이름이다(`Scripts/Test/lint/test_*.py` 는 `Scripts/lint/` 의 테스트)
 SOURCE_ROOT = "Source/"   # 제품 C++ 뿌리(저장소 기준 접두)
 CODE_ROOTS = (SOURCE_ROOT, UNIT_TEST_ROOT, "Test/Framework/")   # 코드 규칙을 지키는 C++ 뿌리(제품 · 단위 테스트 · 테스트 틀). `Test/Integration/` 은 띄워 보는 드라이버 · 파서 픽스처(일부러 규칙을 어긴다)라 뺀다
 THIRD_PARTY_FOLDER = "ThirdParty"   # 남의 코드 폴더 이름 — 경로 마디가 이것이면 우리 규칙을 보지 않는다
@@ -84,10 +84,10 @@ SKIP_THIRD_PARTY = frozenset({THIRD_PARTY_FOLDER})   # 린트 규칙의 `skip_pa
 
 
 def is_test_path(path_string: PathLike) -> bool:
-    """저장소 기준 경로가 테스트 소스(`Test/` 아래)인지.
-    CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h)와 같은 자리를 본다."""
+    """저장소 기준 경로가 테스트 소스(`Test/` 아래, 스크립트는 `SCRIPT_TEST_ROOT` 아래)인지.
+    C++ 는 CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h)와 같은 자리를 본다."""
     text = normalize_path(path_string)
-    return text.startswith("Test/")
+    return text.startswith(("Test/", SCRIPT_TEST_ROOT))
 
 
 def find_module_path(path_string: PathLike) -> str | None:

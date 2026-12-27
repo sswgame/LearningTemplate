@@ -202,7 +202,7 @@ def _select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
 
 #: 읽기 한도를 볼 스테이지 파일의 갈래(뿌리, 접미사) — 갈래마다 저장소의 첫 파일 하나를 스테이지된 것처럼 넘긴다.
 PROBE_KINDS = (("Source/Engine/", ".cpp"), ("Source/Engine/", ".h"), ("Source/Editor/", ".cpp"), ("Source/Editor/", ".h"),
-               ("Source/", "CMakeLists.txt"), ("Content/", ".xml"), ("Content/", ".hlsl"), ("Scripts/", ".py"))
+               ("Source/", "CMakeLists.txt"), ("Content/", ".xml"), ("Content/", ".hlsl"), ("Scripts/__main__", ".py"))   # 스크립트는 진입점 — `Scripts/` 의 첫 파일은 테스트(`Scripts/Test/`)라 규칙 대부분이 건너뛴다
 
 
 def list_probe_files(project_root: Path) -> list[str]:

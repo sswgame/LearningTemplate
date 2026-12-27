@@ -56,7 +56,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 
 `Modules/` 의 세 폴더는 하위 폴더로 나누지 않는다. 하는 일의 묶음은 파일 이름 앞말(`Module*` · `Source*` · `Reflection*`)과 루트 `CMakeLists.txt` 의 include 묶음이 보여 준다 — CMake 는 include 차례가 의존이라 폴더로 막을 방향이 없고(`Scripts/` 는 폴더가 import 방향을 막는다), `Build` 를 일별로 나누면 폴더마다 파일이 둘 ~ 일곱이다(`Scripts/` 는 폴더마다 9 ~ 42, LLVM · Qt 의 cmake 모듈 폴더도 평평하다). 함수 하나짜리 모듈을 새로 두지 않고 같은 일을 하는 모듈에 더한다.
 
-`Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `lint/rules/` · `lint/tables/` 뿐이다): `common/` → `network_sessions/` → `generators/` → `environment_setup/` → `assets/` → `lint/` → `packaging/` → `source_edit/` → `verify/`. 화살표가 import 차례다: 제 폴더와 앞 폴더만 import 한다(린트 `python-style` 강제. 테스트 `Test/Scripts/<폴더>/` 는 뺀다). 뒤 폴더의 코드가 필요하면 그 코드를 앞 폴더로 옮긴다. 파이썬 도구만 읽는 표는 `Config/` 가 아니라 읽는 폴더에 둔다: 린트 표(낱말 · 예외 · 기준선)는 `lint/tables/`, 검증 정책 · 격리 · 부하 예산은 `verify/`, 층 격자는 `common/`, 저장 형식 스냅숏은 `packaging/`. 린트 표 폴더는 `Scripts/verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
+`Scripts/` 는 하는 일로 폴더를 나누고 폴더 하나는 파일을 바로 담는다(하위 폴더는 `lint/rules/` · `lint/tables/` 뿐이다). 테스트는 도구 폴더 안이 아니라 `Scripts/Test/<폴더>/` 한곳에 모은다(사용자 결정 2026-12-27). 도구 폴더의 차례: `common/` → `network_sessions/` → `generators/` → `environment_setup/` → `assets/` → `lint/` → `packaging/` → `source_edit/` → `verify/`. 화살표가 import 차례다: 제 폴더와 앞 폴더만 import 한다(린트 `python-style` 강제. `Test/` 는 차례에 들지 않는다 — 테스트는 모든 폴더를 import 하고, 도구는 `Test/` 를 import 하지 않는다). 뒤 폴더의 코드가 필요하면 그 코드를 앞 폴더로 옮긴다. 파이썬 도구만 읽는 표는 `Config/` 가 아니라 읽는 폴더에 둔다: 린트 표(낱말 · 예외 · 기준선)는 `lint/tables/`, 검증 정책 · 격리 · 부하 예산은 `verify/`, 층 격자는 `common/`, 저장 형식 스냅숏은 `packaging/`. 린트 표 폴더는 `Scripts/verify/Verify.json` 의 `_nonInputPaths` 가 통째로 덮는다(검증 없이 push).
 
 빌드 폴더(`build/<프리셋>/`) 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩, 실행 산출물 `Logs` · `Automation` 등), `Intermediate/`(빌드가 다시 만드는 것), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다. 경로 변수와 허용 이름의 정본은 `cmake/Modules/Config/BuildFolders.cmake` 이고 CTest `Build.Layout` · shipping-check 가 본다. `Intermediate/` 안의 자리를 옮기면 `SW_INTERMEDIATE_LAYOUT_VERSION` 을 올린다.
 
@@ -80,7 +80,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
 - 시나리오 골든(`.ppm` · `.golden.json`)과 시나리오가 읽는 테스트 입력 파일은 `Test/Integration/Scenario/Fixtures/` 에 둔다(골든은 `golden/<시나리오의 에셋 id 폴더>/`). `Content/` 에는 게임이 읽는 에셋만 둔다. 실행은 소스 트리에서만 이 폴더를 도메인 역할 `fixture` 로 붙이고 팩에 굽지 않는다.
 - 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다. 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).
-- 시나리오 체인 표는 `Config/Verify/`, 격리 표는 `Scripts/verify/Quarantine.json`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Test/Scripts/<폴더>/`(`Scripts/` 와 같은 폴더 이름). `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
+- 시나리오 체인 표는 `Config/Verify/`, 격리 표는 `Scripts/verify/Quarantine.json`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/Test/<폴더>/`(`Scripts/` 와 같은 폴더 이름). `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
 
 ## 4 그 밖의 규칙
 
