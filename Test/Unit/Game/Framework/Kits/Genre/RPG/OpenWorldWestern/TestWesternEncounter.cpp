@@ -77,6 +77,28 @@ SW_TEST_CASE( WesternEncounterTest, CompositionTableSetsWhoStandsAndWhatTheyCost
     SW_EXPECT_EQUAL( 0, encounter->getAliveCount() );
 }
 
+/** @brief [WesternEncounterTest] 감독은 살아 있는 스폰 id 의 표 항목을 답하고, 사라졌다고 알린 id 는 모른다(쓰러뜨린 종류를 알림에서 읽지 않는 길) */
+SW_TEST_CASE( WesternEncounterTest, DirectorAnswersTheEntryOfALiveSpawn )
+{
+    EncounterFixture rig;
+    SpawnDirector    director;
+    director.initialize( &rig._table, 7 );
+    (void)director.update( 0.5f );
+    vector<uint32> listAlive;
+    director.collectAliveSpawnIDs( listAlive );
+    SW_REQUIRE_TRUE( listAlive.size() == 3 );
+    int32 cheapEntryCount = 0;
+    for ( const uint32 spawnID : listAlive )
+    {
+        const SpawnEntryDef* const pEntry = director.findAliveEntry( spawnID );
+        SW_REQUIRE_TRUE( pEntry != nullptr );
+        cheapEntryCount += pEntry->_id == hashed_string( "rustler" ) ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 2, cheapEntryCount );
+    SW_REQUIRE_TRUE( director.notifyDespawned( listAlive.front() ) );
+    SW_EXPECT_TRUE( director.findAliveEntry( listAlive.front() ) == nullptr );
+}
+
 /** @brief [WesternEncounterTest] 선 습격자는 상태 왕복 뒤에도 서 있고, 씨앗이 같으면 쓰러지는 차례의 값도 같다 */
 SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 {

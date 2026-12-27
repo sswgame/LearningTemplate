@@ -47,17 +47,15 @@ namespace sw
     {
         vector<uint32> listAlive;
         _director.collectAliveSpawnIDs( listAlive );
-        if ( listAlive.empty() || _director.notifyDespawned( listAlive.front() ) == false )
+        if ( listAlive.empty() )
             return nullopt;
-        // 감독은 스폰 id 로 항목을 묻는 길이 없어 방금 낸 물러남 알림에서 종류를 읽는다(낸 알림은 `update` 가 버려 이 하나뿐이다).
-        int32 reward = 0;
-        for ( const SpawnEvent& event : _director.takeEvents() )
-        {
-            const WesternRaiderDef* const pRaider = _pCatalog->findRaider( event._entryID );
-            if ( event._kind == SpawnEvent::Kind::Despawned && pRaider != nullptr )
-                reward += pRaider->_reward;
-        }
-        return reward;
+        // 종류는 물러났다고 알리기 전에 읽는다 — 알린 뒤에는 감독의 살아 있는 목록에 없다.
+        const SpawnEntryDef* const    pEntry  = _director.findAliveEntry( listAlive.front() );
+        const WesternRaiderDef* const pRaider = pEntry != nullptr ? _pCatalog->findRaider( pEntry->_id ) : nullptr;
+        if ( _director.notifyDespawned( listAlive.front() ) == false )
+            return nullopt;
+        _director.discardEvents(); // 물러남 알림은 쓰지 않는다(`update` 와 같다)
+        return pRaider != nullptr ? pRaider->_reward : 0;
     }
 
     void WesternEncounter::serializeState( StateIO& io )
