@@ -39,7 +39,10 @@
 
 - 이 세션 한정(사용자 지시 2026-12-27): 작업자는 모두 fable, 상한 16. 세션이 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
 - push 와 별개로 밀린 일도 함께 진행한다(사용자 지시 2026-12-27). 작업자는 워크트리에 커밋만 하고, 병합은 push 뒤에 한다.
-- 도는 갈래(2026-12-27): `w-replaydiverge` · `w-docrules` · `w-gamehost` · `w-passxml` · `w-editortables` · `w-enumtables` · `w-preflightskip` · `w-cookpacks` · `w-leftovers` · `w-platformfolders` · `w-memtags` · `w-shaderserver`. 조사(코드 안 고침): 시험 틀 · 시나리오 빠진 기능 · 게임 요소.
+- 도는 갈래(2026-12-27): `w-replaydiverge` · `w-passxml` · `w-editortables` · `w-enumtables` · `w-cookpacks` · `w-leftovers` · `w-memtags` · `w-scriptsphase2` · `w-cmakesimplify` · `w-freeassets` · `w-dlcrest` · `w-crowdcap` · `w-gamelayout` · `w-gunhands` · `w-netlaunch`(Net 세션 참가자를 함께 띄운다) · `w-nettimeout`(net_pair 시나리오의 벽시계 시한 대기를 프레임 · 게임 초 시한으로).
+- 끝나 병합을 기다리는 갈래(push 뒤): `w-docrules` · `w-gamehost` · `w-platformfolders` · `w-shaderserver`(서버 실행 확인 안 됨, 병합 뒤 편집기에 shader-validator 를 설치해 본다) · `w-preflightskip`.
+- 총을 쏠 때 손이 총과 함께 움직이게 한다(사용자 지적 2026-12-27, `w-gunhands`).
+- 조사 보고(세션 scratchpad `reports/`): 시나리오 누락(`survey-scenarios.md`) · 시험 틀 개편 10 작업(`survey-testframe.md`) · 게임 요소(`research-games.md`, 던그리드 출처를 못 읽었다).
 - 이름 일괄 개명 · 폴더 이동 · 컨벤션 위반 · code-simplifier 는 위 갈래를 합친 뒤에 한다(거의 모든 파일이 겹친다). 미니게임은 위 차례 줄의 ⑥ 이다.
 
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
