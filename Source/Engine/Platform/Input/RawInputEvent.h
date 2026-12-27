@@ -59,34 +59,45 @@ namespace sw
         }
     };
 
-    /** @brief 원시 입력 이벤트 종류입니다. */
+    // 원시 입력 이벤트 종류의 목록이다. 칸은 이름과, 그 종류가 페이로드에 싣는 실수 · 글 칸(`IntegerOnly` 는 정수 칸뿐)이다.
+    // 열거자(`RawInputEventKind`)와 바깥 파일에서 읽은 이벤트의 검사(`ReplayRawInputTrack.cpp` 의 `isPlayable<둘째 칸>`)가 여기서 나온다 —
+    // 종류를 더하면 여기 한 줄이고, 그 종류를 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
+    // 번호가 리플레이 파일에 저장되므로 뒤에만 더한다.
+    // clang-format off
+#define SW_RAW_INPUT_EVENT_KIND_LIST( X )                                                                                         \
+    X( None,                     IntegerOnly )                                                                                   \
+    X( KeyDown,                  IntegerOnly )                                                                                   \
+    X( KeyUp,                    IntegerOnly )                                                                                   \
+    X( MouseMove,                IntegerOnly )                                                                                   \
+    X( MouseButtonDown,          IntegerOnly )                                                                                   \
+    X( MouseButtonUp,            IntegerOnly )                                                                                   \
+    X( MouseDoubleClick,         IntegerOnly )                                                                                   \
+    X( MouseWheel,               Wheel )                                                                                         \
+    X( MouseWheelHorizontal,     Wheel )                                                                                         \
+    X( GamepadAxis,              Axis )                                                                                          \
+    X( GamepadButtonDown,        IntegerOnly )                                                                                   \
+    X( GamepadButtonUp,          IntegerOnly )                                                                                   \
+    X( GamepadConnectionChanged, IntegerOnly )                                                                                   \
+    X( TextInput,                Text )                                                                                          \
+    X( TextComposition,          Text )                                                                                          \
+    X( FocusGained,              IntegerOnly )                                                                                   \
+    X( FocusLost,                IntegerOnly )                                                                                   \
+    X( PointerEntered,           IntegerOnly )  /* 포인터가 창 안으로 들어왔습니다. */                                            \
+    X( PointerLeft,              IntegerOnly )  /* 포인터가 창 밖으로 나갔습니다. */                                              \
+    X( MouseRawDelta,            RawDelta )     /* 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다. */ \
+    X( TouchDown,                IntegerOnly )  /* 손가락이 닿았습니다(`_touchData`). */                                          \
+    X( TouchMove,                IntegerOnly )  /* 닿은 손가락이 움직였습니다. */                                                 \
+    X( TouchUp,                  IntegerOnly )  /* 손가락이 떨어졌습니다. */
+    // clang-format on
+
+#define SW_RAW_INPUT_EVENT_KIND_ENUMERATOR( id, checkedPayload ) id,
+    /** @brief 원시 입력 이벤트 종류입니다(`SW_RAW_INPUT_EVENT_KIND_LIST`). */
     ENUM()
     enum class RawInputEventKind : uint8
     {
-        None = 0,
-        KeyDown,
-        KeyUp,
-        MouseMove,
-        MouseButtonDown,
-        MouseButtonUp,
-        MouseDoubleClick,
-        MouseWheel,
-        MouseWheelHorizontal,
-        GamepadAxis,
-        GamepadButtonDown,
-        GamepadButtonUp,
-        GamepadConnectionChanged,
-        TextInput,
-        TextComposition,
-        FocusGained,
-        FocusLost,
-        PointerEntered, ///< 포인터가 창 안으로 들어왔습니다. 값은 뒤에 덧붙입니다(리플레이 파일에 번호가 저장됩니다).
-        PointerLeft,    ///< 포인터가 창 밖으로 나갔습니다.
-        MouseRawDelta,  ///< 위치 없이 장치가 보고한 이동량(Win32 WM_INPUT)만 담습니다. 위치를 건드리지 않습니다.
-        TouchDown,      ///< 손가락이 닿았습니다(`_touchData`). 값은 뒤에 덧붙입니다(리플레이 파일에 번호가 남는다).
-        TouchMove,      ///< 닿은 손가락이 움직였습니다.
-        TouchUp,        ///< 손가락이 떨어졌습니다.
+        SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_KIND_ENUMERATOR )
     };
+#undef SW_RAW_INPUT_EVENT_KIND_ENUMERATOR
 
     /**
      * @struct RawInputEvent
