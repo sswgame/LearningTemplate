@@ -26,7 +26,7 @@ namespace sw::editor
     /** @brief 고른 키 하나 — 트랙 번호와 키 프레임입니다(채널마다 같은 프레임의 키는 하나로 고른다, 언리얼 Sequencer 의 키 마름모와 같다). */
     struct SequenceKeyRef
     {
-        int32   _track; ///< 고를 때 채운다(`SequenceKeyRef{ 트랙, 프레임 }`)
+        int32   _track{ 0 }; ///< 고를 때 채운다(`SequenceKeyRef{ 트랙, 프레임 }`)
         float32 _frame{ 0.0f };
     };
 
@@ -68,7 +68,7 @@ namespace sw::editor
      *          새 항목 · 키 트랙 · 컷의 대상은 고른 바인딩(`_selectedBinding`)이다 — 이름을 적는 칸은 없다.
      *          문서 읽기는 기반의 `loadDocument( path )` 다. 없는 파일은 빈 시퀀스(새 문서)이고, 읽지 못하면 애셋 · 메모 · 고름이 그대로다.
      */
-    class SequenceEditModel : public EditorDocumentModel<SequenceAsset>
+    class SequenceEditModel final : public EditorDocumentModel<SequenceAsset>
     {
     public:
         /** @brief 보이는 폭의 하한(프레임)입니다. 키 띠에서 이웃 키가 겹치지 않을 만큼이다. */

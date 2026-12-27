@@ -456,13 +456,12 @@ namespace sw::editor
             }
             const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
             const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
+            const bool               bAutoHead   = mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle );
             MeshViewVisibility       visibility  = MeshViewVisibility::Both;
-            if ( mode == VrmFirstPersonMode::ThirdPersonOnly )
+            if ( mode == VrmFirstPersonMode::ThirdPersonOnly || bAutoHead )
                 visibility = MeshViewVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
                 visibility = MeshViewVisibility::FirstPersonOnly;
-            else if ( mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle ) )
-                visibility = MeshViewVisibility::ThirdPersonOnly;
             listKey[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
         }
         if ( noMaterialCount > 0 )

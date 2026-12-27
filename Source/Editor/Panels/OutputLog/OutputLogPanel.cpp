@@ -182,7 +182,7 @@ namespace sw::editor
         , _bSelectDragging{ SW_FALSE }
     {
         _arrLevelEnabled.fill( true );
-        _arrCachedLevelEnabled = _arrLevelEnabled;
+        _arrCachedLevelEnabled.fill( true );
         // 세션이 없는 실행(자동화 실행기를 짓지 않은 구성 · 에디터 서비스 없이 세운 테스트)은 시나리오 선언이 없다 — 단위 테스트 선언만 본다.
         _pScenarioLogPolicy      = OutputLogViewModel::findScenarioLogPolicy();
         _logListenerSubscription = Logger::registerGlobalListener(

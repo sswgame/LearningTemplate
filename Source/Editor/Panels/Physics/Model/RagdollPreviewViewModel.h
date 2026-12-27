@@ -88,7 +88,7 @@ namespace sw::editor
      * @class RagdollPreviewViewModel
      * @brief 래그돌 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class RagdollPreviewViewModel : public EditorReflectedItemModel<RagdollPreviewDocument>
+    class RagdollPreviewViewModel final : public EditorReflectedItemModel<RagdollPreviewDocument>
     {
     public:
         /// @brief 충격의 처음 값(N*s)입니다.

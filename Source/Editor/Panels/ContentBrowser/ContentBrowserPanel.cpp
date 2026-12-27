@@ -812,7 +812,7 @@ namespace sw::editor
         {
             // 항목 앞의 아이콘은 그 틀이 만드는 종류의 것이다(만들 파일 이름으로 종류를 찾는다 — 종류 등록의 아이콘 하나가 메뉴에도 보인다).
             StringBuilder<constant::buffer::kMax128> fileName;
-            fileName.appendFormat( "%#%#", pTemplate->_pStem, pTemplate->_pSuffix );
+            fileName.appendFormat( "%#%#", pTemplate->_pStem, pTemplate->_suffix );
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetIconForPath( fileName.view() ), pTemplate->_pLabel, pTemplate->_pID ) } ) )
                 (void)_model.createNewAsset( *pTemplate ); // 실패는 createAsset 이 알린다
             EditorAutomationTags::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );

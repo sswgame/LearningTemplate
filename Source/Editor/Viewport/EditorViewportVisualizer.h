@@ -104,6 +104,9 @@ namespace sw::editor
      * @details 항목 하나가 라벨, 툴팁, 기본값, 그리기 함수를 모두 가지며, 툴바 체크박스는 이 항목들에서 만들어진다. `_order` 가 툴바
      *          체크박스의 순서다. 켬과 끔은 id 로 보관한다(`EditorVisualizerToggles`).
      */
+    // 등록 줄은 집합 초기화로만 만든다(등록 매크로의 `{ … }`, 테스트의 `{}`) — 기반 칸(`_pID` · `_order`)은 그때 채워지거나 0 이 되고, 초기화 없이 만든 인스턴스는 없다.
+    // 기반에 기본값을 주면 등록 구조체 16 개가 모두 사소하지 않은 형식이 되어 비트 칸(`_bDefaultOn`)까지 같은 진단이 번진다(C++17 은 비트 칸에 기본값을 줄 수 없다).
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
     struct EditorVisualizerRegistration : EditorExtensionRegistration
     {
         /** @brief 화면에 바로 그리고 마우스로 조작하는 도구(기즈모 · 손잡이 · 붓)입니다. 도형만 내는 시각화는 쓰지 않는다(`_pGather`). 등록은 View 파일의 `SW_EDITOR_VISUALIZER_TOOL` 만 한다. */

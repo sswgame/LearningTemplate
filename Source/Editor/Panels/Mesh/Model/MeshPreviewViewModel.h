@@ -66,7 +66,7 @@ namespace sw::editor
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 메시는 컴포넌트가 비동기로 읽으므로 읽기 단계는 늘 넘겨받고(새 값은 쓰지 않는다),
      *          다음 `syncSubject` 가 메시를 다시 걸고 카메라를 다시 맞춘다.
      */
-    class MeshPreviewViewModel : public EditorDocumentModel<string>
+    class MeshPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
         /// @brief "Auto"(화면 크기로 고른다)를 뜻하는 고른 단계 값입니다.

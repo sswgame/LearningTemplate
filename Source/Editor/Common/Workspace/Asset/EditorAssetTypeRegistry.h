@@ -150,10 +150,10 @@ namespace sw::editor
      */
     struct EditorNewAssetTemplate
     {
-        const utf8* _pID{ nullptr };     ///< 틀 사이에서 겹치지 않는 이름. Add 메뉴 표지는 `contentBrowser.add.<id>` 다
-        const utf8* _pLabel{ nullptr };  ///< Add 메뉴 라벨
-        const utf8* _pStem{ nullptr };   ///< 기본 이름 줄기(`new_material`)
-        const utf8* _pSuffix{ nullptr }; ///< 붙는 확장자(`.material`)
+        const utf8* _pID{ nullptr };    ///< 틀 사이에서 겹치지 않는 이름. Add 메뉴 표지는 `contentBrowser.add.<id>` 다
+        const utf8* _pLabel{ nullptr }; ///< Add 메뉴 라벨
+        const utf8* _pStem{ nullptr };  ///< 기본 이름 줄기(`new_material`)
+        string_view _suffix{};          ///< 붙는 확장자(`.material`). 종류의 접미사 상수(`kExtension`)를 그대로 받는다 — 길이를 함께 들어 널 종료에 기대지 않는다
         /** @brief 베낄 엔진 기본 에셋 항목을 고릅니다. 경로의 원본은 `*.defaultassets.xml` 이다. 손으로 만든 글이 퍼뮤테이션 같은 항목을 빠뜨리기 쉬운 종류가 쓴다 */
         const DataPath& ( *_pfnSourcePath )(const EngineDefaultAssets&){ nullptr };
         const utf8* _pText{ nullptr };          ///< 그대로 쓰는 글

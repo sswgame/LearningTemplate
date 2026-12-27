@@ -54,7 +54,7 @@ namespace sw::editor
      * @class MaterialGraphViewModel
      * @brief 머티리얼 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class MaterialGraphViewModel : public EditorDocumentModel<MaterialGraphDocument>
+    class MaterialGraphViewModel final : public EditorDocumentModel<MaterialGraphDocument>
     {
     public:
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */

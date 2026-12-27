@@ -36,7 +36,7 @@ namespace sw::editor
     };
 
     /** @class CollisionResponseEditModel @brief 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없으면 `Missing`(빈 표), 물리 설정으로 틀리면 `Malformed`(열린 표 그대로)이다. */
-    class CollisionResponseEditModel : public EditorDocumentModel<CollisionResponseDocument>
+    class CollisionResponseEditModel final : public EditorDocumentModel<CollisionResponseDocument>
     {
     public:
         CollisionResponseEditModel();

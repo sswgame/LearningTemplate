@@ -172,19 +172,30 @@ namespace sw::editor
         vector<ImDrawList*>                                                     _listCaptureOwned;
         EditorUICaptureJob                                                      _captureJob;
         vector<unique_ptr<EditorDrawDataSnapshotInternal::PlatformWindowClone>> _listPlatformWindow; ///< 칸 풀 — 앞 `_platformWindowCount` 개가 이번 스냅샷이다
-        uint32                                                                  _platformWindowCount{ 0 };
+        uint32                                                                  _platformWindowCount;
         uint8                                                                   _bValid   : 1;
         uint8                                                                   _bCapture : 1;
         [[maybe_unused]] uint8                                                  _reserved : 6;
+
+        Impl()
+            : _mainDrawData{}
+            , _listMainOwned{}
+            , _captureDrawData{}
+            , _listCaptureOwned{}
+            , _captureJob{}
+            , _listPlatformWindow{}
+            , _platformWindowCount{ 0 }
+            , _bValid{ SW_FALSE }
+            , _bCapture{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
     };
 
     EditorDrawDataSnapshot::EditorDrawDataSnapshot()
         : _pImpl{ make_unique<Impl>() }
         , _sequence{ 0 }
     {
-        _pImpl->_bValid   = SW_FALSE;
-        _pImpl->_bCapture = SW_FALSE;
-        _pImpl->_reserved = 0;
     }
 
     EditorDrawDataSnapshot::~EditorDrawDataSnapshot()

@@ -208,19 +208,19 @@ namespace sw::editor
         const size_t pixelCount = static_cast<size_t>( width ) * static_cast<size_t>( height );
         if ( _bytes.size() < pixelCount * kChannelCount )
             return;
-        enum : uint8
+        enum class PixelState : uint8
         {
-            kEmpty = 0,
-            kFilled,
-            kQueued,
+            Empty = 0,
+            Filled,
+            Queued,
         };
-        vector<uint8>  listState( pixelCount, kEmpty );
-        vector<uint32> listRing;
-        vector<uint32> listNextRing;
+        vector<PixelState> listState( pixelCount, PixelState::Empty );
+        vector<uint32>     listRing;
+        vector<uint32>     listNextRing;
         for ( size_t index = 0; index < pixelCount; ++index )
         {
             if ( _bytes[index * kChannelCount + 3] != 0 )
-                listState[index] = kFilled;
+                listState[index] = PixelState::Filled;
         }
         const auto forEachNeighbor = [width, height]( uint32 index, auto&& function )
         {
@@ -240,15 +240,15 @@ namespace sw::editor
         {
             forEachNeighbor( index, [&]( uint32 neighbor )
             {
-                if ( listState[neighbor] != kEmpty )
+                if ( listState[neighbor] != PixelState::Empty )
                     return;
-                listState[neighbor] = kQueued;
+                listState[neighbor] = PixelState::Queued;
                 listNextRing.push_back( neighbor );
             } );
         };
         for ( uint32 index = 0; index < static_cast<uint32>( pixelCount ); ++index )
         {
-            if ( listState[index] == kFilled )
+            if ( listState[index] == PixelState::Filled )
                 queueEmptyNeighbors( index );
         }
         while ( listNextRing.empty() == false )
@@ -261,7 +261,7 @@ namespace sw::editor
                 uint32 count     = 0;
                 forEachNeighbor( index, [&]( uint32 neighbor )
                 {
-                    if ( listState[neighbor] != kFilled )
+                    if ( listState[neighbor] != PixelState::Filled )
                         return;
                     for ( size_t channel = 0; channel < 3; ++channel )
                     {
@@ -276,7 +276,7 @@ namespace sw::editor
             }
             for ( const uint32 index : listRing )
             {
-                listState[index] = kFilled;
+                listState[index] = PixelState::Filled;
             }
             for ( const uint32 index : listRing )
             {

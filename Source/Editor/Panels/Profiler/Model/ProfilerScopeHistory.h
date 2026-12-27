@@ -49,13 +49,13 @@ namespace sw::editor
     struct ProfilerScopeRow
     {
         string            _name;
-        float64           _last;    ///< 가장 최근 프레임
-        float64           _average; ///< 창 안 샘플의 평균
-        float64           _p50;
-        float64           _p99;
-        float64           _max;
-        uint32            _sampleCount; ///< 창 안에서 호출된 프레임 수
-        ProfilerScopeKind _kind;
+        float64           _last{ 0.0 };    ///< 가장 최근 프레임
+        float64           _average{ 0.0 }; ///< 창 안 샘플의 평균
+        float64           _p50{ 0.0 };
+        float64           _p99{ 0.0 };
+        float64           _max{ 0.0 };
+        uint32            _sampleCount{ 0 }; ///< 창 안에서 호출된 프레임 수
+        ProfilerScopeKind _kind{ ProfilerScopeKind::CPU };
     };
 
     /** @brief 테이블을 만드는 조건입니다. 종류, 정렬, 검색어로 이루어집니다. */

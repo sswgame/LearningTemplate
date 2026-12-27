@@ -58,7 +58,7 @@ namespace sw::editor
         [[nodiscard]] static bool readEmRatio( FontSubsystem& fonts, const DiskPath& path, float32& outRatio );
 
     private:
-        uint32  _monoFontIndex; ///< 고정폭 글꼴의 아틀라스 번호(`ImFontAtlas::Fonts` — 글꼴은 아틀라스가 소유한다)
+        int32   _monoFontIndex; ///< 고정폭 글꼴의 아틀라스 번호(`ImFontAtlas::Fonts` 의 색인 형식 — 글꼴은 아틀라스가 소유한다)
         float32 _baseEmRatio;   ///< 본문 글꼴의 (어센더 - 디센더) / em
         float32 _monoEmRatio;   ///< 고정폭 글꼴의 (어센더 - 디센더) / em
     };

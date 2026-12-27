@@ -149,7 +149,7 @@ namespace sw::editor
             mergeConfig.PixelSnapH = true;
             mergeCjk( monoSize, mergeConfig );
             mergeIcons( monoSize );
-            _monoFontIndex = static_cast<uint32>( io.Fonts->Fonts.index_from_ptr( io.Fonts->Fonts.find( pMonoFont ) ) ); // 병합 글꼴은 이 글꼴에 더해진다 — 번호는 그대로다
+            _monoFontIndex = io.Fonts->Fonts.index_from_ptr( io.Fonts->Fonts.find( pMonoFont ) ); // 병합 글꼴은 이 글꼴에 더해진다 — 번호는 그대로다
         }
 
         io.FontDefault = pBaseFont;

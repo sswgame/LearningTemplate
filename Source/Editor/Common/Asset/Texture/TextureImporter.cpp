@@ -360,8 +360,8 @@ namespace sw::editor
             constexpr float32 kUnormMax = 255.0f;
             for ( size_t index = 0; index < normalWidth * normalHeight; ++index )
             {
-                const float32 x           = pBytes[index * RawImageData::kChannelCount + 0] / kUnormMax * 2.0f - 1.0f;
-                const float32 y           = pBytes[index * RawImageData::kChannelCount + 1] / kUnormMax * 2.0f - 1.0f;
+                const float32 x           = static_cast<float32>( pBytes[index * RawImageData::kChannelCount + 0] ) / kUnormMax * 2.0f - 1.0f;
+                const float32 y           = static_cast<float32>( pBytes[index * RawImageData::kChannelCount + 1] ) / kUnormMax * 2.0f - 1.0f;
                 const float32 z           = MathUtil::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
                 const float32 length      = MathUtil::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
                 listNormal[index * 3 + 0] = x / length;

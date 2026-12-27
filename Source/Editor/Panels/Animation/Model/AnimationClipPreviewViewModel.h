@@ -41,7 +41,7 @@ namespace sw::editor
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 클립은 몸의 애니메이터가 읽으므로 읽기 단계는 늘 넘겨받고(새 값은 쓰지 않는다),
      *          다음 `syncBody` 가 몸에 다시 건다. 읽기 실패는 상태 줄이 알린다.
      */
-    class AnimationClipPreviewViewModel : public EditorDocumentModel<string>
+    class AnimationClipPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
         AnimationClipPreviewViewModel();

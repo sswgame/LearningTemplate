@@ -59,7 +59,7 @@ namespace sw::editor
      * @class DestructionPreviewViewModel
      * @brief 파괴 미리보기 창의 상태와 명령입니다. 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다(없는 파일은 빈 프로필로 시작한다).
      */
-    class DestructionPreviewViewModel : public EditorDocumentModel<string>
+    class DestructionPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
         /// @brief 충격의 처음 값입니다 — 변형(기본 프로필의 깊이별 임계값 60 · 90 · 40 을 모두 넘는다) · 반경(m) · 충격량(N*s).

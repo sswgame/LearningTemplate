@@ -90,7 +90,7 @@ namespace sw::editor
      * @brief 파일 머리말을 참고하세요. 카탈로그 창 틀(`CatalogPanelBase`)이 여는 파일의 상태는 모두 이것 하나다 — 카탈로그 창은 직접, 도메인 창 · 어빌리티 창은 편집 모델
      *        (`CatalogDomainEditModel` · `AbilityCatalogEditModel`)이 든다. 확장 모듈이 쓰도록 내보낸다.
      */
-    class SW_EDITOR_API CatalogFileSession : public EditorDocumentModel<CatalogFileText>
+    class SW_EDITOR_API CatalogFileSession final : public EditorDocumentModel<CatalogFileText>
     {
     public:
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */

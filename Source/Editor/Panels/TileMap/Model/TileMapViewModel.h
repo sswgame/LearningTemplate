@@ -95,7 +95,7 @@ namespace sw::editor
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class TileMapViewModel : public EditorDocumentModel<TileMapData>
+    class TileMapViewModel final : public EditorDocumentModel<TileMapData>
     {
     public:
         /** @brief 작업 공간이 포커스한 에셋 경로입니다(비면 없음). 창이 작업 공간 헤더를 보지 않게 여기서 읽는다(MVVM 계약). 에디터가 서 있을 때만 부른다. */

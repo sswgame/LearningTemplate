@@ -29,7 +29,7 @@ namespace sw::editor
 </MaterialGraphDef>
 )";
 
-        constexpr EditorNewAssetTemplate kMaterialGraphTemplate{ "matgraph", "Material Graph", "new_material", MaterialGraphDef::kExtension.data(), nullptr, kNewGraphText, nullptr };
+        constexpr EditorNewAssetTemplate kMaterialGraphTemplate{ "matgraph", "Material Graph", "new_material", MaterialGraphDef::kExtension, nullptr, kNewGraphText, nullptr };
 
         /** @brief 그래프가 바뀌면 생성물을 다시 맞춥니다. 쓴 `.gen.material` 은 다음 감시 사건이 캐시와 자식 머티리얼로 잇는다(연쇄 리로드). */
         const EditorAssetMatchRule kArrMaterialGraphRule[] = {

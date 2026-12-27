@@ -286,11 +286,16 @@ namespace sw::editor
         if ( bSky )
             ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( Internal::kModelComboColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewModel", model.data() ) )
+        // ImGui 는 널로 끝나는 글을 받는다 — `string_view` 는 그것을 보장하지 않으므로 스택 버퍼에 옮겨 넘긴다.
+        StringBuilder<constant::buffer::kMax64> label;
+        label.append( model );
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewModel", label.c_str() ) )
         {
             for ( const string_view name : MeshAssetFormat::kArrBuiltinName )
             {
-                if ( EditorWidgets::drawSelectable( { name.data(), name == model } ) )
+                label.clear();
+                label.append( name );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), name == model } ) )
                     _requestedModel = name;
                 EditorAutomationTags::recordFormat( "%#.model.%#", scope, name );
             }

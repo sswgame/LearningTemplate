@@ -84,7 +84,7 @@ namespace sw::editor
             /** @brief 페이스 버튼 하나의 위치와 색입니다. 다이아몬드의 네 버튼이 이 테이블 한 줄씩입니다. */
             struct FaceButton
             {
-                ViewportOverlayFaceButton _button;
+                ViewportOverlayFaceButton _button{ ViewportOverlayFaceButton::A };
                 float32                   _offsetX{}; ///< 다이아몬드 중심에서의 방향(-1 · 0 · 1) — 거리는 `btnDist`
                 float32                   _offsetY{};
                 EditorThemeColorKey       _downColorKey; ///< 눌렸을 때의 테마 색 토큰(`InputOverlay.*`)

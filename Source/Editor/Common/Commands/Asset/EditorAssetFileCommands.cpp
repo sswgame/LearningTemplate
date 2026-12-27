@@ -604,7 +604,7 @@ namespace sw::editor
                 return false;
             }
         }
-        outAssetAbs = makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._pSuffix );
+        outAssetAbs = makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._suffix );
         if ( assetTemplate._pNameAttribute != nullptr )
         {
             string uniqueStem;

@@ -29,9 +29,9 @@ namespace sw::editor
     {
         const utf8*         _pID{};
         const utf8*         _pTitle{};
-        EditorOverlayDock   _defaultDock;
+        EditorOverlayDock   _defaultDock{ EditorOverlayDock::Free };
         float2              _defaultFraction;
-        SceneViewOverlayBar _bar;
+        SceneViewOverlayBar _bar{ SceneViewOverlayBar::View };
     };
 
     /**

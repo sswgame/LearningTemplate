@@ -37,7 +37,7 @@ namespace sw::editor
      * @class AudioGraphViewModel
      * @brief 소리 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class AudioGraphViewModel : public EditorDocumentModel<AudioGraphDef>
+    class AudioGraphViewModel final : public EditorDocumentModel<AudioGraphDef>
     {
     public:
         /** @brief 옮긴 것으로 보는 위치 차이(캔버스 좌표)입니다. 부동소수 반올림을 고침으로 읽지 않는다. */

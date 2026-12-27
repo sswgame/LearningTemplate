@@ -29,7 +29,7 @@ namespace sw::editor
      * @brief 타일셋 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 파일이 없으면 빈 타일셋(1 × 1 아틀라스)으로 시작하고, 읽지 못하면 열린 타일셋 · 고름 그대로다. 결과는 상태 줄에도 남는다.
      */
-    class TileSetEditModel : public EditorDocumentModel<TileSetContent>
+    class TileSetEditModel final : public EditorDocumentModel<TileSetContent>
     {
     public:
         TileSetEditModel();
