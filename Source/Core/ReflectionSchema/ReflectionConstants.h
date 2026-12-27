@@ -124,7 +124,7 @@ namespace sw
 #define REGISTER_FUNCTION_NET_ROLE( Name ) Name,
 #include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 
-#undef REGISTER_FUNCTION_NET_ROLE,
+#undef REGISTER_FUNCTION_NET_ROLE
     };
 
     /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식은 반사 코드 생성기가 이 글로 만든다. */

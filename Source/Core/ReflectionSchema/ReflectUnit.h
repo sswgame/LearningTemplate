@@ -79,7 +79,7 @@ namespace sw
         None,
 #define SW_REFLECT_UNIT_KIND( kind, name, dimension, toBase ) kind,
         SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_KIND )
-#undef SW_REFLECT_UNIT_KIND,
+#undef SW_REFLECT_UNIT_KIND
     };
 
     /** @brief 단위 하나 — 종류 · 철자 · 차원 · 기준 단위로의 배율(값 × 배율 = 기준 단위 값). */
