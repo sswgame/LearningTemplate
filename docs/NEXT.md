@@ -4,7 +4,7 @@
 
 ## 000. 차례
 
-- 검증 · push → 개명 · 폴더 이동(2 절) → GameFramework 층 재정리 → 폴더별 code-simplifier(2 절) → 검증 · push → 시험 틀 개편(5 절) · 성능 측정(0 절) → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
+- 검증 · push → 검증 시간 줄이기(구간별 측정 먼저 — 3 절 허브 복귀 멈춤, 5 절 "시나리오 실행 시간" · "전체 검증을 20 분") → 개명 · 폴더 이동(2 절, 남은 것은 `Engine/Data/Compression` 이동) → GameFramework 층 재정리(3 차를 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 시험 틀 개편(5 절) · 성능 측정(0 절) → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
 - GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`.
 
 ## 00. 진행 중인 물결
@@ -18,7 +18,6 @@
 ## 2. 개명 · 구조 정리
 
 - `InventoryCommand` 를 종류마다 `FUNCTION( Server )` 원격 호출로 옮긴다.
-- 화면 명령 함수가 값을 돌려주지 않아 사라진 "처리되지 않은 명령" 경고를 되살린다(메인 메뉴 · 목록에 없는 줄 단추 · 받지 않는 서버 줄).
 - `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
@@ -65,7 +64,7 @@
 
 - 실행 원형이 `usesSceneEffects` 를 직접 보는 4 곳(Highlight · Fog · Sky · LensFlare)을 표의 `_viewCondition` 으로 옮긴다.
 - 전체 검증을 20 분 안으로 줄인다.
-- 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기).
+- 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
 - `gv_timeScale` 을 직접 거는 시나리오 4 곳을 실행기 배속으로 옮긴다.
 - 1 배속과 8 배속의 판정을 대조한다.
 - 시험 틀 · 시나리오를 개편한다(시간 · 흔들림 · 중복, 층 나누기, 빠지는 단언 0).
@@ -109,7 +108,7 @@
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
 - 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
 - 화면 · 상거래 명령이 함수 이름으로 바뀐 것을 본다: 상거래 리플레이 골든(바이트 꼴이 바뀌었다), `CustomizationScreenTest` · `InventoryCommandTest`, 재생 막대.
-- 화면의 `onCommand` 사슬이 반사 함수로 바뀐 것을 본다: `ConfirmDialogTest`, 새 `REFLECT( Abstract )` 화면 8 곳의 반사 호출기, 옵션 메뉴의 닫기(`RequestClose`).
+- 화면의 `onCommand` 사슬이 반사 함수로 바뀐 것을 본다: `ConfirmDialogTest` · `MainMenuTest.CommandsOutsideTheStackAreRefused`, 새 `REFLECT( Abstract )` 화면 8 곳의 반사 호출기, 옵션 메뉴의 닫기(`RequestClose`).
 - 줄 명령이 함수 이름으로 바뀐 것을 본다: `DialogueScreensTest` · `ContentRulesScreenTest` · `GameMacroEditorTest`, 시나리오 `cash_shop` · `online_guild` · `online_guild_roles` · `growth` · `inventory_rules` · `court_case`.
 - `App --gather-text -loc-project=all` → `--check-text` 를 돌리고 `LifeCareerTest` 를 본다(키트 HUD 글이 현지화 표 키로 바뀌었다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
