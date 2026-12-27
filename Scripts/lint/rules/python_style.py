@@ -14,16 +14,17 @@ import ast
 import re
 from typing import Any, Iterable, Iterator, Mapping, Sequence
 
+from common.project_paths import SCRIPT_TEST_ROOT
 from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
 from lint.lint_rule import LintRule
 
-_MODULE_ROOTS = ("Scripts/", ".claude/hooks/")   # 모듈 이름은 이 폴더부터 센다(`sys.path` 에 드는 폴더)
+_MODULE_ROOTS = ("Scripts/", SCRIPT_TEST_ROOT, ".claude/hooks/")   # 모듈 이름은 이 폴더부터 센다(`sys.path` 에 드는 폴더 — 테스트는 쓰는 쪽으로만 센다)
 _OLD_TYPING_NAMES = frozenset({"Optional", "Union", "List", "Dict", "Set", "FrozenSet", "Tuple", "Type"})
 _OS_PATH_ONLY_NAMES = frozenset({"normpath", "relpath", "commonpath", "commonprefix", "expandvars", "splitext", "normcase", "sep"})   # pathlib 에 짝이 없다
 _MEASURED_REASON_RE = re.compile(r"(?=.*(?:os\.path|pathlib|Path\b)).*\d\s*(?:ms|µs|μs|초|배)")   # 재 본 수치가 있는 까닭 줄
 _TEXT_MODE_RE = re.compile(r"[rwaxt+]+\Z")
 _RUNNER_NAMES = frozenset({"main", "load_tests", "setUpModule", "tearDownModule"})   # 이름으로 부르는 쪽이 파이썬 관례 · unittest 다
-# `Scripts/` 폴더의 차례 — 제 폴더와 앞 폴더만 import 한다(docs/agents/FolderLayout.md 3 절). 테스트는 제 코드를 부르는 쪽까지 보므로 빼 둔다. 새 폴더는 여기에 자리를 정하고 들어온다.
+# `Scripts/` 폴더의 차례 — 제 폴더와 앞 폴더만 import 한다(docs/agents/FolderLayout.md 3 절). 테스트(`Test/Scripts/`)는 제 코드를 부르는 쪽까지 보므로 보지 않는다. 새 폴더는 여기에 자리를 정하고 들어온다.
 _FOLDER_ORDER = ("common", "network_sessions", "generators", "environment_setup", "assets", "lint", "packaging", "source_edit", "verify")
 
 _Function = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -178,7 +179,7 @@ def _extract_references(path: str, tree: ast.Module, list_node: list[ast.AST]) -
 def _find_order_problems(path: str, list_used: Iterable[Sequence[str]]) -> list[str]:
     """`Scripts/<폴더>/` 파일이 뒤 폴더를 import 하는 줄과, 차례에 없는 폴더."""
     list_part = path.split("/")
-    if list_part[0] != "Scripts" or len(list_part) < 3 or "tests" in list_part:
+    if list_part[0] != "Scripts" or len(list_part) < 3:
         return []
     if list_part[1] not in _FOLDER_ORDER:
         return [f"{path}: 폴더 `{list_part[1]}` 의 자리가 `_FOLDER_ORDER` 에 없다 — 하는 일이 맞는 폴더에 두거나 차례에 넣는다"]
@@ -250,11 +251,11 @@ class PythonStyleRule(LintRule):
 
         map_text = {"Scripts/common/__init__.py": "from .tool import add_path as _add_path\n", "Scripts/common/tool.py": "def add_path(): ...\ndef _split(): ...\n",
                     "Scripts/lint/a.py": "import common.tool as tool\ndef shown(): ...\ndef read(): ...\ndef patched(): ...\ndef listed(): ...\ndef main(): ...\n",
-                    "Scripts/lint/tests/test_a.py": 'from lint import a\na.shown()\nmock.patch.object(a, "read")\nmock.patch("lint.a.patched")\nfor name in ("listed",):\n    mock.patch.object(a, name)\n',
+                    "Test/Scripts/lint/test_a.py": 'from lint import a\na.shown()\nmock.patch.object(a, "read")\nmock.patch("lint.a.patched")\nfor name in ("listed",):\n    mock.patch.object(a, name)\n',
                     ".claude/hooks/hook.py": "def on_stop(): ...\n", ".claude/hooks/test_hook.py": "import hook\nmock.patch.multiple(hook, on_stop=1)\n"}
         assert evaluate(map_text) == [], evaluate(map_text)
         list_problem = evaluate({"Scripts/a.py": "def helper(): ...\n", "Scripts/d.py": "def _hidden(): ...\n", "Scripts/e.py": "import d\nd._hidden()\n"})
         assert [line.split(":")[0] for line in list_problem] == ["Scripts/a.py", "Scripts/d.py"] and "붙인다" in list_problem[0] and "뗀다" in list_problem[1], list_problem
         list_problem = evaluate({"Scripts/common/a.py": "def _run() -> None:\n    from lint.lint import x\n", "Scripts/lint/b.py": "import common.a\nfrom lint import c\n", "Scripts/lint/c.py": "from verify import d\n",
-                                 "Scripts/lint/tests/test_b.py": "from verify import d\n", "Scripts/verify/d.py": "import lint.b\n", "Scripts/other/e.py": "import re\n", "Scripts/__main__.py": "import verify.d\n"})
+                                 "Test/Scripts/lint/test_b.py": "from verify import d\n", "Scripts/verify/d.py": "import lint.b\n", "Scripts/other/e.py": "import re\n", "Scripts/__main__.py": "import verify.d\n"})
         assert [line.split(":")[0] for line in list_problem] == ["Scripts/common/a.py", "Scripts/lint/c.py", "Scripts/other/e.py"], list_problem

@@ -384,7 +384,7 @@
         "Scripts/common/git.py": "run_git_bytes 는 바이트를 넣고 바이트를 받는다(run_process 는 UTF-8 글로 읽는다) — git 입구다",
         "Scripts/verify/linux_run.py": "run_in_shell 은 셸 줄(파이프 · && · 리디렉션)과 check · stdout 인자를 받는 Linux 검증(linux_*.py)의 bash 입구다",
         "Scripts/verify/hot_reload_debug_check.py": "lldb 임베드 Python 안에서 도는 드라이버 글이라 Scripts 를 들여오지 못한다",
-        "Scripts/verify/tests/test_preflight.py": "자손을 남기는 자식 프로그램 글(python -c)이다 — 프로세스 트리 끊기를 테스트한다"
+        "Test/Scripts/verify/test_preflight.py": "자손을 남기는 자식 프로그램 글(python -c)이다 — 프로세스 트리 끊기를 테스트한다"
     },
     "_domainName": {
         "Source/Engine/Animation/Codec/RawAnimationCodec.h|raw": "애니메이션 코덱 이름이다(임포트 규칙 animationCodec 값). 원본 뿌리 도메인과 같은 낱말일 뿐이다",

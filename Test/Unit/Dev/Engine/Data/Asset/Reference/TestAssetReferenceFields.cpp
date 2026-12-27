@@ -325,7 +325,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 공통 사례 파일(`AssetReferenceCases.json`)의 글마다 파이썬 `extract_references`(`Scripts/assets/tests/test_asset_reference_cases.py`)와 같은 참조를 낸다
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일(`AssetReferenceCases.json`)의 글마다 파이썬 `extract_references`(`Test/Scripts/assets/test_asset_reference_cases.py`)와 같은 참조를 낸다
  * @details 칸 · 줄 · 자리 · 길이 · 경로를 견준다. GUID 참조는 색인의 일이라 파이썬이 내지 않으므로 견주지 않는다. 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )

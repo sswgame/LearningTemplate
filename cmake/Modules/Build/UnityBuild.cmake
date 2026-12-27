@@ -97,7 +97,7 @@ endfunction()
 #   결과는 부른 쪽의 `<OUT_PREFIX>_GROUPS`(묶음 이름 목록)와 `<OUT_PREFIX>_MEMBERS_<묶음 이름>`(그 묶음의 소스)다. 묶음 이름 `<열쇠>_<번호>` 가 유니티 파일 이름(`unity_<이름>_cxx.cxx`)이 된다.
 #   열쇠는 SOURCE_DIR 기준 경로의 앞 두 폴더(`Source/Engine` · `Test/Unit` · `Test/Framework`)이고, BINARY_DIR 아래의 생성 파일은 `Generated`, 그 밖(앞 두 폴더가 없는 경로 포함)은 `External` 이다.
 #   경로 순으로 자르므로 묶음 구성은 소스 목록 차례와 무관하다. 소스마다 돌지 않고 열쇠마다 목록을 걸러 자른다 — 소스마다 명령 스무 개씩 돌던 때는
-#   소스 5 천 개에서 구성 시간의 1/5(약 1 초)이 이 함수였다. `cmake -P` 로도 부른다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
+#   소스 5 천 개에서 구성 시간의 1/5(약 1 초)이 이 함수였다. `cmake -P` 로도 부른다(Test/Scripts/environment_setup/test_cmake_build_rules.py).
 # ------------------------------------------------------------------------------
 function(sw_compute_unity_groups_internal OUT_PREFIX SOURCE_DIR BINARY_DIR BATCH_SIZE)
 	set(${OUT_PREFIX}_GROUPS "" PARENT_SCOPE)

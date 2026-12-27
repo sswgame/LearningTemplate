@@ -28,7 +28,7 @@ _sys.pycache_prefix = str(_Path(__file__).resolve().parents[2] / _DIR_CACHE / "P
 # 그 git 을 부르는 자식(cmake · 셸)이 훅의 저장소를 가리킨다(임시 저장소 `git init` 이 공용 config 에 core.bare 를 썼다). 예전에는 git 을 띄우는 자리마다
 # 떼어 냈다(`run_git` 의 환경, 린트 자체 검사의 손 정리) — 한 자리라도 빠뜨리면 같은 결함이라 여기서 한 번 뗀다. 지금 커밋하는 인덱스를 봐야 하는
 # 커밋 훅 린트만 `git.run_git_in_hook_repository` 로 떼어 둔 값을 되돌려 쓴다. 이름은 `git rev-parse --local-env-vars`(git 이 서브모듈에 들어갈 때
-# 스스로 지우는 목록)와 같다 — 테스트 `common/tests/test_git.py` 가 그 출력과 견준다.
+# 스스로 지우는 목록)와 같다 — 테스트 `Test/Scripts/common/test_git.py` 가 그 출력과 견준다.
 # ------------------------------------------------------------------------------
 import os as _os
 

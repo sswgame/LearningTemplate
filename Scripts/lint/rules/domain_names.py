@@ -9,7 +9,7 @@ id 도메인 이름(`scratch` · 원본 뿌리 · `automation` · `autosave`)을
 
 - 보는 모양: 따옴표 바로 뒤가 도메인 이름 그대로이거나 `이름/` 으로 시작하는 리터럴. 주석은 보지 않는다.
 - `automation` · `autosave` 는 메타 키 · 환경설정 이름 같은 다른 뜻으로 흔히 쓰여 `이름/` 꼴(경로)만 본다. 나머지 역할은 이름 그대로도 본다.
-- 보는 곳: Source 의 C++ 와 Scripts 의 .py. 테스트(C++ 은 `is_test_path`, 스크립트는 `tests/` 폴더)는 기대 값을 글자로 적어 두므로 보지 않는다.
+- 보는 곳: Source 의 C++ 와 Scripts 의 .py. 테스트(`is_test_path` — 스크립트 테스트는 `Test/Scripts/`)는 기대 값을 글자로 적어 두므로 보지 않는다.
 - 같은 낱말의 다른 뜻(애니메이션 코덱 이름 `raw` 등)은 `Scripts/lint/tables/CodePatterns.json` 의 `_domainName`(`경로|리터럴` → 까닭)에 적는다.
 
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -95,7 +95,7 @@ class DomainNamesPart(RulePart):
 
     def selects(self, path: str) -> bool:
         in_cpp = path.startswith("Source/") and path.endswith(CPP_PAIR_SUFFIXES) and not is_test_path(path)
-        in_python = path.startswith("Scripts/") and path.endswith(".py") and "/tests/" not in path   # 스크립트 테스트는 `tests/` 폴더에 둔다
+        in_python = path.startswith("Scripts/") and path.endswith(".py")
         return in_cpp or in_python
 
     @functools.cached_property

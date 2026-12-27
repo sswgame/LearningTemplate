@@ -8392,7 +8392,7 @@
         "Source/Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component",
         "Source/Engine/Rendering/Graphics/RHI",
         "Source/Dev/Tools/Client/Render",
-        "Scripts/lint/tests/test_tidy.py"
+        "Test/Scripts/lint/test_tidy.py"
       ],
       "hint": "업계 뜻만 — DB · 저장소 백엔드(JDBC Driver: ISQLDriver · ICacheStoreDriver), 애니메이션 포즈 드라이버(언리얼 Pose Driver), 차량 운전자(VehicleDriverInput · KartAIDriver), GPU · 컴파일러 드라이버. 엔진이 부르거나 돌리는 쪽이라는 뜻으로는 쓰지 않는다: 엔진 루프가 부르는 창구는 IEngineRenderer · IEngineUI 꼴, 요청 · 대기 흐름은 …Controller, 상태 없는 정적 묶음은 …Util, 일괄 굽기는 …Cooker"
     },
@@ -8539,7 +8539,8 @@
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/assets/pack_files.py",
         "Scripts/generators/third_party_notices.py",
-        "Scripts/packaging"
+        "Scripts/packaging",
+        "Test/Scripts/packaging"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
@@ -8548,7 +8549,8 @@
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/assets/pack_files.py",
         "Scripts/generators/third_party_notices.py",
-        "Scripts/packaging"
+        "Scripts/packaging",
+        "Test/Scripts/packaging"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
@@ -8557,7 +8559,8 @@
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/assets/pack_files.py",
         "Scripts/generators/third_party_notices.py",
-        "Scripts/packaging"
+        "Scripts/packaging",
+        "Test/Scripts/packaging"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },

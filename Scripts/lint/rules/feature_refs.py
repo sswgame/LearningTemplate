@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from typing import Iterable, Mapping
 
 from common import cpp_text, project_constants
-from common.project_paths import CODE_ROOTS, is_test_path
+from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, is_test_path
 from common.cpp_text import CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, REFLECTED_ENTRY, DevRegistration, find_dev_registrations, find_reflected_dev_entries, is_reflection_input
 from common.content_layout import LAYOUT, SCENARIO_WATCH_USE
 from common.repo_index import LintScope, list_repo_files, open_facts
@@ -81,7 +81,7 @@ def _classify_path(relative: str) -> str | None:
         return "dict_header"
     if suffix in CONTENT_EXTENSIONS and LAYOUT.is_asset_path(relative):
         return "dict_content"
-    if relative.startswith(("Scripts/", "Test/Integration/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs.py":
+    if relative.startswith(("Scripts/", SCRIPT_TEST_ROOT, "Test/Integration/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs.py":
         return "dict_script"
     return None
 

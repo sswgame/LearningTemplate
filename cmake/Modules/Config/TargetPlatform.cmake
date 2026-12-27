@@ -3,7 +3,7 @@
 # @brief 대상 플랫폼 표 — 이름 · CMAKE_SYSTEM_NAME · vcpkg triplet 의 OS 낱말 · 모듈을 동적으로 올릴 수 있는가
 # @details 대상 플랫폼 이름은 project() 앞에서 정한다 — configure 생성기 한 프로세스(run-generators)가 그 이름으로 모듈을 해석한다(BuildOptions.cmake).
 #          그때는 CMAKE_SYSTEM_NAME 이 비어 있어 교차 프리셋이 준 vcpkg triplet, 없으면 호스트로 찾는다. project() 뒤에는 CMAKE_SYSTEM_NAME 으로 다시 찾아
-#          같은 줄인지 본다(OutputLayout.cmake). `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
+#          같은 줄인지 본다(OutputLayout.cmake). `cmake -P` 로도 부를 수 있게 함수만 둔다(Test/Scripts/environment_setup/test_cmake_build_rules.py).
 # ==============================================================================
 include_guard(GLOBAL)
 

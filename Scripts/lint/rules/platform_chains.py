@@ -35,7 +35,7 @@ import re
 from typing import Mapping, Sequence
 from common.cpp_text import get_line_of
 from common.host_platform import list_platform_folders
-from common.project_paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import RulePart, SourceFile
@@ -162,17 +162,17 @@ def _find_python_problems_in_text(path: str, text: str) -> list[str]:
         if path != PYTHON_GIT_ENTRANCE and PYTHON_DIRECT_GIT.search(code):
             list_problem.append(f"{path}:{line_number}: git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
                                " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다")
-        elif path.startswith("Scripts/") and PYTHON_DIRECT_PROCESS.search(code):
+        elif path.startswith(("Scripts/", SCRIPT_TEST_ROOT)) and PYTHON_DIRECT_PROCESS.search(code):
             list_problem.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
                                " 못 띄움을 결과 칸으로). 입구 구현이면 Scripts/lint/tables/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
     return list_problem
 
 
 def _is_build_file(path: str) -> bool:
-    """CMake · 스크립트 파일(뿌리 CMakeLists.txt, cmake/*.cmake, Source 의 CMakeLists.txt, Scripts 의 .py · .sh, .claude/hooks 의 .py)."""
+    """CMake · 스크립트 파일(뿌리 CMakeLists.txt, cmake/*.cmake, Source 의 CMakeLists.txt, Scripts 와 그 테스트의 .py · .sh, .claude/hooks 의 .py)."""
     return (path == "CMakeLists.txt" or (path.startswith("cmake/") and path.endswith(".cmake"))
             or (path.startswith(CODE_ROOTS) and path.endswith("/CMakeLists.txt"))
-            or (path.startswith(("Scripts/", ".claude/hooks/")) and path.endswith(".py") and "/__pycache__/" not in path)
+            or (path.startswith(("Scripts/", SCRIPT_TEST_ROOT, ".claude/hooks/")) and path.endswith(".py") and "/__pycache__/" not in path)
             or (path.startswith("Scripts/") and path.endswith(".sh")))
 
 
