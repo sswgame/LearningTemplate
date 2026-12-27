@@ -5,14 +5,14 @@
   클라이언트가 다 보고 나갈 때(로그 id `NetSessionSubsystem.NetSessionClientDisconnected`)까지 판을 이어 준다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_hidden_role_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutWall="180"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeout="180"/>
 	<DevCommand line="hiddenrole.freeze Director 1"/>
 	<Expect watch="HiddenRole.KnownSpecialRoles" equals="3"/>
-	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeoutWall="120"/>
+	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeout="120"/>
 	<Expect watch="HiddenRole.Meetings" equals="1"/>
-	<WaitUntil watch="HiddenRole.Voting" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.Voting" equals="1" timeout="60"/>
 	<Action name="Role.Use"/>
-	<WaitUntil watch="HiddenRole.LastEvent" is="NobodyEjected" timeoutWall="60"/>
+	<WaitUntil watch="HiddenRole.LastEvent" is="NobodyEjected" timeout="60"/>
 	<Expect watch="HiddenRole.Phase" is="Playing"/>
 	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="120"/>
 	<Pass/>

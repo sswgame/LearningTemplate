@@ -5,9 +5,9 @@
   자리를 받기 전의 입력은 클라이언트가 버리므로 키를 누른 채 기다린다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_area_survival_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="AreaSurvival.HUD" equals="1" timeoutWall="180"/>
+	<WaitUntil watch="AreaSurvival.HUD" equals="1" timeout="180"/>
 	<Press slot="Key.W"/>
-	<WaitUntil watch="AreaSurvivalNet.RemoteCommands" atLeast="1" timeoutWall="180"/>
+	<WaitUntil watch="AreaSurvivalNet.RemoteCommands" atLeast="1" timeout="180"/>
 	<Release slot="Key.W"/>
 	<Expect watch="Log.Count" key="AreaSurvivalNet.Desync" equals="0"/>
 	<Pass/>

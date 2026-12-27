@@ -7,20 +7,20 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_appeal1 hub_appeal1_pw_1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="online.disconnect"/>
-	<WaitUntil watch="Hub.AccountResult" is="AccountSuspended" timeoutWall="90"/>
+	<WaitUntil watch="Hub.AccountResult" is="AccountSuspended" timeout="90"/>
 	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
 	<DevCommand line="hub.online.appeal read"/>
-	<WaitUntil watch="Hub.AppealCount" equals="0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AppealCount" equals="0" timeout="30"/>
 	<DevCommand line="hub.online.appeal submit Suspend first"/>
-	<WaitUntil watch="Hub.AppealCount" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AppealCount" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.appeal submit Suspend second"/>
-	<WaitUntil watch="Hub.AppealCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AppealCount" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.appeal submit Suspend third"/>
-	<WaitUntil watch="Hub.AppealCount" equals="3" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AppealCount" equals="3" timeout="30"/>
 	<DevCommand line="hub.online.appeal submit Suspend fourth"/>
-	<WaitUntil watch="Hub.AccountResult" is="AppealLimitReached" timeoutWall="30"/>
+	<WaitUntil watch="Hub.AccountResult" is="AppealLimitReached" timeout="30"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

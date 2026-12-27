@@ -8,31 +8,31 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.friend list"/>
 	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.friend request hub_dev2"/>
-	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="90"/>
 	<DevCommand line="hub.online.party create"/>
-	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.PartyMemberCount" equals="1"/>
 	<DevCommand line="hub.online.party invite"/>
-	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Hub.PartyMemberCount" equals="2" timeoutWall="90"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.PartyMemberCount" equals="2" timeout="90"/>
 	<!-- ② -->
 	<Expect watch="Hub.PartyQueued" equals="0"/>
 	<DevCommand line="hub.online.party queue arena_squad"/>
-	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Hub.PartyQueued" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.PartyQueued" equals="1" timeout="30"/>
 	<!-- ③ -->
 	<DevCommand line="hub.online.party unqueue"/>
-	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Hub.PartyQueued" equals="0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.PartyQueued" equals="0" timeout="30"/>
 	<!-- ④ -->
 	<DevCommand line="hub.online.party kick 1"/>
-	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Hub.PartyMemberCount" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.PartyMemberCount" equals="1" timeout="30"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

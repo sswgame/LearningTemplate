@@ -7,8 +7,8 @@
 <Scenario name="game.testbed.netpair.hide_seek_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Intent pawn="PaintSeeker" move="-1,0" frames="60"/>
 	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-2" timeoutFrames="120"/>
-	<WaitUntil watch="Object.X" target="PaintHider" atLeast="4" timeoutWall="180"/>
-	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Object.X" target="PaintHider" atLeast="4" timeout="180"/>
+	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeout="60"/>
 	<Intent pawn="PaintSeeker" move="-1,0" frames="45"/>
 	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-5" timeoutFrames="120"/>
 	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="120"/>

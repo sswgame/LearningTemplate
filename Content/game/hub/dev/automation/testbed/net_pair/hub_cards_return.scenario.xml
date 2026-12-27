@@ -10,17 +10,17 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick1 hub_kick1_pw_1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="60"/>
 	<DevCommand line="hub.cards join"/>
-	<WaitUntil watch="Hub.CardsStarted" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.CardsStarted" equals="1" timeout="90"/>
 	<Expect watch="Hub.CardsSeat" equals="0"/>
-	<WaitUntil watch="Hub.CardsHand" atLeast="7" timeoutWall="20"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.CardsHand" atLeast="7" timeout="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="30"/>
 	<DevCommand line="hub.cards draw"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeoutWall="20"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="0" timeout="20"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="30"/>
 	<Expect watch="Hub.CardsActions" atLeast="2"/>
 	<Store watch="Hub.CardsSeat" as="seat"/>
 	<Store watch="Hub.CardsHand" as="hand"/>
@@ -28,19 +28,19 @@
 	<DevCommand line="net.emulation spike 30"/>
 	<WaitUntil watch="Log.Count" key="Hub.ServerLost" atLeast="1" timeoutWall="30"/>
 	<WaitUntil watch="Log.Count" key="Net.SessionConnected" atLeast="2" timeoutWall="30"/>
-	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeoutWall="30"/>
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="20"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="20"/>
 	<Expect watch="Hub.CardsSeat" sameAs="seat"/>
 	<Expect watch="Hub.CardsHand" sameAs="hand"/>
 	<Expect watch="Hub.CardsActions" sameAs="actions"/>
 	<DevCommand line="hub.cards draw"/>
-	<WaitUntil watch="Hub.CardsActions" differsFrom="actions" timeoutWall="20"/>
-	<WaitUntil watch="Hub.CardsHand" differsFrom="hand" timeoutWall="20"/>
+	<WaitUntil watch="Hub.CardsActions" differsFrom="actions" timeout="20"/>
+	<WaitUntil watch="Hub.CardsHand" differsFrom="hand" timeout="20"/>
 	<Expect watch="Hub.CardsRejected" equals="0"/>
 	<!-- 짝이 이어서 뽑으면 다시 내 차례다. 둘 다 떠난 탁자를 서버가 닫는지는 실행기가 서버 로그로 본다 -->
-	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.CardsMyTurn" equals="1" timeout="60"/>
 	<DevCommand line="hub.cards leave"/>
-	<WaitUntil watch="Hub.CardsSeat" equals="-1" timeoutWall="10"/>
+	<WaitUntil watch="Hub.CardsSeat" equals="-1" timeout="10"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

@@ -10,66 +10,66 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.friend list"/>
 	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
 	<DevCommand line="hub.online.friend request hub_dev2"/>
 	<WaitUntil watch="Log.Count" key="Hub.FriendRequested" atLeast="1" timeoutWall="30"/>
-	<WaitUntil watch="Hub.FriendCount" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="90"/>
 	<!-- ② -->
-	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.OnlineMailCount" equals="1" timeout="60"/>
 	<DevCommand line="hub.online.claimall"/>
-	<WaitUntil watch="Hub.OnlineGold" equals="100" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="100" timeout="30"/>
 	<!-- ③ -->
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Open" timeout="30"/>
 	<DevCommand line="hub.online.trade offer 40"/>
-	<WaitUntil watch="Hub.TradeOwnOffer" equals="40" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeOwnOffer" equals="40" timeout="30"/>
 	<DevCommand line="hub.online.trade lock"/>
-	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.trade confirm"/>
-	<WaitUntil watch="Hub.TradeSettledCount" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="1" timeout="30"/>
 	<Expect watch="Hub.PeopleRefusedCount" equals="0"/>
 	<!-- ④ 장비 개체: 서버가 발행한 강화 · 장착 장비만 상태가 실려 있다. 귀속 장비는 올릴 때 거절되고, 귀속이 아닌 장비는 넘어가 지갑에서 사라진다. -->
 	<DevCommand line="hub.online.wallet"/>
-	<WaitUntil watch="Hub.OnlineEquipment" key="blade_rune" is="blade_rune+2 gem_nova,gem_ward" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineEquipment" key="blade_rune" is="blade_rune+2 gem_nova,gem_ward" timeout="30"/>
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Open" timeout="30"/>
 	<DevCommand line="hub.online.trade offer item blade_master"/>
-	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="1" timeout="30"/>
 	<Expect watch="Hub.TradeRefusal" is="NotTradable"/>
 	<DevCommand line="hub.online.trade offer item blade_rune"/>
-	<WaitUntil watch="Hub.TradeOwnItem" is="blade_rune+2 gem_nova,gem_ward" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeOwnItem" is="blade_rune+2 gem_nova,gem_ward" timeout="30"/>
 	<DevCommand line="hub.online.trade lock"/>
-	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.trade confirm"/>
-	<WaitUntil watch="Hub.TradeSettledCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.wallet"/>
-	<WaitUntil watch="Hub.OnlineEquipment" key="blade_rune" is="none" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineEquipment" key="blade_rune" is="none" timeout="30"/>
 	<!-- ④' 정식 발행: 상점에서 산 장비(25 골드)는 서버가 개체로 발행한다 — 인벤토리에 서버 칸으로 뜨고 그 칸으로 거래한다 -->
 	<DevCommand line="hub.online.buy targeting_core"/>
-	<WaitUntil watch="Hub.OnlineGold" equals="35" timeoutWall="30"/>
-	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGold" equals="35" timeout="30"/>
+	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Open" timeout="30"/>
 	<DevCommand line="hub.online.trade offer item squad_targeting_core"/>
-	<WaitUntil watch="Hub.TradeOwnItem" is="squad_targeting_core+0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeOwnItem" is="squad_targeting_core+0" timeout="30"/>
 	<DevCommand line="hub.online.trade lock"/>
-	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeLockedCount" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.trade confirm"/>
-	<WaitUntil watch="Hub.TradeSettledCount" equals="3" timeoutWall="30"/>
-	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="0" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeSettledCount" equals="3" timeout="30"/>
+	<WaitUntil watch="Hub.OnlineBag" target="Player" key="squad_targeting_core" equals="0" timeout="30"/>
 	<!-- ⑤ -->
 	<DevCommand line="hub.online.trade invite hub_dev2"/>
-	<WaitUntil watch="Hub.TradeState" is="Open" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Open" timeout="30"/>
 	<DevCommand line="hub.online.trade offer 100"/>
-	<WaitUntil watch="Hub.TradeOwnOffer" equals="100" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeOwnOffer" equals="100" timeout="30"/>
 	<DevCommand line="hub.online.trade lock"/>
-	<WaitUntil watch="Hub.PeopleRefusedCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="2" timeout="30"/>
 	<Expect watch="Hub.TradeRefusal" is="InsufficientFunds"/>
 	<DevCommand line="hub.online.trade cancel"/>
-	<WaitUntil watch="Hub.TradeState" is="Cancelled" timeoutWall="30"/>
+	<WaitUntil watch="Hub.TradeState" is="Cancelled" timeout="30"/>
 	<Expect watch="Hub.TradeSettledCount" equals="3"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

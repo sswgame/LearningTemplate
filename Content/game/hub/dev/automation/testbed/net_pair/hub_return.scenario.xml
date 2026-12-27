@@ -16,7 +16,7 @@
 	<Expect watch="Hub.Defeats" equals="2"/>
 	<Expect watch="Log.Count" key="Hub.CallRejected" equals="0"/>
 	<DevCommand line="hub.flood 60"/>
-	<WaitUntil watch="Hub.ResultCount" atLeast="20" timeoutWall="20"/>
+	<WaitUntil watch="Hub.ResultCount" atLeast="20" timeout="20"/>
 	<WaitUntil watch="Log.Count" key="Hub.CallRejected" atLeast="15" timeoutWall="20"/>
 	<Expect watch="Hub.ResultCount" atMost="45"/>
 	<Expect watch="Hub.NetRole" is="Client"/>
