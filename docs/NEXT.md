@@ -35,7 +35,7 @@
   - `PawnComponent::findOwnerButton` 호출(버튼 이름과 번호를 함께 든 반사 값 형식)
   - `MaterialPacking.cpp` 의 크기 → 셰이더 타입 갈래
   - 열거와 표를 따로 적는 곳, CMake 명단, 띠 구조 버퍼, 손 표 단언, `kFeaturePassTable`, `XMLCatalog` 키트의 카탈로그 원소
-- 끝 표식을 "적지 않음" 값으로 쓰는 칸(`ActionTrigger::Count`, `ENUM( Invalid = Count )`)을 `optional` 이나 실제 열거자로 바꾼다.
+- 리플렉션 칸 밖에서 끝 표식 `Count` 를 "없음" 으로 쓰는 곳을 `optional` 로 바꾼다: 멤버 9 곳, 모르는 버튼을 `Count` 로 돌려주는 조회 함수 7 개(목록은 `af4bb42be7b` 본문의 남은 것).
 - 진행 파일: BossRaid · Survivors · BeastHunt · MechArena · ActionPlatformer · ExtractionRaid 디렉터의 시작 검사 테스트를 넣는다.
 - 진행 파일: 저장소 열기를 `GameInstance` 로 올리거나 테스트만 쓰는 생성자를 지운다.
 - 진행 파일: 깨진 파일(상태 머리가 다른 바이트)을 읽는 테스트를 넣고 `CommonStructures.md` 에 저장하는 디렉터의 규칙을 적는다.
@@ -70,8 +70,6 @@
 
 - 렌더 패스 다섯 종류(DepthPrepass · MeshOutline · MeshOutlineDepth · Distortion · WeightedTransparent)를 지오메트리 원형 하나로 합치고, 옛 클래스 이름을 가리키는 셰이더 주석을 고친다.
 - 전체 검증을 20 분 안으로 줄인다.
-- `read_gpu_plan` 이 바뀐 입력이 자체 테스트뿐이면 그 `Scripts.*` 항목만 돌리게 한다.
-- 구성 명령에 `-DSW_UNITY_VERIFIED_COMMIT` 을 잇고 `test_preflight.py` 를 맞춘다.
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기).
 - `gv_timeScale` 을 직접 거는 시나리오 4 곳을 실행기 배속으로 옮긴다.
 - 1 배속과 8 배속의 판정을 대조한다.
