@@ -3533,7 +3533,6 @@ namespace sw
         VkResult result = vkEndCommandBuffer( job._commandBuffer );
         if ( result == VK_SUCCESS && job.isCopyQueue() )
             result = vkEndCommandBuffer( job._acquireCommandBuffer );
-        uint64 serial{ 0 };
         if ( result == VK_SUCCESS )
         {
             VkSubmitInfo submitInfo{};
@@ -3575,10 +3574,8 @@ namespace sw
             }
             // 시리얼은 큐에 낸 직후 같은 락 안에서 매긴다 — 락 밖에서 매기면 시리얼 순서가 큐 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다(계약 5).
             if ( result == VK_SUCCESS )
-                serial = _transferFenceQueue.enqueue( std::move( job ) ); // 이제 펜스 줄이 작업(펜스)을 든다
+                return _transferFenceQueue.enqueue( std::move( job ) ); // 이제 펜스 줄이 작업(펜스)을 든다
         }
-        if ( serial != 0 )
-            return serial;
         reportQueueResult( static_cast<int32>( result ), pWhere );
         recycleTransferJob( std::move( job ) );
         return 0;

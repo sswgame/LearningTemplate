@@ -91,12 +91,14 @@ namespace sw
                         (void)item._lifetime.update( deltaTime );
                     const bool bAlive   = bPaused || item._lifetime.isActive();
                     const bool bVisible = uniqueDisabled.find( item._category ) == uniqueDisabled.end();
-                    if ( bVisible && bAlive )
-                        outListVisible.push_back( item );
-                    else if ( bVisible )
-                        outListVisible.push_back( std::move( item ) );
                     if ( bAlive == false )
+                    {
+                        if ( bVisible )
+                            outListVisible.push_back( std::move( item ) );
                         continue;
+                    }
+                    if ( bVisible )
+                        outListVisible.push_back( item );
                     if ( keepCount != index )
                         inoutList[keepCount] = std::move( item );
                     ++keepCount;
