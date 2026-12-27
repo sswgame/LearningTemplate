@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Input/EditorFileDrop.h"
+#include "Editor/Common/Input/EditorLayoutStability.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -84,13 +85,8 @@ namespace sw::editor
         HitSample                                  _hitSample{};
         uint32                                     _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
         uint32                                     _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
-        uint64                                     _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
-        uint32                                     _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
-        uint32                                     _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
-        uint32                                     _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
-        uint32                                     _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
-        uint32                                     _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
-        vector<WindowPlace>                        _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
+        EditorLayoutStability                      _layoutStability{};              ///< 창 배치 서명(`sampleLayoutSignature`)의 프레임 표본과 기다림 번호(`isLayoutStableAfter`)
+        vector<WindowPlace>                        _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(배치 서명의 재료) — 바뀐 창을 이름으로 알린다
         string                                     _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
         string                                     _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
         float2                                     _heldMousePosition{};
@@ -624,22 +620,19 @@ namespace sw::editor
     uint32 EditorAutomationInput::beginStabilityWait()
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        if ( pState == nullptr )
-            return 0;
-        return ++pState->_stabilityWaitSerial;
+        return pState != nullptr ? pState->_layoutStability.beginWait() : 0;
     }
 
     uint32 EditorAutomationInput::getStabilityWaitSerial()
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        return pState != nullptr ? pState->_stabilityWaitSerial : 0;
+        return pState != nullptr ? pState->_layoutStability.getWaitSerial() : 0;
     }
 
     bool EditorAutomationInput::isLayoutStableAfter( uint32 waitSerial )
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        // 같은 두 표본 중 앞 것의 번호가 기다림 번호 이상이면 뒤 것도 그렇다(번호는 줄지 않는다).
-        return pState != nullptr && waitSerial != 0 && pState->_stablePairTag >= waitSerial;
+        return pState != nullptr && pState->_layoutStability.isStableAfter( waitSerial );
     }
 
     string EditorAutomationInput::describeLastLayoutChange()
@@ -687,18 +680,8 @@ namespace sw::editor
                 static_cast<uint8>( bMouseDown ), static_cast<uint8>( ImGui::IsMousePosValid() )
             };
 
-            // 바로 앞 프레임의 배치다 — 그 프레임이 열릴 때 찍은 번호를 붙인다. 그다음 이번에 여는 프레임에 지금 번호를 찍는다.
-            vector<EditorAutomationInputInternal::WindowPlace> listPlace;
-            const uint64                                       signature     = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
-            const bool                                         bLayoutStayed = state._layoutFrame + 1 >= frame && state._layoutSignature == signature;
-            if ( state._layoutSignature != signature )
-                state._lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( state._listWindowPlace, listPlace );
-            state._listWindowPlace = std::move( listPlace );
-            state._stablePairTag   = bLayoutStayed ? state._layoutTag : 0;
-            state._layoutSignature = signature;
-            state._layoutFrame     = frame;
-            state._layoutTag       = state._openFrameTag;
-            state._openFrameTag    = state._stabilityWaitSerial;
+            // 이번에 여는 프레임에 지금 기다림 번호를 찍는다. 그 배치는 프레임을 닫은 뒤에 뜬다(`sampleClosedFrame`).
+            state._layoutStability.openFrame();
         }
         if ( state._bHoldMouse )
         {
@@ -759,6 +742,18 @@ namespace sw::editor
             }
         }
         listEvent.erase( listEvent.begin(), listEvent.begin() + static_cast<ptrdiff_t>( consumedCount ) );
+    }
+
+    void EditorAutomationInput::sampleClosedFrame()
+    {
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
+        if ( pState == nullptr || pState->_bEnabled == false )
+            return;
+        vector<EditorAutomationInputInternal::WindowPlace> listPlace;
+        const uint64                                       signature = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
+        if ( pState->_layoutStability.closeFrame( static_cast<uint32>( ImGui::GetFrameCount() ), signature ) )
+            pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_listWindowPlace, listPlace );
+        pState->_listWindowPlace = std::move( listPlace );
     }
 } // namespace sw::editor
 
