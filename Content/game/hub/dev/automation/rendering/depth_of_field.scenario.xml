@@ -22,8 +22,9 @@
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="dof_forward_pinhole.ppm"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.Tonemap" atLeast="1"/> <!-- 계측이 도는지의 대조 — 이것 없이 0 은 판정이 되지 않는다 -->
-	<Expect watch="Profile.ScopeCalls" key="GPU.DepthOfField" equals="0"/>
+	<!-- GPU 구간은 타임스탬프가 읽힌 창에만 값이 있다(몇 프레임 늦다) — 그 창을 기다린다. 0 도 읽힌 창의 0 이다 -->
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.Tonemap" atLeast="1" timeoutFrames="60"/> <!-- 계측이 도는지의 대조 -->
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthOfField" equals="0" timeoutFrames="60"/>
 
 	<!-- ② 렌즈 -->
 	<LoadScene path="guid:7a0de4c1b35f4892a6c97d08e1f253b4" timeoutFrames="600"/>
@@ -33,7 +34,7 @@
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="dof_forward_lens.ppm"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.DepthOfField" atLeast="1"/>
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthOfField" atLeast="1" timeoutFrames="60"/>
 	<Variable name="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>

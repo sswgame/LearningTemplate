@@ -15,13 +15,14 @@
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_toon_base.ppm"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.BloomDownsample" atLeast="1"/> <!-- 구간은 한 번 돈 뒤에야 값이 있다 — 툰의 0 은 이것과 견준 값이다 -->
+	<!-- GPU 구간은 타임스탬프가 읽힌 창에만 값이 있다(몇 프레임 늦다) — 그 창을 기다린다. 구간은 한 번 돈 뒤에야 등록되므로 툰의 0 은 이것과 견준 값이다 -->
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.BloomDownsample" atLeast="1" timeoutFrames="60"/>
 	<Variable name="gv_renderPipeline" value="guid:837602e3f0ec0ab81f9dabe06e535ad7"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_toon.ppm"/>
 	<WaitUntil watch="Profile.ScopeCalls" key="GPU.Tonemap" atLeast="1" timeoutFrames="60"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.BloomDownsample" equals="0"/>
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.BloomDownsample" equals="0" timeoutFrames="60"/>
 	<DevCommand line="gpu.timings off"/>
 	<ExpectImagesDiffer first="forward_toon_base.ppm" second="forward_toon.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 	<ExpectImage file="forward_toon.ppm" golden="forward_toon"/>
