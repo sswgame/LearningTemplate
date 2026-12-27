@@ -1,13 +1,18 @@
-// ShaderCookDomainsTest — 쿠킹 검사가 보는 도메인은 쿠커의 요청에서 나온다. ShaderCookWebLossTest — 웹 쿠킹은 빠진 텍스처 읽기를 적는다(nogpu).
+// ShaderCookDomainsTest — 쿠킹 검사가 보는 도메인은 쿠커의 요청에서 나온다. ShaderBakeVariantsTest — 개발 굽기는 장치마다 청할 변형을 모두 든다. ShaderCookWebLossTest — 웹 쿠킹은 빠진 텍스처 읽기를 적는다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
 #include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -55,6 +60,51 @@ SW_TEST_CASE( ShaderCookDomainsTest, ShadersFolderCaseDoesNotDropTheDomain )
     ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
     const vector<string> listExpected{ "game" };
     SW_EXPECT_TRUE( listDomain == listExpected );
+}
+
+/**
+ * @brief [ShaderBakeVariantsTest] 개발 굽기의 목록은 런타임이 그 백엔드의 어느 장치에서든 청할 변형을 든다 — 능력이 있는 장치의 것(define 이 는다)과 없는 장치의 것
+ * @details 결함(`002d755795a`): 굽기가 장치 능력으로 붙는 define(11_1 이상 DX11 장치의 메시지 링 자리)을 몰라 그 변형이 캐시에 없었고, 실행은 캐시 미스를 컴파일하지 않아 패스가 서지 않았다.
+ *          런타임이 붙이는 함수(`RHIShaderRequest::applyDeviceDefines`)로 두 장치의 요청을 만들어 목록에 있는지 본다. 앞 단계가 버퍼에 못 쓰는 장치는 메시지 define 을 떼므로
+ *          그 변형은 define 없는 요청의 것이다.
+ */
+SW_TEST_CASE( ShaderBakeVariantsTest, ListHoldsWhatEitherDeviceAsksFor )
+{
+    vector<ShaderCookRequest> listRequest( 2 );
+    for ( ShaderCookRequest& request : listRequest )
+    {
+        request._shaderPath = "engine/shaders/surface/forward_lit.hlsl";
+        request._entryPoint = "VSMain";
+        request._stage      = ShaderStage::Vertex;
+    }
+    listRequest[0]._listPermutation = { kGPUMessagesDefine };
+    const vector<RHIBackend>  listBackend{ RHIBackend::DirectX11, RHIBackend::DirectX12 };
+    vector<ShaderCompileDesc> listBaked;
+    ShaderBatchCooker::collectBakeVariants( listRequest, listBackend, listBaked );
+
+    const auto hasDefine = []( const ShaderCompileDesc& desc, const utf8* pName )
+    { return VectorUtil::findBy<&ShaderMacroDefine::_name>( desc._listDefine, string_view( pName ) ) != nullptr; };
+    RHICapabilities weakDevice; // 앞 단계가 버퍼에 쓰지 못하는 장치
+    weakDevice._bVertexPipelineShaderWrites = SW_FALSE;
+    for ( const RHIBackend backend : listBackend )
+    {
+        for ( const RHICapabilities& capabilities : { RHIAvailability::getStaticCapabilities( backend ), weakDevice } )
+        {
+            ShaderCompileDesc asked = ShaderCooker::makeCompileDesc( ShaderSourceID{ listRequest[0]._shaderPath }, listRequest[0]._entryPoint, listRequest[0]._stage, backend, ShaderEnginePolicy::capture(),
+                                                                     listRequest[0]._listPermutation );
+            RHIShaderRequest::applyDeviceDefines( asked, capabilities );
+            const bool bBaked = ContainerUtil::containsIf( listBaked, [&asked, &hasDefine]( const ShaderCompileDesc& baked )
+            {
+                const bool bSameMessages = hasDefine( baked, kGPUMessagesDefine ) == hasDefine( asked, kGPUMessagesDefine );
+                const bool bSameRing     = hasDefine( baked, kGPUMessagesBehindTargetsDefine ) == hasDefine( asked, kGPUMessagesBehindTargetsDefine );
+                return baked._targetFormat == asked._targetFormat && bSameMessages && bSameRing;
+            } );
+            SW_EXPECT_TRUE_MSG( bBaked, ShaderCooker::getSubfolderForFormat( backend ) );
+        }
+    }
+    // 능력이 있는 DX11 장치의 요청은 링 자리 define 이 는 변형이다(이 줄이 지면 위 반복이 기본 변형만 보고 지나간 것이다).
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listBaked, [&hasDefine]( const ShaderCompileDesc& baked )
+    { return baked._targetFormat == RHIBackend::DirectX11 && hasDefine( baked, kGPUMessagesBehindTargetsDefine ); } ) );
 }
 
 /**
