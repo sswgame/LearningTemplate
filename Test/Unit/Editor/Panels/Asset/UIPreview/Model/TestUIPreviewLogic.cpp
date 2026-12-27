@@ -460,7 +460,7 @@ SW_TEST_CASE( UIPreviewLogicTest, AnchorPresetIsFoundFromTheSlotOrNotAtAll )
     slot._anchorMax = float2{ 1.0f, 1.0f };
     SW_EXPECT_TRUE( UIPreviewLogic::findAnchorPreset( slot ) == UIPreviewAnchorPreset::StretchAll );
     slot._anchorMin = float2{ 0.25f, 0.25f };
-    SW_EXPECT_TRUE( UIPreviewLogic::findAnchorPreset( slot ) == UIPreviewAnchorPreset::Count );
+    SW_EXPECT_FALSE( UIPreviewLogic::findAnchorPreset( slot ).has_value() );
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, ParentLocalRectSubtractsTheParentPosition )

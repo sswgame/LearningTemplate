@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <limits>
 
 struct ImFont;
 struct ImVec2;
@@ -723,6 +724,17 @@ namespace sw::editor
         static bool comboEnum( EditorWidgetID id, E& inoutValue )
         {
             int64 value = static_cast<int64>( inoutValue );
+            if ( comboEnum( id, EnumNameCache::findEnumInfo<E>(), value ) == false )
+                return false;
+            inoutValue = static_cast<E>( value );
+            return true;
+        }
+        /** @brief 지금 값이 어느 열거자도 아닐 수 있는 칸입니다(슬롯 값에서 거꾸로 찾은 프리셋). 비어 있으면 모르는 값으로 보이고, 고르면 채우고 true 입니다. */
+        template <typename E>
+        static bool comboEnum( EditorWidgetID id, optional<E>& inoutValue )
+        {
+            // 빈 값은 어느 열거자와도 같지 않은 수로 넘긴다 — 선택지에 표시가 붙지 않고 미리 보기 글이 모르는 값이 된다.
+            int64 value = inoutValue.has_value() ? static_cast<int64>( *inoutValue ) : std::numeric_limits<int64>::min();
             if ( comboEnum( id, EnumNameCache::findEnumInfo<E>(), value ) == false )
                 return false;
             inoutValue = static_cast<E>( value );

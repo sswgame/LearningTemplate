@@ -88,9 +88,9 @@ SW_TEST_CASE( InputMapXMLTest, BindingKindTableRowsMatchKinds )
     {
         const string_view name{ BindingKinds::toName( kind ) };
         SW_EXPECT_FALSE( name.empty() );
-        const BindingKind parsed       = BindingKinds::fromName( name );
-        const bool        bSharedName  = kind == BindingKind::Shortcut && parsed == BindingKind::SingleSlot;
-        const bool        bNameMatches = parsed == kind || bSharedName;
+        const optional<BindingKind> parsed       = BindingKinds::fromName( name );
+        const bool                  bSharedName  = kind == BindingKind::Shortcut && parsed == BindingKind::SingleSlot;
+        const bool                  bNameMatches = parsed == kind || bSharedName;
         SW_EXPECT_TRUE( bNameMatches );
         const optional<uint32> rebindSlot = BindingKinds::findRebindSlotIndex( kind );
         SW_EXPECT_TRUE( rebindSlot.has_value() == false || *rebindSlot < BindingKinds::getConflictSlotCount( kind ) );

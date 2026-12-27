@@ -9,6 +9,7 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -66,15 +67,15 @@ namespace sw
             result._bits = _bits & other._bits;
             return result;
         }
-        /** @brief 집합에 든 값이 가장 작은 종류입니다. 비어 있으면 `Count` 입니다. */
-        constexpr SceneDataKind getFirstKind() const
+        /** @brief 집합에 든 값이 가장 작은 종류입니다. 빈 집합이면 비어 있습니다. */
+        [[nodiscard]] optional<SceneDataKind> findFirstKind() const
         {
             for ( const SceneDataKind kind : EnumRange<SceneDataKind>{} )
             {
                 if ( ( _bits & toBit( kind ) ) != 0 )
                     return kind;
             }
-            return SceneDataKind::Count;
+            return nullopt;
         }
 
     private:

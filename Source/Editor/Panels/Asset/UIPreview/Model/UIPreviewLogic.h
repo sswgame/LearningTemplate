@@ -261,8 +261,8 @@ namespace sw::editor
         [[nodiscard]] static bool applySlotDrag( WidgetLayoutSlot& inoutSlot, UIPreviewSlotHandle handle, const float2& deltaUI );
         /** @brief 사각형 @p box 위 손잡이 @p handle 의 가운데입니다. 옮기기는 사각형 가운데, 나머지는 그 변의 가운데입니다. */
         static float2 getSlotHandleCenter( UIPreviewSlotHandle handle, const UIRect& box );
-        /** @brief 슬롯의 앵커와 똑같은 프리셋입니다. 맞는 것이 없으면 `UIPreviewAnchorPreset::Count` 입니다. */
-        static UIPreviewAnchorPreset findAnchorPreset( const WidgetLayoutSlot& slot );
+        /** @brief 슬롯의 앵커와 똑같은 프리셋입니다. 맞는 것이 없으면 비어 있습니다. */
+        [[nodiscard]] static optional<UIPreviewAnchorPreset> findAnchorPreset( const WidgetLayoutSlot& slot );
         /** @brief 위젯의 지금 사각형을 부모 왼쪽 위 원점으로 옮깁니다(`applyAnchorPreset` 의 입력). 부모가 있어야 합니다. */
         static UIRect makeParentLocalRect( const Widget& widget );
         /** @brief 앵커 프리셋 @p preset 의 앵커 값입니다. 범위 밖이면 좌상(0, 0)입니다. */

@@ -87,13 +87,13 @@ namespace sw
         const bool                bWellSized = listField.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
-        const RHIBackend            format       = ShaderCooker::getFormatForSubfolder( listField[0] );
+        const optional<RHIBackend>  format       = ShaderCooker::findFormatForSubfolder( listField[0] );
         const optional<ShaderStage> stage        = Internal::findStage( listField[1] );
-        const bool                  bKnownTarget = format != RHIBackend::Count && stage.has_value();
+        const bool                  bKnownTarget = format.has_value() && stage.has_value();
         if ( bKnownTarget == false || listField[2].empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
-        desc._targetFormat = format;
+        desc._targetFormat = *format;
         desc._stage        = *stage;
         desc._source       = ShaderSourceID{ listField[2] };
         desc._entryPoint   = string( listField[3] );

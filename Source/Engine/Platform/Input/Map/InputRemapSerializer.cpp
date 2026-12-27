@@ -267,7 +267,10 @@ namespace sw
 
             static void readElement( const XMLNode& element, const ActionContext& context )
             {
-                switch ( BindingKinds::fromName( string_view{ element.getName() } ) )
+                const optional<BindingKind> kind = BindingKinds::fromName( string_view{ element.getName() } );
+                if ( kind.has_value() == false )
+                    return; // 모르는 원소는 readAction 이 오류로 적었다
+                switch ( *kind )
                 {
                     case BindingKind::SingleSlot:
                     case BindingKind::Shortcut:
@@ -346,7 +349,7 @@ namespace sw
                     }
                     case BindingKind::Count:
                     {
-                        break; // 모르는 원소는 readAction 이 오류로 적었다
+                        break; // 끝 표식 — `fromName` 은 돌려주지 않는다
                     }
                 }
             }

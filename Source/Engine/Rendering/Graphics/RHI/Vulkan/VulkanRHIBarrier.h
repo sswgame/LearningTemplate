@@ -11,6 +11,7 @@
  *          백엔드 헤더(`VulkanRHIDevice.h`)는 이 헤더를 포함하지 않는다(Vulkan 헤더가 Engine 번역 단위로 새지 않게 — `VulkanRHIHandle.h`). .cpp 와 테스트만 포함한다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -110,24 +111,24 @@ namespace sw
             {RHITextureState::UnorderedAccess,       { ImageUse::UnorderedAccess, ImageUse::Undefined }},
         } );
 
-        /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 `ImageUse::Count` 다(부르는 쪽이 멈춘다). */
-        static constexpr ImageUse findImageUse( uint32 layout )
+        /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 비어 있다(부르는 쪽이 멈춘다). */
+        [[nodiscard]] static optional<ImageUse> findImageUse( uint32 layout )
         {
             for ( const ImageUse use : EnumRange<ImageUse>{} )
             {
                 if ( static_cast<uint32>( kArrImageUse[use]._layout ) == layout )
                     return use;
             }
-            return ImageUse::Count;
+            return nullopt;
         }
 
         /** @brief 레이아웃 @p layout 의 쓰임입니다. 표에 없으면 누가 어느 단계에서 만졌는지 모르므로 멈춘다(모든 단계로 덮으면 결함이 숨고 GPU 가 서서 기다린다). */
         static const Use& requireImageUse( uint32 layout )
         {
-            const ImageUse use = findImageUse( layout );
-            if ( use == ImageUse::Count )
+            const optional<ImageUse> use = findImageUse( layout );
+            if ( use.has_value() == false )
                 reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kArrImageUse", layout );
-            return kArrImageUse[use]._use;
+            return kArrImageUse[*use]._use;
         }
 
         /// @brief 앞 쓰임을 알 수 없는 자리의 쓰임입니다. 같은 메모리를 쓴 다른 앨리어스(`beginImageAlias`)와 큐 사이 세마포어 대기(비동기 컴퓨트 포크 · 조인)가 쓴다.

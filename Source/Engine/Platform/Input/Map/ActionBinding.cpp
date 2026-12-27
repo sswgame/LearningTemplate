@@ -56,7 +56,7 @@ namespace sw
         return ( pInfo != nullptr ) ? pInfo->_pXMLName : "";
     }
 
-    BindingKind BindingKinds::fromName( string_view name )
+    optional<BindingKind> BindingKinds::fromName( string_view name )
     {
         for ( const BindingKind kind : EnumRange<BindingKind>{} )
         {
@@ -64,7 +64,7 @@ namespace sw
             if ( StringUtil::equals( name, string_view{ kArrBindingKindInfo[kind]._pXMLName } ) )
                 return kind;
         }
-        return BindingKind::Count;
+        return nullopt;
     }
 
     optional<uint32> BindingKinds::findRebindSlotIndex( BindingKind kind )

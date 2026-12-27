@@ -101,8 +101,8 @@ namespace sw
     {
         /** @brief 입력 맵 XML 의 바인딩 원소 이름입니다(`<bind>` · `<axis1d>` …). 저장과 로드가 이 이름 하나를 함께 쓴다. 단축키는 `<bind>` 라 단일 슬롯과 이름이 같다. */
         static const utf8* toName( BindingKind kind );
-        /** @brief 원소 이름으로 종류를 찾습니다. `bind` 는 `SingleSlot`(단축키인지는 `modifier` 특성이 정한다)이고, 모르는 이름이면 `BindingKind::Count` 를 반환합니다. */
-        static BindingKind fromName( string_view name );
+        /** @brief 원소 이름으로 종류를 찾습니다. `bind` 는 `SingleSlot`(단축키인지는 `modifier` 특성이 정한다)이고, 모르는 이름이면 비어 있습니다. */
+        [[nodiscard]] static optional<BindingKind> fromName( string_view name );
         /**
          * @brief 이 종류에서 키 충돌 검사가 훑어야 할 슬롯 수입니다.
          * @details "쓰는 슬롯 수"가 아니다. 스틱, 마우스 델타, AnyKey 는 슬롯을 쓰더라도 특정 키를 점유하지 않으므로

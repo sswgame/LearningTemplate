@@ -55,16 +55,16 @@ SW_TEST_CASE( ShaderBinaryLocationTest, DomainFolderMatchesTheSourceRule )
 }
 
 /**
- * @brief [ShaderBinaryLocationTest] 셰이더 폴더 이름은 그 형식으로 되돌아간다 — 쿠킹 표의 모든 형식이 왕복하고, 표에 없는 이름 · 빈 이름은 Count 다
+ * @brief [ShaderBinaryLocationTest] 셰이더 폴더 이름은 그 형식으로 되돌아간다 — 쿠킹 표의 모든 형식이 왕복하고, 표에 없는 이름 · 빈 이름은 비어 있다
  */
 SW_TEST_CASE( ShaderBinaryLocationTest, SubfolderNameMapsBackToItsFormat )
 {
     for ( const RHIBackend format : EnumRange<RHIBackend>{} )
     {
-        SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( ShaderCooker::getSubfolderForFormat( format ) ) == format );
+        SW_EXPECT_TRUE( ShaderCooker::findFormatForSubfolder( ShaderCooker::getSubfolderForFormat( format ) ) == format );
     }
-    SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( "not-a-backend" ) == RHIBackend::Count );
-    SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( "" ) == RHIBackend::Count );
+    SW_EXPECT_FALSE( ShaderCooker::findFormatForSubfolder( "not-a-backend" ).has_value() );
+    SW_EXPECT_FALSE( ShaderCooker::findFormatForSubfolder( "" ).has_value() );
 }
 
 /** @brief [ShaderBinaryLocationTest] 바이너리 자리에서 형식을 되찾는다 — 만든 자리는 왕복하고, 도메인을 뗀 팩 안 경로도 받으며, 자리 규칙 밖은 바이너리가 아니다 */

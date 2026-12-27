@@ -7,6 +7,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -178,8 +179,8 @@ namespace sw
         /** @brief 타깃 포맷에 해당하는 확장자(형식 표 `ShaderTargetFormatTable` 의 `_pExtension`)를 반환합니다. 모르는 값은 `reportFatalError` 입니다. */
         static string_view getExtensionForFormat( RHIBackend format );
 
-        /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`RHIBackendInfo::_pShaderFolder`)으로 RHIBackend 를 역으로 구합니다. 모르면 Count 입니다. */
-        static RHIBackend getFormatForSubfolder( string_view subfolder );
+        /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`RHIBackendInfo::_pShaderFolder`)으로 RHIBackend 를 역으로 구합니다. 모르는 이름 · 빈 이름이면 비어 있습니다. */
+        [[nodiscard]] static optional<RHIBackend> findFormatForSubfolder( string_view subfolder );
     };
     static_assert( ShaderCooker::hasEveryTargetExtension(), "ShaderCooker::kArrAssetSuffix needs every ShaderTargetFormatTable extension" );
 } // namespace sw

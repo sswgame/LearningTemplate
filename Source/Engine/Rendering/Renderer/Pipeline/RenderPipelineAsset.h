@@ -194,11 +194,11 @@ namespace sw
          */
         [[nodiscard]] const utf8* findMissingMaterialPass( const vector<string>& listMaterialDefine ) const;
         /**
-         * @brief 패스도 없고 `_listUnsupportedFeature` 에도 적히지 않은 첫 기능입니다. 모든 기능에 답했으면 `RenderPipelineFeature::Count` 입니다.
+         * @brief 패스도 없고 `_listUnsupportedFeature` 에도 적히지 않은 첫 기능입니다. 모든 기능에 답했으면 비어 있습니다.
          * @details 셰이더 쿠커가 콘텐츠의 파이프라인 파일마다 묻고 하나라도 있으면 쿠킹을 멈춘다. 로드 검증에 넣지 않은 까닭은 테스트 · 도구가 패스 몇 개짜리 파일을 읽기 때문이다.
-         *          셰이딩 방식 Custom 은 패스 구성을 검사하지 않으므로 묻지 않는다(Count).
+         *          셰이딩 방식 Custom 은 패스 구성을 검사하지 않으므로 묻지 않는다(빈 값).
          */
-        [[nodiscard]] RenderPipelineFeature findUndeclaredFeature() const;
+        [[nodiscard]] optional<RenderPipelineFeature> findUndeclaredFeature() const;
         /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_listUnsupportedFeature`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
         [[nodiscard]] bool isDeclaredUnsupported( RenderPipelineFeature feature ) const;
         /**
