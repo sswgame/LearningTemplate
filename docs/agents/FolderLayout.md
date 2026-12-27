@@ -19,7 +19,7 @@
 | `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Hub, 언리얼 `Samples/Games` 자리) |
 | `Editor` | 에디터 |
 | `Dev` | `Engine`(EngineDev) · `Tools`(DevTools) · `Game`(GameFrameworkDev) · `Features`(영역 · 키트마다 따로 짓는 개발 기능 DLL, 키트의 개발 몫은 `Features/<키트>/`). Game 을 include 하는 것은 `Dev/Game` · `Dev/Features` 뿐이다(TargetLayers 가드) |
-| `Host` | App · Server · ModuleManager |
+| `Host` | App · Server · GameHost |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
 저장소의 편집기 확장은 모두 `Tools/<이름>/` 에 두며, 엔진 빌드 · 층 표 밖이고 확장마다 `package.json` · `Tests/` 를 갖는다. TypeScript 확장(`clangd-assist`)은 Node · npm 으로 짓고 저장소 전용 도구 확장은 Node 없이 `py -3 -m Scripts vscode-extension` 으로 묶는다. 두 확장이 함께 쓰는 코드는 `Tools/vscode-shared` 에 두고, 쓰는 확장의 package.json `dependencies` 에 `file:../vscode-shared` 로 적는다(도구가 VSIX 에 함께 담는다).
@@ -33,8 +33,8 @@
 | `Core` | 엔진 · 게임을 모르는 기반(형식 · 컨테이너 · 글자 · 수학 · 스레드 · 파일 · 로그), 반사 코드 생성기와 런타임이 함께 읽는 반사 스키마 값(`Core/ReflectionSchema` 에는 이것만 둔다) | 씬 · 에셋 · 리플렉션 레지스트리 · `REFLECT` · 게임 낱말, Foundation include |
 | `Foundation` | Core 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통 · 오브젝트 핸들 · 프로세스). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
 | `Engine` | 런타임 제품 기능과 그 확장점 | 에디터만 부르는 함수(`WITH_EDITOR` 없음), 개발 도구 구현 |
-| `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구(배포 제외). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · ModuleManager 내부를 아는 것 |
-| `ModuleManager` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/Module/HotReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |
+| `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구(배포 제외). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · GameHost 내부를 아는 것 |
+| `GameHost` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/Module/HotReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |
 | `Engine/Base/Module` · `Engine/System/Module` | 모듈 C-ABI 계약(`GameAPI` · `EditorAPI` · `ModuleABIMacros`, 헤더만)과 호스트 창구(`IDevToolsModule` · `IGameModuleLoader` · `IModuleStateTable` · `IServerKitLocator`, 호스트 모듈 창구 `IHostModule` · `IHostLoop`). 아래 층이 보도록 Engine 에 둔다(층 가드). RHI 를 보는 것은 `Engine/System/Module` | 호스트 · 게임 형식 |
 | `App` · `Server` | 그 실행 파일에만 있는 호스트 배선 | 엔진 기능, 개발 도구 구현(붙이는 줄만) |
 | `Editor` | 에디터 기능 전부(키트 하나의 에디터 확장은 그 키트 `Editor/`) | 런타임이 쓰는 것 |
@@ -105,7 +105,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | 키트 폴더는 평평하게: 장르 키트는 카탈로그 · 규칙 파일(엔진 시계 · 렌더를 모른다)을 키트 바로 아래, 하위 폴더는 `Component/`(디렉터 · 컴포넌트) · `Client/`(뷰 · 입력 · HUD — 따로 짓는 `Game_Client_<X>`, 디렉터의 명령 · 읽기 API 만 쓴다) · `Editor/` 와 하위 게임만(테스트는 `Test/Unit/<키트 경로>/`). 뼈대는 `create-kit`. 온라인 키트는 `Runtime/` · `Server/` 바로 아래(뼈대 `create-kit --group Feature/Online`) | 키트는 파일 10 ~ 20 개 |
 | 모듈 매니페스트 `<모듈>.module.json` 은 그 모듈의 소스 폴더에 둔다(한곳에 모으지 않는다). 기본값과 같은 키(`_version` 1.0.0 · `_bEnabledByDefault` true, `module_manifest.py`)는 적지 않는다. 모듈 폴더의 `CMakeLists.txt` 는 매니페스트로 말할 수 없는 설정(서드파티 `find_package` · 더 붙일 정의)이 있을 때만 두고, 나머지는 `sw_add_modules_of_kind` 가 매니페스트로 만든다 | 모듈을 옮기거나 지울 때 매니페스트가 함께 가고, 모듈을 더할 때 중앙 목록을 고치지 않는다 |
 | 키트 · 게임의 모듈 폴더 이름이 모듈 이름과 대상을 정한다. 키트는 `Kits/<성격>/<묶음>/<키트>/` 와 그 아래 `Runtime/`(`Game_<키트>`) · `Client/`(`Game_Client_<키트>`) · `Server/`(`Game_Server_<키트>`) · `Editor/`(`Game_EditorPlugin_<키트>`, EditorExtension)만 매니페스트를 둔다. 키트 바로 아래 매니페스트는 `Game_<키트>` 다. `Plugin/Editor/<이름>/` 은 `Game_EditorPlugin_<이름>`, 게임 모듈은 `Game/Samples/<게임>/` 이다. 키트의 개발 몫은 `Source/Dev/Features/<영역>/` 의 개발 기능 DLL(`DevFeature_<X>`)이다. 어긋나면 configure(`resolve-modules`, `module_manifest.find_folder_problem`)가 멈춘다 | 이름과 폴더가 따로 놀면 대상이 다른 소스가 섞인다 |
-| 개발 기능은 `Source/Dev/Tools/`, 영역 · 키트 하나의 개발 몫은 `Source/Dev/Features/<영역>/`. `Dev/` 폴더는 `Config/Build/DevFolders.json` 에 까닭과 함께 적은 자리만(린트 `folder-layout` 강제) | DevTools 는 GF · 게임 · ModuleManager · App 을 못 본다 — 엔진이 확장점을 내고 DevTools 가 붙는다 |
+| 개발 기능은 `Source/Dev/Tools/`, 영역 · 키트 하나의 개발 몫은 `Source/Dev/Features/<영역>/`. `Dev/` 폴더는 `Config/Build/DevFolders.json` 에 까닭과 함께 적은 자리만(린트 `folder-layout` 강제) | DevTools 는 GF · 게임 · GameHost · App 을 못 본다 — 엔진이 확장점을 내고 DevTools 가 붙는다 |
 | 개발 전용 소스(`Dev/Game` · `Dev/Features`)는 등록하는 것으로 이름 짓는다: 개발 명령 `<X>DevCommands`, 자동화 감시 값 `<X>Watches`, HUD 섹션 `<X>DebugSections`, 시나리오 단계 `<X>AutomationSteps`, 캡처 · 끝내기 차단 `<X>CaptureBlock` · `<X>FinishBlock`. 짝 헤더 없이 등록만 하는 다른 .cpp 도 같다: 에디터 명령 `<X>Commands`, 게임 기능 `<Kit>GameFeature`, 데이터 종류 `<X>DataKinds`, 에디터 자체 테스트 `<X>SelfTests`, 시각화 `<X>Visualizer`, 맵 검사 `<X>MapCheck`, 게임 액션 `<X>GameActions`, 영역 모듈 `<X>ZoneBehaviors`, 자동 플레이 `<X>Autoplay`, 화면 전환 `<X>ScreenSwitch`(표 `_registrationFileSuffixes`) | 파일 이름으로 그 기능의 명령 · 감시를 찾는다 |
 | 실행 중 바꾸기 · 핫스왑은 개발, 기동 때 고르기는 제품 | 언리얼도 RHI · 모듈 교체는 재시작 |
 | 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더에 두고 뿌리에는 `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`), 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다 |

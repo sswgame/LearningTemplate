@@ -1,5 +1,5 @@
 // ModuleCatalogLoaderTest — 실행 파일 옆 모듈 표의 실제 읽기(nogpu).
-// App 이 ModuleManager 를 통째로 링크해 이 등록이 남는다(`Source/Host/App/CMakeLists.txt` 의 `sw_link_whole_archive_internal`) — Server 는 이 스위트를 돌리지 않는다.
+// App 이 GameHost 를 통째로 링크해 이 등록이 남는다(`Source/Host/App/CMakeLists.txt` 의 `sw_link_whole_archive_internal`) — Server 는 이 스위트를 돌리지 않는다.
 #include "pch.h"
 
 #include "Engine/System/Module/ModuleCatalog.h"

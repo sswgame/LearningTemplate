@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
+#include "Host/GameHost/GameHostLoop.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Memory/Memory.h"
@@ -27,7 +27,7 @@
 #include "Engine/UI/Interface/IEngineUI.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Host/ModuleManager/StaticGameModuleLoader.h"
+#include "Host/GameHost/StaticGameModuleLoader.h"
 
 #include "sw/config/ConfigConstants.h"
 

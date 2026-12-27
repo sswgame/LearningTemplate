@@ -46,7 +46,7 @@ namespace sw
      *   부팅 열(`HostLaunch`)이 unique_ptr 로 소유합니다. 기동 진입은 `initialize` 하나입니다(전용 서버는 RHI · 창 · 렌더러가 nullptr).
      *   모듈을 언로드하는 경로는 `suspendModules` 하나입니다. 소멸자가 `shutdown` 을 부른 뒤 호스트 모듈 → 적재기 차례로 사라진다(멤버 선언의 거꾸로).
      */
-    class SW_MODULEMANAGER_API GameHostLoop final : public IHostLoop
+    class SW_GAMEHOST_API GameHostLoop final : public IHostLoop
     {
     public:
         /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */

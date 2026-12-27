@@ -20,7 +20,7 @@ set_target_properties(Server ${server_code} PROPERTIES FOLDER "Source/Host/Serve
 
 target_link_libraries(${server_code}
 	PRIVATE
-		ModuleManager
+		GameHost
 		Engine
 		sw_global_options
 )

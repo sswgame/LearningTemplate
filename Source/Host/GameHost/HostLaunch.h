@@ -34,7 +34,7 @@ namespace sw
      * @brief 모듈 맡김 칸(`IModuleStateTable`)의 호스트 구현입니다 — 프로세스 동안 이름 붙은 바이트 묶음을 든다.
      * @details 부팅 열이 소유하고 호스트 범위에 `IModuleStateTable` 로 건다(`HostLaunch::initializeHostScope`). 엔진은 계약(`Engine/Base/Module/IModuleStateTable.h`)만 보고 이 저장소를 모른다.
      */
-    class SW_MODULEMANAGER_API ModuleStateTable final : public IModuleStateTable
+    class SW_GAMEHOST_API ModuleStateTable final : public IModuleStateTable
     {
     public:
         void               store( string_view key, vector<uint8>&& bytes ) override;
@@ -56,7 +56,7 @@ namespace sw
      * @class HostLaunch
      * @brief 호스트의 부팅 열입니다. 파일 머리말 참고. 호스트가 값 멤버로 든다(상속하지 않는다).
      */
-    class SW_MODULEMANAGER_API HostLaunch
+    class SW_GAMEHOST_API HostLaunch
     {
     public:
         /** @brief 부팅 열의 할당 태그입니다(모듈 라이브러리 올리기 — `loadModuleLibraries`). 모듈 본체는 모듈 매니저가 그 종류의 태그로 건다. */

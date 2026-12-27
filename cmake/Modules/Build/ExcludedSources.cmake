@@ -130,7 +130,7 @@ function(sw_remove_excluded_sources LIST_VAR)
 endfunction()
 
 # 목록 변수 LIST_VAR(절대 경로)에서 이 구성이 짓지 않는 소스(표 SW_EXCLUDED_SOURCE_PATTERNS)를 빼고 "이 구성이 짓지 않는 소스" 로 적는다.
-# 소스를 트리째 모으는 타깃(Core · Engine · DevTools · ModuleManager · App · Server · GameFramework · 모듈 라이브러리)이 모두 이 함수 하나를 지난다.
+# 소스를 트리째 모으는 타깃(Core · Engine · DevTools · GameHost · App · Server · GameFramework · 모듈 라이브러리)이 모두 이 함수 하나를 지난다.
 function(sw_filter_configuration_sources LIST_VAR)
 	sw_remove_excluded_sources(${LIST_VAR} ${SW_EXCLUDED_SOURCE_PATTERNS})
 	set(${LIST_VAR} "${${LIST_VAR}}" PARENT_SCOPE)

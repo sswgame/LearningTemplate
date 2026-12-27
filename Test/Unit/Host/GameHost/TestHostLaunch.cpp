@@ -7,7 +7,7 @@
 
 #include "Engine/Base/Module/IDevToolsModule.h"
 
-#include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/GameHost/HostLaunch.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/StaticGameModuleLoader.h"
+#include "Host/GameHost/StaticGameModuleLoader.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -9,7 +9,7 @@
 #include "Engine/Base/Module/GameAPI.h"
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
-#include "Host/ModuleManager/GameHostLoop.h"
+#include "Host/GameHost/GameHostLoop.h"
 
 namespace sw
 {

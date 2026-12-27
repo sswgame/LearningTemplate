@@ -17,7 +17,7 @@ namespace sw
      * @class StaticGameModuleLoader
      * @brief 링크된 게임 표로 인스턴스를 세우고, 종료 때 그 모듈 이름의 타입 등록을 걷습니다.
      */
-    class SW_MODULEMANAGER_API StaticGameModuleLoader final : public IGameModuleLoader
+    class SW_GAMEHOST_API StaticGameModuleLoader final : public IGameModuleLoader
     {
     public:
         explicit StaticGameModuleLoader( GameHostLoop& loop );
