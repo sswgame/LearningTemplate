@@ -126,7 +126,7 @@
             }
         },
         "Engine/System/Config/Net/ServerConfig.h": {
-            "source": "Engine/System/Config/ServerConfig.cpp",
+            "source": "Engine/System/Config/Net/ServerConfig.cpp",
             "types": {
                 "ServerConfig": [
                     "_gamePort",
