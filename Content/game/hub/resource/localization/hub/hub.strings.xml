@@ -429,6 +429,11 @@
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Copper Coil" source="Copper Coil" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Copper Ore" source="Copper Ore" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -809,6 +814,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Forged Slug" source="Forged Slug" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Frag Grenade" source="Frag Grenade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -849,6 +859,11 @@
 		<entry key="Game Meat" source="Game Meat" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Gear Cluster" source="Gear Cluster" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gem" source="Gem" context="Item name">
@@ -1851,6 +1866,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Patch Vest" source="Patch Vest" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Pelt" source="Pelt" context="Item name">
 			<origins>
 				<item>game/definitions/harvest_valley/harvest_valley.items.xml</item>
@@ -2020,6 +2040,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Relay Core" source="Relay Core" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Reputation" source="Reputation" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -2159,6 +2184,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Scrap Slug" source="Scrap Slug" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Scrap on the ship" source="Scrap on the ship" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
@@ -2167,6 +2197,11 @@
 		<entry key="Scrap value in this weather (%)" source="Scrap value in this weather (%)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Seal Wrap" source="Seal Wrap" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Search the marsh for clues" source="Search the marsh for clues" context="TextWidget._text">

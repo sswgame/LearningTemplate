@@ -138,6 +138,7 @@
         ".autoplan.xml": "definitions",
         ".autosave.xml": "definitions",
         ".battleroyale.xml": "definitions",
+        ".extractionraid.xml": "definitions",
         ".lanebattle.xml": "definitions",
         ".areasurvival.xml": "definitions",
         ".bodyprofiles.xml": "definitions",

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  고철 원정(maps/scrap_run)의 입력. 걷기는 공통 Move 축이고 바라보는 쪽은 걷는 쪽이다. 레이어 ScrapRun 은 꺼져 있고 미니게임의 inputContexts 가 켠다.
+  Interact 는 기지에서 고른 보관함 칸을 가방으로 꺼내고, 출격 중에는 곁의 상자 · 쓰러진 봇을 뒤진다. Store · Cursor 는 기지에서만 듣는다.
+-->
+<InputMap>
+	<layers>
+		<layer name="ScrapRun" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="ScrapRun.Fire" layer="ScrapRun" trigger="Pressed">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="ScrapRun.Interact" layer="ScrapRun" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="ScrapRun.Heal" layer="ScrapRun" trigger="Pressed">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="ScrapRun.Store" layer="ScrapRun" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="ScrapRun.Cursor" layer="ScrapRun" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+</InputMap>
