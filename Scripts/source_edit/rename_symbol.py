@@ -58,6 +58,7 @@ from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
+from common.repo_index import compute_version
 from source_edit.move_source import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
@@ -85,7 +86,6 @@ THIRD_PARTY_ROOT = "ThirdParty/"   # 감싸기 CMake 만 우리 것이다 — �
 #: 바깥 헤더 식별자 색인. 앞 개명(0b6c27f0b7)이 ImGui · Vulkan · WebGPU 필드(io.MousePos · srcImage · SrcAlpha 따위) 35 개를 우리 이름으로 알고 바꿨다.
 EXTERNAL_HEADER_SUFFIX = {".h", ".hpp", ".hh", ".hxx", ".inl"}
 EXTERNAL_INDEX_PATH = "build/rename-symbol/external-identifiers.json"
-EXTERNAL_INDEX_VERSION = 0   # 색인에 담는 이름의 꼴이 바뀌면 올린다. 캐시 열쇠에 들어가 옛 캐시를 버린다
 #: 색인은 선언 이름만 담는다. 헤더의 낱말을 다 담으면 매개변수 이름(pSrc · val · argIndex)도 바깥 철자로 잡혀 우리 이름의 저장소 전체 개명이 거절된다.
 EXTERNAL_TOKEN = re.compile(r"[A-Za-z_]\w*|->|&&|::|\S")
 EXTERNAL_DIRECTIVE = re.compile(r"^[ \t]*#(?:\\\r?\n|[^\n])*", re.M)
@@ -379,7 +379,8 @@ def _load_external_index(main_root: Path) -> dict[str, str]:
     """바깥 식별자 색인. 메인 작업 폴더의 build/ 에 캐시하고, 헤더 폴더 목록이나 헤더 내용이 바뀌면 다시 만든다."""
     list_root = _list_external_include_roots(main_root)
     list_header = _list_external_headers(list_root)
-    key = [EXTERNAL_INDEX_VERSION, [include.as_posix() for include, _ in list_root], _hash_external_headers(list_header)]
+    # 색인에 담는 이름을 정하는 코드(이 파일과 import 닫힘)의 해시가 열쇠에 든다 — 뽑는 코드를 고치면 옛 색인을 버린다(손으로 올리는 판 번호를 두지 않는다).
+    key = [compute_version([__file__]), [include.as_posix() for include, _ in list_root], _hash_external_headers(list_header)]
     cache = main_root / EXTERNAL_INDEX_PATH
     try:
         saved = json.loads(cache.read_text(encoding="utf-8"))

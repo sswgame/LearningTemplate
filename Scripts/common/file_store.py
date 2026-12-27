@@ -12,8 +12,10 @@ import json
 import os
 import re
 import stat
+import sys
 import tempfile
 import threading
+import types
 from collections.abc import Sequence
 from pathlib import Path
 from typing import IO, Callable, Iterable, Iterator
@@ -299,23 +301,53 @@ class ResultCache:
 # 파일 내용 지문의 캐시 — 빌드마다 도는 지문 생성기(`generators/build_steps.py` 의 쿠커 코드 지문 · 엔진 ABI 다이제스트)가 같이 쓴다.
 #
 # 그 생성기들은 헤더 하나만 바뀌어도 트리 전체(수천 파일)를 읽어 해시했다 — 고친 파일 수가 아니라 트리 크기에 비례하는 모양이다.
-# 파일마다 (mtime, 크기) → 내용 SHA-1 을 빌드 트리의 JSON 에 두고, 둘 중 하나라도 다른 파일만 다시 읽는다. 지문에 넣을 것만 남기는 변환(`normalize`)을 줄 수 있다 — 변환을 바꾸면 `CACHE_VERSION` 을 올린다. 지문은 경로와 파일 SHA-1 을
+# 파일마다 (mtime, 크기) → 내용 SHA-1 을 빌드 트리의 JSON 에 두고, 둘 중 하나라도 다른 파일만 다시 읽는다. 지문에 넣을 것만 남기는 변환(`normalize`)을 줄 수 있다. 지문은 경로와 파일 SHA-1 을
 # 차례로 넣은 SHA-1 이라 캐시가 있든 없든 같은 값이다. 내용은 줄 끝을 LF 로 맞춰 해시한다(체크아웃마다 다른 CRLF 가 지문을 바꾸지 않게).
 # ------------------------------------------------------------------------------
-CACHE_VERSION = 0
+def hash_digest_code(normalize: Callable[[bytes], bytes] | None) -> str:
+    """
+    캐시에 담는 지문을 정하는 코드의 해시 — 이 파일, 변환 @p normalize 를 정의한 파일, 변환이 이름으로 닿는 Scripts 의 함수 · 클래스 · 모듈 파일.
+    손으로 올리는 판 번호는 변환만 고치고 올리기를 잊으면 옛 지문을 말없이 썼다. import 닫힘 전체(`repo_index.compute_version`)는 빌드마다 도는 생성기에
+    0.1 ~ 0.4 초가 들어(2026-12-28 측정) 변환이 실제로 닿는 파일만 본다. 코드가 없는 변환(내장 함수 · partial)은 무엇이 바뀌었는지 알 수 없어 받지 않는다(AttributeError).
+    """
+    scripts_root = Path(__file__).resolve().parents[1]
+    set_file = {Path(__file__).resolve()}
+    list_pending: list[object] = []
+    if normalize is not None:
+        set_file.add(Path(normalize.__code__.co_filename).resolve())
+        list_pending.append(normalize)
+    set_seen: set[int] = set()
+    while list_pending:
+        item = list_pending.pop()
+        if id(item) in set_seen:
+            continue
+        set_seen.add(id(item))
+        module = item if isinstance(item, types.ModuleType) else sys.modules.get(getattr(item, "__module__", None) or "")
+        file = getattr(module, "__file__", None)
+        if file is None or scripts_root not in Path(file).resolve().parents:
+            continue   # 표준 라이브러리 · 내장 · 값
+        set_file.add(Path(file).resolve())
+        code = getattr(item, "__code__", None)
+        if code is not None:
+            list_pending += [item.__globals__[name] for name in code.co_names if name in item.__globals__]
+    digest = hashlib.sha1()
+    for path in sorted(set_file):
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()
 
 
 class FileDigestCache:
-    """`cachePath`(빌드 트리 안 JSON)에 파일별 지문을 둔다. 형식이 다르거나 깨진 캐시는 비운 채 시작한다(캐시일 뿐 정본이 아니다)."""
+    """`cachePath`(빌드 트리 안 JSON)에 파일별 지문을 둔다. 지문을 정하는 코드가 다르거나 깨진 캐시는 비운 채 시작한다(캐시일 뿐 정본이 아니다)."""
 
     def __init__(self, cache_path: Path, normalize: Callable[[bytes], bytes] | None = None) -> None:
         self._cache_path = cache_path
         self._normalize = normalize
+        self._version = hash_digest_code(normalize)
         self._map_entry: dict[str, list] = {}
         self._map_used: dict[str, list] = {}
         try:
             data = read_json(cache_path)
-            if data.get("version") == CACHE_VERSION and isinstance(data.get("files"), dict):
+            if data.get("version") == self._version and isinstance(data.get("files"), dict):
                 self._map_entry = data["files"]
         except (OSError, ValueError, AttributeError):
             pass
@@ -348,5 +380,5 @@ class FileDigestCache:
             return
         self._cache_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = self._cache_path.with_suffix(self._cache_path.suffix + ".tmp")
-        temporary_path.write_text(json.dumps({"version": CACHE_VERSION, "files": self._map_used}), encoding="utf-8")
+        temporary_path.write_text(json.dumps({"version": self._version, "files": self._map_used}), encoding="utf-8")
         os.replace(temporary_path, self._cache_path)

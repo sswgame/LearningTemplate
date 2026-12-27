@@ -189,6 +189,31 @@ class FileDigestCacheTest(unittest.TestCase):
             third.save()
             self.assertEqual(set(json.loads(cache_path.read_text(encoding="utf-8"))["files"]), {"b.h"})   # 지운 a.h 의 줄은 남지 않는다
 
+    def test_cache_of_another_transform_is_not_trusted(self) -> None:
+        """지문을 정하는 코드가 다르면(변환을 다른 파일이 정의했다) 시각 · 크기가 같아도 캐시의 지문을 쓰지 않는다 — 판 번호를 손으로 올리지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.h").write_bytes(b"int a; // note\n")
+            cache_path = root / "digest.json"
+            plain = FileDigestCache(cache_path)
+            plain_digest = plain.file_digest(root / "a.h", "a.h")
+            plain.save()
+            self.assertEqual(FileDigestCache(cache_path, drop_comments).file_digest(root / "a.h", "a.h"), FileDigestCache(root / "none.json", drop_comments).file_digest(root / "a.h", "a.h"))
+            self.assertNotEqual(FileDigestCache(cache_path, drop_comments).file_digest(root / "a.h", "a.h"), plain_digest)
+            # 변환이 부르는 다른 모듈(cpp_text)의 파일도 판에 든다 — 그 모듈만 고쳐도 옛 지문을 버린다.
+            list_read: list[str] = []
+            original = Path.read_bytes
+
+            def record_read(path: Path) -> bytes:
+                list_read.append(path.name)
+                return original(path)
+
+            with mock.patch.object(Path, "read_bytes", record_read):
+                file_store.hash_digest_code(drop_comments)
+            self.assertLessEqual({"build_steps.py", "cpp_text.py", "file_store.py"}, set(list_read))
+            with self.assertRaises(AttributeError):
+                FileDigestCache(cache_path, bytes.lower)   # 코드가 없는 변환은 받지 않는다
+
     def test_engine_abi_digest_ignores_only_comments(self) -> None:
         code = b"#pragma once\nstruct A\n{\n    int _count{ 1'000 };\n    const char* _url{ \"http://a/*b*/\" };\n    const char* _raw{ R\"x( // )x\" };\n    char _quote{ '\\'' };\n};\n"
         commented = b"// head\n#pragma once\nstruct A // why\n{\n\n    int _count{ 1'000 }; ///< one\n    /* block\n       two */\n    const char* _url{ \"http://a/*b*/\" };\n    const char* _raw{ R\"x( // )x\" };\n    char _quote{ '\\'' }; // it's\n};\n"

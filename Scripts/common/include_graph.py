@@ -21,7 +21,7 @@ from common.config_file import read_json
 from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
 from common.project_constants import DIR_CACHE, PUSHED_BASE
-from common.file_store import replace_text_atomically, to_cache_key
+from common.file_store import file_sha256, replace_text_atomically, to_cache_key
 
 
 # ------------------------------------------------------------------------------
@@ -229,8 +229,8 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
 
 #: 이만큼 최근에 고친 파일은 include 목록을 캐시에 두지 않는다(git 의 "racy" 항목). 같은 시각 칸 안에서 크기가 같게 또 고치면 시각 · 크기로는 모른다.
 INCLUDE_CACHE_RACY_NS = 2_000_000_000
-#: 역 포함 표 캐시 항목 꼴의 판. 항목 칸 · include 글 다루기를 바꾸면 올린다.
-INCLUDE_CACHE_FORMAT = "1"
+#: 역 포함 표 캐시 항목 꼴의 판 — 항목 칸과 include 글 다루기를 정하는 이 파일의 내용 해시다. 손으로 올리는 수는 올리기를 잊으면 옛 목록을 말없이 썼다.
+INCLUDE_CACHE_FORMAT = file_sha256(Path(__file__))
 #: 도구 캐시 폴더(`build/Cache/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
 INCLUDE_INDEX_FOLDER_NAME = "include-index"
 #: 결과 캐시가 없는 도구(`merge-branch`)의 역 포함 표 캐시(본 트리 기준, `clean-dev-caches` 가 `DevConfig._cacheEviction` 으로 정리한다).
