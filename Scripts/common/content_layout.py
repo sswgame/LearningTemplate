@@ -131,10 +131,12 @@ class ContentLayout:
 
     def find_asset_id(self, path: str) -> str | None:
         """저장소 기준 경로의 에셋 id — `make_content_path` 의 짝(C++ `AssetPaths::toContentAssetID`). 종류 폴더 밖이면 None."""
+        # 콘텐츠 뿌리 밖(저장소 파일의 절반 남짓)은 마디를 가르기 전에 거른다 — 커밋마다 저장소 파일 모두를 묻는 규칙이 둘이다(comment-refs · feature-refs)
+        root_length = len(self.root_folder)
+        if path[:root_length].lower() != self.root_folder.lower() or path[root_length:root_length + 1] not in ("/", "\\"):
+            return None
         segments = path.replace("\\", "/").split("/")
         lowered = [segment.lower() for segment in segments]
-        if lowered[0] != self.root_folder.lower():
-            return None
         dlc = self.dlc_parent.split("/")
         if lowered[1:1 + len(dlc)] == dlc and len(lowered) > 1 + len(dlc):
             layer, position = f"{self.dlc_folder}/{lowered[1 + len(dlc)]}", 2 + len(dlc)

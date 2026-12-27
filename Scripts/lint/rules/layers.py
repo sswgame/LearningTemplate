@@ -251,8 +251,9 @@ class UpwardNamePart(RulePart):
         list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_LAYERED_SUFFIXES)]
         facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: _find_type_definitions(text), errors="replace",
                           contribute=lambda path, list_name: [f"{name}\t{path[len(SOURCE_ROOT):]}" for name in list_name])
+        set_name = {name for list_name in found.values() for name in list_name}   # 받는 이름의 정의만 — 정의 토큰 약 2 만 4 천 개를 커밋마다 모두 차례 짓지 않는다
         map_definition: dict[str, list[str]] = {}
-        for token in sorted(facts.summary):
+        for token in sorted(token for token in facts.summary if token.partition("\t")[0] in set_name):
             name, owner = token.split("\t")
             map_definition.setdefault(name, []).append(owner)
         return _find_upward_names(found, map_definition, map_guard, map_allow)
