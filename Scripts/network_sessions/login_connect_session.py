@@ -218,7 +218,7 @@ def _run_cards(argument: argparse.Namespace) -> int:
     return _finish([server], list_client, problems, "two players finish a shedding game, Matgo and a poker hand -> same winner, the chips add up, no errors or warnings")
 
 
-# 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(`resp_cache_server`)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
+# 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(`process_session.RESPCacheServer`)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
 _MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2

@@ -210,6 +210,7 @@ class ReflectedEnum:
     path: str
     values: list[str]
     body: tuple[int, int] = (0, 0)
+    lists: tuple[tuple[str, int], ...] = ()   # 열거자를 내는 목록 매크로(이름, 열거자 칸의 번호) — 값 개명이 목록 줄을 고친다
 
 
 class Schema:
@@ -275,7 +276,8 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
             kind, name, bases = head.group(1), head.group(2), head.group(3) or ""
             body = (head.end() - 1, match_brace(code, head.end() - 1))
             if kind.startswith("enum"):
-                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(_expand_list_macros(code[body[0] + 1:body[1]], code, find_shared_list)), body))
+                expanded, list_use = _expand_list_macros(code[body[0] + 1:body[1]], code, find_shared_list)
+                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(expanded), body, tuple(list_use)))
                 continue
             list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
             schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body), body))
@@ -293,8 +295,20 @@ def _find_macro(code: str, name: str) -> tuple[list[str], str] | None:
     return None if match is None else ([parameter.strip() for parameter in match.group(1).split(",")], match.group(2))
 
 
-def _expand_list_macros(body: str, code: str, find_shared_list: Callable[[str], tuple[list[str], str] | None]) -> str:
-    """열거 몸통의 목록 매크로 호출 `<목록>( <줄 매크로> )` 를 열거자 이름으로 편다.
+def _split_row_columns(code: str, start: int, end: int) -> list[tuple[int, int]]:
+    """목록 줄 `X( 칸, 칸, … )` 의 괄호 안 [@p start, @p end) 를 칸마다의 구간으로 가른다. 칸 안의 괄호(값 식) 속 쉼표는 칸을 가르지 않는다."""
+    depth, list_span, column_start = 0, [], start
+    for index in range(start, end):
+        char = code[index]
+        depth += (char == "(") - (char == ")")
+        if char == "," and depth == 0:
+            list_span.append((column_start, index))
+            column_start = index + 1
+    return [*list_span, (column_start, end)]
+
+
+def _expand_list_macros(body: str, code: str, find_shared_list: Callable[[str], tuple[list[str], str] | None]) -> tuple[str, list[tuple[str, int]]]:
+    """열거 몸통의 목록 매크로 호출 `<목록>( <줄 매크로> )` 를 열거자 이름으로 편다. (편 글, 편 목록마다 (목록 이름, 열거자 칸의 번호)).
 
     열거 옆 목록 매크로 하나에서 열거자와 표를 함께 내는 꼴(목록 `#define <목록>( X ) X( 이름, … ) …` 과 줄 매크로 `#define <줄 매크로>( id, … ) id,`)은
     몸통에 열거자 글자가 없다. 펴지 않으면 데이터가 적은 값이 모두 "그 열거형의 값이 아니다" 로 걸린다. 줄 매크로는 같은 파일에서,
@@ -306,20 +320,38 @@ def _expand_list_macros(body: str, code: str, find_shared_list: Callable[[str], 
         if rows is None or entry is None or emitted is None or emitted.group(1) not in entry[0] or len(rows[0]) != 1:
             return use.group()
         index = entry[0].index(emitted.group(1))   # 줄 매크로가 열거자로 내는 칸
+        list_use.append((use.group(1), index))
         list_name = []
         for row in re.finditer(r"\b" + re.escape(rows[0][0]) + r"\s*\(", rows[1]):
-            arguments = rows[1][row.end():match_paren(rows[1], row.end() - 1)]
-            depth, parts = 0, [""]
-            for char in arguments:   # 칸 안의 괄호(값 식) 속 쉼표는 칸을 가르지 않는다
-                depth += (char == "(") - (char == ")")
-                if char == "," and depth == 0:
-                    parts.append("")
-                else:
-                    parts[-1] += char
-            if index < len(parts):
-                list_name.append(parts[index].strip())
+            list_column = _split_row_columns(rows[1], row.end(), match_paren(rows[1], row.end() - 1))
+            if index < len(list_column):
+                list_name.append(rows[1][slice(*list_column[index])].strip())
         return ", ".join(list_name) + ","
-    return re.sub(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*([A-Z][A-Z0-9_]*)\s*\)", expand, body)
+    list_use: list[tuple[str, int]] = []
+    return re.sub(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*([A-Z][A-Z0-9_]*)\s*\)", expand, body), list_use
+
+
+def rename_list_macro_enumerator(text: str, list_use: Sequence[tuple[str, int]], old: str, new: str) -> str:
+    """목록 매크로로 낸 열거자 @p old 를 @p new 로 바꾼다 — @p text 가 정의한 목록(`#define <목록>( X ) X( 이름, … )`)의 열거자 칸만 고친다.
+
+    열거 몸통에는 열거자 글자가 없어(`<목록>( <줄 매크로> )`) 몸통만 고치는 값 개명이 목록 줄을 남겼다. 목록은 열거형의 헤더나 셰이더와 함께 읽는 목록 파일에 있다.
+    다른 칸에 적힌 같은 낱말(다른 열거형의 값 · 형식 이름)은 건드리지 않는다. @p list_use 는 `ReflectedEnum.lists` 다.
+    """
+    code = strip_comments_and_strings(text)   # 같은 길이다 — 주석 · 글 안의 괄호 · 쉼표를 건너뛴다
+    list_span: list[tuple[int, int]] = []
+    for name, index in list_use:
+        macro = _find_macro_match(code, name) if name in code else None
+        if macro is None or "," in macro.group(1):
+            continue
+        for row in re.finditer(r"\b" + re.escape(macro.group(1).strip()) + r"\s*\(", code[macro.start(2):macro.end(2)]):
+            open_index = macro.start(2) + row.end() - 1
+            list_column = _split_row_columns(code, open_index + 1, match_paren(code, open_index))
+            if index < len(list_column) and (found := re.fullmatch(r"(\s*)" + re.escape(old) + r"\s*", code[slice(*list_column[index])])):
+                start = list_column[index][0] + len(found.group(1))
+                list_span.append((start, start + len(old)))
+    for start, end in sorted(list_span, reverse=True):
+        text = text[:start] + new + text[end:]
+    return text
 
 
 def _read_values(body: str) -> list[str]:

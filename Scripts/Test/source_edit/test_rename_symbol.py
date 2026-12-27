@@ -408,6 +408,30 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertIn("    Steep,", header)
         self.assertIn('<LightComponent _attenuationRange="1"   _falloff="Steep"><_listRing><item _ringSize="2"/>', self.read("Content/a.scene.xml"))
 
+    def test_enum_value_rename_reaches_its_list_macro(self) -> None:
+        """열거자를 목록 매크로로 내는 열거형의 값 개명은 목록 줄의 열거자 칸을 고친다(몸통에는 열거자 글자가 없다). 같은 낱말을 적은 다른 칸 · 주석 · 다른 열거형은 그대로다.
+        목록이 셰이더와 함께 읽는 .hlsli 에 있어도 같다."""
+        self.write("Source/Engine/Kind.h", "#define SW_UNIT_KIND_LIST( X ) \\\n"
+                                           "    X( Grunt, Tier::Grunt, makeColor( 1, 2 ) ) /* Grunt 설명 */ \\\n"
+                                           "    X( Boss, Tier::Boss, makeColor( 3, 4 ) )\n"
+                                           "#define SW_UNIT_KIND_ENUMERATOR( id, tier, color ) id,\n"
+                                           "ENUM()\nenum class UnitKind : uint8\n{\n    SW_UNIT_KIND_LIST( SW_UNIT_KIND_ENUMERATOR )\n#undef SW_UNIT_KIND_ENUMERATOR\n    Count\n};\n"
+                                           "ENUM()\nenum class Tier : uint8\n{\n    Grunt,\n    Boss,\n};\n"
+                                           "#define SW_SLOT_ENUMERATOR( type, name ) name,\n"
+                                           "ENUM()\nenum class Slot : uint8\n{\n    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n    Count\n};\n"
+                                           "REFLECT()\nclass UnitComponent : public Component\n{\n    PROPERTY()\n    UnitKind _kind{};\n    PROPERTY()\n    Slot _slot{};\n};\n")
+        self.write("Content/shared/slots.hlsli", "// 칸 목록\n#define SW_SLOT_LIST( X ) \\\n    X( float4, BloomParams ) \\\n    X( float4x4, ViewProjection )\n")
+        self.write("Content/a.scene.xml", '<Scene>\n  <UnitComponent _kind="Grunt" _slot="BloomParams"/>\n</Scene>\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(_run_rename(self.root, ["UnitKind.Grunt=Minion"]), 0)
+        header = self.read("Source/Engine/Kind.h")
+        self.assertIn("X( Minion, Tier::Grunt, makeColor( 1, 2 ) ) /* Grunt 설명 */", header)
+        self.assertIn("enum class Tier : uint8\n{\n    Grunt,", header)
+        self.assertEqual(_run_rename(self.root, ["Slot.BloomParams=BloomLevels"]), 0)
+        self.assertIn("X( float4, BloomLevels )", self.read("Content/shared/slots.hlsli"))
+        self.assertEqual(self.read("Content/a.scene.xml"), '<Scene>\n  <UnitComponent _kind="Minion" _slot="BloomLevels"/>\n</Scene>\n')
+        self.assertEqual(_run_rename(self.root, ["--verify"]), 0)
+
     def test_unresolved_element_changes_nothing_until_bound(self) -> None:
         """한 파일이 두 형식을 알고 원소가 어느 쪽인지 말해 주지 않으면 자리를 알리고 멈춘다. `--bind` 가 정해 준다."""
         self.write_catalogs()

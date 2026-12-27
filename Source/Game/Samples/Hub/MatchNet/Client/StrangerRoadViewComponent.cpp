@@ -70,7 +70,7 @@ namespace sw
 
     void StrangerRoadViewComponent::onEndPlay()
     {
-        _viewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+        IHUDViewModelBinder::release( getOwner(), _viewModel );
         Component::onEndPlay();
     }
 
@@ -86,8 +86,7 @@ namespace sw
 
         if ( _viewModel == nullptr )
             _viewModel = make_unique<RunHUDViewModel>();
-        if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
+        IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
 
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다.
         if ( pSession->getPaired() == 0 )

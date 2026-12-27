@@ -190,7 +190,7 @@ class ManifestToolPathTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# platform_sdk 의 JDK 설치 회귀 검사: 반쯤 풀린 JDK(`bin/java` 만 있고 `lib/modules` 가 없다)를 설치로 보지 않고, 받은 압축은 빈 임시 폴더에 다 푼 뒤 옮긴다.
+# `tool_install.PlatformSdk` 의 JDK 설치 회귀 검사: 반쯤 풀린 JDK(`bin/java` 만 있고 `lib/modules` 가 없다)를 설치로 보지 않고, 받은 압축은 빈 임시 폴더에 다 푼 뒤 옮긴다.
 # 웹 · 툴 탐색의 절대 경로 글롭(Windows 드라이브 경로)도 본다. 호스트 CPU 를 x64 로 가정하지 않는지도 본다(받는 표의 열쇠 · libclang 의 멀티아치 폴더).
 # ------------------------------------------------------------------------------
 JDK_FOLDER = "jdk-21.0.5+11"
@@ -487,7 +487,7 @@ class VcpkgInstallPolicyTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# git_hooks 회귀 검사: 워크트리(`.git` 이 파일이다)에서 돌린 setup 도 공통 .git 의 hooks 에 훅을 깔고, git 밖 폴더는 깔지 않는다.
+# git 훅 설치(`setup.py`) 회귀 검사: 워크트리(`.git` 이 파일이다)에서 돌린 setup 도 공통 .git 의 hooks 에 훅을 깔고, git 밖 폴더는 깔지 않는다.
 # ------------------------------------------------------------------------------
 HOOK_NAMES = ("pre-commit", "pre-merge-commit", "commit-msg", "pre-push", "post-checkout")
 

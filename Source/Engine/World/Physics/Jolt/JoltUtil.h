@@ -15,7 +15,10 @@
 #include <Jolt/Jolt.h>
 #include <Jolt/Math/Quat.h>
 #include <Jolt/Math/Vec3.h>
+#include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
+#include <Jolt/Physics/PhysicsSystem.h>
 
 namespace sw
 {
@@ -26,6 +29,19 @@ namespace sw
         static JPH::Quat  toJolt( const quaternion& value ) { return JPH::Quat{ value._x, value._y, value._z, value._w }.Normalized(); }
         static float3     toEngine( JPH::Vec3Arg value ) { return float3{ value.GetX(), value.GetY(), value.GetZ() }; }
         static quaternion toEngine( JPH::QuatArg value ) { return quaternion{ value.GetX(), value.GetY(), value.GetZ(), value.GetW() }; }
+
+        /**
+         * @brief 씬에서 빠질 바디 @p bodyID(강체 · 소프트 바디)에 닿아 자던 바디를 깨웁니다. 빼기 전에 부른다.
+         * @details Jolt 는 바디를 뺄 때 이웃을 깨우지 않아 받침을 잃은 바디가 떠 있다(`setBodyTransform` 과 같은 까닭). 쉬는 바디는 받침과 딱 닿아 있어 경계를 투기적 접촉 거리만큼 넓힌다.
+         *          PhysX `removeActor` 의 wakeOnLostTouch · Box2D `b2DestroyBody` 자리다.
+         */
+        static void wakeBodiesTouching( JPH::PhysicsSystem& system, const JPH::BodyID& bodyID )
+        {
+            JPH::BodyInterface& bodies = system.GetBodyInterface();
+            JPH::AABox          bounds = bodies.GetTransformedShape( bodyID ).GetWorldSpaceBounds();
+            bounds.ExpandBy( JPH::Vec3::sReplicate( system.GetPhysicsSettings().mSpeculativeContactDistance ) );
+            bodies.ActivateBodiesInAABox( bounds, JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
+        }
 
         /**
          * @brief Jolt 참조 객체(`RefTarget`, 마지막 참조가 `delete this` 를 한다)를 그 타입의 `operator new` 로 잡은 메모리에 만듭니다.

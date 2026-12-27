@@ -251,6 +251,44 @@ SW_TEST_CASE( PhysicsSoftBodyTest, FreeSheetRestsOnTheFloor )
     }
 }
 
+/**
+ * @brief [PhysicsSoftBodyTest] 천을 지우면 그 경계에 닿아 잠든 강체가 깬다 — 천에 얹혀 잠든 바디가 받침을 잃고 공중에 남지 않는다
+ * @details 상자는 매달린 천 바로 옆(정점 반지름 0.01 m 보다 멀고 투기적 접촉 거리 0.02 m 보다 가깝게)의 바닥에서 잠든다. 천과 닿지 않아 잠드는 것은 천과 무관하고, 지울 때의 깨우기만 본다.
+ */
+SW_TEST_CASE( PhysicsSoftBodyTest, DestroyingASheetWakesTheBodyBesideIt )
+{
+    const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D floor;
+    floor._listShape.push_back( PhysicsShapeDesc3D{} );
+    floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+    floor._type                      = PhysicsBodyType::Static;
+    SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
+    constexpr float32 kBoxHalf  = 0.25f;
+    constexpr float32 kSheetGap = 0.015f;
+    PhysicsBodyDesc3D box;
+    box._listShape.push_back( PhysicsShapeDesc3D{} );
+    box._listShape[0]._type        = PhysicsShapeType3D::Box;
+    box._listShape[0]._halfExtents = float3{ kBoxHalf, kBoxHalf, kBoxHalf };
+    box._position                  = float3{ kBoxHalf, kBoxHalf, -( kBoxHalf + kSheetGap ) };
+    const PhysicsBodyHandle boxBody = pScene->createBody( box );
+    SW_REQUIRE_TRUE( boxBody.isValid() );
+    // 윗줄을 고정한 천은 z 0 평면에 곧게 매달려 상자 옆면(z -kSheetGap)과 나란하다.
+    const PhysicsSoftBodyHandle softBody = pScene->createSoftBody( Internal::makeSheet( float3{ 0.0f, 1.2f, 0.0f }, true ) );
+    SW_REQUIRE_TRUE( softBody.isValid() );
+    constexpr uint32 kMaxSleepStepCount = 600;
+    for ( uint32 stepIndex = 0; stepIndex < kMaxSleepStepCount && pScene->isBodySleeping( boxBody ) == false; ++stepIndex )
+    {
+        pScene->step( Internal::kFrame );
+    }
+    SW_REQUIRE_TRUE( pScene->isBodySleeping( boxBody ) );
+
+    pScene->destroySoftBody( softBody );
+    SW_EXPECT_FALSE( pScene->isBodySleeping( boxBody ) );
+}
+
 /** @brief [PhysicsSoftBodyTest] 중력 배율을 0 으로 바꾼 천은 떠 있고, 되돌리면 다시 떨어진다(반중력 지역 필드의 길) */
 SW_TEST_CASE( PhysicsSoftBodyTest, GravityFactorFollowsTheSetter )
 {

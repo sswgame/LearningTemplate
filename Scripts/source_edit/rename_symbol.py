@@ -64,7 +64,7 @@ from source_edit.move_source import (
     write_naming_table, write_text,
 )
 from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, Schema, find_data_name_problems, group_places, is_data_path, make_field_rename,
-                                           make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, replace_serialized_name)
+                                           make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, rename_list_macro_enumerator, replace_serialized_name)
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
 from lint.lint_rule import get_banned_new_name
 
@@ -168,6 +168,8 @@ def _rename_owned_in_code(path: Path, relative: str, text: str, schema: Schema, 
     elif not rename.enum and relative == str(Path(declared.path).with_suffix(".cpp").as_posix()):
         changed = rename_in_text(path, relative, changed, old, new, include_strings, keep_member_access=True)[0]
         changed = re.sub(rf"\bthis->{re.escape(old)}(?![A-Za-z0-9_])", f"this->{new}", changed)
+    if rename.enum:   # 열거자를 목록 매크로로 내면 몸통에 글자가 없다 — 이 파일이 정의한 목록의 열거자 칸을 고친다
+        changed = rename_list_macro_enumerator(changed, declared.lists, old, new)
     changed = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(owner)}(::|\.){re.escape(old)}(?![A-Za-z0-9_])", lambda match: f"{owner}{match.group(1)}{new}", changed)
     serialized = (make_serialized_name(old), make_serialized_name(new))
     if not rename.enum and is_exclusive and serialized[0] != serialized[1] and not is_data_path(relative):

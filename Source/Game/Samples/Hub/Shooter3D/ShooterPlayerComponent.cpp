@@ -430,9 +430,8 @@ namespace sw
 
     void ShooterPlayerComponent::onEndPlay()
     {
-        if ( _hudViewModel != nullptr )
-            IHUDViewModelBinder::bindIfPresent( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
-        _triggerEffects.reset();                                       // 플레이가 끝나면 패드 방아쇠의 효과를 끈다
+        IHUDViewModelBinder::release( getOwner(), _hudViewModel );
+        _triggerEffects.reset(); // 플레이가 끝나면 패드 방아쇠의 효과를 끈다
         _triggerEffectUser.reset();
         despawnViews();
         _restore.close();
