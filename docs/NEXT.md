@@ -103,7 +103,7 @@
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
 - 통합 갈래와 부딪쳐 되돌린 갈래 다섯은 그 갈래의 워크트리에서 `w-integ` 를 먼저 합쳐 충돌을 푼 뒤 다시 넘긴다(Integration "병합 · 검증 · push"). `w-scriptsphase2`(`b9e604855a0`, 28 곳 — 합친 파일 13 개에 통합 갈래의 변경을 손으로 옮기고 `Scripts/verify` 는 폴더로 나뉘었다) · `w-maskrelay`(`1b8602eb190`, 10 곳 — `ActionRogueRun` · HUD 뷰 모델 · 현지화 표 넷) · `w-harbor`(`928a080d098`, 7 곳 — 현지화 표 넷 · `hub.locproject.xml`) · `w-passrest`(`526ca43b4da`, `FrameRecorder.cpp`) · `w-docs`(`2278037605b`, 이 문서).
-- 통합 갈래에 아직 합치지 않은 갈래: `w-rhiformat`(`ec6a35792ce`) · `w-cmaketidy`(`3a36731faea`) · `w-perfcounters`(`f679028ca40`) · `w-preflightresume`(`fd61789fab5`) · `w-tidybugs`(`da4e06e715e`) · `w-slotquality`(`e3c1d094d54`) · `w-linuxguard`(`438b9a294a1`).
+- 통합 갈래에 아직 합치지 않은 갈래: `w-rhiformat`(`ec6a35792ce`) · `w-cmaketidy`(`3a36731faea`) · `w-perfcounters`(`f679028ca40`) · `w-preflightresume`(`fd61789fab5`) · `w-tidybugs`(`da4e06e715e`) · `w-slotquality`(`e3c1d094d54`) · `w-linuxguard`(`438b9a294a1`) · `w-enumcount`(`e449f3830c8`) · `w-scenexpect`(`b1e3952ce22`) · `w-gapalloc`(`e42bdc7a7eb`) · `w-shaderlang`(`1ae237f8dbb`). 갈래 보고의 남긴 것(`reports/linuxguard.md` 6 건 · `enumcount.md` · `progressfile2.md` 6 건 · `twoplace.md` 4 건 · `loadfail.md` 의 load 초과 분류 · `gameresearch.md` 4 절의 줄 후보 9 개)은 합칠 때 이 문서에 옮긴다.
 - 병합 빌드 뒤 `App --gather-text -loc-project=all` 로 현지화 표를 다시 쓴다(지금 5 개가 수집 꼴이 아니다). 그 전에 `rewrite-localization` 을 돌리면 허브 ko 번역에서 원문 줄이 아직 없는 번역 442 줄이 지워진다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
