@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, IO, Sequence
+from typing import Any, IO, Mapping, Sequence
 
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import get_project_root
@@ -239,8 +239,19 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith("Scripts/")}   # Scripts 의 표(층 격자)도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
     list_probe = list_probe_files(project_root)
-    for rule in map_rule.values():
-        rule.list_problems(LintScope(tuple(list_probe), (), False, remembers=False))   # 사실 캐시 데우기
+    original_write = FactsStore.write
+
+    def waiting_write(store: FactsStore, map_row: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False, change: Any = None) -> bool:
+        return original_write(store, map_row, wait_for_lock=True, change=change)
+
+    # 데우기의 쓰기는 다른 작업 폴더의 린트가 같은 저장을 쓰는 중이어도 줄을 서서 쓴다. 건너뛰면 트리 줄이 옛것이라 탐침마다 같은 차이의 사실 줄을 다시 읽어 한도에 걸린다
+    # (갓 만든 워크트리의 `lint --all` 이 cpp-style-forward-declarations 12 줄로 졌다, 2026-12-28).
+    FactsStore.write = waiting_write
+    try:
+        for rule in map_rule.values():
+            rule.list_problems(LintScope(tuple(list_probe), (), False, remembers=False))   # 사실 캐시 데우기
+    finally:
+        FactsStore.write = original_write
     list_problem: list[str] = []
     original_open = io.open
     original_run = subprocess.run

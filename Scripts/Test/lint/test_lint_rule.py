@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -23,7 +24,8 @@ from common.config_file import ConfigError, require_table_head  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.repo_index import LintScope, clear_read_cache, get_dirty_files, get_working_tree_key, open_facts, read_checkout_changes  # noqa: E402
+from common.repo_index import (CACHE_FOLDER, FACTS_FILE, FactsStore, LintScope, clear_read_cache, get_dirty_files, get_working_tree_key, open_facts,  # noqa: E402
+                               read_checkout_changes)
 from lint import lint, lint_rule  # noqa: E402
 from lint.lint import find_read_bound_problems, format_rule_times, list_blob_reads, read_hook_budget_seconds  # noqa: E402
 from lint.lint_rule import (Baseline, ExceptionTable, LintRule, SourceFile, TABLE_FOLDER, find_orphan_tables, find_rules, get_table_path, import_rule_classes,
@@ -244,6 +246,16 @@ class FactsReadRule(LintRule):
         return []
 
 
+class FactsFoldRule(LintRule):
+    """@p list_file 의 사실을 요약으로만 읽는다."""
+    id, group, blocks, why_not_type = "facts-fold", "모양", "x", "y"
+    list_file: tuple[str, ...] = ()
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        open_facts(self.root, self.id, [], self.list_file, lambda _, text: text.split(), contribute=lambda _, list_word: list_word)
+        return []
+
+
 class BlobReadsTest(unittest.TestCase):
     def test_batch_input_lines_are_reads(self) -> None:
         self.assertEqual(list_blob_reads(["C:/Git/git.exe", "cat-file", "--batch"], b":Content/a.xml\nHEAD:Content/b.xml\n"),
@@ -284,6 +296,33 @@ class BlobReadsTest(unittest.TestCase):
                     list_problem = find_read_bound_problems(root)
                 self.assertEqual(len(list_problem), count, list_problem)
         self.assertIn("2 줄", list_problem[0])
+
+    def test_warm_up_waits_for_another_writer(self) -> None:
+        """데우기의 쓰기가 다른 프로세스의 쓰기에 밀려 건너뛰면 탐침이 같은 차이의 사실 줄을 다시 읽어 한도에 걸린다. 줄을 서서 쓴다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q")
+            list_file = ("Source/a.h", "docs/other.md", "docs/more.md")
+            for name in list_file:
+                write_fixture_file(root / name, "1\n")
+            rule = FactsFoldRule(root)
+            rule.list_file = list_file[:1]
+            rule.evaluate(LintScope(list_file[:1], (), False), {})   # 앞선 실행이 남긴 트리 줄
+            rule.list_file = list_file                              # 그 뒤 파일 둘이 늘었다
+            facts_path, = (root / CACHE_FOLDER / rule.id).glob(f"*/{FACTS_FILE}")
+            original_run_write = FactsStore._run_write
+            with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as writer:
+                writer.execute("BEGIN IMMEDIATE")
+
+                def run_write(store: FactsStore, run: Any, *, wait_for_lock: bool) -> bool:
+                    if wait_for_lock and writer.in_transaction:
+                        writer.execute("ROLLBACK")   # 줄을 선 쓰기 앞에서 다른 프로세스의 쓰기가 끝난다
+                    return original_run_write(store, run, wait_for_lock=wait_for_lock)
+
+                with mock.patch.object(FactsStore, "_run_write", run_write), mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), \
+                        mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
+                    list_problem = find_read_bound_problems(root)
+        self.assertEqual(list_problem, [])
 
 
 # ------------------------------------------------------------------------------

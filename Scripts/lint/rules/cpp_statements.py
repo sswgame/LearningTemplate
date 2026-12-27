@@ -10,13 +10,13 @@ import functools
 import json
 import re
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 from common.cpp_text import BODY_OPEN, NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
-from common.repo_index import LintScope, expand_facts, fold_facts, list_repo_files, open_facts
-from lint.source_facts import collect_classes, read_edges
+from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, open_facts
+from lint.source_facts import collect_classes, open_include_facts, resolve_edges
 from lint.lint_rule import ExceptionTable, LintRule, SourceFile
 from lint.rules import cpp_types
 from lint.rules.cpp_types import (FREE_FUNCTION, Finding, HINT, PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems,
@@ -547,10 +547,10 @@ def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
     return [f"{relative}\t{json.dumps(provided, separators=(',', ':'), sort_keys=True)}"]
 
 
-def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable) -> list[str]:
+def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable, read_edges: Callable[[], dict[str, list[str]]]) -> list[str]:
     """
     규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾼다. 판정은 `lint/rules/cpp_types.py` 다.
-    include 한 헤더와 그 닫힘이 주는 이름은 `repo_index` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다).
+    include 한 헤더와 그 닫힘이 주는 이름은 `repo_index` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다). @p read_edges 는 Source 의 include 그래프다(`CppStyleRule._read_edges`).
     """
     map_line: dict[tuple[str, str], int] = {}
     map_uses: dict[str, dict] = {}
@@ -560,7 +560,7 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
         list_include = [finding for finding in list_finding if finding[2] == FORWARD_PENDING]
         if not list_include:
             continue
-        edges = edges if edges is not None else read_edges(root)
+        edges = edges if edges is not None else read_edges()
         map_uses[header] = next(json.loads(finding[1]) for finding in list_finding if finding[2] == FORWARD_USES)
         folder = header.rpartition("/")[0]
         for line, spec, _, _ in list_include:
@@ -885,6 +885,14 @@ class CppStyleRule(LintRule):
                            contribute=lambda _, list_alias: list_alias)
         return frozenset(self.remember(scope, "delegate-names", (facts.digest,), lambda: sorted(collect_delegate_names("\n".join(facts.summary)))))
 
+    def _read_edges(self, scope: LintScope) -> dict[str, list[str]]:
+        """
+        Source 의 include 그래프(`source_facts.resolve_edges`). include 줄과 파일 목록이 그대로인 커밋은 지난번에 푼 것을 꺼낸다 — 헤더를 스테이지한 커밋마다
+        요약 7 만 토큰을 읽어 파일 7 천 개의 그래프로 다시 푸는 데 130 ~ 220 ms 였다(2026-12-28). 토큰은 (파일, include) 라 있는지만으로 그래프가 정해진다(`Facts.digest`).
+        """
+        facts = open_include_facts(self.root)
+        return dict(self.remember(scope, "include-edges", (facts.digest, get_repo_digest(self.root)), lambda: sorted(resolve_edges(self.root, facts).items())))
+
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
@@ -903,7 +911,7 @@ class CppStyleRule(LintRule):
 
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in list_file_problems(list_finding)]
         list_problem += find_pending_property_ctor_problems(self.root, found)
-        list_problem += _find_pending_forward_declaration_problems(self.root, found, table)
+        list_problem += _find_pending_forward_declaration_problems(self.root, found, table, lambda: self._read_edges(scope))
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:

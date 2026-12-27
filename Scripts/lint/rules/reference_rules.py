@@ -22,7 +22,7 @@ from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATC
 from common.file_store import lock_shared_file
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, GAME_NAME, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER, is_test_path
-from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, list_repo_files, open_facts,
+from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, get_repo_digest, list_repo_files, open_facts,
                                read_staged_renames, read_text, write_json)
 from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,
                                find_staged_asset_guid_problems, is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text,
@@ -978,13 +978,15 @@ class FeatureRefsRule(LintRule):
     blocks = "참조 0 인 컴포넌트 · 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션, 정의 없는 기대 로그 id"
     why_not_type = "쓰는 곳 · 내는 곳이 있는지는 형식이 말하지 못한다"
     tables = ("",)
+    result_inputs = (CONTENT_FOLDERS_FILE,)   # `_classify_path` 가 `LAYOUT` 으로 콘텐츠 에셋을 가린다. 표의 주인은 assets 규칙이라 판에만 넣는다
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 훑는 파일이 바뀌었을 때만 돈다(지운 파일 포함 — 참조를 지우면 참조 0 이 생긴다)."""
         if not scope.whole_repo and not any(_classify_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
         # 저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`repo_index`), 판정은 접은 토큰만 읽는다.
-        list_path = [path for path in list_repo_files(self.root) if _classify_path(path) is not None]
+        # 훑을 파일은 경로만으로 정해져 파일 목록이 그대로인 커밋은 지난번 목록을 꺼낸다 — 저장소 2 만 2 천 경로를 커밋마다 가리는 데 30 ~ 60 ms 였다(2026-12-28).
+        list_path = self.remember(scope, "paths", (get_repo_digest(self.root),), lambda: [path for path in list_repo_files(self.root) if _classify_path(path) is not None])
         facts = open_facts(self.root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__, str(LAYOUT.table_path)], list_path,
                            lambda path, text: _extract_facts(_classify_path(path), path, text), errors="ignore", contribute=_fold_tokens)
         # 정의 · 참조 토큰과 예외 표(규칙의 판)가 그대로면 다시 가리지 않는다.
