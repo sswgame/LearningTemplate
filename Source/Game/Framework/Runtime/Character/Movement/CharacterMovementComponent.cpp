@@ -73,38 +73,6 @@ namespace sw
                 uint64                 _ownerObjectID;
                 uint32                 _layerMask;
             };
-
-            /** @brief 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다. 링크를 넘으면 놓는다. */
-            static bool isHolding( TraversalMode mode )
-            {
-                switch ( mode )
-                {
-                    case TraversalMode::ZoneClimb:
-                    case TraversalMode::Swing:
-                    case TraversalMode::Zip:
-                    case TraversalMode::WallRun:
-                    case TraversalMode::WallClimb:
-                    case TraversalMode::LedgeHang:
-                    case TraversalMode::Mantle:
-                    case TraversalMode::Vault:
-                    case TraversalMode::Skyline:
-                    {
-                        return true;
-                    }
-                    case TraversalMode::None:
-                    case TraversalMode::FreeFall:
-                    case TraversalMode::Parachute:
-                    case TraversalMode::Glide:
-                    case TraversalMode::Slide:
-                    case TraversalMode::Ride:
-                    case TraversalMode::Grind:
-                    case TraversalMode::Fallen:
-                    {
-                        break;
-                    }
-                }
-                return false;
-            }
         };
     } // namespace
 
@@ -390,7 +358,7 @@ namespace sw
         const float3 velocity = link.transformDirection( _velocity );
         _velocity             = float3{ velocity._x, 0.0f, velocity._z };
         _traversal._velocity  = link.transformDirection( _traversal._velocity );
-        if ( CharacterMovementComponentInternal::isHolding( _traversal._mode ) )
+        if ( _traversal.isHolding() )
             _traversal.release( Duration::zero() );
         setFacingYaw( link.transformYaw( _facingYaw ) );
     }

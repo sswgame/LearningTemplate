@@ -24,6 +24,13 @@ namespace sw
             static bool isScoreInRange( int64 score ) { return -ICacheStore::kMaxAbsScore <= score && score <= ICacheStore::kMaxAbsScore; }
 
             static bool isValidMember( const string& member ) { return member.empty() == false && member.size() <= static_cast<size_t>( OnlineLimit::kMaxKeySize ); }
+
+            // 연산 목록(`SW_CACHE_OPERATION_LIST`)의 둘째 칸마다 하나다 — 그 연산이 싣는 칸의 검사(키 · 값 크기는 `isWellFormed` 가 먼저 본다)
+            static bool isWellFormedKeyOnly( const CacheRequest& ) { return true; }
+            static bool isWellFormedTTL( const CacheRequest& request ) { return request._ttl >= Duration::zero(); }
+            static bool isWellFormedMemberScore( const CacheRequest& request ) { return isValidMember( request._member ) && isScoreInRange( request._score ); }
+            static bool isWellFormedMember( const CacheRequest& request ) { return isValidMember( request._member ); }
+            static bool isWellFormedRange( const CacheRequest& request ) { return request._offset >= 0 && request._count >= 0; }
         };
     } // namespace
 
@@ -171,26 +178,13 @@ namespace sw
             return false;
         switch ( _operation )
         {
-            case CacheOperation::Set:
-            case CacheOperation::CompareAndSet:
-            case CacheOperation::Increment:
-                return _ttl >= Duration::zero();
-            case CacheOperation::ScoreSet:
-            case CacheOperation::ScoreAdd:
-                return ICacheStoreInternal::isValidMember( _member ) && ICacheStoreInternal::isScoreInRange( _score );
-            case CacheOperation::ScoreRemove:
-            case CacheOperation::ScoreRank:
-                return ICacheStoreInternal::isValidMember( _member );
-            case CacheOperation::ScoreRange:
-                return _offset >= 0 && _count >= 0;
-            case CacheOperation::Get:
-            case CacheOperation::Erase:
-            case CacheOperation::CompareAndErase:
-            case CacheOperation::Expire:
-            case CacheOperation::Publish:
-                return true;
+#define SW_CACHE_OPERATION_CHECK( id, carried, keyKind ) \
+    case CacheOperation::id:                             \
+        return ICacheStoreInternal::isWellFormed##carried( *this );
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK )
+#undef SW_CACHE_OPERATION_CHECK
         }
-        return false;
+        return false; // 열거 밖 값(깨진 요청)
     }
 
     bool CacheRequest::isValidKey( string_view key )

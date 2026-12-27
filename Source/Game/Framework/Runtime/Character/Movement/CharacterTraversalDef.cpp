@@ -960,6 +960,19 @@ namespace sw
         _airTime     = 0.0f;
     }
 
+    bool CharacterTraversalState::isHolding() const
+    {
+        switch ( _mode )
+        {
+#define SW_TRAVERSAL_MODE_HOLDING( id, bHolding ) \
+    case TraversalMode::id:                       \
+        return bHolding;
+            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING )
+#undef SW_TRAVERSAL_MODE_HOLDING
+        }
+        return false; // 열거 밖 값
+    }
+
     const RideGearDef& CharacterTraversalDef::getRideGear( int32 index ) const
     {
         const bool bListed = 0 < index && index < getRideGearCount();
@@ -1146,12 +1159,7 @@ namespace sw
                 setHands( state._anchor, Internal::kRopeHandSpread );
                 break;
             }
-            case TraversalMode::None:
-            case TraversalMode::ZoneClimb:
-            case TraversalMode::FreeFall:
-            case TraversalMode::Vault:
-            case TraversalMode::Slide:
-            case TraversalMode::Fallen:
+            default: // 나머지 방식은 손 · 발 접점이 없다
             {
                 break;
             }

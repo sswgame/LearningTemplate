@@ -13,63 +13,71 @@
 namespace sw
 {
     /**
-     * @brief 엔진이 쓰는 장치 기능입니다. 백엔드마다 네이티브 기능에 하나씩 짝짓는다(짝이 없는 백엔드는 늘 있는 것으로 답한다 — D3D · GL 코어 기능).
-     * @details `ShaderGeometry` 부터는 셰이더가 요구하는 기능이다. 컴파일한 SPIR-V 의 OpCapability · 저장 자원 쓰기에서 나오고(`ShaderReflectionUtil::findSPIRVDeviceFeatures`),
-     *          PSO 공용 입구가 켠 기능(`RHICapabilities::_deviceFeatures`)과 대조한다. 짝은 Vulkan 명세 부록 "SPIR-V Capabilities" 표다
-     *          (https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
+     * @brief 엔진이 쓰는 장치 기능의 목록입니다. 기능을 더하면 여기 한 줄이다 — 열거자(`RHIDeviceFeature`) · Vulkan 짝 표 · SPIR-V capability 표가 함께 나온다.
+     * @details 칸은 열거자, Vulkan 기능 구조체의 짝(`VulkanRHIDevice.cpp` 의 `findFeatureSlot` 에서만 펼치는 식 — `Core` · `V11` · `V12` 는 코어 · 1.1 · 1.2 기능 구조체다),
+     *          그 기능을 요구하는 SPIR-V capability 묶음(`ShaderReflectionUtilSPIRV.cpp` 의 `tryGetCapabilityFeature` 에서만 펼친다. 없으면 `()`)이다.
+     *          capability 와 Vulkan 멤버의 짝은 Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
+     *          `ShaderGeometry` 부터는 셰이더가 요구하는 기능이다. 컴파일한 SPIR-V 의 OpCapability · 저장 자원 쓰기에서 나오고(`ShaderReflectionUtil::findSPIRVDeviceFeatures`),
+     *          PSO 공용 입구가 켠 기능(`RHICapabilities::_deviceFeatures`)과 대조한다. Vulkan 이 아닌 백엔드는 제 짝이 있는 기능만 적고 나머지는 늘 있는 것으로 답한다(WebGPU 2 개, D3D · GL 없음).
      */
+    // clang-format off
+#define SW_RHI_DEVICE_FEATURE_LIST( X ) \
+    X( IndirectFirstInstance,                     makeCore( &Core::drawIndirectFirstInstance ),                                       ()                                                                                    ) /* 간접 인자의 첫 인스턴스(GPU 장면이 `_startInstanceLocation` 에 배치 시작을 적는다). WebGPU `indirect-first-instance` */ \
+    X( Float32Filterable,                         makeUnpaired(),                                                                     ()                                                                                    ) /* 32 비트 부동소수 텍스처의 선형 필터(깊이 히스토리 · 노출). WebGPU `float32-filterable`, Vulkan 에선 형식 기능이라 짝이 없다 */ \
+    X( IndependentBlend,                          makeCore( &Core::independentBlend ),                                                ()                                                                                    ) /* 렌더 타깃마다 다른 블렌드 · 쓰기 마스크(없으면 그런 PSO 를 거절한다). WebGPU 는 코어라 짝이 없다 */ \
+    X( ShaderGeometry,                            makeCore( &Core::geometryShader ),                                                  ( SPIRVCapability::Geometry )                                                         ) \
+    X( ShaderTessellation,                        makeCore( &Core::tessellationShader ),                                              ( SPIRVCapability::Tessellation )                                                     ) /* dzn(Mesa 26.0.8)에 없어 선택이다(재질 변위는 `_bMaterialTessellation` 으로 빠지고 테셀레이션 PSO 는 `_bTessellationStages` 로 거절된다) */ \
+    X( ShaderPointSize,                           makeCore( &Core::shaderTessellationAndGeometryPointSize ),                          ( SPIRVCapability::GeometryPointSize, SPIRVCapability::TessellationPointSize )        ) \
+    X( ShaderFloat64,                             makeCore( &Core::shaderFloat64 ),                                                   ( SPIRVCapability::Float64 )                                                          ) \
+    X( ShaderInt64,                               makeCore( &Core::shaderInt64 ),                                                     ( SPIRVCapability::Int64 )                                                            ) \
+    X( ShaderInt16,                               makeCore( &Core::shaderInt16 ),                                                     ( SPIRVCapability::Int16 )                                                            ) \
+    X( ShaderClipDistance,                        makeCore( &Core::shaderClipDistance ),                                              ( SPIRVCapability::ClipDistance )                                                     ) \
+    X( ShaderCullDistance,                        makeCore( &Core::shaderCullDistance ),                                              ( SPIRVCapability::CullDistance )                                                     ) \
+    X( ShaderSampleRate,                          makeCore( &Core::sampleRateShading ),                                               ( SPIRVCapability::SampleRateShading )                                                ) \
+    X( ShaderImageCubeArray,                      makeCore( &Core::imageCubeArray ),                                                  ( SPIRVCapability::ImageCubeArray, SPIRVCapability::SampledCubeArray )                ) \
+    X( ShaderImageGatherExtended,                 makeCore( &Core::shaderImageGatherExtended ),                                       ( SPIRVCapability::ImageGatherExtended )                                              ) \
+    X( ShaderResourceMinLOD,                      makeCore( &Core::shaderResourceMinLod ),                                            ( SPIRVCapability::MinLOD )                                                           ) \
+    X( ShaderStorageImageMultisample,             makeCore( &Core::shaderStorageImageMultisample ),                                   ( SPIRVCapability::StorageImageMultisample )                                          ) \
+    X( ShaderStorageImageReadNoFormat,            makeCore( &Core::shaderStorageImageReadWithoutFormat ),                             ( SPIRVCapability::StorageImageReadWithoutFormat )                                    ) /* 엔진은 1.2 로 만들어 1.3 의 대체 길이 없다 */ \
+    X( ShaderStorageImageWriteNoFormat,           makeCore( &Core::shaderStorageImageWriteWithoutFormat ),                            ( SPIRVCapability::StorageImageWriteWithoutFormat )                                   ) \
+    X( ShaderMultiViewport,                       makeCore( &Core::multiViewport ),                                                   ( SPIRVCapability::MultiViewport )                                                    ) \
+    X( VertexPipelineStores,                      makeCore( &Core::vertexPipelineStoresAndAtomics ),                                  ()                                                                                    ) /* 정점 · 테셀레이션 · 지오메트리 단계의 저장 자원 쓰기 · 원자 연산(capability 가 아니라 셰이더의 쓰기에서 나온다) */ \
+    X( FragmentStores,                            makeCore( &Core::fragmentStoresAndAtomics ),                                        ()                                                                                    ) /* 픽셀 단계의 저장 자원 쓰기 · 원자 연산(셰이더 메시지 채널) */ \
+    X( ShaderDrawParameters,                      make11( &V11::shaderDrawParameters ),                                               ( SPIRVCapability::DrawParameters )                                                   ) /* BaseInstance · BaseVertex · DrawIndex */ \
+    X( StorageBuffer16BitAccess,                  make11( &V11::storageBuffer16BitAccess ),                                           ( SPIRVCapability::StorageBuffer16BitAccess )                                         ) \
+    X( UniformAndStorageBuffer16BitAccess,        make11( &V11::uniformAndStorageBuffer16BitAccess ),                                 ( SPIRVCapability::UniformAndStorageBuffer16BitAccess )                               ) \
+    X( StoragePushConstant16,                     make11( &V11::storagePushConstant16 ),                                              ( SPIRVCapability::StoragePushConstant16 )                                            ) \
+    X( StorageInputOutput16,                      make11( &V11::storageInputOutput16 ),                                               ( SPIRVCapability::StorageInputOutput16 )                                             ) \
+    X( ShaderMultiview,                           make11( &V11::multiview ),                                                          ( SPIRVCapability::MultiView )                                                        ) \
+    X( VariablePointersStorageBuffer,             make11( &V11::variablePointersStorageBuffer ),                                      ( SPIRVCapability::VariablePointersStorageBuffer )                                    ) \
+    X( VariablePointers,                          make11( &V11::variablePointers ),                                                   ( SPIRVCapability::VariablePointers )                                                 ) \
+    X( ShaderFloat16,                             make12( &V12::shaderFloat16 ),                                                      ( SPIRVCapability::Float16 )                                                          ) \
+    X( ShaderInt8,                                make12( &V12::shaderInt8 ),                                                         ( SPIRVCapability::Int8 )                                                             ) \
+    X( StorageBuffer8BitAccess,                   make12( &V12::storageBuffer8BitAccess ),                                            ( SPIRVCapability::StorageBuffer8BitAccess )                                          ) \
+    X( UniformAndStorageBuffer8BitAccess,         make12( &V12::uniformAndStorageBuffer8BitAccess ),                                  ( SPIRVCapability::UniformAndStorageBuffer8BitAccess )                                ) \
+    X( StoragePushConstant8,                      make12( &V12::storagePushConstant8 ),                                               ( SPIRVCapability::StoragePushConstant8 )                                             ) \
+    X( ShaderInt64Atomics,                        make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics ),           ( SPIRVCapability::Int64Atomics )                                                     ) /* 두 멤버 가운데 하나로 켜진다 */ \
+    X( ShaderOutputLayer,                         make12( &V12::shaderOutputLayer ),                                                  ( SPIRVCapability::ShaderLayer )                                                      ) \
+    X( ShaderOutputViewportIndex,                 make12( &V12::shaderOutputViewportIndex ),                                          ( SPIRVCapability::ShaderViewportIndex )                                              ) \
+    X( RuntimeDescriptorArray,                    make12( &V12::runtimeDescriptorArray ),                                             ( SPIRVCapability::RuntimeDescriptorArray )                                           ) /* 크기 없는 bindless 배열 */ \
+    X( UniformBufferArrayNonUniformIndexing,      make12( &V12::shaderUniformBufferArrayNonUniformIndexing ),                         ( SPIRVCapability::UniformBufferArrayNonUniformIndexing )                             ) \
+    X( SampledImageArrayNonUniformIndexing,       make12( &V12::shaderSampledImageArrayNonUniformIndexing ),                          ( SPIRVCapability::SampledImageArrayNonUniformIndexing )                              ) \
+    X( StorageBufferArrayNonUniformIndexing,      make12( &V12::shaderStorageBufferArrayNonUniformIndexing ),                         ( SPIRVCapability::StorageBufferArrayNonUniformIndexing )                             ) \
+    X( StorageImageArrayNonUniformIndexing,       make12( &V12::shaderStorageImageArrayNonUniformIndexing ),                          ( SPIRVCapability::StorageImageArrayNonUniformIndexing )                              ) \
+    X( UniformTexelBufferArrayNonUniformIndexing, make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing ),                    ( SPIRVCapability::UniformTexelBufferArrayNonUniformIndexing )                        ) \
+    X( StorageTexelBufferArrayNonUniformIndexing, make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing ),                    ( SPIRVCapability::StorageTexelBufferArrayNonUniformIndexing )                        ) \
+    X( VulkanMemoryModel,                         make12WithCompanion( &V12::vulkanMemoryModel, &V12::vulkanMemoryModelDeviceScope ), ( SPIRVCapability::VulkanMemoryModel, SPIRVCapability::VulkanMemoryModelDeviceScope ) ) /* 두 멤버가 둘 다 있을 때만 함께 켠다(하나만 켜면 Device 범위 원자 연산을 쓰는 셰이더가 모두 거절된다) */ \
+    X( BufferDeviceAddress,                       make12( &V12::bufferDeviceAddress ),                                                ( SPIRVCapability::PhysicalStorageBufferAddresses )                                   )
+    // clang-format on
+
+    /** @brief 엔진이 쓰는 장치 기능입니다(`SW_RHI_DEVICE_FEATURE_LIST`). 비트 자리는 목록의 차례다(`RHIDeviceFeatureTable::makeBit`). */
     ENUM()
     enum class RHIDeviceFeature : uint8
     {
-        IndirectFirstInstance,           ///< 간접 인자의 첫 인스턴스(GPU 장면이 `_startInstanceLocation` 에 배치 시작을 적는다) — Vulkan `drawIndirectFirstInstance`, WebGPU `indirect-first-instance`
-        Float32Filterable,               ///< 32 비트 부동소수 텍스처의 선형 필터(깊이 히스토리 · 노출) — WebGPU `float32-filterable`
-        IndependentBlend,                ///< 렌더 타깃마다 다른 블렌드 · 쓰기 마스크 — Vulkan `independentBlend`(없으면 그런 PSO 를 거절한다)
-        ShaderGeometry,                  ///< SPIR-V Geometry — Vulkan `geometryShader`
-        ShaderTessellation,              ///< SPIR-V Tessellation — Vulkan `tessellationShader`. dzn(Mesa 26.0.8)에 없어 선택이다(재질 변위는 `_bMaterialTessellation` 으로 빠지고 테셀레이션 PSO 는 `_bTessellationStages` 로 거절된다)
-        ShaderPointSize,                 ///< SPIR-V GeometryPointSize · TessellationPointSize — Vulkan `shaderTessellationAndGeometryPointSize`
-        ShaderFloat64,                   ///< SPIR-V Float64 — Vulkan `shaderFloat64`
-        ShaderInt64,                     ///< SPIR-V Int64 — Vulkan `shaderInt64`
-        ShaderInt16,                     ///< SPIR-V Int16 — Vulkan `shaderInt16`
-        ShaderClipDistance,              ///< SPIR-V ClipDistance — Vulkan `shaderClipDistance`
-        ShaderCullDistance,              ///< SPIR-V CullDistance — Vulkan `shaderCullDistance`
-        ShaderSampleRate,                ///< SPIR-V SampleRateShading — Vulkan `sampleRateShading`
-        ShaderImageCubeArray,            ///< SPIR-V ImageCubeArray · SampledCubeArray — Vulkan `imageCubeArray`
-        ShaderImageGatherExtended,       ///< SPIR-V ImageGatherExtended — Vulkan `shaderImageGatherExtended`
-        ShaderResourceMinLOD,            ///< SPIR-V MinLod — Vulkan `shaderResourceMinLod`
-        ShaderStorageImageMultisample,   ///< SPIR-V StorageImageMultisample — Vulkan `shaderStorageImageMultisample`
-        ShaderStorageImageReadNoFormat,  ///< SPIR-V StorageImageReadWithoutFormat — Vulkan `shaderStorageImageReadWithoutFormat`(엔진은 1.2 로 만들어 1.3 의 대체 길이 없다)
-        ShaderStorageImageWriteNoFormat, ///< SPIR-V StorageImageWriteWithoutFormat — Vulkan `shaderStorageImageWriteWithoutFormat`
-        ShaderMultiViewport,             ///< SPIR-V MultiViewport — Vulkan `multiViewport`
-        VertexPipelineStores,            ///< 정점 · 테셀레이션 · 지오메트리 단계의 저장 자원 쓰기 · 원자 연산 — Vulkan `vertexPipelineStoresAndAtomics`
-        FragmentStores,                  ///< 픽셀 단계의 저장 자원 쓰기 · 원자 연산(셰이더 메시지 채널) — Vulkan `fragmentStoresAndAtomics`
-        // Vulkan 1.1 기능 구조체(`VkPhysicalDeviceVulkan11Features`)의 짝
-        ShaderDrawParameters,               ///< SPIR-V DrawParameters(BaseInstance · BaseVertex · DrawIndex) — `shaderDrawParameters`
-        StorageBuffer16BitAccess,           ///< SPIR-V StorageBuffer16BitAccess — `storageBuffer16BitAccess`
-        UniformAndStorageBuffer16BitAccess, ///< SPIR-V UniformAndStorageBuffer16BitAccess — `uniformAndStorageBuffer16BitAccess`
-        StoragePushConstant16,              ///< SPIR-V StoragePushConstant16 — `storagePushConstant16`
-        StorageInputOutput16,               ///< SPIR-V StorageInputOutput16 — `storageInputOutput16`
-        ShaderMultiview,                    ///< SPIR-V MultiView — `multiview`
-        VariablePointersStorageBuffer,      ///< SPIR-V VariablePointersStorageBuffer — `variablePointersStorageBuffer`
-        VariablePointers,                   ///< SPIR-V VariablePointers — `variablePointers`
-        // Vulkan 1.2 기능 구조체(`VkPhysicalDeviceVulkan12Features`)의 짝
-        ShaderFloat16,                             ///< SPIR-V Float16 — `shaderFloat16`
-        ShaderInt8,                                ///< SPIR-V Int8 — `shaderInt8`
-        StorageBuffer8BitAccess,                   ///< SPIR-V StorageBuffer8BitAccess — `storageBuffer8BitAccess`
-        UniformAndStorageBuffer8BitAccess,         ///< SPIR-V UniformAndStorageBuffer8BitAccess — `uniformAndStorageBuffer8BitAccess`
-        StoragePushConstant8,                      ///< SPIR-V StoragePushConstant8 — `storagePushConstant8`
-        ShaderInt64Atomics,                        ///< SPIR-V Int64Atomics — `shaderBufferInt64Atomics` 또는 `shaderSharedInt64Atomics`
-        ShaderOutputLayer,                         ///< SPIR-V ShaderLayer — `shaderOutputLayer`
-        ShaderOutputViewportIndex,                 ///< SPIR-V ShaderViewportIndex — `shaderOutputViewportIndex`
-        RuntimeDescriptorArray,                    ///< SPIR-V RuntimeDescriptorArray(크기 없는 bindless 배열) — `runtimeDescriptorArray`
-        UniformBufferArrayNonUniformIndexing,      ///< SPIR-V UniformBufferArrayNonUniformIndexing — `shaderUniformBufferArrayNonUniformIndexing`
-        SampledImageArrayNonUniformIndexing,       ///< SPIR-V SampledImageArrayNonUniformIndexing — `shaderSampledImageArrayNonUniformIndexing`
-        StorageBufferArrayNonUniformIndexing,      ///< SPIR-V StorageBufferArrayNonUniformIndexing — `shaderStorageBufferArrayNonUniformIndexing`
-        StorageImageArrayNonUniformIndexing,       ///< SPIR-V StorageImageArrayNonUniformIndexing — `shaderStorageImageArrayNonUniformIndexing`
-        UniformTexelBufferArrayNonUniformIndexing, ///< SPIR-V UniformTexelBufferArrayNonUniformIndexing — `shaderUniformTexelBufferArrayNonUniformIndexing`
-        StorageTexelBufferArrayNonUniformIndexing, ///< SPIR-V StorageTexelBufferArrayNonUniformIndexing — `shaderStorageTexelBufferArrayNonUniformIndexing`
-        VulkanMemoryModel,                         ///< SPIR-V VulkanMemoryModel · VulkanMemoryModelDeviceScope — `vulkanMemoryModel` 과 `vulkanMemoryModelDeviceScope` 가 둘 다 있을 때만 함께 켠다(하나만 켜면 Device 범위 원자 연산을 쓰는 셰이더가 모두 거절된다)
-        BufferDeviceAddress,                       ///< SPIR-V PhysicalStorageBufferAddresses — `bufferDeviceAddress`
-        Count,
+#define SW_RHI_DEVICE_FEATURE_ENUMERATOR( id, vulkanSlot, spirvCapabilities ) id,
+        SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_ENUMERATOR )
+#undef SW_RHI_DEVICE_FEATURE_ENUMERATOR
+        Count
     };
 
     /** @brief 기능 비트의 합입니다(`RHIDeviceFeatureTable::makeBit`). */
