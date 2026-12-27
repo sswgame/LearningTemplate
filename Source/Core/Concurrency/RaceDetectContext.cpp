@@ -12,11 +12,11 @@ namespace sw
         ObserverSlot<DataRaceReportSignature> s_reportFunctionSlot{};
 
 #if defined( SW_DO_CHECKS )
-        static constexpr uint32 kWriterBitShift = 16;
-        static constexpr uint32 kCountMask      = 0xFFFF;
-        static constexpr uint32 kWriterUnit     = 1u << kWriterBitShift;
+        constexpr uint32 kWriterBitShift = 16;
+        constexpr uint32 kCountMask      = 0xFFFF;
+        constexpr uint32 kWriterUnit     = 1u << kWriterBitShift;
         /** @brief 둘 이상의 스레드가 읽고 있다는 표시입니다. `getCurrentThreadID()` 는 이 값을 내지 않습니다. */
-        static constexpr uint64 kSharedReaders = ~uint64( 0 );
+        constexpr uint64 kSharedReaders = ~uint64{ 0 };
 
         /**
          * @brief 현재 스레드를 가리키는 값입니다. 0(주인 없음)과 kSharedReaders 는 아닙니다.

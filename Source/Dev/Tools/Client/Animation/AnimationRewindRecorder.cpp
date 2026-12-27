@@ -126,7 +126,7 @@ namespace sw
                     return;
                 const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
                 const GameObjectHandle                 target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
-                const AnimationRewindTrack*            pTrack    = &listTrack[0];
+                const AnimationRewindTrack*            pTrack    = listTrack.data();
                 for ( const AnimationRewindTrack& track : listTrack )
                 {
                     if ( target.isValid() && track._target.objectID() == target.objectID() )

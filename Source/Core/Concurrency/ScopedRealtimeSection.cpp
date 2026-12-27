@@ -32,9 +32,11 @@ namespace sw
 #endif
 
     ScopedRealtimeSection::ScopedRealtimeSection( [[maybe_unused]] RealtimeViolationCounters& counters )
+#if defined( SW_DO_CHECKS )
+        : _pOuter{ t_pRealtimeCounters }
+#endif
     {
 #if defined( SW_DO_CHECKS )
-        _pOuter             = t_pRealtimeCounters;
         t_pRealtimeCounters = &counters;
 #endif
     }

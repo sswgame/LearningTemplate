@@ -545,6 +545,7 @@ namespace sw
         string_view targetText;
         string_view keyText;
         if ( StringUtil::trySplitOnce( checkpointText, '@', watchText, targetText ) )
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 오탐 — 대상 글을 제자리에서 다시 나눈다(왼쪽이 대상, 오른쪽이 키)
             (void)StringUtil::trySplitOnce( targetText, '@', targetText, keyText ); // 두 번째 '@' 가 없으면 대상은 나머지 전부
         checkpoint._watch                                = string( StringUtil::trim( watchText ) );
         checkpoint._target                               = string( StringUtil::trim( targetText ) );

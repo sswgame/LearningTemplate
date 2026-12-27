@@ -9,9 +9,9 @@
 
 namespace sw
 {
-    BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, const DiskPath& mountRoot, string_view bundledFolder )
+    BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, DiskPath mountRoot, string_view bundledFolder )
         : _reader{ reader }
-        , _mountRoot{ mountRoot }
+        , _mountRoot{ std::move( mountRoot ) }
         , _bundledFolder{ PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( bundledFolder ) ) }
     {
     }

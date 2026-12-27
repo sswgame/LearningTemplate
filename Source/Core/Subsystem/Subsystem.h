@@ -192,7 +192,7 @@ namespace sw
             , _pOwner{ nullptr }
         {
         }
-        virtual ~ToolStateSlot() = default;
+        ~ToolStateSlot() = default; // 칸은 주인의 멤버라 제 형식(final) 그대로 사라진다 — 기반 포인터로 지우지 않는다
 
     private:
         friend class Subsystem;
@@ -398,7 +398,7 @@ namespace sw
      */
     template <typename T, SubsystemLifetime lifetime>
     inline constexpr bool kSubsystemLifetimeMatches =
-        lifetime == SubsystemLifetime::GameInstance
+        lifetime == SubsystemLifetime::GameInstance // NOLINT(google-readability-casting, modernize-avoid-c-style-cast): 오탐 — 변수 템플릿 인스턴스에서 열거 형식 인자가 `(SubsystemLifetime)n` 으로 펼쳐진 것을 C 캐스트로 본다
             ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
             : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && kHasWriteSimulationState<T> == false && kHasRestoreSimulationState<T> == false );
 

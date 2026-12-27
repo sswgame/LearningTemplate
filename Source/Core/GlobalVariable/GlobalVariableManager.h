@@ -796,7 +796,7 @@ namespace sw
         GlobalVariableAutoRegister* _pNext;
 
         /** @brief `getChain()` 사슬의 앞에 연결합니다. @p desc 의 글 칸은 등록자보다 오래 사는 정적 글을 가리켜야 합니다. */
-        explicit GlobalVariableAutoRegister( const GlobalVariableDesc& desc ) noexcept; // 정적 초기화 계약: 사슬에 다는 일뿐이고 던질 길은 기본값 글의 메모리 부족뿐이다(`StaticAutoRegisterSite`)
+        explicit GlobalVariableAutoRegister( GlobalVariableDesc desc ) noexcept; // 정적 초기화 계약: 사슬에 다는 일뿐이고 던질 길은 기본값 글의 메모리 부족뿐이다(`StaticAutoRegisterSite`)
 
         /**
          * @brief 정의 매크로가 부르는 오버로드입니다. 저장 타입과 크기는 칸이, 기본값은 지금 @p variable 의 값이 정합니다(`GlobalVariableDesc::make`).

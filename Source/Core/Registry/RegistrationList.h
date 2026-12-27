@@ -431,7 +431,7 @@ namespace sw
             if constexpr ( std::is_object_v<T> )
             {
                 if ( result == RegistrationResult::DuplicateName )
-                    pExistingItem = findByName( name );
+                    pExistingItem = static_cast<const void*>( findByName( name ) );
             }
             RegistrationUtil::reportRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
             return result;
@@ -884,7 +884,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _mutex };
                 result = _list.add( pItem, name, order );
                 if ( result == RegistrationResult::DuplicateName )
-                    pFirst = _list.findByName( name );
+                    pFirst = static_cast<const void*>( _list.findByName( name ) );
             }
             RegistrationUtil::reportRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;

@@ -883,8 +883,8 @@ namespace sw
     // GlobalVariableAutoRegister 구현부
     // ============================================================================
 
-    GlobalVariableAutoRegister::GlobalVariableAutoRegister( const GlobalVariableDesc& desc ) noexcept
-        : _desc{ desc }
+    GlobalVariableAutoRegister::GlobalVariableAutoRegister( GlobalVariableDesc desc ) noexcept
+        : _desc{ std::move( desc ) }
         , _pNext{ getChain().pushFront( this ) }
     {
     }

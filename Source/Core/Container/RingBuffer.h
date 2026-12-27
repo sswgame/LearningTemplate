@@ -56,7 +56,7 @@ namespace sw
     {
         static_assert( TThreading == RingThreading::SeqlockSingleWriter || TThreading == RingThreading::SeqlockMultipleWriters, "the primary RingBuffer is the seqlock ring" );
         static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a seqlock RingBuffer needs a fixed power-of-2 capacity" );
-        static_assert( std::is_default_constructible<T>::value, "a seqlock RingBuffer rebuilds a value into a default-constructed one" );
+        static_assert( std::is_default_constructible_v<T>, "a seqlock RingBuffer rebuilds a value into a default-constructed one" );
 
         static constexpr uint64 kMask = TCapacity - 1;
 

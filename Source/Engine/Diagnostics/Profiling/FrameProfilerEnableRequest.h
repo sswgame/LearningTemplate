@@ -41,7 +41,6 @@ namespace sw
     public:
         /** @brief @p profiler 의 도구 상태 목록에 겁니다. 이 머리에서는 프로파일러 형식이 덜 정의돼 바탕 형식(`Subsystem`)으로 바꾸는 몸통은 .cpp 에 둔다. */
         SW_API explicit FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler );
-        ~FrameProfilerToolEnableRequest() override = default;
 
         /** @brief @p bHeld 이면 요청을 걸고, 아니면 놓습니다. */
         void set( bool bHeld ) { _request.set( _profiler, bHeld ); }

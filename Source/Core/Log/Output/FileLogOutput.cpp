@@ -84,7 +84,7 @@ namespace sw
         if ( _bOpened )
             return true;
 
-        _logFolderPath      = logFolderPath;
+        _logFolderPath      = std::move( logFolderPath );
         _currentLogFileName = fixedAbsPath.str();
         if ( bFolderReady == false )
             return false; // 오류는 `ensureFolderExists` 가 남겼다. 열린 것이 아니므로 `write` 는 줄을 버린다

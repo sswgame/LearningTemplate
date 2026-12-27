@@ -197,7 +197,7 @@ namespace sw
         return _mapConnection.find( handle );
     }
 
-    bool StreamMessageEndpoint::pushEvent( Connection* pConnection, Event&& event, const uint8* pBody, int32 bodySize )
+    bool StreamMessageEndpoint::pushEvent( Connection* pConnection, Event event, const uint8* pBody, int32 bodySize )
     {
         static_assert( sizeof( Event ) <= StreamMessageEndpointInternal::kFrameOverheadBytes, "프레임 몫이 사건 칸보다 작다" );
         ScopedLock<mutex> lock{ _inboxMutex };
@@ -212,7 +212,7 @@ namespace sw
         event._size   = bodySize;
         if ( bodySize > 0 )
             _inboxBytes.append( pBody, static_cast<size_t>( bodySize ) );
-        _listInbox.push_back( std::move( event ) );
+        _listInbox.push_back( event );
         return true;
     }
 

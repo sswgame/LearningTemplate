@@ -59,35 +59,45 @@ namespace sw
 
         template <typename U1, typename U2,
                   std::enable_if_t<std::is_constructible_v<T1, const U1&> && std::is_constructible_v<T2, const U2&>, int32> = 0>
-        constexpr pair( const pair<U1, U2>& other )
+        constexpr pair( const pair<U1, U2>& other ) // NOLINT(misc-explicit-constructor): std::pair 의 변환 생성자
             : first( other.first )
-            , second( other.second ) {}
+            , second( other.second )
+        {
+        }
 
         template <typename U1, typename U2,
                   std::enable_if_t<std::is_constructible_v<T1, U1&&> && std::is_constructible_v<T2, U2&&>, int32> = 0>
-        constexpr pair( pair<U1, U2>&& other ) noexcept( std::is_nothrow_constructible_v<T1, U1&&> && std::is_nothrow_constructible_v<T2, U2&&> )
+        constexpr pair( pair<U1, U2>&& other ) noexcept( std::is_nothrow_constructible_v<T1, U1&&> && std::is_nothrow_constructible_v<T2, U2&&> ) // NOLINT(misc-explicit-constructor, cppcoreguidelines-rvalue-reference-param-not-moved): std::pair 의 변환 생성자. 칸마다 forward 한다(참조 칸은 옮기지 않는다)
             : first( std::forward<U1>( other.first ) )
-            , second( std::forward<U2>( other.second ) ) {}
+            , second( std::forward<U2>( other.second ) )
+        {
+        }
 
         template <typename U1, typename U2,
                   std::enable_if_t<std::is_constructible_v<T1, const U1&> && std::is_constructible_v<T2, const U2&>, int32> = 0>
-        constexpr pair( const std::pair<U1, U2>& other )
+        constexpr pair( const std::pair<U1, U2>& other ) // NOLINT(misc-explicit-constructor): std::pair 를 그대로 받는다(std 구성의 맵 원소)
             : first( other.first )
-            , second( other.second ) {}
+            , second( other.second )
+        {
+        }
 
         template <typename U1, typename U2,
                   std::enable_if_t<std::is_constructible_v<T1, U1&&> && std::is_constructible_v<T2, U2&&>, int32> = 0>
-        constexpr pair( std::pair<U1, U2>&& other ) noexcept( std::is_nothrow_constructible_v<T1, U1&&> && std::is_nothrow_constructible_v<T2, U2&&> )
+        constexpr pair( std::pair<U1, U2>&& other ) noexcept( std::is_nothrow_constructible_v<T1, U1&&> && std::is_nothrow_constructible_v<T2, U2&&> ) // NOLINT(misc-explicit-constructor, cppcoreguidelines-rvalue-reference-param-not-moved): std::pair 를 그대로 받는다. 칸마다 forward 한다(참조 칸은 옮기지 않는다)
             : first( std::forward<U1>( other.first ) )
-            , second( std::forward<U2>( other.second ) ) {}
+            , second( std::forward<U2>( other.second ) )
+        {
+        }
 
         constexpr pair()
             : first{}
             , second{} {}
 
-        constexpr pair( const T1& a, const T2& b )
+        constexpr pair( const T1& a, const T2& b ) // NOLINT(modernize-pass-by-value): std::pair 의 서명이다
             : first{ a }
-            , second{ b } {}
+            , second{ b }
+        {
+        }
 
         template <typename... Args1, typename... Args2>
         constexpr pair( std::piecewise_construct_t, std::tuple<Args1...> firstArgs, std::tuple<Args2...> secondArgs )
@@ -107,7 +117,7 @@ namespace sw
         }
 
         template <typename U1, typename U2>
-        constexpr pair& operator=( pair<U1, U2>&& other )
+        constexpr pair& operator=( pair<U1, U2>&& other ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 칸마다 forward 한다(참조 칸은 옮기지 않는다)
         {
             first  = std::forward<U1>( other.first );
             second = std::forward<U2>( other.second );
@@ -123,7 +133,7 @@ namespace sw
         }
 
         template <typename U1, typename U2>
-        constexpr pair& operator=( std::pair<U1, U2>&& other )
+        constexpr pair& operator=( std::pair<U1, U2>&& other ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 칸마다 forward 한다(참조 칸은 옮기지 않는다)
         {
             first  = std::forward<U1>( other.first );
             second = std::forward<U2>( other.second );
@@ -140,7 +150,7 @@ namespace sw
         /** @brief std::pair 로 바뀝니다. 원소 형식이 달라도 된다 — std 구성의 std::map 원소(`std::pair<const K, V>`)를 이 쌍에서 바로 만든다. */
         template <typename U1, typename U2,
                   std::enable_if_t<std::is_constructible_v<U1, const T1&> && std::is_constructible_v<U2, const T2&>, int32> = 0>
-        constexpr operator std::pair<U1, U2>() const
+        constexpr operator std::pair<U1, U2>() const // NOLINT(misc-explicit-constructor): std 구성의 맵 원소를 이 쌍에서 바로 만든다(위 주석)
         {
             return std::pair<U1, U2>( first, second );
         }
@@ -199,6 +209,7 @@ namespace sw
         return ( lhs < rhs ) == false;
     }
 
+    // NOLINTBEGIN(readability-redundant-parentheses): 오탐 — `decltype( auto )` 는 괄호가 있어야 칸의 참조를 돌려준다. 빼면 값을 복사한다
     template <size_t Index, typename T1, typename T2>
     constexpr decltype( auto ) get( pair<T1, T2>& p ) noexcept
     {
@@ -216,6 +227,7 @@ namespace sw
         else
             return ( p.second );
     }
+    // NOLINTEND(readability-redundant-parentheses)
 
     template <size_t Index, typename T1, typename T2>
     constexpr decltype( auto ) get( pair<T1, T2>&& p ) noexcept

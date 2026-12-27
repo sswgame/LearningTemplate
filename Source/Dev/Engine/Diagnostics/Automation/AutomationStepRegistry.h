@@ -226,7 +226,7 @@ namespace sw
          * @brief 단계 구현이 렌더 결과(GPU 판독 · 그린 화면 · 창 캡처 · 뷰포트 고르기)를 읽으면 `Render` 입니다. 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`).
          * @details 앞의 `<WaitUntil>` · `<AdvanceSimulation>` 은 그리는 프레임을 남긴다(`AutomationScenario::needsDrawnFramesFrom` · `needsDrawnAdvanceTail`). 그리지 않은 뒤 첫 그린 프레임은 뷰 기록을 버리기 때문이다.
          */
-        AutomationReadSource _source;
+        AutomationReadSource _source{};
 
         /** @brief @p step 이 렌더 정착을 기다리면 true 입니다(`_pNeedsRenderStable`). */
         [[nodiscard]] bool needsRenderStable( const AutomationStep& step ) const { return _pNeedsRenderStable != nullptr && _pNeedsRenderStable( step ); }
@@ -289,7 +289,7 @@ namespace sw
     {
         const utf8*                          _pName{}; ///< 로그 · 중복 판정 · `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 칸 이름입니다.
         AutomationReadinessFunction          _pReadiness{};
-        AutomationBlockScope                 _scope;
+        AutomationBlockScope                 _scope{};               ///< 등록 매크로가 꼭 받는다(`SW_AUTOMATION_BLOCKER`)
         AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
 
         static constexpr const utf8* kEntryKind = "Automation blocker";

@@ -28,11 +28,11 @@ namespace sw
             LogEvent _event{};
             utf8     _arrMessage[constant::buffer::kMax512]{ 0 };
         };
-        static constexpr uint32 kMaxBacklogLine = 64;
-        BacklogLine             s_arrBacklog[kMaxBacklogLine]{};
-        uint32                  s_backlogCount{ 0 };
-        uint32                  s_droppedBacklogCount{ 0 }; ///< 칸이 차서 쌓지 못한 줄 수(넘길 때 한 줄로 알린다)
-        mutex                   s_backlogMutex{};           ///< 쌓기 · 등록 · 넘기기를 한 줄로 세운다 — 등록 직후의 줄이 쌓인 채 남지 않는다
+        constexpr uint32 kMaxBacklogLine = 64;
+        BacklogLine      s_arrBacklog[kMaxBacklogLine]{};
+        uint32           s_backlogCount{ 0 };
+        uint32           s_droppedBacklogCount{ 0 }; ///< 칸이 차서 쌓지 못한 줄 수(넘길 때 한 줄로 알린다)
+        mutex            s_backlogMutex{};           ///< 쌓기 · 등록 · 넘기기를 한 줄로 세운다 — 등록 직후의 줄이 쌓인 채 남지 않는다
 
         /** @brief @p pText 를 @p arrOut 에 담기는 만큼 복사합니다(잘린다). */
         template <size_t N>
@@ -48,7 +48,7 @@ namespace sw
         atomic<LogLevel> s_runtimeVerbosity{ LogLevel::Info };
         /// @brief 줄 꼬리표의 시계입니다. 낮은 63 비트가 번호 + 1(0 = 정하지 않음 — 꼬리표 없음), 맨 위 비트가 종류(`LogClock::Frame` 이면 1)입니다.
         atomic<uint64>   s_clockPacked{ 0 };
-        constexpr uint64 kClockFrameBit   = uint64( 1 ) << 63;
+        constexpr uint64 kClockFrameBit   = uint64{ 1 } << 63;
         constexpr uint64 kClockNumberMask = kClockFrameBit - 1;
         /// @brief 남긴 Error 줄 수입니다(`Logger::getErrorCount`). 백엔드보다 오래 산다.
         atomic<uint64> s_errorCount{ 0 };

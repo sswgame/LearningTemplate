@@ -46,7 +46,6 @@ namespace sw
             , _bOverridden{ SW_FALSE }
         {
         }
-        ~ToolState() override = default;
 
         /** @brief 지금 값(도구 층이 있으면 그 값, 없으면 시작 값)입니다. 원자가 아닌 형식은 주인 잠금을 쥐고 부른다. */
         ReadType get() const

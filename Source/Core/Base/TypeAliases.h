@@ -44,6 +44,6 @@ using utf16 = wchar_t; ///< Windows API 호환 와이드 문자형
 
 namespace sw
 {
-    using string_view  = std::string_view;  ///< UTF-8 비소유 문자열 뷰
-    using wstring_view = std::wstring_view; ///< 와이드 비소유 문자열 뷰
+    using std::string_view;  ///< UTF-8 비소유 문자열 뷰
+    using std::wstring_view; ///< 와이드 비소유 문자열 뷰
 } // namespace sw

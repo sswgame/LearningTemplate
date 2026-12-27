@@ -32,7 +32,7 @@ namespace sw
         }
 
         template <typename TOther, typename = std::enable_if_t<std::is_const_v<TVoid> && std::is_same_v<TOther, std::remove_const_t<TVoid>>>>
-        constexpr TypedAddress( TypedAddress<kKind, TOther> other ) noexcept
+        constexpr TypedAddress( TypedAddress<kKind, TOther> other ) noexcept // NOLINT(misc-explicit-constructor): 쓰기 주소 → 읽기 주소는 암시 변환이다(위 주석)
             : _pAddress{ other.get() }
         {
         }

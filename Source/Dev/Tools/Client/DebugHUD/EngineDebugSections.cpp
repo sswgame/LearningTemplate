@@ -63,6 +63,7 @@ namespace sw
             static constexpr float32 kGraphMaxMilliseconds = 66.7f;
             /** @brief 메모리 섹션이 보이는 태그 수입니다(살아 있는 바이트가 큰 순). */
             static constexpr uint32 kMemoryTagLineCount = 4;
+            static_assert( kMemoryTagLineCount <= kMemoryTagCount, "the memory section cannot list more tags than exist" );
             /** @brief Scenario 섹션의 긴 값(첫 실패 · 앞 단계) 줄 길이의 위쪽 한계(바이트)입니다 — HUD 패널이 화면을 가로지르지 않게. */
             static constexpr uint32 kFailureLineBytes = 72;
             /** @brief Scenario 섹션의 순서 값입니다 — 맨 위(지켜보는 사람이 가장 먼저 읽는 줄). */
@@ -176,7 +177,7 @@ namespace sw
                 }
                 writer.addLineFormat( "live", "%.1f MB", toMegabytes( pProfiler->getLiveAllocatedBytes() ) );
                 const array<MemoryTag, kMemoryTagCount> arrTag = pProfiler->makeTagOrderByLiveBytes();
-                for ( uint32 index = 0; index < kMemoryTagLineCount && index < kMemoryTagCount; ++index )
+                for ( uint32 index = 0; index < kMemoryTagLineCount; ++index )
                 {
                     const uint64 bytes = pProfiler->getStats( arrTag[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )

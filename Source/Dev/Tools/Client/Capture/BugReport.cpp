@@ -73,8 +73,8 @@ namespace sw
             /** @brief info.txt 의 글 칸 하나입니다. 쓰기 · 읽기 · 환경 대조가 이 표 하나를 돌아 칸을 더할 때 한 줄만 고친다. */
             struct TextField
             {
-                const utf8* _pKey;
-                string BugReport::* _pMember;
+                const utf8* _pKey{ nullptr };
+                string BugReport::* _pMember{ nullptr };
                 bool                _bEnvironment{ false }; ///< 재생 전에 기록과 지금을 견주는 칸
             };
             static constexpr TextField kArrTextField[] = {
@@ -233,7 +233,7 @@ namespace sw
         };
     } // namespace
 
-    bool BugReport::writeInfo( const AbsolutePath& directory ) const
+    bool BugReport::writeInfo( const AbsolutePath& folder ) const
     {
         using Internal = BugReportInternal;
         StringBuilder<constant::buffer::kMax1024> text;
@@ -249,14 +249,14 @@ namespace sw
         text.appendFormat( "%# = %#\n", Internal::kKeyRotation, Internal::formatFloat3( _cameraRotationDegrees ) );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Fmt( _inputSeconds, Internal::kSecondsFormat ) );
-        return FileUtil::writeFile( directory.join( kInfoFileName ), text.view() ).has_value();
+        return FileUtil::writeFile( folder.join( kInfoFileName ), text.view() ).has_value();
     }
 
-    bool BugReport::readInfo( const AbsolutePath& directory, BugReport& outReport )
+    bool BugReport::readInfo( const AbsolutePath& folder, BugReport& outReport )
     {
         string text;
         // 폴더는 언제든 사라질 수 있다(다른 프로세스의 보관 개수 정리 `OutputCleanup`). 없는 것은 오류가 아니라 "그 리포트가 없다" 다. 못 읽은 것은 읽기가 오류를 남긴다.
-        if ( FileUtil::readOptionalTextFile( directory.join( kInfoFileName ), text ) != ReadResult::Read )
+        if ( FileUtil::readOptionalTextFile( folder.join( kInfoFileName ), text ) != ReadResult::Read )
             return false;
         outReport = BugReport{};
         StringUtil::forEachLine( text, [&]( string_view line )
@@ -318,10 +318,10 @@ namespace sw
         return float3{ MathUtil::toDegree( pitch ), MathUtil::toDegree( yaw ), 0.0f };
     }
 
-    bool BugReport::computeFolderHash( const AbsolutePath& directory, uint64& outHash )
+    bool BugReport::computeFolderHash( const AbsolutePath& folder, uint64& outHash )
     {
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( directory, {}, listFile, ScanDepth::Recursive ) == false )
+        if ( FileUtil::collectFiles( folder, {}, listFile, ScanDepth::Recursive ) == false )
             return false;
         VectorUtil::sort( listFile );
         Hasher        hasher;
@@ -329,7 +329,7 @@ namespace sw
         for ( const AbsolutePath& filePath : listFile )
         {
             // 상대 경로를 같이 접는다(같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다). 칸마다 길이를 앞에 두어 경로 "a" + 내용 "bc" 와 "ab" + "c" 를 가른다.
-            const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), directory.str().size() ) );
+            const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), folder.str().size() ) );
             hasher.add( relative, TextCase::Exact );
             if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
                 return false;
@@ -475,9 +475,9 @@ namespace sw
         return ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kBugReportsFolder );
     }
 
-    DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view directory )
+    DevCommandResult BugReport::goTo( SceneSubsystem& sceneManager, string_view folderPath )
     {
-        const AbsolutePath folder = directory.empty() ? findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
+        const AbsolutePath folder = folderPath.empty() ? findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( folderPath );
         BugReport          report;
         if ( folder.empty() || readInfo( folder, report ) == false )
             return DevCommandFailure::makeFormat( "bugreport.goto: no BugReport folder at '%#'", folder.str() );

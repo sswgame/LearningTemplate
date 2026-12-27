@@ -464,9 +464,9 @@ namespace sw
     {
         vector<string> listName;
         listName.reserve( _mapPendingGlobal.size() );
-        for ( auto iter = _mapPendingGlobal.begin(); iter != _mapPendingGlobal.end(); ++iter )
+        for ( const auto& entry : _mapPendingGlobal )
         {
-            listName.push_back( iter->first );
+            listName.push_back( entry.first );
         }
         return listName;
     }

@@ -63,8 +63,8 @@ namespace sw
             return false;
         stopWatching(); // 워커가 오류로 끝났으면 남은 핸들 · 스레드를 거둔다
 
-        const string dirNt( folderPath.str() );
-        wstring      wDir = StringUtil::utf8ToUTF16( dirNt.c_str() );
+        const string& dirNt = folderPath.str();
+        wstring       wDir  = StringUtil::utf8ToUTF16( dirNt.c_str() );
         _folder.reset( CreateFileW(
             wDir.c_str(),
             FILE_LIST_DIRECTORY,

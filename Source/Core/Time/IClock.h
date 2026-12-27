@@ -84,7 +84,7 @@ namespace sw
         static ClockReference realTime() noexcept { return ClockReference{}; }
 
         /** @brief @p clock 을 빌립니다. 시계를 받는 자리에 `IClock` 을 그대로 넘기게 변환 생성자다. */
-        ClockReference( const IClock& clock ) noexcept
+        ClockReference( const IClock& clock ) noexcept // NOLINT(misc-explicit-constructor): 시계를 받는 자리에 `IClock` 을 그대로 넘긴다(위 주석)
             : _pClock{ &clock }
         {
         }

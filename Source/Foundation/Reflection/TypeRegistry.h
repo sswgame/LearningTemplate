@@ -230,11 +230,11 @@ namespace sw
         /** @brief 자손 찾기의 뿌리 타입 집합입니다. 정의는 TypeRegistry.cpp 다 — 등록 길(차가운 경로)만 쓰므로 헤더가 unordered_set 을 끌지 않게 숨겼다. */
         struct TypeInvalidationRoots;
         /**
-         * @brief @p uniqueRoot 의 타입이거나 그 자손인 살아 있는 타입을 @p outListType 에 더합니다(잠금 안). 부모 이름을 걸어 올라가 본다 — 타입 수 × 사슬 깊이.
+         * @brief @p roots 의 타입이거나 그 자손인 살아 있는 타입을 @p outListType 에 더합니다(잠금 안). 부모 이름을 걸어 올라가 본다 — 타입 수 × 사슬 깊이.
          * @details 상속 캐시를 비우고 다시 짓는 범위다. 예전에는 등록 한 번마다 모든 타입을 비워 무관한 키트 하나가 오를 때도 모든 상속 목록이
          *          다시 지어졌다(밖에서 든 `const PropertyInfo*` 가 매달리고 등록이 O(타입²)). 언리얼도 클래스를 다시 올릴 때 그 자식 클래스만 다시 잇는다.
          */
-        void collectAffectedLocked( const TypeInvalidationRoots& uniqueRoot, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
+        void collectAffectedLocked( const TypeInvalidationRoots& roots, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief @p listType 의 부모 포인터 · 조상 표 · 상속 목록을 독점 잠금 안에서 새 값으로 바꿉니다(상속 목록은 새 판을 지어 원자 교체 — `TypeInheritedPropertySlot`).
          * @details 이것들을 쓰는 쪽은 이 함수 하나다(레지스트리 타입). 읽기(캐스트 · 사슬 걷기 · 상속 목록)는 잠금 없이 원자값만 보고, 비는 틈이 없다.
@@ -248,7 +248,7 @@ namespace sw
          * @brief 타입 · enum 이름 하나를 해시 표(`_wireTypeNameIndex`)에 넣습니다(잠금 안). 같은 해시에 다른 이름이 있으면 넣지 않고 처음 충돌을 @p inoutClash 에 적습니다.
          * @details 로그는 잠금 밖에서 남긴다(`reportWireTypeNameClash`) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
          */
-        void assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, WireTypeKind kind, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
+        void assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, WireTypeKind kind, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p kind 가 아니면 남의 항목이라 두고 false 입니다. */
         bool removeWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
         /** @brief @p listType 의 칸이 기반 형식의 칸(이름 · 옛 이름)과 같은 이름이면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */

@@ -33,7 +33,7 @@ namespace sw
         static constexpr const utf8* kLoopCommandHelp = "pause | resume | step [N]";
 
     public:
-        explicit ServerDebugControl( const ServerTickCountDelegate& tickCount );
+        explicit ServerDebugControl( ServerTickCountDelegate tickCount );
         ~ServerDebugControl() override;
         ServerDebugControl( const ServerDebugControl& )            = delete;
         ServerDebugControl& operator=( const ServerDebugControl& ) = delete;
@@ -85,8 +85,8 @@ namespace sw
     /** @brief `-gv_serverExitAfterTicks=N`: N 틱을 돈 뒤 스스로 정상 종료합니다(기동과 종료 테스트 · 스크립트의 서버 짝 실행). 배포 서버는 운영과 같은 종료 신호로 끝낸다. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_serverExitAfterTicks, 0, "이 틱 수를 돈 뒤 정상 종료 (0=끄기)" );
 
-    ServerDebugControl::ServerDebugControl( const ServerTickCountDelegate& tickCount )
-        : _tickCount{ tickCount }
+    ServerDebugControl::ServerDebugControl( ServerTickCountDelegate tickCount )
+        : _tickCount{ std::move( tickCount ) }
         , _console{}
         , _transport{}
         , _channel{}
@@ -219,8 +219,11 @@ namespace sw
 
     void ServerDebugControl::onTickFinished()
     {
-        const uint64 tickCount     = _tickCount();
-        const bool   bLastStepDone = _bPaused && _pendingStepCount > 0 && --_pendingStepCount == 0;
+        const uint64 tickCount = _tickCount();
+        const bool   bStepping = _bPaused && _pendingStepCount > 0;
+        if ( bStepping )
+            --_pendingStepCount;
+        const bool bLastStepDone = bStepping && _pendingStepCount == 0;
         if ( bLastStepDone )
             SW_LOG_INFO_ID( "Server.ServerSteppedTickPaused", "Server stepped to tick %# (paused)", tickCount );
         if ( gv_serverExitAfterTicks > 0 && tickCount >= static_cast<uint64>( gv_serverExitAfterTicks ) )

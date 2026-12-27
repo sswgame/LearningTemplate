@@ -240,7 +240,7 @@ namespace sw
         /** @brief `FileStat::_writeTime` · `setFileWriteTime` 의 눈금입니다(100 ns). 1 초가 이만큼입니다. */
         static constexpr int64 kFileTimeTicksPerSecond = 10'000'000;
         /** @brief 읽기 상한을 두지 않는다는 값입니다(`readFile` · `readOptionalTextFile` 의 기본). 크기는 연 핸들로 잰 뒤 상한과 견준다. */
-        static constexpr uint64 kNoReadLimit = ~uint64( 0 );
+        static constexpr uint64 kNoReadLimit = ~uint64{ 0 };
         /** @brief 마지막 쓰기 시각을 바꿉니다(`FileStat::_writeTime` 과 같은 눈금). 바꾸지 못했으면 경로와 이유를 알리고 false 입니다. */
         [[nodiscard]] static expected<void> setFileWriteTime( const AbsolutePath& path, int64 ticks );
         /**

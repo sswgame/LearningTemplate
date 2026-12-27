@@ -31,9 +31,11 @@ namespace sw
      * @brief `long` · `unsigned long` 이 고정 폭 형식과 다른 형식인 대상(wasm32 — size_t 가 32 비트 unsigned long 인데 uint32 는 unsigned int)에서 size_t · ptrdiff_t 를 받습니다.
      * @details 같은 형식인 대상(Windows · Linux x64)에서는 조건이 거짓이라 생기지 않는다 — 위 고정 폭 오버로드가 받는다.
      */
+    // NOLINTBEGIN(google-runtime-int): 고정 폭 별칭과 다른 형식인 `long` · `unsigned long` 자체를 가리는 오버로드다
     template <typename T,
               typename = std::enable_if_t<( std::is_same_v<T, unsigned long> && std::is_same_v<unsigned long, uint32> == false && std::is_same_v<unsigned long, uint64> == false ) ||
                                           ( std::is_same_v<T, long> && std::is_same_v<long, int32> == false && std::is_same_v<long, int64> == false )>>
+    // NOLINTEND(google-runtime-int)
     string to_string( T value )
     {
         if constexpr ( std::is_signed_v<T> )
@@ -138,6 +140,7 @@ namespace sw
         {
             if ( cut >= text.size() )
                 return text.size();
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): `cut` 이 길이 안임을 위에서 봤다 — 받는 쪽은 그 앞 바이트만 읽는다
             return CharUtil::floorToUTF8Boundary( text.data(), cut );
         }
         /**

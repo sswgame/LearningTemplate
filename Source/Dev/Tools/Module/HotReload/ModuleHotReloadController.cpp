@@ -197,11 +197,11 @@ namespace sw
         return true;
     }
 
-    Subscription ModuleHotReloadController::subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch )
+    Subscription ModuleHotReloadController::subscribeBeforeReloadBatch( const BeforeReloadBatchDelegate& onBeforeBatch )
     {
         if ( _pState->_moduleHotReloadManager == nullptr )
             return Subscription{};
-        return _pState->_moduleHotReloadManager->addOnBeforeCommitBatch( std::move( onBeforeBatch ) );
+        return _pState->_moduleHotReloadManager->addOnBeforeCommitBatch( onBeforeBatch );
     }
 
     void ModuleHotReloadController::requestReload( const utf8* pModuleName )

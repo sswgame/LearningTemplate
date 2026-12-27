@@ -40,6 +40,7 @@ namespace sw
         InlineAllocator() noexcept {}
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, bugprone-copy-constructor-init) — 새 버퍼는 비어 있다(원소는 vector 가 옮긴다)
         InlineAllocator( const InlineAllocator& ) noexcept {}
+        // NOLINTNEXTLINE(bugprone-unhandled-self-assignment) — 버퍼를 건드리지 않아 자기 대입에도 할 일이 없다
         InlineAllocator& operator=( const InlineAllocator& ) noexcept { return *this; }
 
         // 인라인 버퍼는 vector 가 `get_inline_buffer` 로 직접 쓴다. 용량 N 으로 시작해 N 을 넘을 때만 allocate 를 부르고, 인라인 버퍼는
@@ -132,7 +133,7 @@ namespace sw
             VectorIterator() = default;
             /** @brief iterator → const_iterator 변환입니다. */
             template <typename U = T, typename = std::enable_if_t<std::is_const_v<U>>>
-            VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept
+            VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept // NOLINT(misc-explicit-constructor): iterator → const_iterator 는 암시 변환이다(std 컨테이너 요구)
                 : _pElement{ other._pElement }
                 , _pGeneration{ other._pGeneration }
                 , _generation{ other._generation }
@@ -447,7 +448,7 @@ namespace sw
     // ------------------------------------------------------------------------------
 
     template <typename T, typename Allocator>
-    inline constexpr bool vector<T, Allocator>::has_inline_buffer() const
+    constexpr bool vector<T, Allocator>::has_inline_buffer() const
     {
         return has_inline_allocator<Allocator>::value;
     }
@@ -699,6 +700,7 @@ namespace sw
         resetToInlineBuffer();
         reserveInternal( other._size );
         copyFromInternal( other._pData, other._size );
+        // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): `resetToInlineBuffer` 가 0 으로 둔 뒤, 원소를 다 복사한 다음에 올린다
         _size = other._size;
     }
 
@@ -825,6 +827,7 @@ namespace sw
     inline void vector<T, Allocator>::assign( size_type count, const T& value )
     {
         SW_SCOPED_RACE_WRITE();
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): 아래 주석 — 자기 원소일 수 있어 참조로 쥘 수 없다
         const T valueCopy( value ); // 자기 원소일 수 있다 — 아래 clear 가 소멸시키고 reserve 가 해제하기 전에 뜬다(resize 와 같다)
         bumpIteratorGeneration();
         clearInternal();
@@ -871,7 +874,7 @@ namespace sw
     inline typename vector<T, Allocator>::allocator_type vector<T, Allocator>::get_allocator() const noexcept
     {
         SW_SCOPED_RACE_READ();
-        return *this;
+        return static_cast<const Allocator&>( *this ); // 할당자는 빈 기반이다 — 그 몫만 복사해 내준다
     }
 
     // 원소를 내주는 조회(at · operator[] · front · back · data)는 const 판이 아니어도 읽기 가드다. 표준이 레이스 판정에서 const 로
@@ -1174,6 +1177,7 @@ namespace sw
 
         // `value` 가 이 벡터 안의 원소일 수 있다(`v.insert( v.begin(), 3, v[0] )` 는 적법하다). 아래에서 그 슬롯을 덮어쓰고,
         // 그 전에 reserveInternal 이 버퍼를 통째로 옮길 수도 있다. 그래서 손대기 전에 값으로 복사해 둔다.
+        // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): 위 주석 — 참조로 쥐면 덮어쓴 슬롯을 읽는다
         const T valueCopy = value;
         bumpIteratorGeneration();
 

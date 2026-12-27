@@ -77,7 +77,9 @@ namespace sw
             }
 #else
             else
+            {
                 return container.findTransparent( key );
+            }
 #endif
         }
 

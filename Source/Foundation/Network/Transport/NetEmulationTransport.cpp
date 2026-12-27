@@ -27,6 +27,7 @@ namespace sw
             template <typename TDelayed>
             [[nodiscard]] static bool isDeliveredLater( const TDelayed& lhs, const TDelayed& rhs )
             {
+                // NOLINTNEXTLINE(readability-suspicious-call-argument): 위 주석 — 힙 순서라 일부러 뒤집어 견준다
                 return Ascending<&TDelayed::_deliverTime, &TDelayed::_order>{}( rhs, lhs );
             }
 
@@ -151,6 +152,7 @@ namespace sw
             string_view key;
             string_view valueText;
             float32     value = 0.0f;
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 오탐 — `token` 을 열쇠와 값 글로 나누는 차례가 맞다(낱말 `Text` 가 인자 이름과 겹칠 뿐이다)
             if ( StringUtil::trySplitKeyValue( token, key, valueText ) == false || Internal::parseNonNegative( valueText, value ) == false )
             {
                 failure.emplace( ErrorKind::InvalidArgument, "expected <key>=<non-negative number>", token );
@@ -178,7 +180,7 @@ namespace sw
             return true;
         } );
         if ( failure.has_value() )
-            return unexpected( std::move( *failure ) );
+            return unexpected( *failure );
         return parsed;
     }
 

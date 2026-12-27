@@ -180,7 +180,7 @@ namespace sw
         /** @brief 지금 전송입니다(꺼졌으면 nullptr). 표 잠금 아래에서 읽는다 — `shutdown` 이 같은 잠금 아래에서 놓는다. */
         IStreamTransport* findTransport() const;
         /** @brief 사건을 받은 줄에 쌓습니다. @p pConnection 의 닫힘을 이미 쌓았으면 쌓지 않고 false 를 반환합니다(`poll` 이 이어 해독하는 사이 I/O 스레드가 닫을 수 있다 — 닫힘이 마지막 사건이다). */
-        bool pushEvent( Connection* pConnection, Event&& event, const uint8* pBody, int32 bodySize );
+        bool pushEvent( Connection* pConnection, Event event, const uint8* pBody, int32 bodySize );
 
     private:
         mutable mutex                                              _tableMutex;

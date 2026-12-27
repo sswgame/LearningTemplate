@@ -109,7 +109,7 @@ namespace sw
 
         /** @brief C 배열 전체를 가리킵니다. */
         template <size_t N>
-        constexpr span( element_type ( &arrElement )[N] ) noexcept
+        constexpr span( element_type ( &arrElement )[N] ) noexcept // NOLINT(misc-explicit-constructor): std::span 처럼 배열을 그대로 받는다
             : _pData{ arrElement }
             , _size{ N }
         {
@@ -117,7 +117,7 @@ namespace sw
 
         /** @brief 연속 컨테이너(`vector` · `small_vector` · `array` · 표준 컨테이너) 전체를 가리킵니다. */
         template <typename TContainer SW_REQUIRES( internal::IsCompatibleContainer<TContainer, T>::value )>
-        constexpr span( TContainer& container ) noexcept
+        constexpr span( TContainer& container ) noexcept // NOLINT(misc-explicit-constructor): std::span 처럼 컨테이너를 그대로 받는다
             : _pData{ std::data( container ) }
             , _size{ static_cast<size_type>( std::size( container ) ) }
         {
@@ -128,7 +128,7 @@ namespace sw
          * @details 임시 컨테이너도 받습니다(`std::span<const T>` 와 같습니다). 인자로 넘길 때는 괜찮지만, 그 뷰를 변수에 담으면 문장이 끝날 때 무효입니다.
          */
         template <typename TContainer SW_REQUIRES( std::is_const_v<T>&& internal::IsCompatibleContainer<const TContainer, T>::value )>
-        constexpr span( const TContainer& container ) noexcept
+        constexpr span( const TContainer& container ) noexcept // NOLINT(misc-explicit-constructor): std::span 처럼 컨테이너를 그대로 받는다
             : _pData{ std::data( container ) }
             , _size{ static_cast<size_type>( std::size( container ) ) }
         {
@@ -136,7 +136,7 @@ namespace sw
 
         /** @brief `span<U>` 에서 바꿉니다. `span<T>` → `span<const T>` 처럼 const 를 붙이는 것만 됩니다. */
         template <typename U SW_REQUIRES( std::is_convertible_v<U ( * )[], T ( * )[]> )>
-        constexpr span( const span<U>& other ) noexcept
+        constexpr span( const span<U>& other ) noexcept // NOLINT(misc-explicit-constructor): std::span 의 const 붙이기 암시 변환
             : _pData{ other.data() }
             , _size{ other.size() }
         {

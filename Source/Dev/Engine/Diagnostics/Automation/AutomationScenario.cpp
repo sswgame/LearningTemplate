@@ -754,7 +754,6 @@ namespace sw
                 if ( nextFrame.has_value() == false )
                     return unexpected( nextFrame.error() );
                 frameCursor       = *nextFrame;
-                bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;
             }
             // 같은 폰의 `<Intent>` 둘이 한 프레임에 들면 뒤 것이 앞 트랙을 덮어 앞 것이 한 틱도 돌지 않는다 — 앞 것이 끝난 프레임으로 넘긴다.
@@ -770,7 +769,6 @@ namespace sw
                     if ( driven._pawn != drive._pawn || driven._startFrame != frameCursor )
                         continue;
                     frameCursor       = driven._endFrame;
-                    bCursorFrameUsed  = false;
                     bFrameEndAtCursor = false;
                 }
             }

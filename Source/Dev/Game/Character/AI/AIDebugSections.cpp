@@ -84,7 +84,7 @@ namespace sw
                     return;
                 }
                 writer.addLine( "ai target", string_view{ pController->getOwnerName().c_str() } );
-                writer.addLine( "state", pController->getStateName().size() > 0 ? string_view{ pController->getStateName().c_str() } : string_view( "-" ) );
+                writer.addLine( "state", pController->getStateName().empty() == false ? string_view{ pController->getStateName().c_str() } : string_view( "-" ) );
                 writer.addLine( "move", string_view{ getEnumName( pController->getMoveStatus() ) } );
                 if ( const BehaviorTreeRunner* pRunner = pController->getBehaviorTreeRunner() )
                 {

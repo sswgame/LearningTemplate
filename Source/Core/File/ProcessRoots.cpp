@@ -111,8 +111,8 @@ namespace sw
                     sharedBase.join( config::kDirCacheName ),
                     sharedBase.join( config::kDirStateName ),
                     run,
-                    static_cast<uint8>( bRunFromParent ? 1 : 0 ),
-                    static_cast<uint8>( bSourceTree ? 1 : 0 ),
+                    bRunFromParent,
+                    bSourceTree,
                 };
                 return roots;
             }

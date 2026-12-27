@@ -156,13 +156,13 @@ namespace sw
                 const expected<const ActionBinding*> binding = findBinding( runner, params._name, params._device, &ActionBinding::isAxis, "axis" );
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
-                const ActionBinding* pBinding = *binding;
-                const float32        valueX   = params._x;
-                const float32        valueY   = params._y;
-                const uint32         frames   = resolveDuration( runner, params._frames, params._holdTime, kDefaultHoldFrames );
-                VirtualInputScript&  script   = runner.getInputScript();
-                const uint32         first    = step._frameIndex;
-                bool                 bOk      = true;
+                const ActionBinding* pBinding   = *binding;
+                const float32        valueX     = params._x;
+                const float32        valueY     = params._y;
+                const uint32         holdFrames = resolveDuration( runner, params._frames, params._holdTime, kDefaultHoldFrames );
+                VirtualInputScript&  script     = runner.getInputScript();
+                const uint32         first      = step._frameIndex;
+                bool                 bOk        = true;
                 switch ( pBinding->_kind )
                 {
                     case BindingKind::GamepadStick2D:
@@ -174,28 +174,28 @@ namespace sw
                         const float32 stickX = bYOnly ? 0.0f : valueX;
                         const float32 stickY = bYOnly ? valueX : ( bXOnly ? 0.0f : valueY );
                         script.addGamepadConnection( first, pBinding->_deviceIndex );
-                        script.addGamepadAxisHold( first, frames, axisX, stickX, pBinding->_deviceIndex );
-                        script.addGamepadAxisHold( first, frames, static_cast<uint16>( axisX + 1 ), stickY, pBinding->_deviceIndex );
+                        script.addGamepadAxisHold( first, holdFrames, axisX, stickX, pBinding->_deviceIndex );
+                        script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( axisX + 1 ), stickY, pBinding->_deviceIndex );
                         break;
                     }
                     case BindingKind::Vector2DComposite:
                     {
                         // 슬롯: 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽. 떼기는 구간의 끝이다(조건 대기가 시계를 멈춰도 제 프레임에 뗀다).
                         if ( valueY > 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[0], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[0], holdFrames );
                         if ( valueY < 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[1], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[1], holdFrames );
                         if ( valueX < 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[2], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[2], holdFrames );
                         if ( valueX > 0.0f )
-                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[3], frames );
+                            bOk = bOk && script.addTap( first, pBinding->_arrSlot[3], holdFrames );
                         break;
                     }
                     case BindingKind::Axis1DComposite:
                     {
                         // 슬롯: 0 음 · 1 양
                         if ( valueX != 0.0f )
-                            bOk = script.addTap( first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], frames );
+                            bOk = script.addTap( first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], holdFrames );
                         break;
                     }
                     case BindingKind::GamepadGyro2D:
@@ -203,20 +203,20 @@ namespace sw
                         // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 액션이 걸린 바인딩은 그 액션의 패드 버튼을 함께 누른다.
                         const uint8 pad = pBinding->_deviceIndex;
                         script.addGamepadConnection( first, pad );
-                        script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), valueX, pad );
-                        script.addGamepadAxisHold( first, frames, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -valueY, pad );
+                        script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( GamepadDevice::Axis::GyroYaw ), valueX, pad );
+                        script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -valueY, pad );
                         if ( pBinding->_holdAction.empty() == false )
                         {
                             // 바인딩을 찾은 맵이라 입력 관리자는 있다
                             const InputMap&            inputMap = runner.findInputManager()->getInputMap();
                             const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceKind::Gamepad );
-                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_arrSlot[0], frames );
+                            bOk                                 = pHold != nullptr && script.addTap( first, pHold->_arrSlot[0], holdFrames );
                         }
                         break;
                     }
                     default:
                     {
-                        for ( uint32 frame = 0; frame < frames; ++frame )
+                        for ( uint32 frame = 0; frame < holdFrames; ++frame )
                         {
                             script.addMouseDelta( first + frame, valueX, valueY );
                         }

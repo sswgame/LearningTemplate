@@ -46,7 +46,7 @@ namespace sw
         if ( connection == nullptr )
             return _pInner->send( handle, pData, size ); // 내가 건 연결 · 이미 닫힌 핸들 — 안쪽이 답한다
         ScopedLock<mutex> lock{ connection->_sendMutex };
-        switch ( connection->_mode )
+        switch ( connection->_mode.load() )
         {
             case ConnectionMode::Sniff:
             case ConnectionMode::Handshake:
@@ -138,7 +138,7 @@ namespace sw
             return;
         }
         // 갈래는 이 받기 길만 바꾸므로 잠금 없이 읽어도 된다(쓰는 쪽이 이 스레드다).
-        switch ( connection->_mode )
+        switch ( connection->_mode.load() )
         {
             case ConnectionMode::Raw:
             {

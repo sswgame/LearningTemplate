@@ -328,7 +328,7 @@ namespace sw
         }
 
         basic_string( const CharT* pS, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() ) { _storage.initialize( pS, count ); }
-        basic_string( const CharT* pS, [[maybe_unused]] const Allocator& alloc = Allocator() ) { _storage.initialize( pS, Traits::length( pS ) ); }
+        basic_string( const CharT* pS, [[maybe_unused]] const Allocator& alloc = Allocator() ) { _storage.initialize( pS, Traits::length( pS ) ); } // NOLINT(misc-explicit-constructor): std::string 처럼 글자 리터럴을 그대로 받는다
 
         /**
          * @brief 뷰의 문자를 복사해 소유합니다.
@@ -371,12 +371,14 @@ namespace sw
         basic_string( basic_string&& other ) noexcept
         {
             SW_SCOPED_RACE_WRITE_OTHER( other );
+            // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): 검사 구성에서는 위 레이스 범위가 선 뒤에 옮겨야 한다
             _storage = std::move( other._storage );
         }
 
         basic_string( basic_string&& other, [[maybe_unused]] const Allocator& alloc ) noexcept
         {
             SW_SCOPED_RACE_WRITE_OTHER( other );
+            // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): 검사 구성에서는 위 레이스 범위가 선 뒤에 옮겨야 한다
             _storage = std::move( other._storage );
         }
 
@@ -404,14 +406,27 @@ namespace sw
             return *this;
         }
 
-        basic_string& operator=( const CharT* pS ) { return assign( pS ); }
-        basic_string& operator=( CharT ch ) { return assign( 1, ch ); }
-        basic_string& operator=( std::initializer_list<CharT> ilist ) { return assign( ilist ); }
+        basic_string& operator=( const CharT* pS )
+        {
+            assign( pS );
+            return *this;
+        }
+        basic_string& operator=( CharT ch )
+        {
+            assign( 1, ch );
+            return *this;
+        }
+        basic_string& operator=( std::initializer_list<CharT> ilist )
+        {
+            assign( ilist );
+            return *this;
+        }
 
         template <typename T, EnableIfViewLike<T> = 0>
         basic_string& operator=( const T& text )
         {
-            return assign( text );
+            assign( text );
+            return *this;
         }
 
         basic_string& assign( const basic_string& str ) { return *this = str; }
@@ -545,7 +560,7 @@ namespace sw
         }
 
         /** @brief string_view 로 변환합니다. */
-        operator View() const noexcept
+        operator View() const noexcept // NOLINT(misc-explicit-constructor): std::string 처럼 뷰로 암시 변환된다
         {
             SW_SCOPED_RACE_READ();
             return viewInternal();

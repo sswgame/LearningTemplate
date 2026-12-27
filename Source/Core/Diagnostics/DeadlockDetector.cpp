@@ -209,9 +209,8 @@ namespace sw
         builder.append( "=======================================================\n" );
         builder.appendFormat( "Cycle size: %# threads involved.\n\n", static_cast<int32>( listCycle.size() ) );
 
-        for ( size_t cycleIndex = 0; cycleIndex < listCycle.size(); ++cycleIndex )
+        for ( const thread::id tid : listCycle )
         {
-            thread::id   tid   = listCycle[cycleIndex];
             ThreadState& state = _mapThreadState[tid];
 
             const uint64 tidHash = ThreadUtil::getThreadNumber( tid ); // 레이스 보고 · GL 로그와 같은 값(예전 uint32 잘림은 다른 보고와 맞춰 볼 수 없었다)

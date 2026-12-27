@@ -91,7 +91,7 @@ namespace sw
 
     protected:
         /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다. */
-        ~DelegateSlotImpl() override = default;
+        ~DelegateSlotImpl() = default;
 
         void releaseSubscription( uint64 id ) override
         {

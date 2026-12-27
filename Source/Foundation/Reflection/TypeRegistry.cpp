@@ -378,23 +378,23 @@ namespace sw
         }
     }
 
-    void TypeRegistry::assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, const WireTypeKind kind, string& inoutClash )
+    void TypeRegistry::assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, const WireTypeKind kind, string& inoutClash )
     {
-        if ( name.empty() )
+        if ( key.empty() )
             return;
         // 같은 해시의 항목이 종류가 다르면(클래스 ↔ enum, 지운 이름) 이름이 같아도 충돌이다 — 예전에는 나중 등록이 조용히 이겼다.
-        const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
+        const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( key.getHash() );
         if ( pExisting != nullptr && pExisting->_kind != kind )
         {
             if ( inoutClash.empty() )
             {
                 StringBuilder<constant::buffer::kMax256> clash;
-                clash.appendFormat( "%# (already names %#)", name.c_str(), pExisting->_kind == WireTypeKind::Retired ? "a removed type" : pExisting->_name.c_str() );
+                clash.appendFormat( "%# (already names %#)", key.c_str(), pExisting->_kind == WireTypeKind::Retired ? "a removed type" : pExisting->_name.c_str() );
                 inoutClash = clash.toString();
             }
             return;
         }
-        const expected<void> assigned = _wireTypeNameIndex.assign( name.view(), name.getHash(), WireTypeEntry{ wireName, kind } );
+        const expected<void> assigned = _wireTypeNameIndex.assign( key.view(), key.getHash(), WireTypeEntry{ wireName, kind } );
         if ( assigned.has_value() == false && inoutClash.empty() )
             inoutClash = string( assigned.error().detail() );
     }

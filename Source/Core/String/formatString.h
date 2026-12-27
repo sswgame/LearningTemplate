@@ -230,9 +230,11 @@ namespace sw
     {
     public:
         /** @brief 값을 옮겨 받아 만듭니다. */
-        constexpr FormattedValue( T&& value, const Format& format ) noexcept
+        constexpr FormattedValue( T&& value, const Format& format ) noexcept // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): T 는 `Fmt` 가 추론한 전달 형식이라(참조일 수 있다) forward 가 맞다
             : _value{ std::forward<T>( value ) }
-            , _format{ format } {}
+            , _format{ format }
+        {
+        }
 
         /** @brief 포맷할 값입니다. */
         constexpr T getValue() const noexcept { return _value; }
@@ -475,8 +477,8 @@ namespace sw
          */
         struct Sink
         {
-            utf8*  _pBuffer;
-            uint32 _capacity;
+            utf8*  _pBuffer{ nullptr };
+            uint32 _capacity{ 0 };
             uint32 _length{ 0 };
             uint32 _requiredLength{ 0 };
 
@@ -1000,7 +1002,7 @@ namespace sw
                 {
                     if ( format.isSignShown() )
                         *pPointer++ = '+';
-                    absoluteValue = static_cast<uint64>( value );
+                    absoluteValue = static_cast<uint64>( static_cast<std::make_unsigned_t<IntType>>( value ) ); // 음수가 아닌 갈래다
                 }
             }
             else
@@ -1012,8 +1014,8 @@ namespace sw
 
             // 숫자 열은 StringBuilder::append( 수 ) 와 같은 StringUtil::formatNumber 가 쓴다(to_chars 는 2 진수도 받는다). 64 자리 2 진수와 널 문자가 들어가게 한 칸 더 준다.
             const Format::Base base         = format.getBase();
-            const int32        baseValue    = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
-            const uint32       digitLength  = StringUtil::formatNumber( pPointer, static_cast<uint32>( kIntegerBufferSize + 1 ), absoluteValue, baseValue );
+            const int32        numberBase   = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
+            const uint32       digitLength  = StringUtil::formatNumber( pPointer, static_cast<uint32>( kIntegerBufferSize + 1 ), absoluteValue, numberBase );
             const uint32       prefixLength = static_cast<uint32>( pPointer - pOutput );
             if ( base == Format::Base::HexUpper )
             {

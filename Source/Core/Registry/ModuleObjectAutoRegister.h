@@ -54,7 +54,7 @@ namespace sw
      *          엔진을 세우지 않는 실행(Core 테스트 러너 · Programs)은 모듈 로더를 거치지 않으므로 정적 등록자가 사슬에 달리지 않고 만들 때 붙는다.
      *          엔진 범위에서 레지스트리를 찾는 등록자(편집기 확장 · 모듈 항목)는 늘 사슬에 달려 엔진이 걷어야 붙는다. 스레드: 모듈을 올리고 내리는 스레드만 부른다.
      */
-    class SW_API ModuleObjectAutoRegister
+    class SW_API ModuleObjectAutoRegister // NOLINT(cppcoreguidelines-virtual-class-destructor): 아래 소멸자 주석의 까닭으로 protected 이면서 가상이다
     {
     public:
         /** @brief 아직 아무도 걷어 가지 않은 등록자들의 사슬입니다(Core 를 담은 이미지 하나가 가집니다. 개발 구성은 Engine.dll). 걷어 간 쪽이 비웁니다(`takeAll`). 나중에 만든 것이 앞입니다. */

@@ -89,7 +89,7 @@ namespace sw
 
     protected:
         /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다 — 다른 스레드에서 진행 중인 해제(그 안의 기다림 포함)가 끝난 뒤 멤버가 사라진다. */
-        ~LockedMulticastDelegateImpl() override = default;
+        ~LockedMulticastDelegateImpl() = default;
 
     public:
         /** @brief 델리게이트를 등록하고 그 등록을 소유하는 구독을 돌려줍니다. 비어 있으면 빈 구독입니다. */

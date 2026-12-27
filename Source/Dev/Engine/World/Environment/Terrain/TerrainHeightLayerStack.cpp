@@ -125,7 +125,7 @@ namespace sw
             if ( listLayer[index]._pSource != pSource )
                 continue;
             const TerrainSampleRect dirty = listLayer[index]._rect;
-            VectorUtil::removeAt( listLayer, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( listLayer, index );
             if ( dirty.isEmpty() == false )
                 (void)terrain.composeHeights( dirty ); // 범위는 레이어를 넣을 때 맞췄다. 높이장이 없으면 고칠 것이 없다
             if ( listLayer.empty() )

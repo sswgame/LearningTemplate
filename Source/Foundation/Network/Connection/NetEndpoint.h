@@ -571,7 +571,7 @@ namespace sw
                 _listDatagram.clear();
                 _bytes.clear();
             }
-            void swap( OutgoingBatch& other )
+            void swap( OutgoingBatch& other ) noexcept
             {
                 _listDatagram.swap( other._listDatagram );
                 _bytes.swap( other._bytes );

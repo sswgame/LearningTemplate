@@ -269,14 +269,14 @@ namespace sw
 
         /** @brief `optional<T>` 만: `return nullopt;` */
         template <typename G = E, std::enable_if_t<std::is_same_v<G, Absent>, int32> = 0>
-        expected( nullopt_t ) noexcept
+        expected( nullopt_t ) noexcept // NOLINT(misc-explicit-constructor): `return nullopt;` 자리
             : expected()
         {
         }
 
         /** @brief 값으로 만듭니다. `return value;` 가 되도록 암시 변환이다. */
         template <typename U = T, std::enable_if_t<kIsValueArgument<U> && std::is_convertible_v<U&&, T>, int32> = 0>
-        expected( U&& value )
+        expected( U&& value ) // NOLINT(misc-explicit-constructor): `return value;` 자리(위 주석)
             : _bHasValue{ SW_TRUE }
         {
             ::new ( static_cast<void*>( &_storage._value ) ) T( std::forward<U>( value ) );
@@ -295,14 +295,14 @@ namespace sw
         expected( const constant::InvalidIndex<U>& ) = delete;
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, const G&>, int32> = 0>
-        expected( const unexpected<G>& failure )
+        expected( const unexpected<G>& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
             : _bHasValue{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E( failure.error() );
         }
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, G&&>, int32> = 0>
-        expected( unexpected<G>&& failure )
+        expected( unexpected<G>&& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
             : _bHasValue{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E( std::move( failure ).error() );
@@ -613,6 +613,7 @@ namespace sw
         template <typename Self, typename F>
         static auto chainValue( Self&& self, F&& f )
         {
+            // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — `decltype( ( 식 ) )` 의 괄호가 값 범주(참조)를 고른다. 빼면 칸의 선언 형식이 된다
             using Result = std::remove_cv_t<std::remove_reference_t<std::invoke_result_t<F, decltype( ( std::forward<Self>( self )._storage._value ) )>>>;
             static_assert( internal::ExpectedTraits<Result>::value, "and_then: the function must return an expected" );
             static_assert( std::is_same_v<typename Result::error_type, E>, "and_then: the function must return the same error type" );
@@ -624,6 +625,7 @@ namespace sw
         template <typename Self, typename F>
         static auto transformImpl( Self&& self, F&& f )
         {
+            // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — 위 `chainValue` 와 같다
             using U      = std::remove_cv_t<std::remove_reference_t<std::invoke_result_t<F, decltype( ( std::forward<Self>( self )._storage._value ) )>>>;
             using Result = expected<U, E>;
             if ( self._bHasValue == false )
@@ -726,14 +728,14 @@ namespace sw
         }
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, const G&>, int32> = 0>
-        expected( const unexpected<G>& failure )
+        expected( const unexpected<G>& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
             : _bHasValue{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E( failure.error() );
         }
 
         template <typename G, std::enable_if_t<std::is_constructible_v<E, G&&>, int32> = 0>
-        expected( unexpected<G>&& failure )
+        expected( unexpected<G>&& failure ) // NOLINT(misc-explicit-constructor): `return unexpected( … );` 자리(std::expected)
             : _bHasValue{ SW_FALSE }
         {
             ::new ( static_cast<void*>( &_storage._error ) ) E( std::move( failure ).error() );

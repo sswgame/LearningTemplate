@@ -630,7 +630,7 @@ namespace sw
                     }
                     StringBuilder<constant::buffer::kMax128> nameBuilder;
                     nameBuilder.appendFormat( "%#%#", _parameterPrefix, localName );
-                    const string name = nameBuilder.toString();
+                    string name = nameBuilder.toString();
                     for ( const MaterialGraphField& field : _listField )
                     {
                         if ( field._name != name )

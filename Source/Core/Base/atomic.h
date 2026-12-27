@@ -25,7 +25,7 @@ namespace sw
         {
         }
 
-        constexpr atomic( T desired ) noexcept
+        constexpr atomic( T desired ) noexcept // NOLINT(misc-explicit-constructor): std::atomic 처럼 값을 그대로 받는다
             : _value{ desired }
         {
         }
@@ -137,7 +137,7 @@ namespace sw
         T operator--() noexcept { return fetch_sub( 1 ) - 1; }
         T operator--( int32 ) noexcept { return fetch_sub( 1 ); }
 
-        operator T() const noexcept { return load(); }
+        operator T() const noexcept { return load(); } // NOLINT(misc-explicit-constructor): std::atomic 처럼 값으로 읽힌다
 
         bool operator==( const atomic& other ) const noexcept { return load() == other.load(); }
         bool operator!=( const atomic& other ) const noexcept { return ( *this == other ) == false; }
@@ -161,7 +161,7 @@ namespace sw
         {
         }
 
-        constexpr reflected_atomic( T desired ) noexcept
+        constexpr reflected_atomic( T desired ) noexcept // NOLINT(misc-explicit-constructor): std::atomic 처럼 값을 그대로 받는다
             : atomic<T>{ desired }
         {
         }

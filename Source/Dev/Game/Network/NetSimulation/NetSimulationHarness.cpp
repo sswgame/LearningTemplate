@@ -359,7 +359,7 @@ namespace sw
             // 끊김 알림을 흉내 큐에 넣는다. 엔드포인트(Link)는 남아 있으므로 이후 망 단계에서 마저 내보낸다.
             world._host.disconnectAll();
             world._host.update( _time );
-            VectorUtil::removeAt( _listClient, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( _listClient, index );
             return;
         }
     }

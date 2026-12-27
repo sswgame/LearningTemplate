@@ -72,7 +72,7 @@ namespace sw
         const uint32 offset = span._offset;
         if ( span._count == count )
         {
-            VectorUtil::removeAt( _listFreeSpan, static_cast<size_t>( bestIndex ) );
+            VectorUtil::removeAt( _listFreeSpan, bestIndex );
         }
         else
         {

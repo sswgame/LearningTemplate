@@ -75,18 +75,18 @@ namespace sw
         SW_API static bool isTypeDerivedFromSlow( const TypeInfo* pType, const TypeInfo* pTarget );
 
         /**
-         * @brief pType 이 pTarget 이거나 그 파생이면 true 입니다. 둘 중 하나가 nullptr 이면 false 입니다(`TypeInfo::isDerivedFrom` 과 같다).
+         * @brief @p pDerived 가 @p pBase 이거나 그 파생이면 true 입니다. 둘 중 하나가 nullptr 이면 false 입니다(`TypeInfo::isDerivedFrom` 과 같다).
          * @details 인라인이다 — 조상 표(`TypeCastHeader`, `TypeInfo` 의 맨 앞 멤버)만 보므로 이 헤더가 `TypeInfo.h`(약 700 TU 에 닿는다)를 끌지 않는다.
          *          표가 아직 없거나 만들 수 없는 드문 경우만 줄 밖 느린 길로 간다.
          */
-        static bool isTypeDerivedFrom( const TypeInfo* pType, const TypeInfo* pTarget )
+        static bool isTypeDerivedFrom( const TypeInfo* pDerived, const TypeInfo* pBase )
         {
-            if ( pType == nullptr || pTarget == nullptr )
+            if ( pDerived == nullptr || pBase == nullptr )
                 return false;
-            if ( pType == pTarget )
+            if ( pDerived == pBase )
                 return true;
             bool bDerived = false;
-            return TypeCastHeader::of( pType ).tryCompare( TypeCastHeader::of( pTarget ), bDerived ) ? bDerived : isTypeDerivedFromSlow( pType, pTarget );
+            return TypeCastHeader::of( pDerived ).tryCompare( TypeCastHeader::of( pBase ), bDerived ) ? bDerived : isTypeDerivedFromSlow( pDerived, pBase );
         }
 
         /**

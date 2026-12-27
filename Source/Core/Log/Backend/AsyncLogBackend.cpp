@@ -475,7 +475,7 @@ namespace sw
         return deviceCount;
     }
 
-    void AsyncLogBackend::submitRecord( LogRecord&& record )
+    void AsyncLogBackend::submitRecord( LogRecord&& record ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 큐의 `tryEnqueue( T& )` 가 넣을 때만 옮겨 간다(실패하면 그대로 남아 다시 넣는다)
     {
         // 초기화 전이거나 큐가 가득 차면 이 스레드에서 바로 쓴다.
         if ( _bInitialized == false || _bIsRunning.load( std::memory_order_relaxed ) == false )
@@ -546,8 +546,8 @@ namespace sw
         // 1단계: 사건의 시각을 글로 바꾼다(같은 초 안에서는 캐시한 문자열을 재사용한다). 시각 · 시계 · 문맥은 남긴 순간의 것이다 — 여기서 재지 않는다
         const Internal::DateText dateText = Internal::makeDateText( event._metadata._time );
 
-        const utf8* pEffectiveTag     = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? Internal::kDefaultLogTag : event._pTag;
-        const utf8* pEffectiveFile    = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? Internal::kDefaultLogFile : event._pFile;
+        const utf8* pEffectiveTag     = StringUtil::isNullOrEmpty( event._pTag ) ? Internal::kDefaultLogTag : event._pTag;
+        const utf8* pEffectiveFile    = StringUtil::isNullOrEmpty( event._pFile ) ? Internal::kDefaultLogFile : event._pFile;
         const utf8* pEffectiveMessage = ( event._pMessage != nullptr ) ? event._pMessage : "";
 
         // 문맥이 없으면 꼬리표가 빈 글이다.

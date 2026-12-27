@@ -57,6 +57,7 @@ namespace sw
         Duration _timeout;
     };
 
+    // NOLINTBEGIN(readability-enum-initial-value): 와이어 값은 적어 두고 `Count` 는 마지막 다음 값으로 따라온다 — 새 값을 더할 때 고칠 줄이 하나다
     /** @brief 연결이 끊긴 까닭입니다. 값은 와이어 형식입니다(거절 패킷이 싣는다, `NetEndpoint::replyDenied`). 바꾸지 말고 새 값은 `Count` 앞에 더한다. */
     ENUM()
     enum class NetDisconnectReason : uint8
@@ -75,4 +76,5 @@ namespace sw
         ReliableTimeout      = 11, ///< 신뢰 메시지를 보냈는데 `NetEndpointDesc::_reliableTimeout` 안에 확인이 없다(상대가 확인하지 않는 연결을 시한으로 닫는다).
         Count,                     ///< 사유가 아니라 개수다. 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`NetSessionSubsystem`).
     };
+    // NOLINTEND(readability-enum-initial-value)
 } // namespace sw

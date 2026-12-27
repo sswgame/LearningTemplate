@@ -702,7 +702,7 @@ namespace sw
         return nullptr;
     }
 
-    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propNameOrAlias, TypeScope scope ) const
+    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propertyNameOrAlias, TypeScope scope ) const
     {
         // 부모가 없으면 기반까지 보는 조회도 자기 목록만 본다.
         if ( scope == TypeScope::Own || _parentFQN.empty() )
@@ -710,10 +710,10 @@ namespace sw
             if ( _derived._bIsCacheBuilt == SW_FALSE || _listProperty.size() <= constant::reflection::kLinearSearchThreshold )
             {
                 return VectorUtil::findIf( _listProperty, [&]( const PropertyInfo& propertyInfo )
-                { return propertyInfo.matchesName( propNameOrAlias ); } );
+                { return propertyInfo.matchesName( propertyNameOrAlias ); } );
             }
 
-            const auto it = _derived._mapNameToProperty.find( propNameOrAlias );
+            const auto it = _derived._mapNameToProperty.find( propertyNameOrAlias );
             return it != _derived._mapNameToProperty.end() ? it->second : nullptr;
         }
         // 목록과 맵을 같은 판에서 읽는다 — 그 사이 다른 판이 발행돼도 섞이지 않는다.
@@ -726,13 +726,13 @@ namespace sw
             for ( size_t index = listWithBase.size(); index > 0; --index )
             {
                 const PropertyInfo& prop = listWithBase[index - 1];
-                if ( prop.matchesName( propNameOrAlias ) )
+                if ( prop.matchesName( propertyNameOrAlias ) )
                     return &prop;
             }
             return nullptr;
         }
 
-        const auto it = snapshot._mapNameToProperty.find( propNameOrAlias );
+        const auto it = snapshot._mapNameToProperty.find( propertyNameOrAlias );
         return it != snapshot._mapNameToProperty.end() ? it->second : nullptr;
     }
 

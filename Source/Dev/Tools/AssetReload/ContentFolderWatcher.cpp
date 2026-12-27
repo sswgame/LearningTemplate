@@ -72,6 +72,7 @@ namespace sw
         // 알림 안에서 구독을 놓거나(지금 감시 · 다른 감시) 새로 걸어도 된다. 풀린 감시는 표시만 하고 다 돈 뒤 지운다 —
         // 그 자리에서 지우면 부르는 중인 델리게이트가 사라지고 뒤 감시가 한 칸 당겨져 건너뛴다. 새 감시는 끝에 붙고 인덱스로 돌아 함께 본다.
         _bInBroadcast = SW_TRUE;
+        // NOLINTNEXTLINE(modernize-loop-convert): 알림 안에서 새 감시가 끝에 붙을 수 있어 인덱스로 돈다(위 주석) — 범위 for 는 반복자가 무효가 된다
         for ( size_t index = 0; index < _listWatch.size(); ++index )
         {
             Watch& watch = *_listWatch[index];
@@ -97,7 +98,7 @@ namespace sw
                 _listWatch[index]->_id = 0; // `update` 가 다 돈 뒤 지운다
                 return;
             }
-            VectorUtil::removeAt( _listWatch, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( _listWatch, index );
             return;
         }
     }

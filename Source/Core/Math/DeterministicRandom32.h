@@ -130,7 +130,7 @@ namespace sw
          */
         template <typename TList, typename TGetWeight>
         using WeightOf =
-            std::conditional_t<std::is_integral<std::decay_t<std::invoke_result_t<TGetWeight&, decltype( *std::declval<const TList&>().begin() )>>>::value, int32, float32>;
+            std::conditional_t<std::is_integral_v<std::decay_t<std::invoke_result_t<TGetWeight&, decltype( *std::declval<const TList&>().begin() )>>>, int32, float32>;
 
         /**
          * @brief 음수가 아닌 가중치 둘의 합입니다. 정수 합이 int32 를 넘으면 단언하고 최댓값에서 멈춥니다.
@@ -139,7 +139,7 @@ namespace sw
         template <typename TWeight>
         [[nodiscard]] static TWeight addWeights( TWeight total, TWeight weight )
         {
-            if constexpr ( std::is_integral<TWeight>::value )
+            if constexpr ( std::is_integral_v<TWeight> )
             {
                 const bool bFits = weight <= std::numeric_limits<TWeight>::max() - total;
                 SW_LOW_LEVEL_ASSERT( bFits, "DeterministicRandom32: 정수 가중치의 합이 그 형식의 최댓값을 넘는다 - 가중치를 줄인다" );
@@ -214,10 +214,10 @@ namespace sw
             const TWeight listTotal = sumWeights( list, getWeight );
             if ( listTotal <= 0 )
                 return nullopt;
-            const TWeight         total       = addWeights( listTotal, noneWeight > 0 ? noneWeight : TWeight{ 0 } );
-            const TWeight         roll        = static_cast<TWeight>( makeRoll( total ) );
-            const optional<int32> index       = findWeightedIndex( list, getWeight, roll );
-            const bool            bRolledNone = noneWeight > 0 && roll >= listTotal;
+            const TWeight   total       = addWeights( listTotal, noneWeight > 0 ? noneWeight : TWeight{ 0 } );
+            const TWeight   roll        = static_cast<TWeight>( makeRoll( total ) );
+            optional<int32> index       = findWeightedIndex( list, getWeight, roll );
+            const bool      bRolledNone = noneWeight > 0 && roll >= listTotal;
             if ( index.has_value() || bRolledNone )
                 return index;
             optional<int32> last; // 실수 끝자락이다
@@ -243,7 +243,7 @@ namespace sw
             using TWeight = WeightOf<TList, TGetWeight>;
             return pickWeightedIndexWithRoll( list, getWeight, noneWeight, [this]( TWeight total ) -> TWeight
             {
-                if constexpr ( std::is_integral<TWeight>::value )
+                if constexpr ( std::is_integral_v<TWeight> )
                     return nextInt( 0, total - 1 );
                 else
                     return nextFloat() * total;

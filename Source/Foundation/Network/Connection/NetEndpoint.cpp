@@ -1804,9 +1804,8 @@ namespace sw
         // 닫힌 연결이 남긴 메시지는 그 끊김 사건보다 한 번 앞선 꺼내기에 넘긴다. 부르는 쪽은 사건을 메시지보다 먼저 처리하므로 함께 넘기면
         // 끊긴 연결의 메시지로 읽는다. 미룬 사건은 줄 앞에 남아 다음 꺼내기에 나가고, 그때까지 슬롯 번호는 붙잡혀 있다.
         size_t deferredCount = 0;
-        for ( size_t eventIndex = 0; eventIndex < _listEvent.size(); ++eventIndex )
+        for ( const NetEndpointEvent event : _listEvent ) // 사본이다 — 아래에서 앞 칸에 덮어쓴다
         {
-            const NetEndpointEvent event = _listEvent[eventIndex];
             if ( appendClosedInbound( event, outInbound ) == false )
             {
                 outInbound._listEvent.push_back( event );

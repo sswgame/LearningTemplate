@@ -209,7 +209,7 @@ namespace sw
         struct ChannelTypeKey
         {
             hashed_string _channel;
-            EventTypeID   _type;
+            EventTypeID   _type{ 0 }; ///< 0 은 무효다(`EventBase.h`)
 
             [[nodiscard]] uint64 computeHash() const noexcept { return Hash::compute<HashAlgorithm::Local>( _channel.getHash(), _type ); }
             friend bool          operator==( const ChannelTypeKey& lhs, const ChannelTypeKey& rhs ) noexcept { return lhs._channel == rhs._channel && lhs._type == rhs._type; }

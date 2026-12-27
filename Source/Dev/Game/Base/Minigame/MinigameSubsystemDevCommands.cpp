@@ -74,7 +74,7 @@ namespace sw
                     if ( bParsed == false )
                         return DevCommandFailure::make( "minigame.leave: a result value must be name=integer" );
                     value._name = hashed_string( token.substr( 0, equals ) );
-                    listValue.push_back( std::move( value ) );
+                    listValue.push_back( value );
                 }
                 MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
                 if ( pFlow == nullptr )

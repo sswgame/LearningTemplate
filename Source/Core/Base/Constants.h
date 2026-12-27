@@ -176,7 +176,7 @@ namespace sw::constant
     {
         static constexpr T kValue = static_cast<T>( -1 );
 
-        constexpr operator T() const noexcept { return kValue; }
+        constexpr operator T() const noexcept { return kValue; } // NOLINT(misc-explicit-constructor): 정수 자리에서 리터럴처럼 쓰는 것이 이 형식의 뜻이다(위 주석)
     };
 } // namespace sw::constant
 

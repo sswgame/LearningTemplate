@@ -318,8 +318,8 @@ namespace sw
     {
     }
 
-    FileChangeWatcher::FileChangeWatcher( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy )
-        : _createWatcher{ createWatcher }
+    FileChangeWatcher::FileChangeWatcher( CreateWatcherDelegate createWatcher, const FileWatchPolicy& policy )
+        : _createWatcher{ std::move( createWatcher ) }
         , _policy{ policy }
         , _listRoot{}
         , _listWatch{}
@@ -375,7 +375,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FileChangeWatcher.NoPolicy", "File watch: %# - nothing is watched", policy.error() );
             return false;
         }
-        _policy = std::move( *policy );
+        _policy = *policy;
         return true;
     }
 

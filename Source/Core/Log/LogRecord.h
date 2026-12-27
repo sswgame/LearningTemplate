@@ -71,6 +71,7 @@ namespace sw
      * @enum LogLevel
      * @brief 로그의 심각도 수준입니다.
      */
+    // NOLINTNEXTLINE(readability-enum-initial-value): 수준 값은 `SW_LOG_VERBOSITY_*` 와 같고 `Count` 는 마지막 다음 값으로 따라온다
     enum class LogLevel
     {
         Error   = SW_LOG_VERBOSITY_ERROR,   /**< 심각한 오류. 프로그램 흐름에 영향을 준다 */
@@ -199,6 +200,7 @@ namespace sw
         /** @brief 고정 칸 크기(끝의 널 포함)입니다. 이보다 긴 줄은 힙 글에 둡니다. */
         static constexpr uint32 kInlineCapacity = 256;
 
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 고정 칸은 첫 바이트만 널로 세운다 — 줄마다 256 B 를 0 으로 채우지 않는다
         LogLineText() noexcept
             : _length{ 0 }
         {

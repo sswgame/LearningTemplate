@@ -208,6 +208,7 @@ namespace sw
             template <const CommandLineOption&... kArgument>
             static bool isAnyProvided( const CommandLine& commandLine )
             {
+                // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — 참조 템플릿 인자(`kArgument`)가 인스턴스에서 괄호 식으로 바뀐 것을 본다
                 return ( commandLine.isArgumentProvided( kArgument ) || ... );
             }
 
@@ -303,8 +304,10 @@ namespace sw
             {
                 bool bImport = false;
                 bool bCheck  = false;
+                // NOLINTBEGIN(readability-redundant-parentheses): 오탐 — 참조 템플릿 인자가 인스턴스에서 괄호 식으로 바뀐 것을 본다
                 commandLine.overrideIfGiven( kImportArgument, bImport );
                 commandLine.overrideIfGiven( kCheckArgument, bCheck );
+                // NOLINTEND(readability-redundant-parentheses)
                 if ( bImport == false && bCheck == false )
                     return true; // 꺼서 준 인자다
                 if ( bImport && bCheck )
@@ -330,6 +333,7 @@ namespace sw
             template <EditorImportKind kKind, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
             static constexpr EditorModuleCommandlet makeImportTask()
             {
+                // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — 참조 템플릿 인자가 인스턴스에서 괄호 식으로 바뀐 것을 본다
                 return { &isAnyProvided<kImportArgument, kCheckArgument>, EngineSubsystemHost::kClient, &runEditorImport<kKind, kImportArgument, kCheckArgument> };
             }
         };

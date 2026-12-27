@@ -15,7 +15,7 @@ namespace sw
      */
     struct ByteRange
     {
-        static constexpr uint64 kToEnd = ~uint64( 0 ); ///< 크기로 주면 파일(항목) 끝까지
+        static constexpr uint64 kToEnd = ~uint64{ 0 }; ///< 크기로 주면 파일(항목) 끝까지
 
         uint64 _offset{ 0 };
         uint64 _size{ kToEnd };

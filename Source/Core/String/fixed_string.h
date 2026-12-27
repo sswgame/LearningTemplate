@@ -248,6 +248,7 @@ namespace sw
         {
             static_assert( std::is_same_v<T, utf8>, "assignTruncated: 잘림 표지는 UTF-8 만 쓴다" );
             const uint32 length = fitWithin( str.data(), str.length(), N );
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
             assignKnownLength( str.data(), length );
             if ( length < str.length() )
                 fillZeroFrom( FormatString::writeEllipsis( _arrData, N + 1, length ) );
@@ -260,6 +261,7 @@ namespace sw
             static_assert( std::is_same_v<T, utf8>, "appendTruncated: 잘림 표지는 UTF-8 만 쓴다" );
             const uint32 currentSize = size();
             const uint32 length      = fitWithin( str.data(), str.length(), N - currentSize );
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
             std::char_traits<T>::copy( _arrData + currentSize, str.data(), length );
             _arrData[currentSize + length] = T{ 0 };
             if ( length < str.length() )
@@ -326,10 +328,10 @@ namespace sw
         bool operator!=( const T* pStr ) const { return compare( pStr ) != 0; }
 
         /** @brief std::basic_string 으로 변환합니다(동적 할당이 생깁니다). */
-        operator std::basic_string<T>() const { return std::basic_string<T>{ _arrData, size() }; }
+        operator std::basic_string<T>() const { return std::basic_string<T>{ _arrData, size() }; } // NOLINT(misc-explicit-constructor): 글 형식 사이의 값 변환이다(아래 뷰 변환과 짝)
 
         /** @brief 힙 할당 없는 std::basic_string_view 로 암시적 변환합니다. */
-        operator std::basic_string_view<T>() const noexcept { return { _arrData, size() }; }
+        operator std::basic_string_view<T>() const noexcept { return { _arrData, size() }; } // NOLINT(misc-explicit-constructor): 뷰를 받는 자리에 그대로 넘긴다
 
     private:
         /** @brief 대입이 배열 전체를 먼저 0 으로 채우는 크기 상한(바이트)입니다. */
@@ -567,6 +569,7 @@ namespace sw
     basic_fixed_string<T, N>& basic_fixed_string<T, N>::operator=( const std::basic_string_view<T>& str )
     {
         // 뷰가 자기 버퍼를 볼 수 있다(`s = s.view().substr( 1 )`).
+        // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이를 함께 넘긴다
         assignKnownLength( str.data(), requireCapacity( str.length() ) );
         return *this;
     }

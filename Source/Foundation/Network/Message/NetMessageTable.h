@@ -342,5 +342,9 @@ namespace sw
                     return NetHandleResult::Handled; // 받지 않는 메시지이다(마스크 밖이라 오지 않는다)
             }
         };
+
+    private:
+        NetTableHandler() = default; // 처리기(`TDerived`)만 만든다 — 남의 처리기를 `TDerived` 자리에 적은 상속은 컴파일되지 않는다
+        friend TDerived;
     };
 } // namespace sw

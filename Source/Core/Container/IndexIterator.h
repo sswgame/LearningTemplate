@@ -33,7 +33,7 @@ namespace sw::internal
         /** @brief iterator → const_iterator 변환입니다. */
         template <typename TOtherOwner, typename TOtherValue,
                   typename = std::enable_if_t<std::is_const_v<TOwner> && std::is_same_v<TOwner, const TOtherOwner> && std::is_same_v<TValue, const TOtherValue>>>
-        IndexIterator( const IndexIterator<TOtherOwner, TOtherValue>& other )
+        IndexIterator( const IndexIterator<TOtherOwner, TOtherValue>& other ) // NOLINT(misc-explicit-constructor): iterator → const_iterator 는 암시 변환이다(std 컨테이너 요구)
             : _pOwner{ other._pOwner }
             , _index{ other._index }
         {

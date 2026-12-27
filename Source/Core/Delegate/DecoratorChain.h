@@ -86,7 +86,7 @@ namespace sw
 
     protected:
         /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다. 사슬은 바깥부터 지운다. */
-        ~DecoratorSlotImpl() override { removeLayersFrom( 0 ); }
+        ~DecoratorSlotImpl() { removeLayersFrom( 0 ); }
 
         void releaseSubscription( uint64 id ) override
         {

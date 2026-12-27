@@ -265,7 +265,7 @@ namespace sw::internal
             Iterator() = default;
             /** @brief iterator → const_iterator 변환입니다. */
             template <bool kOtherConst, typename = std::enable_if_t<kConst && kOtherConst == false>>
-            Iterator( const Iterator<kOtherConst>& other )
+            Iterator( const Iterator<kOtherConst>& other ) // NOLINT(misc-explicit-constructor): iterator → const_iterator 는 암시 변환이다(std 컨테이너 요구)
                 : _it{ other._it }
             {
             }

@@ -38,8 +38,8 @@ namespace sw
     PoolAllocator::~PoolAllocator()
     {
         clear();
-        sw::Memory::free( _ppChunk );
-        sw::Memory::free( _ppChunkByAddress );
+        sw::Memory::free( static_cast<void*>( _ppChunk ) );
+        sw::Memory::free( static_cast<void*>( _ppChunkByAddress ) );
     }
 
     bool PoolAllocator::allocateChunk()
@@ -76,14 +76,14 @@ namespace sw
         Chunk**      ppByAddress = static_cast<Chunk**>( sw::Memory::allocate( sizeof( Chunk* ) * newCapacity, _memoryTag ) );
         if ( ppGrown == nullptr || ppByAddress == nullptr )
         {
-            sw::Memory::free( ppGrown );
-            sw::Memory::free( ppByAddress );
+            sw::Memory::free( static_cast<void*>( ppGrown ) );
+            sw::Memory::free( static_cast<void*>( ppByAddress ) );
             return false;
         }
-        sw::Memory::copy( ppGrown, _ppChunk, sizeof( Chunk* ) * _chunkCount );
-        sw::Memory::copy( ppByAddress, _ppChunkByAddress, sizeof( Chunk* ) * _chunkCount );
-        sw::Memory::free( _ppChunk );
-        sw::Memory::free( _ppChunkByAddress );
+        sw::Memory::copy( static_cast<void*>( ppGrown ), static_cast<const void*>( _ppChunk ), sizeof( Chunk* ) * _chunkCount );
+        sw::Memory::copy( static_cast<void*>( ppByAddress ), static_cast<const void*>( _ppChunkByAddress ), sizeof( Chunk* ) * _chunkCount );
+        sw::Memory::free( static_cast<void*>( _ppChunk ) );
+        sw::Memory::free( static_cast<void*>( _ppChunkByAddress ) );
         _ppChunk          = ppGrown;
         _ppChunkByAddress = ppByAddress;
         _chunkCapacity    = newCapacity;

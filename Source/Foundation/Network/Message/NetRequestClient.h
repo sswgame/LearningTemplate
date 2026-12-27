@@ -38,6 +38,7 @@ namespace sw
         Discard, ///< 다시 시도할 결과다. 같은 키의 재시도는 처리기가 다시 처리한다(처리 중에 기다리던 같은 키 요청은 이 응답을 함께 받는다)
     };
 
+    // NOLINTBEGIN(readability-enum-initial-value): 와이어 값은 적어 두고 `Count` 는 마지막 다음 값으로 따라온다 — 새 값을 더할 때 고칠 줄이 하나다
     /** @brief 응답 상태입니다. 값은 와이어 형식입니다(Response 의 8비트 상태). 바꾸지 말고 새 값은 `Count` 앞에 더한다. */
     ENUM()
     enum class NetRequestStatus : uint8
@@ -53,6 +54,7 @@ namespace sw
         TooLarge         = 8, ///< 요청이나 응답이 프레임 상한(`StreamEndpointDesc::_maxFrameBodySize`)을 넘어 보내지 못했다. 연결은 그대로다.
         Count,
     };
+    // NOLINTEND(readability-enum-initial-value)
 
     struct NetRequestParams
     {
@@ -158,7 +160,7 @@ namespace sw
             uint16                               _method{ 0 };
         };
 
-        static void complete( uint64 requestID, Pending&& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize );
+        static void complete( uint64 requestID, const Pending& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize );
         /** @brief @p shouldComplete 가 참인 대기 요청을 잠금 아래 표에서 꺼내고, 잠금 밖에서 @p status 로 끝냅니다(연결 닫힘 · 시한). */
         template <typename TPredicate>
         void completeWhere( TPredicate shouldComplete, NetRequestStatus status );

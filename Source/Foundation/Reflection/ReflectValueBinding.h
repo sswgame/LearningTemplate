@@ -22,7 +22,7 @@ namespace sw
     enum class ReflectBuiltinIndex : uint8; // 정의는 ReflectedValue.h — 이 머리는 그 표를 끌지 않는다
 
     /** @brief 형식 이름 하나의 레지스트리 사실입니다. 셋 다 비면 레지스트리가 모르는 이름입니다(처리기만 있는 형식일 수 있다). */
-    struct SW_API ReflectValueTypeInfo
+    struct SW_API ReflectValueTypeInfo // NOLINT(cppcoreguidelines-pro-type-member-init): `_builtinIndex` 의 "없음"(`kNone`)은 이 머리에서 이름을 볼 수 없다(열거 정의를 끌지 않는다) — 만드는 두 곳(`find`)이 늘 채운다
     {
         const TypeInfo*     _pType{ nullptr }; ///< 레지스트리의 형식(내장형의 원시 형식 포함 — 구조체인지는 `isPrimitive` 로)
         const EnumInfo*     _pEnum{ nullptr }; ///< 열거형이면 그 정보
@@ -75,8 +75,8 @@ namespace sw
         /** @brief 묶은 레지스트리 세대 · 이름 해시와 그때 찾은 사실입니다. */
         struct Entry
         {
-            uint32               _generation;
-            uint32               _nameHash;
+            uint32               _generation{ 0 };
+            uint32               _nameHash{ 0 };
             ReflectValueTypeInfo _facts;
         };
 
