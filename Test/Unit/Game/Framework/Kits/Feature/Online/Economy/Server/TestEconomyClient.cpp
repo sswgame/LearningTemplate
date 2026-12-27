@@ -245,14 +245,6 @@ namespace
         }
     };
 
-    struct MirrorTestUtil
-    {
-        static constexpr const utf8* kCatalogXML = R"(<ItemCatalog>
-  <Item id="stone" category="Material" maxStack="10" weight="1"/>
-  <Item id="arrow" category="Ammo" maxStack="20" weight="1"/>
-</ItemCatalog>)";
-    };
-
     /** @brief 내구도 40 인 서버 장비 하나를 가진 계정과 그 가방입니다. 서버는 마모를 한 번에 10 까지 받는다. */
     struct WearReportFixture
     {
@@ -441,51 +433,7 @@ SW_TEST_CASE( EconomyClientStateTest, WalletFollowsTheLedger )
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( hashed_string{ "gem" } ) ); // 스냅샷에 없으면 0 이다
 }
 
-/** @brief [EconomyClientStateTest] 인벤토리: `item.` 자산을 맞추고 빚은 0 으로 비친다. 넣지 못한 개수를 돌려주고, 스냅샷은 없는 아이템을 먼저 빼 슬롯을 비운다 */
-SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
-{
-    ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( MirrorTestUtil::kCatalogXML, "EconomyClientStateTest" ) );
-    Inventory           inventory{ catalog, 1 };
-    const hashed_string stone{ "stone" };
-    const hashed_string arrow{ "arrow" };
-
-    SW_EXPECT_EQUAL( 5, EconomyBalanceSyncUtil::applyToInventory( {
-                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 15 }
-    },
-                                                              false, inventory ) ); // 한 슬롯에 열 개까지다
-    SW_EXPECT_EQUAL( 10, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
-                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 4 }
-    },
-                                                              false, inventory ) );
-    SW_EXPECT_EQUAL( 4, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
-                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), -3 }
-    },
-                                                              false, inventory ) );
-    SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
-
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
-                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 2 }
-    },
-                                                              false, inventory ) );
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
-                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.arrow" ), 3 }
-    },
-                                                              true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
-    SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 3, inventory.getItemCount( arrow ) );
-
-    // 장비 개체는 잔액에 상태가 없어 수량 맞추기가 건너뛴다(`applyItemsToInventory` 가 비춘다)
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( {
-                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone-0000000000000001" ), 1 }
-    },
-                                                              false, inventory ) );
-    SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
-}
-
-/** @brief [EconomyClientStateTest] 장비 개체는 서버 id 를 든 슬롯이 된다 — 두 번 맞춰도 하나고, 수량 맞추기가 빼지 않으며, 로컬 강화 대상이 아니다. 낀 것은 가방에 또 넣지 않고 잃으면 빠진다 */
+/** @brief [EconomyClientStateTest] 장비 개체는 서버 id 를 든 슬롯이 된다 — 두 번 맞춰도 하나고, 로컬 수량에 세지 않으며, 로컬 강화 대상이 아니다. 낀 것은 가방에 또 넣지 않고 잃으면 빠진다 */
 SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
 {
     ItemCatalog catalog;
@@ -505,7 +453,6 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
 
     SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
     SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyToInventory( listOwned, true, bag ) );
     SW_EXPECT_EQUAL( 1, bag.countEmptySlots() ); // 두 번 맞춰도 칸 하나다
     SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) );
     SW_EXPECT_FALSE( bag.consumeItem( core, 1 ) ); // 로컬에서 써 없애면 다음 반영이 되살린다(복제)
