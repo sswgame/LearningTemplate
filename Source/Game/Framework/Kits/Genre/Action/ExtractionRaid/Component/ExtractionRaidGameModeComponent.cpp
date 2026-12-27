@@ -10,7 +10,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
@@ -47,11 +46,10 @@ namespace sw
         _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _itemDataPath, _pItemCatalog ) == false )
             return false;
-        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-            return false; // 보관함을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
-        // 보관함은 판을 넘어 남는다. 읽은 보관함으로 판을 열고, 읽지 못한 파일이면 빈 보관함으로 연다(그 파일은 `PlayerStatsSubsystem` 이 기억해 덮지 않는다).
+        // 보관함은 판을 넘어 남는다. 읽은 보관함으로 판을 열고, 읽지 못한 파일이면 빈 보관함으로 연다.
         ExtractionRaidStash stash{ *_pItemCatalog, _pCatalog->getRules() };
-        stash.load( *this );
+        if ( stash.openVault( *this ) == false )
+            return false;
         optional<ExtractionRaidRun> run = ExtractionRaidRun::make( *_pCatalog, std::move( stash ), getSeed() );
         if ( run.has_value() == false )
             return false;
@@ -84,7 +82,7 @@ namespace sw
         if ( phase == phaseBefore )
             return;
         // 판 안에서는 저장하지 않는다. 보관함 파일은 가방이 보관함을 떠난 걸음(출격)과 정산이 끝난 걸음에만 쓴다.
-        run.getStash().save( *this );
+        PlayerStatsSubsystem::saveProgress( *this, run.getStash().getVault() );
         if ( phase != ExtractionRaidPhase::Settled )
         {
             SW_LOG_INFO_ID( "ExtractionRaid.Deployed", "[ExtractionRaid] 기지를 나섰다 - 가방 %# 개, 보관함 %# 개", run.getStash().countBagItems(), run.getStash().countVaultItems() );
@@ -176,10 +174,7 @@ namespace sw
         if ( run.has_value() == false )
             return;
         _run.emplace( std::move( *run ) );
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
-        getRun().getStash().save( *this );
+        PlayerStatsSubsystem::resetProgress( *this, getRun().getStash().getVault() );
     }
 
     void ExtractionRaidGameModeComponent::serializeGameState( StateIO& io )

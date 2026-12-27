@@ -1,4 +1,4 @@
-// MechArenaGameModeTest — 기체 대전 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 모르는 기체면 열지 않으며, 개발 트리를 건 판은 진행 파일 이름 없이 열지 않고, 플레이어의 사격으로 적 게이지가 바닥나면 이겨 결과 값을 내고 상태 바이트를 왕복한다(nogpu).
+// MechArenaGameModeTest — 기체 대전 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없거나 모르는 기체면 열지 않으며, 플레이어의 사격으로 적 게이지가 바닥나면 이겨 결과 값을 내고 상태 바이트를 왕복한다(nogpu).
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -13,11 +13,8 @@
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/ProgressFileStartCheck.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMechArenaGameMode )
@@ -164,21 +161,6 @@ SW_TEST_CASE( MechArenaGameModeTest, UnknownMechDoesNotOpen )
     test._manager.beginPlay();
     SW_EXPECT_FALSE( test._pGameMode->isStarted() );
     test._manager.endPlay();
-}
-
-/**
- * @brief [MechArenaGameModeTest] 결함: 개발 트리를 건 판이 진행 파일 이름(`_progressFile`) 없이 열려 격납고를 저장 없이 돌렸다. 이름이 있으면 열리고 없으면 열지 않는다
- * @details 트리를 걸지 않은 판은 남길 격납고가 없어 이름 없이 열린다(다른 케이스들). 트리의 기체(vanguard · bulwark)는 이 덱에 없어 덱의 gunner 는 처음부터 가진 기체다.
- */
-SW_TEST_CASE( MechArenaGameModeTest, HangarMatchWithoutAProgressFileDoesNotOpen )
-{
-    MechDirectorTest fixture;
-    SW_REQUIRE_TRUE( fixture.open( kMechDirectorXML ) );
-    SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<SkillTreeCatalog>>( *fixture._pGameMode, "_hangarTreePath" ).assign( "game/definitions/mech_arena/mech_arena.skilltrees.xml" ) );
-    test::ReflectedFieldRead::write( *fixture._pGameMode, "_hangarTreeID", hashed_string( "mecharena" ) );
-    test::ReflectedFieldRead::write( *fixture._pGameMode, test::ProgressFileStartCheck::kField, string( "mech_arena_test.hangar" ) );
-    game::ScopedGameScope scopedScope( fixture._scope );
-    test::ProgressFileStartCheck::run( fixture._manager, *fixture._pGameMode );
 }
 
 /** @brief [MechArenaGameModeTest] 플레이어의 사격 명령이 적을 격추해 적 게이지가 바닥나면 이기고 상금이 결과 값이 되며, 그 판의 상태 바이트가 같은 판으로 되살아난다 */

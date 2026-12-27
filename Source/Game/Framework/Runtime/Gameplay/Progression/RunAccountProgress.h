@@ -2,7 +2,7 @@
  * @file RunAccountProgress.h
  * @brief 로그라이트 판을 넘는 계정 진행(영구 강화 · 난이도 조건 · 인연 장신구 · 금화 · 횟수)의 저장 형식입니다.
  * @details 저장 자리는 `PlayerStatsSubsystem` 의 진행 파일(스팀 클라우드 자리)이다. 파일은 바깥 입력이라 카탈로그에 없는 id · 다른 종류 · 최대를 넘는 랭크가 있으면 통째로 거절한다.
- *          거절한 파일은 덮어쓰지 않는다(`load` 가 false 면 부르는 쪽이 저장하지 않는다).
+ *          거절한 파일은 덮어쓰지 않는다(`PlayerStatsSubsystem` 이 기억한다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -42,12 +42,9 @@ namespace sw
         /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
         [[nodiscard]] bool isAllowed( const RunUpgradeCatalog& catalog ) const;
         /**
-         * @brief 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)을 읽습니다. 파일이 없으면 그대로 둡니다.
-         * @details 이름이 틀렸거나, 읽지 못했거나, 읽었는데 @p catalog 와 맞지 않으면(`isAllowed`) 오류를 남기고 그대로 둡니다. 그 파일은 이 실행의 `save` 가 덮지 않습니다 —
-         *          거절은 `PlayerStatsSubsystem` 이 기억하므로 디렉터가 "읽었나" 깃발을 들지 않는다.
+         * @brief 판 @p gameMode 의 진행 파일을 읽습니다(`PlayerStatsSubsystem::openProgress`). 파일 이름이 틀렸으면 false 입니다 — 디렉터는 판을 열지 않습니다.
+         * @details 읽혔어도 @p catalog 와 맞지 않으면(`isAllowed`) 거절을 알리고(`refuseProgress`) 값을 그대로 둔다. 저장 · 비우기는 `PlayerStatsSubsystem` 을 바로 부른다.
          */
-        void load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode );
-        /** @brief 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면(이 실행이 거절한 파일 포함) 경고를 남깁니다. */
-        void save( const GameModeComponent& gameMode ) const;
+        [[nodiscard]] bool open( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode );
     };
 } // namespace sw

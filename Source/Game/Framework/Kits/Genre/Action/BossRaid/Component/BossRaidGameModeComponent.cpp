@@ -19,7 +19,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -87,11 +86,10 @@ namespace sw
         }
         if ( _pTrees->validateStatNames( BossRaidStat::kSkillNames ) == false )
             return false;
-        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-            return false; // 주간 보상 진행을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
+        if ( openProgress() == false )
+            return false;
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
-        openProgress();
         _row        = 0;
         _gateIndex  = 0;
         _bPreparing = SW_TRUE;
@@ -271,24 +269,19 @@ namespace sw
             startRaid();
     }
 
-    void BossRaidGameModeComponent::openProgress()
+    bool BossRaidGameModeComponent::openProgress()
     {
-        using Internal = BossRaidGameModeComponentInternal;
-
         _progress.reset( *_pCatalog );
-        _refusalCount                      = 0;
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
-            SW_LOG_ERROR_ID( "BossRaid.ProgressRefused", "[BossRaid] 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", string( getProgressFile() ).c_str() );
-        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / Internal::kMillisecondsPerSecond );
+        _refusalCount = 0;
+        if ( PlayerStatsSubsystem::openProgress( *this, _progress ) == false )
+            return false;
+        _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
+        return true;
     }
 
     void BossRaidGameModeComponent::saveProgress() const
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        const bool                  bSaved = pStats != nullptr && pStats->writeProgress( *this, _progress );
-        if ( bSaved == false )
-            SW_LOG_WARNING_ID( "BossRaid.ProgressNotSaved", "[BossRaid] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
+        PlayerStatsSubsystem::saveProgress( *this, _progress );
     }
 
     void BossRaidGameModeComponent::resetProgress()
@@ -297,10 +290,7 @@ namespace sw
             return;
         _progress.reset( *_pCatalog );
         _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / BossRaidGameModeComponentInternal::kMillisecondsPerSecond );
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
-        saveProgress();
+        PlayerStatsSubsystem::resetProgress( *this, _progress );
     }
 
     void BossRaidGameModeComponent::clearSelectedGate()

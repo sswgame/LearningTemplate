@@ -317,8 +317,8 @@ namespace sw
         const hashed_string& getActiveComboID() const;
         /** @brief 싸우지 않는 단계(준비 · 갈림길 · 축복)의 고르기 누름을 처리합니다. 방에 들어서면 그 방을 엽니다. */
         void updateRogueChoice();
-        /** @brief 갈림길 판을 준비 단계로 열고 저장한 계정 진행을 얹습니다. */
-        void openRogue( const ActionRogueDef& def );
+        /** @brief 갈림길 판을 준비 단계로 열고 저장한 계정 진행을 얹습니다. 진행 파일 이름이 틀렸으면 false 입니다. */
+        [[nodiscard]] bool openRogue( const ActionRogueDef& def );
         /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
         void saveRogueProgress() const;
         /** @brief 컷신을 넘깁니다. 공격을 누르면 건너뛴다. 보는 동안 세상은 멈춘다. */

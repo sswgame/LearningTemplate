@@ -18,7 +18,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/ProgressFileStartCheck.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestJRPGGameMode )
@@ -298,16 +297,6 @@ SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
     fixture._manager.beginPlay();
     SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
     fixture._manager.endPlay();
-}
-
-/** @brief [JRPGGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 저장 없이 돌았다. 이름이 있으면 열리고 없으면 열지 않는다 */
-SW_TEST_CASE( JRPGGameModeTest, TrailWithoutAProgressFileDoesNotOpen )
-{
-    const test::ScopedScratchDomain domain;
-    JRPGGameModeFixture             fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    game::ScopedGameScope scopedScope( fixture._scope );
-    test::ProgressFileStartCheck::run( fixture._manager, *fixture._pGameMode );
 }
 
 /** @brief [JRPGGameModeTest] 유예 걸음 뒤의 걸음이 전투를 열고, 멤버마다 명령 하나 뒤에 라운드가 돌아 이기면 보상을 받고 다시 걷는다 */

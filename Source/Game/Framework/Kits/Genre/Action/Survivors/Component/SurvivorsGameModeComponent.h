@@ -114,8 +114,8 @@ namespace sw
     private:
         /** @brief 단계가 바뀐 뒤의 일(소리 · 죽음 대사 · 승리 종료)을 합니다. */
         void settle( SurvivorsPhase before );
-        /** @brief 저장한 계정 진행을 지금 판에 얹습니다. */
-        void openProgress();
+        /** @brief 저장한 계정 진행을 지금 판에 얹습니다. 진행 파일 이름이 틀렸으면 false 입니다. */
+        [[nodiscard]] bool openProgress();
         /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
         void saveProgress() const;
         void stepAutoPlay( GameSeconds frameTime );

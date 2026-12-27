@@ -11,7 +11,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -57,14 +56,14 @@ namespace sw
             SW_LOG_ERROR_ID( "BeastHunt.IncompleteData", "[BeastHunt] 괴물 '%#' 이나 무기 · 장비 · 식사가 데이터에 없어 판을 열지 않는다", _monster.c_str() );
             return false;
         }
-        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-            return false; // 야영지를 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
-        _encounter = BeastHuntEncounter{};
-        _build     = BeastHuntBuild{};
-        _board     = BeastHuntBoard{};
-        _bBoard    = SW_FALSE;
-        _command   = BeastHuntCommand{};
-        openCamp();
+        _camp.reset( *_pCatalog ); // 저장이 없거나 거절되면 첫 야영지다
+        if ( PlayerStatsSubsystem::openProgress( *this, _camp ) == false )
+            return false;
+        _encounter  = BeastHuntEncounter{};
+        _build      = BeastHuntBuild{};
+        _board      = BeastHuntBoard{};
+        _bBoard     = SW_FALSE;
+        _command    = BeastHuntCommand{};
         _bPreparing = SW_TRUE;
         _bReady     = SW_TRUE;
         return true;
@@ -171,19 +170,9 @@ namespace sw
         getSoundQueue().queueEvent( _chooseSound );
     }
 
-    void BeastHuntGameModeComponent::openCamp()
-    {
-        _camp.reset( *_pCatalog );
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( *this, _camp ) == false )
-            SW_LOG_ERROR_ID( "BeastHunt.CampSaveRefused", "[BeastHunt] 저장한 야영지 '%#' 를 읽지 못해 첫 야영지로 연다", string( getProgressFile() ).c_str() );
-    }
-
     void BeastHuntGameModeComponent::saveCamp() const
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( *this, _camp ) == false )
-            SW_LOG_WARNING_ID( "BeastHunt.CampNotSaved", "[BeastHunt] 야영지를 저장하지 못했다 - 게임을 끝내면 사라진다" );
+        PlayerStatsSubsystem::saveProgress( *this, _camp );
     }
 
     int32 BeastHuntGameModeComponent::countRoars() const

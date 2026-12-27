@@ -143,7 +143,7 @@ namespace sw
         const GameObject* findPlayerState() const { return findGameObject( _playerState ); }
         /**
          * @brief 판을 넘는 진행 파일의 이름(씬 칸 `_progressFile`)입니다. 진행을 저장하는 판만 적는다.
-         * @details `PlayerStatsSubsystem::readProgress` · `writeProgress` 는 이름 글 대신 디렉터를 받아 이 칸을 읽는다 — 이름이 키트 상수면 같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다.
+         * @details `PlayerStatsSubsystem` 의 진행 입구(`openProgress` · `saveProgress` · `resetProgress`)는 이름 글 대신 디렉터를 받아 이 칸을 읽는다 — 이름이 키트 상수면 같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다.
          */
         string_view getProgressFile() const { return _progressFile; }
         /**

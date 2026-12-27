@@ -148,16 +148,35 @@ namespace sw
             _refusedProgressFiles.push_back( name );
     }
 
-    void PlayerStatsSubsystem::refuseProgress( const GameModeComponent& gameMode )
+    void PlayerStatsSubsystem::refuseProgress( const GameModeComponent& gameMode, const utf8* pReason )
     {
-        const string_view fileName = findProgressFileName( gameMode );
-        if ( fileName.empty() == false )
-            recordProgressRead( fileName, false );
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            pStats->recordProgressRead( gameMode.getProgressFile(), false );
+        reportProgressRefused( gameMode.getProgressFile(), pReason );
     }
 
     void PlayerStatsSubsystem::discardRefusedProgress( const GameModeComponent& gameMode )
     {
-        (void)VectorUtil::removeSingle( _refusedProgressFiles, string( findProgressFileName( gameMode ) ) );
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            (void)VectorUtil::removeSingle( pStats->_refusedProgressFiles, string( gameMode.getProgressFile() ) );
+    }
+
+    void PlayerStatsSubsystem::reportProgressNotStored( string_view fileName )
+    {
+        SW_LOG_INFO_ID( "PlayerStatsSubsystem.ProgressNotStored", "Player stats: 이 호스트에는 저장 자리가 없어 진행 '%#' 은 이 실행 동안만 이어진다", string( fileName ).c_str() );
+    }
+
+    void PlayerStatsSubsystem::reportProgressRefused( string_view fileName, const utf8* pReason )
+    {
+        SW_LOG_ERROR_ID( "PlayerStatsSubsystem.ProgressRefused", "Player stats: 진행 파일 '%#' 을 쓰지 않는다(%#) — 저장한 진행 없이 열고, 진행을 초기화하기 전에는 그 파일을 덮지 않는다", string( fileName ).c_str(),
+                         pReason );
+    }
+
+    void PlayerStatsSubsystem::reportProgressNotSaved( string_view fileName )
+    {
+        SW_LOG_WARNING_ID( "PlayerStatsSubsystem.ProgressNotSaved", "Player stats: 진행 파일 '%#' 을 쓰지 못했다 — 이 실행이 끝나면 그 진행은 사라진다", string( fileName ).c_str() );
     }
 
     void PlayerStatsSubsystem::discardRefusedStats()

@@ -17,7 +17,6 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -138,15 +137,9 @@ namespace sw
                                  _hangarTreeID.c_str() );
                 return false;
             }
-            if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-                return false; // 격납고를 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
             _hangar.initialize( pTree );
-            PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-            if ( pStats != nullptr && pStats->readProgress( *this, _hangar ) == false )
-            {
-                SW_LOG_ERROR_ID( "MechArena.HangarSaveRefused", "Mech arena game mode: the saved hangar '%#' does not fit the development tree - it starts empty",
-                                 string( getProgressFile() ).c_str() );
-            }
+            if ( PlayerStatsSubsystem::openProgress( *this, _hangar ) == false )
+                return false;
         }
         _sorties.clear();
         for ( const CatalogKey<MechDef>& mech : _playerMeches )
@@ -159,9 +152,7 @@ namespace sw
 
     void MechArenaGameModeComponent::saveHangar() const
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( *this, _hangar ) == false )
-            SW_LOG_WARNING_ID( "MechArena.HangarNotSaved", "Mech arena game mode: the hangar could not be saved - it is lost when this game ends" );
+        PlayerStatsSubsystem::saveProgress( *this, _hangar );
     }
 
     bool MechArenaGameModeComponent::unlockNextMech()

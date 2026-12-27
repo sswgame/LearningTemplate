@@ -201,10 +201,10 @@ namespace sw
     private:
         /** @brief 받은 표본 사이를 이은 공격대원 @p index 의 자리입니다. 표본이 없으면 규칙의 자리입니다. */
         float2 computeTrackedMemberPosition( int32 index ) const;
-        /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. */
-        void openProgress();
-        void saveProgress() const;
-        void startRaid();
+        /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. 진행 파일 이름이 틀렸으면 false 입니다. */
+        [[nodiscard]] bool openProgress();
+        void               saveProgress() const;
+        void               startRaid();
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
         void settle( BossRaidPhase before, int32 counterCount, int32 staggerCount );
         /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 `io.isOk()`, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). */

@@ -15,7 +15,6 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -262,13 +261,13 @@ namespace sw
         return bDungeonUsable;
     }
 
-    void JRPGGameModeComponent::openProgress()
+    bool JRPGGameModeComponent::openProgress()
     {
-        _progress                          = JRPGStoryProgress{};
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
-            SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", string( getProgressFile() ).c_str() );
+        _progress = JRPGStoryProgress{};
+        if ( PlayerStatsSubsystem::openProgress( *this, _progress ) == false )
+            return false;
         prepareProgress();
+        return true;
     }
 
     void JRPGGameModeComponent::prepareProgress()
@@ -280,11 +279,7 @@ namespace sw
 
     void JRPGGameModeComponent::saveProgress() const
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr )
-            return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 이 판 동안만 남긴다
-        if ( pStats->writeProgress( *this, _progress ) == false )
-            SW_LOG_WARNING_ID( "JRPG.ProgressNotSaved", "JRPG 판: 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
+        PlayerStatsSubsystem::saveProgress( *this, _progress );
     }
 
     void JRPGGameModeComponent::advanceDungeonDay()
@@ -442,10 +437,7 @@ namespace sw
     {
         _progress = JRPGStoryProgress{};
         prepareProgress();
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
-        saveProgress();
+        PlayerStatsSubsystem::resetProgress( *this, _progress );
         if ( _run.has_value() )
             applyPassive();
     }
@@ -637,8 +629,8 @@ namespace sw
         if ( party.has_value() == false )
             return false;
         // 챕터 · 던전 입장을 남기고, NPC 가 한 번만 주는 돈의 받기 이름도 진행 파일 이름이다(`collectExtraResult`) — 비면 그 돈이 판의 돈과 합쳐진다.
-        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-            return false; // 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
+        if ( openProgress() == false )
+            return false;
         _judge.setWindows( _timingWindows );
         _wallet.clear();
         _runFieldGold = 0;
@@ -650,7 +642,6 @@ namespace sw
         _placeID        = _places.empty() ? hashed_string{} : _places.front()._id;
         _playerPosition = _places.empty() ? _startPosition : _places.front()._arrival;
         _commandMove    = float2{ 0.0f, 0.0f };
-        openProgress();
         applyPassive();
         return true;
     }

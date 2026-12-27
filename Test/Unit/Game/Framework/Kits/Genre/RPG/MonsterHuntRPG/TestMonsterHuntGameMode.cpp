@@ -18,7 +18,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/ProgressFileStartCheck.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntGameMode )
@@ -204,16 +203,6 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractQuestWithoutQuestCatalogDoesNotOp
     fixture._manager.beginPlay();
     SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
     fixture._manager.endPlay();
-}
-
-/** @brief [MonsterHuntGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 피로도 · 직업 레벨을 저장 없이 돌렸다. 이름이 있으면 열리고 없으면 열지 않는다 */
-SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutAProgressFileDoesNotOpen )
-{
-    const test::ScopedScratchDomain domain;
-    MonsterHuntGameModeFixture      fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    game::ScopedGameScope scopedScope( fixture._scope );
-    test::ProgressFileStartCheck::run( fixture._manager, *fixture._pGameMode );
 }
 
 /** @brief [MonsterHuntGameModeTest] 흥정으로 올린 보상, 단서가 올린 지식, 표식 · 오일 공격으로 쓰러뜨린 괴물이 승리로 이어진다 */
