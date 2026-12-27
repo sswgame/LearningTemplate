@@ -611,4 +611,73 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
 }
 
+/**
+ * @brief [AdventureDungeonTest] 장치(`<Device>`)는 손이 닿는 가장 가까운 것을 쓰고, 도구 플래그가 있어야 움직이며, 쓴 다음 회로 스텝에 풀린 플래그가 켜진다. 장치 id 가 곧 회로의 트리거 노드다
+ */
+SW_TEST_CASE( AdventureDungeonTest, DevicesNeedTheirToolAndFeedTheCircuit )
+{
+    sw::test::declareTestFlags( { "sluice.tool", "sluice.drained", "sluice.lever" } );
+    sw::AdventureDungeonCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
+  <Dungeon id="sluice" region="Sluice">
+    <Device id="wheel" at="4,0" needs="sluice.tool"/>
+    <Device id="lever" at="10,0"/>
+    <Gimmick stepTime="0.25">
+      <Node id="wheelOn" kind="Latch"/>
+      <Node id="drained" kind="Flag" flag="sluice.drained"/>
+      <Node id="leverOn" kind="Latch"/>
+      <Node id="leverFlag" kind="Flag" flag="sluice.lever"/>
+      <Wire from="wheel.OnUsed" to="wheelOn.Set"/>
+      <Wire from="wheelOn.Out" to="drained.In"/>
+      <Wire from="lever.OnUsed" to="leverOn.Set"/>
+      <Wire from="leverOn.Out" to="leverFlag.In"/>
+    </Gimmick>
+  </Dungeon>
+</AdventureDungeons>)",
+                                                  "devices" ) );
+    const sw::hashed_string   dungeonID{ "sluice" };
+    const sw::FlagName        toolFlag    = sw::test::declareTestFlag( "sluice.tool" );
+    const sw::FlagName        drainedFlag = sw::test::declareTestFlag( "sluice.drained" );
+    sw::AdventureDungeonState state{ catalog };
+    sw::GameFlags             flags;
+
+    SW_EXPECT_NULL( state.useDevice( dungeonID, sw::float2{ 7.0f, 0.0f }, 1.5f, flags )._pDevice ); // 둘 다 손이 닿지 않는다
+    SW_EXPECT_NULL( state.useDevice( kNowhere, sw::float2{ 4.0f, 0.0f }, 1.5f, flags )._pDevice );
+
+    const sw::AdventureDeviceUse bareHanded = state.useDevice( dungeonID, sw::float2{ 4.5f, 0.0f }, 1.5f, flags );
+    SW_REQUIRE_NOT_NULL( bareHanded._pDevice );
+    SW_EXPECT_EQUAL( sw::hashed_string( "wheel" ), bareHanded._pDevice->_id );
+    SW_EXPECT_FALSE( bareHanded._bUsed ); // 도구가 없다
+    AdventureDungeonTestUtil::runSteps( state, 2, flags );
+    SW_EXPECT_FALSE( flags.hasFlag( drainedFlag ) );
+
+    flags.setFlag( toolFlag, 1 );
+    const sw::AdventureDeviceUse nearest = state.useDevice( dungeonID, sw::float2{ 5.0f, 0.0f }, 10.0f, flags ); // 둘 다 닿지만 바퀴가 가깝다
+    SW_REQUIRE_NOT_NULL( nearest._pDevice );
+    SW_EXPECT_EQUAL( sw::hashed_string( "wheel" ), nearest._pDevice->_id );
+    SW_EXPECT_TRUE( nearest._bUsed );
+    SW_EXPECT_FALSE( flags.hasFlag( drainedFlag ) ); // 입력은 다음 스텝에 반영된다
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
+    SW_EXPECT_TRUE( flags.hasFlag( drainedFlag ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "sluice.lever" ) ) );
+
+    SW_EXPECT_TRUE( state.useDevice( dungeonID, sw::float2{ 10.5f, 0.0f }, 1.5f, flags )._bUsed ); // 도구를 적지 않은 장치는 맨손으로 움직인다
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "sluice.lever" ) ) );
+}
+
+/** @brief [AdventureDungeonCatalogTest] 회로 없이 놓은 장치는 써도 아무 일이 없으므로 파일째 거절하고, 회로의 노드와 id 가 겹친 장치는 회로 검증이 거절한다 */
+SW_TEST_CASE( AdventureDungeonCatalogTest, DevicesNeedACircuitAndTheirOwnID )
+{
+    SW_EXPECT_LOG( "AdventureDungeon.DeviceWithoutCircuit" );
+    SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
+    SW_EXPECT_LOG( "Validation.Issue" ); // 겹친 노드 id 는 회로 검증이 잡는다
+
+    sw::AdventureDungeonCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons><Dungeon id="loose" region="r"><Device id="wheel" at="0,0"/></Dungeon></AdventureDungeons>)", "loose" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText(
+        R"(<AdventureDungeons><Dungeon id="twice" region="r"><Device id="wheel" at="0,0"/><Gimmick><Node id="wheel" kind="Signal"/></Gimmick></Dungeon></AdventureDungeons>)", "twice" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+}
+
 SW_TEST_FILE_END()

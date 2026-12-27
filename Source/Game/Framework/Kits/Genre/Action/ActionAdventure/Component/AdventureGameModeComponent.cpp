@@ -48,6 +48,7 @@ namespace sw
         , _pendingCheckpoint{}
         , _listQuestEvent{}
         , _listElementEvent{}
+        , _listDungeonEvent{}
         , _listWalletEvent{}
         , _listHealthEvent{}
         , _bUseQueued{ SW_FALSE }
@@ -460,6 +461,16 @@ namespace sw
         const bool                       bSearched = bCleared && pDungeon != nullptr && _dungeonState.has_value();
         if ( bSearched == false )
             return;
+        // 곁에 장치가 있으면 그것이 먼저다. 결과(풀린 플래그)는 회로의 다음 스텝이 낸다(`updateDungeonState`).
+        const AdventureDeviceUse deviceUse = _dungeonState->useDevice( pDungeon->_id, _playerPosition, _useRadius, state.getFlags() );
+        if ( deviceUse._pDevice != nullptr )
+        {
+            if ( deviceUse._bUsed )
+                SW_LOG_INFO_ID( "Adventure.DeviceUsed", "[Adventure] 던전 '%#' 의 장치 '%#' 를 움직였다", pDungeon->_id.c_str(), deviceUse._pDevice->_id.c_str() );
+            else
+                SW_LOG_INFO_ID( "Adventure.DeviceNeedsTool", "[Adventure] 던전 '%#' 의 장치 '%#' 는 도구가 있어야 움직인다", pDungeon->_id.c_str(), deviceUse._pDevice->_id.c_str() );
+            return;
+        }
         // 쓰기 한 번에 상자 하나다(고르는 화면이 없는 입력이라 정의 순서로 연다).
         for ( const AdventureTreasureDef& treasure : pDungeon->_listTreasure )
         {
@@ -470,13 +481,25 @@ namespace sw
             const int32 revealedCount = _dungeonState->revealMap( pDungeon->_id, _graph );
             SW_LOG_INFO_ID( "Adventure.TreasureOpened", "[Adventure] opened '%#' of dungeon '%#' (%# of '%#') - %# rooms appear on the map", treasure._id.c_str(), pDungeon->_id.c_str(),
                             treasure._count, treasure._item.c_str(), revealedCount );
-            vector<AdventureDungeonEvent> listEvent;
-            _dungeonState->pollEvents( listEvent ); // 알림은 이 호출이 이미 로그로 알렸다. 쌓아 두지 않고 비운다
             for ( const ItemStack& stack : reward.getItems() )
             {
-                grantReward( stack._itemID, stack._count, treasure._id );
+                grantReward( stack._itemID, stack._count, treasure._id ); // 상자 알림은 위 로그가 알렸고 다음 걸음의 `updateDungeonState` 가 비운다
             }
             return;
+        }
+    }
+
+    void AdventureGameModeComponent::updateDungeonState( GameSeconds frameTime, GameStateComponent& state )
+    {
+        if ( _dungeonState.has_value() == false )
+            return;
+        _dungeonState->update( frameTime, state.getFlags() );
+        _listDungeonEvent.clear();
+        _dungeonState->pollEvents( _listDungeonEvent );
+        for ( const AdventureDungeonEvent& event : _listDungeonEvent )
+        {
+            if ( event._type == AdventureDungeonEventKind::DeviceActivated )
+                SW_LOG_INFO_ID( "Adventure.DeviceActivated", "[Adventure] 던전 '%#' 의 장치 회로 '%#' 가 풀렸다", event._dungeon.c_str(), event._id.c_str() );
         }
     }
 
@@ -797,6 +820,9 @@ namespace sw
     {
         _encounterRegion = hashed_string{};
         ++_fallCount;
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( _fallFlag.isValid() && pState != nullptr )
+            (void)pState->getFlags().addFlag( _fallFlag, 1 ); // 판 깃발이라 목표 디렉터의 조건식이 읽는다
         const AdventureRegionDef* pRespawn = regions.find( _campaign.getRespawnRegion() );
         if ( pRespawn == nullptr ) // 일어설 지역이 표에서 빠진 판(확장 팩을 끈 판)은 시작 지역에서 일어선다
         {
@@ -872,6 +898,7 @@ namespace sw
             usePower( *pRegions, *pState );
         updateRelicState( deltaTime, *pRegions, *pState );
         updateShadowWorld( deltaTime, *pState );
+        updateDungeonState( frameTime, *pState );
         updateVillagers();
         const bool bAnyPress = bUse || bCook;
         if ( bAnyPress && _encounterRegion.empty() )
