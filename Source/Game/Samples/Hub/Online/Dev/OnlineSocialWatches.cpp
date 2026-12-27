@@ -315,7 +315,7 @@ namespace sw
                 {
                     const string&             currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<LedgerAssetAmount> listLeg;
-                    if ( amount > 0 && HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
+                    if ( amount > 0 && HubOnlineFlow::validateSetting( currency, "onlineSoftCurrency" ) == false )
                         return DevCommandFailure::make( "hub.online.trade: the game setting onlineSoftCurrency is empty" );
                     if ( amount > 0 )
                         listLeg.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다

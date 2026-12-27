@@ -168,7 +168,7 @@ namespace sw
         /** @brief 허브 서버 @p address 에 접속 티켓(gamesettings `onlineHubServerID`)으로 붙습니다 — 티켓을 청하고 답이 오면 세션을 엽니다. 허브 이름이 없거나 매치 중이면 알리고 false 입니다. */
         [[nodiscard]] bool requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address );
         /** @brief gamesettings 의 온라인 칸 @p value(이름 @p pField)가 비었으면 오류(`Hub.OnlineSettingMissing`)를 남기고 false 입니다 — 빈 id 로 요청을 내지 않는다. */
-        [[nodiscard]] static bool requireSetting( string_view value, const utf8* pField );
+        [[nodiscard]] static bool validateSetting( string_view value, const utf8* pField );
         /** @brief 처치 수를 순위표(gamesettings `onlineLeaderboard`)에 클라이언트로서 냅니다 — 그 보드는 서버 제출만 받아 거절된다(거절을 보는 개발 명령이 부른다). */
         void requestSubmitKills( OnlineSessionSubsystem& session, int64 kills );
         /** @brief 보드 @p boardID(비면 gamesettings `onlineLeaderboard`)의 상위 줄을 받습니다. */

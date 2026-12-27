@@ -822,7 +822,7 @@ namespace sw
         return wordCount >= 2;
     }
 
-    GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outbAdded )
+    GatheredText& TextGatherer::getOrCreateText( string_view key, GatheredTextKind kind, string_view origin, bool& outbAdded )
     {
         const auto it = _mapTextIndex.find( key );
         outbAdded     = it == _mapTextIndex.end();
@@ -846,7 +846,7 @@ namespace sw
     void TextGatherer::addKeyedText( string_view key, string_view source, string_view context, string_view origin, uint32 maxLength )
     {
         bool          bAdded{ false };
-        GatheredText& text               = getOrAddText( key, GatheredTextKind::Keyed, origin, bAdded );
+        GatheredText& text               = getOrCreateText( key, GatheredTextKind::Keyed, origin, bAdded );
         const bool    bConflictingSource = bAdded == false && text._source.empty() == false && text._source != source;
         if ( bConflictingSource )
         {
@@ -865,7 +865,7 @@ namespace sw
     void TextGatherer::addTextOrKey( string_view textOrKey, string_view context, string_view origin, uint32 maxLength )
     {
         bool          bAdded{ false };
-        GatheredText& text = getOrAddText( textOrKey, GatheredTextKind::TextOrKey, origin, bAdded );
+        GatheredText& text = getOrCreateText( textOrKey, GatheredTextKind::TextOrKey, origin, bAdded );
         if ( bAdded )
         {
             text._source  = string( textOrKey );
@@ -888,7 +888,7 @@ namespace sw
     void TextGatherer::addKeyReference( string_view key, string_view origin )
     {
         bool bAdded{ false };
-        (void)getOrAddText( key, GatheredTextKind::KeyReference, origin, bAdded );
+        (void)getOrCreateText( key, GatheredTextKind::KeyReference, origin, bAdded );
     }
 
     void TextGatherer::addIssue( string_view location, string_view message, LogLevel severity )
