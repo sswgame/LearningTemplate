@@ -14,6 +14,9 @@
 	<SkipUnless watch="RHI.ForcedSurfaceTransform" reason="this backend does not take the development screen rotation (RHI.ForcedSurfaceTransformUnsupported) - only DX11, DX12 and OpenGL size the back buffer apart from the window"/>
 	<WaitRenderStable/> <!-- 에셋 일도 기다린다 -->
 	<Variable name="gv_timeScale" value="0"/>
+	<!-- 디버그 HUD 를 켠 채 찍는다. HUD 의 프레임 시간 글은 장마다 달라, 개발 겹치기가 백버퍼 사진에 새면 아래 같은 그림 판정이 진다(창을 띄우지 않는 실행도 이 길을 본다) -->
+	<DevCommand line="hud on"/>
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="1" timeoutFrames="60"/>
 	<Screenshot file="rotation_identity.ppm"/>
 	<Variable name="gv_screenshotBackBuffer" value="true"/>
 	<Screenshot file="image_identity.ppm"/>
@@ -42,6 +45,8 @@
 	<!-- 되돌린다 — 다음 시나리오가 돌린 스왑체인을 물려받지 않게 -->
 	<Variable name="gv_forceScreenRotation" value="Identity"/>
 	<AdvanceSimulation frames="3"/>
+	<DevCommand line="hud off"/> <!-- HUD 켜짐은 사용자 설정이라 파일에 남는다 — 되돌린다 -->
+	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<ExpectImage file="rotation_identity.ppm" golden="screenrotation"/> <!-- 골든은 통합에서 뜬다 -->
 	<ExpectImagesDiffer first="rotation_identity.ppm" second="rotation_90.ppm" minDiffering="0" maxDiffering="0"/>

@@ -52,8 +52,17 @@ namespace sw
         , _onModalLoopUpdate{}
         , _bResizePending{ SW_FALSE }
         , _bInModalLoopUpdate{ SW_FALSE }
+        , _bPlatformFocused{ SW_FALSE }
         , _reservedResize{ 0 }
     {
+    }
+
+    void GenericWindow::syncPlatformFocus( const bool bPlatformFocused )
+    {
+        if ( ( _bPlatformFocused == SW_TRUE ) == bPlatformFocused )
+            return;
+        _bPlatformFocused = bPlatformFocused ? SW_TRUE : SW_FALSE;
+        setFocusState( bPlatformFocused );
     }
 
     void GenericWindow::notifyResized( const uint32 width, const uint32 height )

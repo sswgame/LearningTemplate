@@ -7,6 +7,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Dev/Game/ReflectedDevEntryTestComponent.h"
@@ -145,6 +147,31 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
         pOwnIndex->shutdownSubsystem();
         SW_EXPECT_NULL( AutomationWatchRegistry::find( "Test.ReflectedCount" ) );
     }
+}
+
+/**
+ * @brief [ReflectedDevEntrySubsystemTest] 로컬 저장소의 완료(디스크 워커)를 따르는 세이브 감시 값은 벽시계로 선언돼 있다 — 프레임 · 게임 초 시한의 `<WaitUntil>` 이 시나리오 읽기 오류가 된다.
+ * @details 실행기 배속 뒤로 프레임 시한 120 은 호스트 프레임 15 개라 디스크 쓰기를 기다리던 `game.gameplay.hide_seek` 이 졌다. `Save.Written` · `Save.Loaded` 는 시계를 적지 못하는
+ *          `PROPERTY( Watch )` 였다. 변이: 세 감시 값 가운데 하나에서 `Clock = Wall` 을 빼거나 자동 저장 수를 `SW_AUTOMATION_WATCH` 로 되돌리면 진다.
+ */
+SW_TEST_CASE( ReflectedDevEntrySubsystemTest, LocalStoreWatchesFollowTheWallClock )
+{
+    const TypeInfo* const pType = SaveGameSubsystem::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
+    ReflectedDevEntrySubsystem::collectEntries( *pType, false, listEntry );
+    uint32 wallWatchCount = 0;
+    for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
+    {
+        const bool bStoreWatch = pEntry->_name == "Save.Written" || pEntry->_name == "Save.Loaded" || pEntry->_name == "Save.Blocked";
+        if ( bStoreWatch && pEntry->_bWallClock == SW_TRUE )
+            ++wallWatchCount;
+    }
+    SW_EXPECT_EQUAL( 3u, wallWatchCount );
+
+    const AutomationWatchRegistration* const pAutosaveCount = AutomationWatchRegistry::find( "Autosave.SaveCount" );
+    SW_REQUIRE_NOT_NULL( pAutosaveCount );
+    SW_EXPECT_TRUE( pAutosaveCount->_bWallClock );
 }
 
 SW_TEST_FILE_END()
