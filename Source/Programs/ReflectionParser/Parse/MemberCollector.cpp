@@ -205,8 +205,7 @@ namespace sw
             const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( result->_typeName );
             if ( pTraits != nullptr )
             {
-                const bool bMath = pTraits->_layout == ReflectBuiltinLayout::Float32 || pTraits->_layout == ReflectBuiltinLayout::Int32;
-                if ( bMath )
+                if ( ReflectBuiltinTraits::hasMemberComponents( pTraits->_layout ) )
                 {
                     result->_kind           = LayoutValueKind::Math;
                     result->_listMathMember = pTraits->_listMember;
