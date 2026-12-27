@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternCarcassComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/DamageMarkComponent.h"
@@ -79,8 +80,22 @@ namespace sw
         const WesternInteraction deed = makeInteraction( getOwner().getPrimarySceneComponent()->getWorldPosition() );
         if ( outlaw.performInteraction( deed, listWitness, pStore ) == false )
             return false;
+        // 사체를 들어 옮기는 규칙이면 잡은 사체가 이 자리의 몸에 눕는다. 몸이 있는지는 판을 열 때 디렉터가 보았다.
+        const optional<WesternCarcass> dropped     = outlaw.takeDroppedCarcass();
+        GameObject* const              pBodyObject = dropped.has_value() ? manager.resolveGameObject( _carcassBody ) : nullptr;
+        WesternCarcassComponent* const pBody       = pBodyObject != nullptr ? pBodyObject->getComponent<WesternCarcassComponent>() : nullptr;
+        if ( pBody != nullptr )
+            pBody->place( *dropped );
+        else if ( dropped.has_value() )
+            SW_LOG_ERROR_ID( "WesternDeed.CarcassBodyMissing", "[Western] 사냥 자리 '%#' 에 사체 몸(_carcassBody)이 없다 - 잡은 사체를 잃었다", getOwner().getName().c_str() );
         markUsed();
         return true;
+    }
+
+    const WesternCarcassComponent* WesternInteractionComponent::findCarcassBody( const GameObjectManager& manager ) const
+    {
+        const GameObject* const pBodyObject = manager.resolveGameObject( _carcassBody );
+        return pBodyObject != nullptr ? pBodyObject->getComponent<WesternCarcassComponent>() : nullptr;
     }
 
     int32 WesternInteractionComponent::countUses( const GameObjectManager& manager, WesternInteractionKind kind )

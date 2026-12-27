@@ -171,6 +171,17 @@ namespace sw
             _sighting.reset();
             return sighting;
         }
+        /** @brief 법이 이미 아는 범죄(판을 열 때의 수배)를 신고된 것으로 적습니다. 명예와 목격 자리는 바꾸지 않습니다. 모르는 범죄이거나 이 지역에서 죄가 아니면 false 입니다. */
+        [[nodiscard]] bool reportKnownCrime( const hashed_string& crimeID ) { return _law.reportCrime( crimeID, _regionID ) != 0; }
+        /** @brief 사체를 들어 옮기는 규칙(`<Haul>`)에서 방금 한 사냥이 땅에 남긴 사체를 꺼냅니다(행동 자리가 사체 몸에 넘긴다). 규칙이 꺼졌으면 늘 비어 있습니다. */
+        optional<WesternCarcass> takeDroppedCarcass()
+        {
+            const optional<WesternCarcass> dropped = _droppedCarcass;
+            _droppedCarcass.reset();
+            return dropped;
+        }
+        /** @brief 든 사체를 말에 실어 가진 것으로 만듭니다. 규칙(`<Haul>`)이 꺼졌거나, 모르는 동물이거나, 말이 가득 찼으면 false 입니다. */
+        [[nodiscard]] bool loadCarcass( const WesternCarcass& carcass );
 
         int32         getHonorValue() const { return _honor.getValue(); }
         hashed_string getHonorTierName() const { return _honor.getTierName(); }
@@ -181,6 +192,7 @@ namespace sw
         /** @brief 남은 형기(일)입니다. 갇히지 않았으면 0 입니다. */
         int32 getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
         int32 getDay() const;
+        /** @brief 가진 사체 수입니다(사체를 들어 옮기는 규칙이면 말에 실은 것만 센다). */
         int32 getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
         int32 getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         /** @brief 총마다의 때 가운데 가장 큰 값(0..100)입니다. */
@@ -285,6 +297,8 @@ namespace sw
         int32 _frameDayCount{ 0 }; ///< 지난 `update` 에서 넘어간 날 수
         PROPERTY( Transient )
         optional<float3> _sighting{}; ///< 법이 방금 확인한 로컬 자리. 디렉터가 같은 일감 안에서 가져가 절대 자리로 싣는다(`WesternGameModeComponent::recordSighting`)
+        PROPERTY( Transient )
+        optional<WesternCarcass> _droppedCarcass{}; ///< 방금 한 사냥이 땅에 남긴 사체. 행동 자리가 같은 일감 안에서 가져간다(`takeDroppedCarcass`)
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

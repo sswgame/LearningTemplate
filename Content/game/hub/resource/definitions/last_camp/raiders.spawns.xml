@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 마지막 야영지(maps/last_camp)의 길목 매복 구성 — 디렉터 `_encounterTable` 이 가리키고, 항목 id 는 last_camp.western.xml 의 <Raider> 다.
+     기수가 다가와 터지면 시작 예산 4 로 소몰이 도둑 둘(비용 1)과 총잡이 하나(비용 2)가 선다. 시작 예산이 상한까지의 비용 합과 같아 고르는 차례와 무관하게 구성이 같고,
+     예산이 다시 쌓이지 않아 쓰러진 뒤에는 다시 서지 않는다. 무리를 바꾸려면 이 표만 고친다. -->
+<SpawnTable budgetPerMinute="0" maxBudget="4" startBudget="4" refund="false">
+	<Entry id="rustler" cost="1" weight="3" max="2"/>
+	<Entry id="gunhand" cost="2" weight="1" max="1"/>
+</SpawnTable>

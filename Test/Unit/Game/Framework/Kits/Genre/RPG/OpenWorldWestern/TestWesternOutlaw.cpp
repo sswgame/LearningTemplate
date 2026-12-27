@@ -70,7 +70,23 @@ namespace
   <Item id="rifle"><WesternHuntWeapon sizes="Medium,Large"/></Item>
 </ItemCatalog>)";
 
-    constexpr const utf8* kOutlawLootXML = R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
+    // 쫓기는 판: 첫 추적 단계부터 현상금 사냥꾼이라 숨어도 수배가 식지 않고, 잡은 사체는 말에 실어야 가진 것이 된다(한 구). 전리품 표를 적은 동물은 없다.
+    constexpr const utf8* kHuntedXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
+  <Crime id="warrant" reportTime="1" bounty="60" wanted="1" reputation="-20"/>
+  <Region id="frontier" wantedCooldown="2" bountyDecayPerDay="0" maxWanted="3"/>
+  <Pursuit level="1" name="Bounty Hunters" lawmen="2" bountyHunter="true"/>
+  <Honor min="-1000" max="1000" start="0">
+    <Tier name="Neutral" min="-1000"/>
+  </Honor>
+  <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
+  <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="40" decayHours="48"/>
+  <HitZone id="head" penalty="0"/>
+  <PeltGrade scales="0,0.3,0.6,1"/>
+  <SlowAim level="1" timeScale="0.5" marks="2"/>
+  <Haul capacity="1"/>
+</WesternCatalog>)";
+
+    constexpr const utf8* kOutlawLootXML =R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
 
     constexpr const utf8* kOutlawShopXML = R"(<ShopCatalog>
   <Shop id="general" currency="Dollar" buybackLimit="0" restockDays="1"><Stock item="jerky" price="2" count="4" restock="4"/></Shop>
@@ -101,9 +117,9 @@ namespace
         Inventory       _bag{ _items, 4 }; ///< 카탈로그는 빌리기만 한다 — 아래 생성자 본문이 읽는다
         optional<WesternOutlaw> _outlaw{};
 
-        OutlawRig()
+        explicit OutlawRig( const utf8* pCatalogXML = kOutlawXML )
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kOutlawXML, "WesternOutlawTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( pCatalogXML, "WesternOutlawTest" ) );
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockRules{} ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kOutlawItemsXML, "WesternOutlawTestItems" ) );
@@ -804,6 +820,69 @@ SW_TEST_CASE( WesternOutlawTest, BusinessPaysPerPeriodAndOnlyItsOwnerBuysIt )
     SW_REQUIRE_TRUE( rig._outlaw->getWantedLevel() > 0 );
     SW_EXPECT_FALSE( rig._outlaw->switchProtagonist( hashed_string( "arthur" ) ) );
     SW_EXPECT_EQUAL( hashed_string( "john" ), rig._outlaw->getProtagonist() );
+}
+
+/** @brief [WesternOutlawTest] 판을 열 때의 수배는 명예 · 목격 자리 없이 현상금과 수배만 올리고, 현상금 사냥꾼 단계의 수배는 숨어도 식지 않다가 현상금을 내야 0 이 된다 */
+SW_TEST_CASE( WesternOutlawTest, StartingWarrantStaysUntilTheBountyIsPaid )
+{
+    OutlawRig rig{ kHuntedXML };
+    SW_EXPECT_FALSE( rig._outlaw->reportKnownCrime( hashed_string( "arson" ) ) ); // 모르는 범죄
+    SW_REQUIRE_TRUE( rig._outlaw->reportKnownCrime( hashed_string( "warrant" ) ) );
+    SW_EXPECT_EQUAL( 60, rig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getHonorValue() ); // 지난 일이다 — 범죄의 명예 값(-20)을 다시 치르지 않는다
+    SW_EXPECT_FALSE( rig._outlaw->takeSighting().has_value() );
+
+    // 식는 시간(2 초)의 다섯 배를 숨어도 그대로다
+    rig._outlaw->update( GameSeconds{ 10.0f } );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( 60, rig._outlaw->getBounty() );
+
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::PayBounty ) ); // 돈이 없다
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getWantedLevel() );
+    rig._wallet.add( hashed_string( "Dollar" ), 75 );
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::PayBounty ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getBounty() );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getWantedLevel() );
+    SW_EXPECT_EQUAL( int64{ 15 }, rig._outlaw->getMoney() );
+}
+
+/** @brief [WesternOutlawTest] 사체를 들어 옮기는 카탈로그에서 잡은 사체는 땅에 남고, 말에 실어야 가진 것이 되어 팔린다. 말이 차면 더 싣지 못한다 */
+SW_TEST_CASE( WesternOutlawTest, HuntedCarcassCountsOnlyOnceLoaded )
+{
+    OutlawRig rig{ kHuntedXML };
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_FALSE( rig.doDeed( WesternInteractionKind::SellCarcasses ) ); // 땅에 있는 것은 팔 것이 아니다
+    const optional<WesternCarcass> dropped = rig._outlaw->takeDroppedCarcass();
+    SW_REQUIRE_TRUE( dropped.has_value() );
+    SW_EXPECT_EQUAL( hashed_string( "deer" ), dropped->_animalID );
+    SW_EXPECT_EQUAL( 3, dropped->_stars );
+    SW_EXPECT_FALSE( rig._outlaw->takeDroppedCarcass().has_value() ); // 한 번만 꺼낸다
+
+    WesternCarcass unknown = *dropped;
+    unknown._animalID      = hashed_string( "moose" );
+    SW_EXPECT_FALSE( rig._outlaw->loadCarcass( unknown ) );
+    SW_REQUIRE_TRUE( rig._outlaw->loadCarcass( *dropped ) );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_FALSE( rig._outlaw->loadCarcass( *dropped ) ); // 말 한 마리에 한 구
+
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::SellCarcasses ) );
+    SW_EXPECT_EQUAL( 0, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_EQUAL( int64{ 40 }, rig._outlaw->getMoney() ); // 3 성 사슴 사체 40 달러, 명예 웃돈 없음
+}
+
+/** @brief [WesternOutlawTest] <Haul> 을 적지 않은 카탈로그는 그대로다: 잡은 사체가 바로 가진 것이 되고 땅에 남는 것이 없으며 싣기는 거절한다 */
+SW_TEST_CASE( WesternOutlawTest, HaulIsOffUnlessTheCatalogWritesIt )
+{
+    OutlawRig rig;
+    SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Hunt, "deer" ) );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
+    SW_EXPECT_FALSE( rig._outlaw->takeDroppedCarcass().has_value() );
+    WesternCarcass carcass;
+    carcass._animalID = hashed_string( "deer" );
+    SW_EXPECT_FALSE( rig._outlaw->loadCarcass( carcass ) );
+    SW_EXPECT_EQUAL( 1, rig._outlaw->getCarcassCount() );
 }
 
 SW_TEST_FILE_END()

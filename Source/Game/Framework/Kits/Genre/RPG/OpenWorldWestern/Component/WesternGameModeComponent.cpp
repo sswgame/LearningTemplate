@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternCarcassComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternInteractionComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternProtagonistComponent.h"
@@ -27,6 +28,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/DamageMarkComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/GrabberComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -42,6 +44,8 @@ namespace sw
         : GameModeComponent{ owner }
         , _outlaw{}
         , _store{}
+        , _encounter{}
+        , _pEncounterTable{}
         , _pWesternCatalog{}
         , _pItemCatalog{}
         , _pShopCatalog{}
@@ -86,6 +90,8 @@ namespace sw
         io.value( *_outlaw );
         if ( _store.has_value() )
             io.value( *_store );
+        if ( _encounter.has_value() )
+            io.value( *_encounter ); // 표는 `startGame` 이 묶었다 — 감독은 그 표로 읽는다
         io.end();
     }
 
@@ -93,8 +99,11 @@ namespace sw
     {
         _outlaw.reset();
         _store.reset();
+        _encounter.reset();
         if ( acquireRequired( _westernDataPath, _pWesternCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
             return false;
+        if ( validateCarcassBodies() == false )
+            return false; // 까닭은 검사가 남겼다
         const PawnComponent* pPlayerPawn = findPlayerPawn();
         if ( pPlayerPawn == nullptr )
         {
@@ -170,7 +179,112 @@ namespace sw
             _outlaw->setStartingProtagonist( pStarting->getID() );
         if ( pWallet->isFreshGame() && _startingMoney > 0 )
             pWallet->getWallet().add( _pWesternCatalog->getCurrency(), _startingMoney );
+        // 새 판만 수배된 채 연다 — 이어 하는 판의 현상금은 읽는 상태가 정한다.
+        const bool bStartsWanted = pWallet->isFreshGame() && _startingCrime.key().empty() == false;
+        if ( bStartsWanted && _outlaw->reportKnownCrime( _startingCrime.key() ) == false )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.StartingCrimeUnknown", "[Western] 판을 열 때의 범죄 '%#' 은 카탈로그에 없거나 지역 '%#' 에서 죄가 아니다 - 판을 열 수 없다", _startingCrime.key().c_str(), _regionID.key().c_str() );
+            return false;
+        }
+        if ( _encounterTable.empty() == false && openEncounter() == false )
+            return false; // 까닭은 열기가 남겼다
         return _shopDataPath.empty() || openStore( *pWallet, pBag );
+    }
+
+    bool WesternGameModeComponent::validateCarcassBodies() const
+    {
+        if ( _pWesternCatalog->findHaul() == nullptr )
+            return true; // 잡은 사체가 바로 가진 것이 되는 카탈로그는 몸이 필요 없다
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr )
+            return false;
+        for ( const WesternInteractionComponent* pDeed : pManager->getComponentRegistry().getAll<WesternInteractionComponent>() )
+        {
+            if ( pDeed->getKind() != WesternInteractionKind::Hunt || pDeed->findCarcassBody( *pManager ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "WesternGameMode.HuntNoCarcassBody", "[Western] 사체를 들어 옮기는 카탈로그(<Haul>)인데 사냥 자리 '%#' 에 사체 몸(_carcassBody 의 WesternCarcassComponent)이 없다 - 판을 열 수 없다", pDeed->getOwner().getName().c_str() );
+            return false;
+        }
+        return true;
+    }
+
+    bool WesternGameModeComponent::openEncounter()
+    {
+        if ( acquireRequired( _encounterTable, _pEncounterTable ) == false )
+            return false;
+        const GameObject* const pSite = findGameObject( _encounterSite );
+        if ( pSite == nullptr || pSite->getPrimarySceneComponent() == nullptr )
+        {
+            SW_LOG_ERROR_ID( "WesternGameMode.EncounterNoSite", "[Western] 매복 구성 표가 있는 맵의 Encounter Site 가 자리 있는 오브젝트를 가리키지 않는다 - 판을 열 수 없다" );
+            return false;
+        }
+        _encounter = WesternEncounter::make( *_pWesternCatalog, *_pEncounterTable, _encounterSeed );
+        return _encounter.has_value(); // 까닭은 매복이 남겼다
+    }
+
+    bool WesternGameModeComponent::isRiderAtEncounter() const
+    {
+        const SceneComponent* const pRoot      = findPlayerScene();
+        const GameObject* const     pSite      = findGameObject( _encounterSite );
+        const SceneComponent* const pSiteScene = pSite != nullptr ? pSite->getPrimarySceneComponent() : nullptr;
+        return pRoot != nullptr && pSiteScene != nullptr && float3::getDistance( pSiteScene->getWorldPosition(), pRoot->getWorldPosition() ) <= _encounterRange;
+    }
+
+    void WesternGameModeComponent::updateEncounter()
+    {
+        if ( _encounter.has_value() == false )
+            return;
+        const bool bNear = isRiderAtEncounter();
+        if ( bNear == false && _encounter->isTriggered() == false )
+            return; // 기수가 다가오기 전에는 매복의 시간이 흐르지 않는다
+        const float32 damage = _encounter->update( GameSeconds{ _frameSeconds } );
+        if ( bNear && damage > 0.0f )
+        {
+            // shortcut: 탄 채로도 기수가 맞는다(법의 총알은 탄 말이 맞는다), 말이 맞게 하려면 `WesternOutlaw::update` 의 총상 길로 넘긴다.
+            WesternSurvival& survival = requireOutlaw().getMutableSurvival();
+            survival.setCore( WesternCore::Health, survival.getCore( WesternCore::Health ) - damage );
+        }
+        const int32 standingCount = _encounter->getAliveCount();
+        for ( size_t bodyIndex = 0; bodyIndex < _listRaiderBody.size(); ++bodyIndex )
+        {
+            GameObject* const pBody     = findGameObject( _listRaiderBody[bodyIndex] );
+            const bool        bStanding = static_cast<int32>( bodyIndex ) < standingCount;
+            if ( pBody != nullptr && pBody->isActiveInHierarchy() != bStanding )
+                pBody->setActive( bStanding );
+        }
+    }
+
+    bool WesternGameModeComponent::fightEncounter()
+    {
+        if ( _encounter.has_value() == false || isRiderAtEncounter() == false )
+            return false;
+        const optional<int32> reward = _encounter->defeatOne();
+        if ( reward.has_value() == false )
+            return false;
+        WalletComponent* const pWallet = findOnPlayerState<WalletComponent>();
+        if ( pWallet != nullptr && *reward > 0 )
+            pWallet->getWallet().add( _pWesternCatalog->getCurrency(), *reward );
+        SW_LOG_INFO_ID( "WesternGameMode.RaiderDown", "[Western] 습격자 하나를 쓰러뜨렸다 - %# 을 얻었고 %# 명이 남았다", *reward, _encounter->getAliveCount() );
+        return true;
+    }
+
+    bool WesternGameModeComponent::stowHeldCarcass()
+    {
+        GrabberComponent* const        pGrabber  = findOn<GrabberComponent>( findPlayerHandle() );
+        GameObject* const              pHeld     = pGrabber != nullptr ? findGameObject( pGrabber->getHeld() ) : nullptr;
+        WesternCarcassComponent* const pBody     = pHeld != nullptr ? pHeld->getComponent<WesternCarcassComponent>() : nullptr;
+        const bool                     bCarrying = pBody != nullptr && pBody->hasCarcass();
+        if ( bCarrying == false || findNearestHorse() == nullptr )
+            return false;
+        if ( requireOutlaw().loadCarcass( pBody->getCarcass() ) == false )
+        {
+            SW_LOG_INFO_ID( "WesternGameMode.CarcassNotLoaded", "[Western] 말에 사체를 더 실을 수 없다" );
+            return true;
+        }
+        (void)pGrabber->dropHeld();
+        pBody->clear();
+        SW_LOG_INFO_ID( "WesternGameMode.CarcassLoaded", "[Western] 사체를 말에 실었다 - 실은 사체 %#", requireOutlaw().getCarcassCount() );
+        return true;
     }
 
     bool WesternGameModeComponent::openStore( WalletComponent& wallet, InventoryComponent* pBag )
@@ -481,8 +595,13 @@ namespace sw
         {
             pTrace->advanceHours( outlaw.getFrameGameHours() );
         }
+        for ( WesternCarcassComponent* pBody : pManager->getComponentRegistry().getAll<WesternCarcassComponent>() )
+        {
+            pBody->addGameHours( outlaw.getFrameGameHours() ); // 땅에 누운 사체도 실은 사체와 같은 시계로 썩는다
+        }
         updateStore();
         moveLawmen();
+        updateEncounter();
         if ( outlaw.getFrameMountDamage() <= 0.0f )
             return; // 총상이 없는 프레임(거의 전부)은 탄 말을 찾지 않는다
         WesternHorseComponent* pMount = findMountedHorse();
@@ -567,6 +686,9 @@ namespace sw
                 SW_LOG_INFO_ID( "WesternGameMode.SlowAimMarked", "[Western] dead eye marked '%#' (%# of %#)", pMarked->getOwner().getName().c_str(), static_cast<int32>( outlaw.getSurvival().getMarks().size() ), outlaw.getSurvival().getMarkLimit() );
             return;
         }
+        // 든 사체와 곁의 매복은 행동 자리보다 먼저다 — 말 곁에서 든 사체는 싣는 것이고, 총을 맞는 중에는 곁의 가게보다 습격자가 먼저다.
+        if ( stowHeldCarcass() || fightEncounter() )
+            return;
         // 짐은 걸어서 싣는다 — 탄 채로는 말의 짐 자리가 늘 가장 가까워 다른 행동을 가린다.
         const bool bCanLoad   = _store.has_value() && _store->canToggleCargo();
         const bool bSkipCargo = bCanLoad == false || findMountedHorse() != nullptr;

@@ -324,6 +324,21 @@ namespace sw
             const int32 shotCount = MathUtil::clamp( deed._hitCount, 1, WesternOutlawInternal::kMaxFouling );
             fouling               = MathUtil::min( WesternOutlawInternal::kMaxFouling, fouling + care._foulPerShot * shotCount );
         }
+        // 사체를 옮기는 규칙이면 잡은 자리에 남는다 — 행동 자리가 꺼내 사체 몸에 넘기고, 말에 실어야 가진 것이 된다(`loadCarcass`).
+        if ( _pCatalog->findHaul() != nullptr )
+            _droppedCarcass = carcass;
+        else
+            _listCarcass.push_back( carcass );
+        return true;
+    }
+
+    bool WesternOutlaw::loadCarcass( const WesternCarcass& carcass )
+    {
+        const WesternHaulDef* const pHaul  = _pCatalog->findHaul();
+        const bool                  bKnown = _pCatalog->findAnimal( carcass._animalID ) != nullptr;
+        const bool                  bRoom  = pHaul != nullptr && getCarcassCount() < pHaul->_capacity;
+        if ( bKnown == false || bRoom == false )
+            return false;
         _listCarcass.push_back( carcass );
         return true;
     }
@@ -509,6 +524,7 @@ namespace sw
             _custody  = CustodyState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
             _sighting.reset(); // 복원 전에 본 자리는 버린다
+            _droppedCarcass.reset();
         }
         // 법 · 구금 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계와 그 뒤의 형기 시간. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
