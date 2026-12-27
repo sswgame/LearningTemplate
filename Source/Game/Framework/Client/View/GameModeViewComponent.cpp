@@ -28,6 +28,8 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
+
 namespace sw
 {
     GameModeViewComponent::GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding )
@@ -121,8 +123,8 @@ namespace sw
 
     UIViewModel& GameModeViewComponent::bindHUDViewModel( const TypeInfo* pType )
     {
-        // 호출자가 돌려받은 참조를 청한 형식으로 내려 읽는다. 든 뷰모델이 그 형식이 아니면 이어 갈 수 없다.
-        if ( _hudViewModel->getTypeInfo() != pType )
+        // 호출자가 돌려받은 참조를 청한 형식으로 내려 읽는다. 든 뷰모델이 그 형식이 아니면 이어 갈 수 없다(`castTo` 와 같은 판정).
+        if ( TypeCastUtil::isTypeDerivedFrom( _hudViewModel->getTypeInfo(), pType ) == false )
             reportFatalError( "%# 은 HUD 뷰모델을 하나만 든다 - 든 것과 다른 형식으로 ensureHUDViewModel 을 불렀다", getTypeName().c_str() );
         IHUDViewModelBinder::bindIfPresent( getOwner(), _hudViewModel.get() );
         return *_hudViewModel;
