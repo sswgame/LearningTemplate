@@ -22,15 +22,22 @@ namespace sw
     void MainMenuScreen::openOptions()
     {
         UISubsystem* const pUI = getUISubsystem();
-        if ( pUI != nullptr )
-            (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
+        if ( pUI == nullptr )
+        {
+            refuseCommand(); // 화면 스택 밖의 화면(미리보기)이다 — 화면 디스패치가 알린다
+            return;
+        }
+        (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
     }
 
     void MainMenuScreen::quitGame()
     {
         UISubsystem* const pUI = getUISubsystem();
         if ( pUI == nullptr )
-            return; // 화면 스택 밖의 화면(미리보기)은 끝낼 게임이 없다
+        {
+            refuseCommand(); // 화면 스택 밖의 화면(미리보기)은 끝낼 게임이 없다
+            return;
+        }
         ConfirmDialogDesc desc{};
         // 키를 넘긴다 — 바인딩이 지금 문화권으로 푼다(원문은 engine.strings.xml).
         desc._title      = SW_LOCKEYREF( "UIMenu", "QuitTitle" );

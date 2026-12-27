@@ -40,6 +40,7 @@ namespace sw
         , _pushOrder{ 0 }
         , _bClosing{ SW_FALSE }
         , _bHiddenByLayer{ SW_FALSE }
+        , _bCommandRefused{ SW_FALSE }
     {
         _tree._pScreen = this;
         _tree.setRoot( std::move( root ) );
@@ -156,9 +157,10 @@ namespace sw
         const TypeInfo* const pType = getTypeInfo();
         if ( pType == nullptr )
             return false;
-        // 명령 함수가 다른 명령을 내도(겹친 호출) 끝나면 바깥 호출의 위젯으로 돌아온다.
+        // 명령 함수가 다른 명령을 내도(겹친 호출) 끝나면 바깥 호출의 위젯 · 거절 표시로 돌아온다.
         const ScopedRollback<Widget*> sourceScope{ _pCommandSource, &source };
-        return runCommand( *pType, this, command );
+        const ScopedRollback<uint8>   refusedScope{ _bCommandRefused, SW_FALSE };
+        return runCommand( *pType, this, command ) && _bCommandRefused == SW_FALSE;
     }
 
     bool UIScreen::runCommand( const TypeInfo& type, void* pTarget, const hashed_string& command )

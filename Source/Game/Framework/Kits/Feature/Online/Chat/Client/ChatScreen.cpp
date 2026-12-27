@@ -95,11 +95,15 @@ namespace sw
         using Internal        = ChatScreenInternal;
         ChatLog* const pModel = _model.get();
         if ( pModel == nullptr )
-            return; // 모델이 사라졌다 — 다음 틱에 화면이 닫힌다
+        {
+            refuseCommand(); // 모델이 사라졌다 — 다음 틱에 화면이 닫힌다
+            return;
+        }
         TextInputWidget* pInput = getTree().findWidget<TextInputWidget>( hashed_string( Internal::kInputName ) );
         if ( pInput == nullptr )
         {
             SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsText", "Chat document %# needs a '%#' text input", getDocumentPath().c_str(), Internal::kInputName );
+            refuseCommand();
             return;
         }
         const string text = pInput->getText(); // 모델이 입력 줄을 건드리는 길은 없지만 복사해 두고 비운다

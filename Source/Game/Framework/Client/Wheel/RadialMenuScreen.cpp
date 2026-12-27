@@ -130,5 +130,6 @@ namespace sw
                 _onSelect( static_cast<int32>( index ) );
             return;
         }
+        refuseCommand(); // 휠 칸이 아닌 단추가 냈다
     }
 } // namespace sw

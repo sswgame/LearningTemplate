@@ -77,13 +77,19 @@ namespace sw
         UISubsystem* const  pUI      = getUISubsystem();
         const bool          bUnbound = pSource == nullptr || pUI == nullptr || _pProvider == nullptr;
         if ( bUnbound )
+        {
+            refuseCommand(); // 스택 밖이거나 공급자가 없다
             return;
+        }
         if ( _bBusy == SW_TRUE || _pProvider->isPurchasePending() )
             return; // 확인 · 답을 기다리는 중의 누름은 버린다(중복 누름)
         const ListViewWidget*  pOffers = getTree().findWidget<ListViewWidget>( hashed_string( kOffersName ) );
         const optional<uint32> index   = pOffers != nullptr ? pOffers->findItemIndex( *pSource ) : nullopt;
         if ( index.has_value() == false || *index >= _listOffer.size() )
+        {
+            refuseCommand(); // 목록의 줄이 아닌 단추가 냈다
             return;
+        }
         const ShopOffer& offer = _listOffer[*index];
         int64            total = 0;
         if ( offer.tryComputeTotal( 1, total ) == false )
