@@ -459,6 +459,8 @@ class LintRule(abc.ABC):
         module = type(self).__module__
         map_user_count = count_module_users()
         list_staged = [path for path in list_imported_module_files(module) if scope.touches(roots=(path,))]
+        if not list_staged:
+            return False   # 이 규칙이 import 하지 않는 스크립트만 바뀌었다. 아래의 정의 분석(모든 모듈의 AST, 약 1 초)을 하지 않는다
         if any(path != get_module_file(module) and map_user_count[path] == 1 for path in list_staged):
             return True
         set_used, map_definition_user_count = _list_used_definitions(module, type(self).__name__), count_definition_users()

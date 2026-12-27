@@ -24,7 +24,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
 from common.config_file import read_json
 from common.git import get_main_working_tree, list_hook_repository_paths, read_blobs, run_git_bytes, run_git_in_hook_repository
@@ -379,16 +379,18 @@ def get_module_file(module_name: str) -> str:
 # 두고, 해시가 바뀐 파일만 다시 뽑는다. 판정은 늘 저장소 전체 사실로 내리므로 커밋 훅과 `--all` 의 결과가 같다. 언리얼 UBT 의 makefile 캐시(바뀐
 # 것만 다시 훑는다)와 같은 방식이다.
 #
-# 저장은 메인 작업 폴더의 `build/Cache/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
-# 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 바뀐 파일 수에 비례해 읽게 나눈다:
-# - `facts.sqlite`(`FactsStore`): (경로, 내용 키) → 사실. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 줄만 읽고, 줄은 쓴 뒤 바뀌지 않는다. 다른 워크트리가 이미 뽑은
-#   내용은 뽑지 않고 읽는다. 경로 해시로 나눈 JSON 조각 256 개이던 때는 파일 500 개가 바뀌면 조각 220 개를 통째로 읽고 썼다(comment-refs 에서 1.5 초).
-# - `manifest-<작업 폴더 해시>.marshal`(`_get_manifest_name`): 이 트리의 경로 → 내용 키와 요약(`contribute` 토큰의 수). 늘 읽는다. 작업 폴더마다 하나라 다른 워크트리의
-#   커밋 훅이 내 manifest 를 제 트리로 덮지 않는다(하나를 함께 쓰면 데운 뒤에도 트리가 다른 파일 수천 개를 다시 뽑아 커밋 훅의 모양 검사 `lint-shape` 가 졌다).
-#   제 manifest 가 없는 새 워크트리는 가장 최근의 다른 manifest 에서 시작한다. 하루 동안 쓰지 않은 남의 manifest(지운 워크트리의 것)는 쓸 때 지운다.
-# - `build/Cache/Lint/remembered/<규칙>-manifest-<작업 폴더 해시>.json`: 판정 기억(`remember_result`)의 열쇠와 결과. 하루 동안 다시 쓰지 않은 것은 다른 기억을 쓸 때 지운다.
-# - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일의 옛 토큰과 새 토큰의 차이만 더하고 뺀다.
+# 저장은 메인 작업 폴더의 `build/Cache/Lint/<이름>/<판>/facts.sqlite` 하나이고 워크트리들이 함께 쓴다(`get_cache_root`, `FactsStore`). 워크트리마다 따로 두면 새 워크트리의
+# 첫 커밋이 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 바뀐 파일 수에 비례해 읽고 쓰게 표 셋으로 나눈다:
+# - `fact`: (경로, 내용 키) → 사실. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 줄만 읽고, 줄은 쓴 뒤 바뀌지 않는다. 다른 워크트리가 이미 뽑은 내용은 뽑지 않고 읽는다.
+# - `tree`: 작업 폴더마다 한 줄 — 그 트리의 경로 → 내용 키(한 덩어리)와 요약의 지문. 늘 읽는다. 작업 폴더마다 따로라 다른 워크트리의 커밋 훅이 내 트리를 제 것으로
+#   덮지 않는다. 제 줄이 없는 새 워크트리는 가장 최근에 쓴 다른 줄에서 시작한다. 하루 동안 쓰지 않은 남의 줄(지운 워크트리의 것)은 쓸 때 지운다.
+# - `summary`: (트리, 토큰) → 수. 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일의 옛 토큰과
+#   새 토큰에서 수가 달라진 토큰의 줄만 읽고 쓴다. 요약 전체는 규칙이 처음 물을 때만 읽는다(`Facts.summary`) — 지문이 그대로라 판정을 기억에서 꺼내는 커밋은 읽지 않는다.
+# - `snapshot`: 트리마다 요약 전체를 한 덩어리로 둔 것. 요약 전체는 이 덩어리에 그 뒤 바뀐 줄(`dirty`)만 얹어 읽는다 — 줄을 모두 읽으면 줄마다 약 3 µs 라
+#   토큰 7 만 개가 200 ms 다. 바뀐 줄이 있을 때 읽은 쪽이 덩어리를 다시 쓴다(`FactsStore.compact`). 덩어리가 상했으면 줄에서 읽는다(줄이 정본이다).
+#   요약을 트리와 한 파일(manifest)에 통째로 두던 때는 파일 하나를 고친 커밋이 색인마다 그 파일을 다 읽고 다시 썼다(comment-refs 는 토큰 30 만 개 · 11 MB 로 약 200 ms).
 #   호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
+# - `build/Cache/Lint/remembered/<규칙>-<작업 폴더 해시>.json`: 판정 기억(`remember_result`)의 열쇠와 결과. 하루 동안 다시 쓰지 않은 것은 다른 기억을 쓸 때 지운다.
 #
 # - 키는 git 블롭 id 다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 같은 식(`blob <크기>\0` + 내용의 sha1)으로 낸다.
 #   같은 내용이면 스테이지했든 안 했든 키가 같아, 커밋 훅(스테이지됨)과 손 린트(스테이지 전)가 번갈아 돌아도 서로의 사실을 낡았다고 보지 않는다.
@@ -396,17 +398,15 @@ def get_module_file(module_name: str) -> str:
 # - 판은 기반 모듈(`FRAMEWORK_MODULES`)의 import 를 따라가지 않는다.
 # - 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일 · 파이썬 판의 해시가 판이다(뽑는 법이 바뀌면 새 판 폴더) — 판 번호를 손으로 올리지 않는다.
 #   워크트리마다 Scripts 가 달라도 판 폴더가 나뉘어 섞이지 않는다. 하루 동안 쓰지 않은 판 폴더는 새 판을 지을 때 지운다.
-# - 캐시는 파생물이다. manifest 가 가리키는 옛 사실이 없으면 요약을 처음부터 다시 접고, 저장에 없는 사실은 소스에서 다시 뽑는다(정답은 늘 소스다).
+# - 캐시는 파생물이다. 트리 줄이 가리키는 옛 사실이 없으면 요약을 처음부터 다시 접고, 저장에 없는 사실은 소스에서 다시 뽑는다(정답은 늘 소스다).
 # ------------------------------------------------------------------------------
 CACHE_FOLDER = f"{DIR_CACHE}/Lint"   # 메인 작업 폴더 기준
 # 판에 파일만 넣고 import 는 따라가지 않는 기반 모듈 — 범위 · 캐시 · git 을 다루고 뽑기(글 → 사실)는 부르지 않는다. 따라가면 기반이 쓰는 표 형식
 # (`lint_rule.py`) · 프로세스 풀(`run_process.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
 FRAMEWORK_MODULES = frozenset({"common.repo_index", "lint.lint_rule", "common.git"})
-STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더 · 남의 manifest 를 지우기까지
+STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더 · 남의 트리 줄을 지우기까지
 FACTS_FILE = "facts.sqlite"
-MANIFEST_PREFIX = "manifest-"
-MANIFEST_SUFFIX = ".marshal"      # marshal 형식은 파이썬 판마다 다를 수 있다. 읽지 못하면 깨진 manifest 로 보고 다시 짓는다(캐시는 파생물)
-MANIFEST_ERRORS = (OSError, ValueError, EOFError, TypeError, KeyError)
+TREE_ERRORS = (ValueError, EOFError, TypeError, KeyError)   # 상한 트리 줄 · 요약 줄. marshal 형식은 파이썬 판마다 다를 수 있어 읽지 못하면 없는 줄로 본다(캐시는 파생물)
 
 
 @functools.cache
@@ -416,13 +416,9 @@ def get_cache_root(project_root: Path) -> Path:
 
 
 @functools.cache
-def _get_manifest_name(project_root: Path) -> str:
-    """이 작업 폴더의 manifest 파일 이름. 워크트리마다 다르다(Windows 경로라 대소문자를 접는다)."""
-    return f"{MANIFEST_PREFIX}{hashlib.sha1(str(project_root.resolve()).lower().encode('utf-8')).hexdigest()[:12]}{MANIFEST_SUFFIX}"
-
-
-def _is_manifest_file(file_name: str) -> bool:
-    return file_name.startswith(MANIFEST_PREFIX) and file_name.endswith(MANIFEST_SUFFIX)
+def _get_tree_name(project_root: Path) -> str:
+    """이 작업 폴더의 이름(경로 해시). 워크트리마다 다르다(Windows 경로라 대소문자를 접는다)."""
+    return hashlib.sha1(str(project_root.resolve()).lower().encode("utf-8")).hexdigest()[:12]
 
 
 def get_index_keys(project_root: Path) -> dict[str, str]:
@@ -524,83 +520,331 @@ def _compute_version(list_version_file: tuple[str, ...]) -> str:
     return digest.hexdigest()
 
 
+class Facts:
+    """`open_facts` 의 답."""
+
+    def __init__(self, map_fact: dict[str, Any], digest: int, read_summary: Callable[[], collections.Counter[str]]) -> None:
+        self.map_fact = map_fact   # 물은 경로(`want`)의 사실, `listRelative` 순
+        # 요약에 있는 토큰의 지문(토큰 해시의 합) — 토큰이 생기거나 없어질 때만 바뀌고 수가 바뀌는 것은 담지 않는다. 토큰이 있는지만 보는 판정을 기억하는 열쇠다
+        # (`remember_result`). 토큰의 수를 보는 판정의 열쇠로는 쓰지 못한다.
+        self.digest = digest
+        self._read_summary = read_summary
+
+    @functools.cached_property
+    def summary(self) -> collections.Counter[str]:
+        """`contribute` 토큰의 수(0 은 없다). 처음 물을 때 저장에서 읽는다 — 지문만 보는 판정은 읽지 않는다."""
+        return self._read_summary()
+
+
+class CacheBrokenError(Exception):
+    """저장의 요약을 이번 차이에 쓸 수 없다(뺄 옛 사실이 없다 · 수가 음수가 된다 · 그 사이 다른 프로세스가 트리 줄을 고쳤다) — 요약을 처음부터 다시 접는다."""
+
+
+def _make_checked_bytes(data: bytes) -> bytes:
+    """내용의 sha1 을 앞에 붙인다. marshal · pickle 은 체크섬이 없어 상한 글도 풀리고, 틀린 답이 되거나 읽은 뒤의 해석에서 예외가 난다."""
+    return hashlib.sha1(data).digest() + data
+
+
+def _read_checked_bytes(stored: bytes) -> bytes:
+    """`_make_checked_bytes` 이 싼 내용. 상했으면 ValueError."""
+    size = hashlib.sha1().digest_size
+    if hashlib.sha1(stored[size:]).digest() != stored[:size]:
+        raise ValueError("상한 캐시 내용")
+    return stored[size:]
+
+
 def _hash_token(token: str) -> int:
     """요약 토큰 하나의 64 비트 해시. 내장 `hash` 는 프로세스마다 다르다."""
     return int.from_bytes(hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest(), "little")
 
 
+def _hash_row(token: str) -> bytes:
+    """요약 줄의 열쇠 — 토큰이 사실 하나를 통째로 담으면(`fold_facts`) 수 KB 라 토큰 대신 128 비트 해시로 찾는다."""
+    return hashlib.blake2b(token.encode("utf-8"), digest_size=16).digest()
+
+
 DIGEST_MASK = (1 << 64) - 1
 
 
+def _digest_tokens(tokens: Iterable[str]) -> int:
+    """있는 토큰들의 지문(`Facts.digest`)."""
+    return sum(_hash_token(token) for token in tokens) & DIGEST_MASK
+
+
+def _count_token_changes(list_new: Iterable[Iterable[str]], list_old: Iterable[Iterable[str]]) -> dict[str, int]:
+    """새 토큰 묶음들과 옛 토큰 묶음들에서 수가 달라진 토큰 → 늘거나 준 수. 파일을 고쳐도 토큰은 대부분 그대로라 대개 비거나 몇 개다."""
+    changed: collections.Counter[str] = collections.Counter()
+    for tokens in list_new:
+        changed.update(tokens)
+    for tokens in list_old:
+        changed.subtract(tokens)
+    return {token: difference for token, difference in changed.items() if difference}
+
+
+def _apply_token_changes(digest: int, map_change: Mapping[str, int], map_before: Mapping[str, int]) -> tuple[int, dict[str, int]]:
+    """토큰의 옛 수(@p map_before, 없으면 0)에 차이를 더한 (새 지문, 토큰 → 새 수). 음수가 되면 요약에 접은 것과 다시 뽑은 사실이 다른 것이다 — 틀린 수를 남기지 않고 처음부터 접는다."""
+    map_after: dict[str, int] = {}
+    for token, difference in map_change.items():
+        before = map_before.get(token, 0)
+        after = before + difference
+        if after < 0:
+            raise CacheBrokenError(token)
+        if (before == 0) != (after == 0):
+            digest = (digest + (_hash_token(token) if after else -_hash_token(token))) & DIGEST_MASK
+        map_after[token] = after
+    return digest, map_after
+
+
 @dataclass
-class Facts:
-    map_fact: dict[str, Any]                    # 물은 경로(`want`)의 사실, `listRelative` 순
-    summary: collections.Counter[str]          # `contribute` 토큰의 수(0 은 없다)
-    # 요약에 있는 토큰의 지문(토큰 해시의 합) — 토큰이 생기거나 없어질 때만 바뀌고 수가 바뀌는 것은 담지 않는다. 토큰이 있는지만 보는 판정을 기억하는 열쇠다
-    # (`remember_result`). 토큰의 수를 보는 판정의 열쇠로는 쓰지 못한다.
+class _Tree:
+    """저장의 `tree` 줄 하나 — 한 작업 폴더의 트리(경로 → 내용 키)와 그 요약의 지문."""
+
+    id: int | None = None       # 줄 번호(None 이면 저장에 아직 줄이 없다)
+    stamp: int = 0              # 쓴 때(ns). 읽은 뒤 다른 프로세스가 고쳤는지와 오래 쓰지 않았는지를 함께 본다
+    map_key: dict[str, str] = field(default_factory=dict)
     digest: int = 0
+    is_own: bool = False        # 이 작업 폴더의 줄인가(거짓이면 시작점으로 삼은 다른 작업 폴더의 줄)
 
 
-class CacheBrokenError(Exception):
-    """manifest 의 요약에서 뺄 옛 사실이 저장에 없다 — 요약을 처음부터 다시 접는다."""
+@dataclass
+class _TreeChange:
+    """쓰기 한 번이 이 작업 폴더의 트리 줄 · 요약에 할 일. 사실 쓰기와 한 트랜잭션이라 트리 줄이 사실보다 앞서가지 않는다."""
+
+    name: str                                         # 이 작업 폴더(`_get_tree_name`)
+    base: _Tree                                       # 견준 줄
+    map_key: dict[str, str]                           # 새 트리
+    map_change: Mapping[str, int]                     # 수가 달라진 토큰 → 늘거나 준 수
+    summary: collections.Counter[str] | None = None   # 처음부터 접은 요약 — 있으면 저장의 요약을 통째로 바꾼다
+    tree: _Tree | None = None                         # 쓴 뒤의 줄(`FactsStore.write` 가 채운다)
+
+
+SCHEMA = ("CREATE TABLE IF NOT EXISTS fact(path TEXT, key TEXT, fact TEXT, PRIMARY KEY(path, key))",
+          "CREATE TABLE IF NOT EXISTS tree(id INTEGER PRIMARY KEY, name TEXT UNIQUE, stamp INTEGER, digest TEXT, keys BLOB)",
+          # dirty: `snapshot` 을 쓴 뒤 바뀐 줄. 그 사이 없어진 토큰은 수 0 인 줄로 남아 덩어리에서 빼라고 알린다
+          "CREATE TABLE IF NOT EXISTS summary(tree INTEGER, hash BLOB, token TEXT, count INTEGER, dirty INTEGER, PRIMARY KEY(tree, hash)) WITHOUT ROWID",
+          "CREATE INDEX IF NOT EXISTS summary_dirty ON summary(tree) WHERE dirty",
+          "CREATE TABLE IF NOT EXISTS snapshot(tree INTEGER PRIMARY KEY, summary BLOB)")
 
 
 class FactsStore:
     """
-    (경로, 내용 키) → 사실(JSON 글)의 sqlite 파일 하나. 워크트리 여럿의 린트가 함께 읽고 쓴다: WAL 이라 쓰는 중에도 읽고, 다른 프로세스가 쓰는 중이면 기다리지 않고
-    쓰기를 건너뛴다(새 판만 기다린다). 건너뛴 사실은 이 프로세스의 다음 읽기 · 쓰기가 쓴다. 읽지 못하는 것은 없는 것으로 답한다 — 부른 쪽이 소스에서 다시 뽑는다.
-    연결은 부를 때마다 닫는다(Windows 에서 연 파일은 판 폴더를 지우지 못하게 한다).
-    shortcut: 한 판 안에서 지난 내용의 줄은 지우지 않는다. 판이 하루 넘게 살며 파일이 커져 느려지면 manifest 들이 가리키지 않는 줄을 지운다.
+    색인 하나의 sqlite 파일 — 사실 `(경로, 내용 키) → JSON 글`, 작업 폴더마다의 트리 줄, 요약(머리 글의 표 셋). 워크트리 여럿의 린트가 함께 읽고 쓴다: WAL 이라
+    쓰는 중에도 읽고, 다른 프로세스가 쓰는 중이면 기다리지 않고 쓰기를 건너뛴다(새 판만 기다린다). 건너뛴 사실은 이 프로세스의 다음 읽기 · 쓰기가 쓰고, 건너뛴 트리 줄은
+    다음 실행이 같은 차이를 다시 낸다. 읽지 못하는 것은 없는 것으로 답한다 — 부른 쪽이 소스에서 다시 뽑는다.
+    연결은 `keep_open` 블록이나 호출 하나가 끝나면 닫는다(Windows 에서 연 파일은 판 폴더를 지우지 못하게 한다).
+    shortcut: 한 판 안에서 지난 내용의 사실 줄은 지우지 않는다. 판이 하루 넘게 살며 파일이 커져 느려지면 트리 줄들이 가리키지 않는 줄을 지운다.
     """
 
     def __init__(self, path: Path) -> None:
         self.path = path
         self.map_unsaved: dict[tuple[str, str], str] = {}
+        self._reader: sqlite3.Connection | None = None
+        self._keeps_open = False
+
+    @contextlib.contextmanager
+    def keep_open(self) -> Iterator[None]:
+        """블록 안의 읽기가 연결 하나를 함께 쓴다 — 읽기마다 열고 닫으면 한 번에 약 2.5 ms 다."""
+        self._keeps_open = True
+        try:
+            yield
+        finally:
+            self._keeps_open = False
+            self._close_reader()
+
+    def _close_reader(self) -> None:
+        if self._reader is not None:
+            self._reader.close()
+            self._reader = None
+
+    def _query(self, run: Callable[[sqlite3.Connection], Any], missing: Any) -> Any:
+        """읽기 하나. 파일이 없거나 잠겼거나 아직 표가 없으면 @p missing, 상했으면 파일을 지우고 @p missing."""
+        if not self.path.is_file():
+            return missing
+        try:
+            if self._reader is None:
+                self._reader = sqlite3.connect(self.path, isolation_level=None)
+                self._reader.text_factory = bytes   # 상한 글을 sqlite3 가 OperationalError(잠김과 같은 형식)로 내지 않게 한다
+            return run(self._reader)
+        except sqlite3.OperationalError:
+            return missing
+        except (sqlite3.DatabaseError, *TREE_ERRORS):   # TypeError: 상한 줄이 글 대신 NULL · 수를 준다
+            self._remove()
+            return missing
+        finally:
+            if not self._keeps_open:
+                self._close_reader()
 
     def read(self, list_row: Sequence[tuple[str, str]]) -> dict[str, Any]:
         """(경로, 내용 키)마다의 사실, 경로 → 사실. 없는 줄은 빠진다."""
         map_fact = {row[0]: json.loads(self.map_unsaved[row]) for row in list_row if row in self.map_unsaved}
         list_saved = [row for row in list_row if row not in self.map_unsaved]
-        if list_saved and self.path.is_file():
-            try:
-                with contextlib.closing(sqlite3.connect(self.path)) as connection:
-                    connection.text_factory = bytes   # 상한 글을 sqlite3 가 OperationalError(잠김과 같은 형식)로 내지 않게 한다
-                    for row in list_saved:
-                        found = connection.execute("SELECT fact FROM fact WHERE path = ? AND key = ?", row).fetchone()
-                        if found is not None:
-                            map_fact[row[0]] = json.loads(found[0])   # sqlite 는 본문 체크섬이 없어 상한 줄도 오류 없이 준다
-            except sqlite3.OperationalError:
-                pass   # 잠겼거나 아직 표가 없다
-            except (sqlite3.DatabaseError, ValueError, TypeError):   # TypeError: 상한 줄이 글 대신 NULL · 수를 준다
-                self._remove()
+
+        def run(connection: sqlite3.Connection) -> dict[str, Any]:
+            map_found: dict[str, Any] = {}
+            for row in list_saved:
+                found = connection.execute("SELECT fact FROM fact WHERE path = ? AND key = ?", row).fetchone()
+                if found is not None:
+                    map_found[row[0]] = json.loads(found[0])   # sqlite 는 본문 체크섬이 없어 상한 줄도 오류 없이 준다
+            return map_found
+
+        if list_saved:
+            map_fact.update(self._query(run, {}))
         return map_fact
 
-    def write(self, map_row: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False) -> bool:
-        """
-        사실을 더한다. 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓. @p wait_for_lock 은 sqlite3 의 기본 시한만큼 기다린다 — 저장소 전체를 뽑은 결과를
-        버리면 다음 실행이 다시 뽑는다.
-        """
-        self.map_unsaved.update((row, json.dumps(fact, ensure_ascii=False, separators=(",", ":"))) for row, fact in map_row.items())
-        if not self.map_unsaved:
-            return True
+    def read_tree(self, name: str) -> _Tree | None:
+        """작업 폴더 @p name 의 트리 줄. 없거나 상했으면 가장 최근에 쓴 다른 작업 폴더의 줄(새 워크트리의 시작점), 그것도 없으면 None."""
+        def run(connection: sqlite3.Connection) -> _Tree | None:
+            # 줄 번호만 먼저 차례 짓는다 — 트리 덩어리(줄마다 약 1 MB)를 정렬에 싣지 않는다
+            for (row_id,) in connection.execute("SELECT id FROM tree ORDER BY name != ?, stamp DESC", (name,)).fetchall():
+                row_name, stamp, digest, keys = connection.execute("SELECT name, stamp, digest, keys FROM tree WHERE id = ?", (row_id,)).fetchone()
+                try:
+                    return _Tree(row_id, stamp, marshal.loads(_read_checked_bytes(keys)), int(digest), row_name.decode("utf-8") == name)
+                except TREE_ERRORS:
+                    continue
+            return None
+
+        return self._query(run, None)
+
+    @staticmethod
+    def _select_counts(connection: sqlite3.Connection, tree_id: int, tokens: Iterable[str]) -> dict[str, int]:
+        """@p tokens 가운데 요약에 있는 것의 수. 열쇠가 같은데 토큰이 다르면(상했거나 해시가 겹쳤다) CacheBrokenError."""
+        map_count: dict[str, int] = {}
+        for token in tokens:
+            found = connection.execute("SELECT token, count FROM summary WHERE tree = ? AND hash = ?", (tree_id, _hash_row(token))).fetchone()
+            if found is not None:
+                if found[0] != token.encode("utf-8"):
+                    raise CacheBrokenError(token)
+                map_count[token] = found[1]
+        return map_count
+
+    def _read_at(self, tree: _Tree, run: Callable[[sqlite3.Connection], Any]) -> Any:
+        """@p tree 줄을 읽은 때 그대로인 저장에서 @p run 의 답. 그 뒤 줄이 바뀌었거나(다른 프로세스) 읽지 못하면 None."""
+        def run_in_snapshot(connection: sqlite3.Connection) -> Any:
+            connection.execute("BEGIN")   # 줄의 때와 요약을 한 판으로 읽는다
+            try:
+                return run(connection) if connection.execute("SELECT stamp FROM tree WHERE id = ?", (tree.id,)).fetchone() == (tree.stamp,) else None
+            finally:
+                connection.execute("ROLLBACK")
+
+        return self._query(run_in_snapshot, None)
+
+    def read_counts(self, tree: _Tree, tokens: Iterable[str]) -> dict[str, int] | None:
+        """@p tree 줄의 요약에서 @p tokens 의 수(없는 토큰은 빠지거나 0). 읽지 못하면 None."""
+        return {} if tree.id is None else self._read_at(tree, lambda connection: self._select_counts(connection, tree.id, tokens))
+
+    def read_summary(self, tree: _Tree) -> tuple[dict[str, int], bool] | None:
+        """@p tree 줄의 (요약 전체, 덩어리를 다시 써야 하는가 — `compact`). 덩어리에 그 뒤 바뀐 줄을 얹고, 덩어리가 없거나 상했으면 줄을 모두 읽는다. 읽지 못하면 None."""
+        if tree.id is None:
+            return {}, False
+
+        def run(connection: sqlite3.Connection) -> tuple[dict[str, int], bool]:
+            found = connection.execute("SELECT summary FROM snapshot WHERE tree = ?", (tree.id,)).fetchone()
+            try:
+                summary: dict[str, int] = marshal.loads(_read_checked_bytes(found[0]))   # 없으면 TypeError
+            except TREE_ERRORS:
+                return {token.decode("utf-8"): count for token, count in connection.execute("SELECT token, count FROM summary WHERE tree = ? AND count > 0", (tree.id,))}, True
+            list_dirty = connection.execute("SELECT token, count FROM summary WHERE tree = ? AND dirty", (tree.id,)).fetchall()
+            for token, count in list_dirty:
+                if count:
+                    summary[token.decode("utf-8")] = count
+                else:
+                    summary.pop(token.decode("utf-8"), None)
+            return summary, bool(list_dirty)
+
+        return self._read_at(tree, run)
+
+    def compact(self, tree: _Tree, summary: Mapping[str, int]) -> None:
+        """@p tree 줄의 요약 전체(@p summary — 방금 `read_summary` 가 준 것)를 덩어리로 쓰고 바뀐 줄 표시를 지운다. 줄이 그 사이 바뀌었거나 다른 프로세스가 쓰는 중이면 건너뛴다."""
+        def run(connection: sqlite3.Connection) -> None:
+            if connection.execute("SELECT stamp FROM tree WHERE id = ?", (tree.id,)).fetchone() == (tree.stamp,):
+                self._write_snapshot(connection, tree.id, summary)
+
+        self._run_write(run, wait_for_lock=False)
+
+    @staticmethod
+    def _write_snapshot(connection: sqlite3.Connection, tree_id: int, summary: Mapping[str, int]) -> None:
+        connection.execute("INSERT OR REPLACE INTO snapshot VALUES(?, ?)", (tree_id, _make_checked_bytes(marshal.dumps(dict(summary)))))
+        connection.execute("DELETE FROM summary WHERE tree = ? AND dirty AND count = 0", (tree_id,))
+        connection.execute("UPDATE summary SET dirty = 0 WHERE tree = ? AND dirty", (tree_id,))
+
+    def _run_write(self, run: Callable[[sqlite3.Connection], Any], *, wait_for_lock: bool) -> bool:
+        """쓰기 트랜잭션 하나. 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓(@p wait_for_lock 은 sqlite3 의 기본 시한만큼 기다린다). @p run 이 올린 예외는 아무것도 쓰지 않고 올린다."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with contextlib.closing(sqlite3.connect(self.path, **({} if wait_for_lock else {"timeout": 0}))) as connection:
+            with contextlib.closing(sqlite3.connect(self.path, isolation_level=None, **({} if wait_for_lock else {"timeout": 0}))) as connection:
+                connection.text_factory = bytes
                 connection.execute("PRAGMA journal_mode = WAL")
                 connection.execute("PRAGMA synchronous = NORMAL")   # WAL 에서는 정전에도 깨지지 않고 마지막 쓰기만 잃는다
-                connection.execute("CREATE TABLE IF NOT EXISTS fact(path TEXT, key TEXT, fact TEXT, PRIMARY KEY(path, key))")
-                with connection:
-                    connection.executemany("INSERT OR IGNORE INTO fact VALUES(?, ?, ?)", ((path, key, text) for (path, key), text in self.map_unsaved.items()))
+                connection.execute("BEGIN IMMEDIATE")
+                try:
+                    for statement in SCHEMA:
+                        connection.execute(statement)
+                    run(connection)
+                    connection.execute("COMMIT")
+                finally:
+                    if connection.in_transaction:
+                        connection.execute("ROLLBACK")
         except sqlite3.OperationalError:
             return False
         except sqlite3.DatabaseError:
             self._remove()
             return False
-        self.map_unsaved.clear()
         return True
+
+    def write(self, map_row: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False, change: _TreeChange | None = None) -> bool:
+        """
+        사실을 더하고 @p change 가 있으면 트리 줄 · 요약을 한 트랜잭션으로 고친다(`change.tree` 에 쓴 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓.
+        @p wait_for_lock 은 sqlite3 의 기본 시한만큼 기다린다 — 저장소 전체를 뽑은 결과를 버리면 다음 실행이 다시 뽑는다.
+        요약을 쓸 수 없으면(CacheBrokenError) 아무것도 쓰지 않고 올린다.
+        """
+        self.map_unsaved.update((row, json.dumps(fact, ensure_ascii=False, separators=(",", ":"))) for row, fact in map_row.items())
+        if not self.map_unsaved and change is None:
+            return True
+        list_tree: list[_Tree] = []
+
+        def run(connection: sqlite3.Connection) -> None:
+            connection.executemany("INSERT OR IGNORE INTO fact VALUES(?, ?, ?)", ((path, key, text) for (path, key), text in self.map_unsaved.items()))
+            if change is not None:
+                list_tree.append(self._write_tree(connection, change))
+
+        if not self._run_write(run, wait_for_lock=wait_for_lock):
+            return False
+        self.map_unsaved.clear()
+        if change is not None:
+            change.tree = list_tree[0]
+        return True
+
+    def _write_tree(self, connection: sqlite3.Connection, change: _TreeChange) -> _Tree:
+        """쓰기 트랜잭션 안: 이 작업 폴더의 요약에 토큰 차이만 더하고 빼고(또는 통째로 바꾸고) 트리 줄을 쓴다."""
+        base = change.base
+        # 견준 줄이 읽은 뒤 바뀌었으면 차이를 그 요약에 더할 수 없다(같은 작업 폴더의 린트 둘이 함께 돌 때)
+        if change.summary is None and base.id is not None and connection.execute("SELECT stamp FROM tree WHERE id = ?", (base.id,)).fetchone() != (base.stamp,):
+            raise CacheBrokenError(change.name)
+        found = connection.execute("SELECT id FROM tree WHERE name = ?", (change.name,)).fetchone()
+        own = found[0] if found is not None else connection.execute("INSERT INTO tree(name) VALUES(?)", (change.name,)).lastrowid
+        if change.summary is not None or not base.is_own:
+            connection.execute("DELETE FROM summary WHERE tree = ?", (own,))
+            connection.execute("DELETE FROM snapshot WHERE tree = ?", (own,))
+        if change.summary is not None:
+            connection.executemany("INSERT INTO summary VALUES(?, ?, ?, ?, 0)", ((own, _hash_row(token), token, count) for token, count in change.summary.items()))
+            self._write_snapshot(connection, own, change.summary)
+            digest = _digest_tokens(change.summary)
+        else:
+            if not base.is_own and base.id is not None:   # 새 워크트리 — 시작점의 요약을 제 것으로 베낀 뒤 차이를 낸다
+                connection.execute("INSERT INTO summary SELECT ?, hash, token, count, dirty FROM summary WHERE tree = ?", (own, base.id))
+                connection.execute("INSERT INTO snapshot SELECT ?, summary FROM snapshot WHERE tree = ?", (own, base.id))
+            digest, map_after = _apply_token_changes(base.digest, change.map_change, self._select_counts(connection, own, change.map_change))
+            connection.executemany("INSERT OR REPLACE INTO summary VALUES(?, ?, ?, ?, 1)", ((own, _hash_row(token), token, count) for token, count in map_after.items()))
+        stamp = time.time_ns()
+        connection.execute("UPDATE tree SET stamp = ?, digest = ?, keys = ? WHERE id = ?", (stamp, str(digest), _make_checked_bytes(marshal.dumps(change.map_key)), own))
+        for (stale,) in connection.execute("SELECT id FROM tree WHERE id != ? AND stamp < ?", (own, stamp - STALE_VERSION_SECONDS * 10**9)).fetchall():
+            for table, column in (("summary", "tree"), ("snapshot", "tree"), ("tree", "id")):
+                connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (stale,))
+        return _Tree(own, stamp, change.map_key, digest, True)
 
     def _remove(self) -> None:
         """깨진 파일을 지운다. 옛 WAL 이 남으면 새 파일에 되감기므로 함께 지운다."""
+        self._close_reader()
         for suffix in ("-wal", "-shm", ""):
             with contextlib.suppress(OSError):   # 다른 프로세스가 열고 있다
                 os.unlink(f"{self.path}{suffix}")
@@ -629,81 +873,25 @@ def _write_bytes(path: Path, data: bytes) -> bool:
 
 
 def _write_checked(path: Path, data: bytes) -> bool:
-    """`_write_bytes` 에 내용의 sha1 을 앞에 붙인다. marshal · pickle 은 체크섬이 없어 상한 글도 풀리고, 틀린 답이 되거나 읽은 뒤의 해석에서 예외가 난다."""
-    return _write_bytes(path, hashlib.sha1(data).digest() + data)
+    """`_write_bytes` 에 내용의 sha1 을 앞에 붙인다(`_make_checked_bytes`)."""
+    return _write_bytes(path, _make_checked_bytes(data))
 
 
 def _read_checked(path: Path) -> bytes:
     """`_write_checked` 가 쓴 내용. 상했으면 ValueError."""
-    stored = path.read_bytes()
-    size = hashlib.sha1().digest_size
-    if hashlib.sha1(stored[size:]).digest() != stored[:size]:
-        raise ValueError(f"상한 캐시 파일: {path}")
-    return stored[size:]
-
-
-def _list_manifests(folder: Path) -> list[os.DirEntry]:
-    """판 폴더의 manifest 들, 최근에 쓴 것부터. 훑는 사이 지워진 파일은 빠진다."""
-    list_entry: list[tuple[float, os.DirEntry]] = []
-    for entry in os.scandir(folder):
-        if _is_manifest_file(entry.name):
-            try:
-                list_entry.append((entry.stat().st_mtime, entry))
-            except OSError:
-                pass
-    return [entry for _, entry in sorted(list_entry, key=lambda pair: pair[0], reverse=True)]
-
-
-@dataclass
-class _Manifest:
-    """한 작업 폴더의 트리(경로 → 내용 키)와 그 사실을 접은 요약."""
-
-    map_key: dict[str, str] = field(default_factory=dict)
-    summary: collections.Counter[str] = field(default_factory=collections.Counter)
-    digest: int = 0
-
-    def add_tokens(self, list_new: Iterable[Iterable[str]], list_old: Iterable[Iterable[str]]) -> None:
-        """새 토큰 묶음들과 옛 토큰 묶음들의 차이만 요약에 반영한다 — 파일을 고쳐도 토큰은 대부분 그대로다."""
-        added: collections.Counter[str] = collections.Counter()
-        removed: collections.Counter[str] = collections.Counter()
-        for tokens in list_new:
-            added.update(tokens)
-        for tokens in list_old:
-            removed.update(tokens)
-        for token in added.keys() | removed.keys():
-            before = self.summary.get(token, 0)
-            after = before + added.get(token, 0) - removed.get(token, 0)
-            if after < 0:   # 같은 (경로, 키)를 다시 뽑은 사실이 요약에 접은 것과 다를 때만 — 틀린 수를 남기지 않고 처음부터 접는다
-                raise CacheBrokenError(token)
-            if (before == 0) != (after == 0):
-                self.digest = (self.digest + (_hash_token(token) if after else -_hash_token(token))) & DIGEST_MASK
-            if after:
-                self.summary[token] = after
-            elif before:
-                del self.summary[token]
-
-
-def _read_manifest(folder: Path, own_name: str) -> _Manifest | None:
-    """제 manifest. 없거나 깨졌으면 가장 최근의 다른 manifest(새 워크트리), 그것도 없으면 None."""
-    list_path = [folder / own_name]
-    if not (folder / own_name).is_file() and folder.is_dir():
-        list_path += [Path(entry.path) for entry in _list_manifests(folder) if entry.name != own_name]
-    for path in list_path:
-        try:
-            document = marshal.loads(_read_checked(path))
-            return _Manifest(document["keys"], collections.Counter(document["summary"]), document["digest"])
-        except MANIFEST_ERRORS:
-            continue
-    return None
+    return _read_checked_bytes(path.read_bytes())
 
 
 def _remove_stale_versions(store: Path, current: str) -> None:
-    """이름 폴더에서 오래 쓰지 않은 다른 판 폴더를 지운다."""
+    """이름 폴더에서 오래 쓰지 않은 다른 판 폴더를 지운다. 쓴 때는 폴더 안 파일(사실 저장과 그 WAL, 옛 꼴의 manifest) 가운데 가장 최근 것이다."""
     limit = time.time() - STALE_VERSION_SECONDS
     for entry in os.scandir(store):
         if entry.is_dir() and entry.name != current:
-            list_manifest = _list_manifests(Path(entry.path))
-            if (list_manifest[0].stat().st_mtime if list_manifest else entry.stat().st_mtime) < limit:   # manifest 가 없으면 지금 짓는 중일 수 있다
+            try:
+                written = max((child.stat().st_mtime for child in os.scandir(entry.path)), default=entry.stat().st_mtime)   # 비었으면 지금 짓는 중일 수 있다
+            except OSError:
+                continue   # 훑는 사이 다른 프로세스가 지웠다
+            if written < limit:
                 shutil.rmtree(entry.path, ignore_errors=True)
 
 
@@ -735,51 +923,91 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         read_texts = functools.partial(_read_working_tree, project_root, errors=errors)
     version = compute_version(list_version_file)
     folder = get_cache_root(project_root) / name / version
-    manifest_name = _get_manifest_name(project_root)
     store = get_facts_store(folder / FACTS_FILE)
-    manifest = _read_manifest(folder, manifest_name)
-    is_new_version = manifest is None
-    manifest = manifest or _Manifest()
-
     map_current = {relative: map_key[relative] for relative in list_relative if relative in map_key}
     set_want = set(want)
-    list_needed = [path for path, key in map_current.items() if path in set_want or manifest.map_key.get(path) != key]
-    map_fact, map_extracted = _collect_facts(store, map_current, list_needed, extract, read_texts, in_processes and is_new_version)
+    with store.keep_open():
+        base = store.read_tree(_get_tree_name(project_root))
+        is_new_version = base is None
+        base = base or _Tree()
+        list_needed = [path for path, key in map_current.items() if path in set_want or base.map_key.get(path) != key]
+        map_old = {path: key for path, key in base.map_key.items() if map_current.get(path) != key} if contribute is not None else {}
+        map_fact = store.read([(path, map_current[path]) for path in list_needed])
+        map_old_fact = store.read(list(map_old.items()))
+    map_extracted = _extract_missing(map_current, list_needed, map_fact, extract, read_texts, in_processes and is_new_version)
+
+    def fold_all() -> collections.Counter[str]:
+        """요약을 처음부터 접는다 — 저장의 요약을 이번 차이에 쓸 수 없을 때."""
+        map_fact.update(store.read([(path, map_current[path]) for path in map_current if path not in map_fact]))
+        map_extracted.update(_extract_missing(map_current, list(map_current), map_fact, extract, read_texts, in_processes))
+        return collections.Counter(token for path in map_current for token in contribute(path, map_fact[path]))
+
+    summary: collections.Counter[str] | None = None   # 처음부터 접은 요약(그때만 통째로 안다)
+    map_change: dict[str, int] = {}
     if contribute is not None:
-        map_old = {path: key for path, key in manifest.map_key.items() if map_current.get(path) != key}
-        try:
-            map_old_fact = store.read(list(map_old.items()))
-            if len(map_old_fact) != len(map_old):
-                raise CacheBrokenError(name)
-            manifest.add_tokens((contribute(path, map_fact[path]) for path in map_fact if manifest.map_key.get(path) != map_current[path]),
-                                (contribute(path, fact) for path, fact in map_old_fact.items()))
-        except CacheBrokenError:
-            map_fact, map_more = _collect_facts(store, map_current, list(map_current), extract, read_texts, in_processes, map_fact)
-            map_extracted.update(map_more)
-            manifest = _Manifest()
-            manifest.add_tokens((contribute(path, fact) for path, fact in map_fact.items()), ())
+        if len(map_old_fact) != len(map_old):   # 뺄 옛 사실이 저장에 없다
+            summary = fold_all()
+        else:
+            map_change = _count_token_changes((contribute(path, map_fact[path]) for path in map_fact if base.map_key.get(path) != map_current[path]),
+                                              (contribute(path, fact) for path, fact in map_old_fact.items()))
+            if base.id is None:   # 견줄 줄이 없으면 차이가 요약 전체다 — 줄마다 옛 수를 묻지 않고 통째로 쓴다(토큰 30 만 개에 26 초였다)
+                summary, map_change = collections.Counter(map_change), {}
 
-    # 사실을 먼저 쓴다. 사실을 못 썼으면 manifest 도 두고 다음 실행이 같은 차이를 다시 낸다 — 앞서가면 다음 실행이 뺄 옛 사실을 찾지 못한다.
-    if store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}, wait_for_lock=is_new_version) and map_current != manifest.map_key:
-        folder.mkdir(parents=True, exist_ok=True)
-        document = {"keys": map_current, "summary": dict(manifest.summary), "digest": manifest.digest}
-        if _write_checked(folder / manifest_name, marshal.dumps(document)):
-            _remove_old_siblings(folder / manifest_name, MANIFEST_PREFIX)
-        if is_new_version:
-            _remove_stale_versions(folder.parent, version)
-    return Facts({path: map_fact[path] for path in list_relative if path in set_want and path in map_fact}, manifest.summary, manifest.digest)
+    def write() -> _Tree | None:
+        """사실 · 요약의 차이 · 트리 줄을 쓴 뒤의 이 트리 줄(바뀐 것이 없으면 견준 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 None."""
+        change = _TreeChange(_get_tree_name(project_root), base, map_current, map_change, summary) if map_current != base.map_key or summary is not None else None
+        if not store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}, wait_for_lock=is_new_version, change=change):
+            return None
+        return base if change is None else change.tree
+
+    try:
+        tree = write()
+    except CacheBrokenError:
+        summary = fold_all()
+        tree = write()
+    if tree is not None and is_new_version:
+        _remove_stale_versions(folder.parent, version)
+
+    # 쓰지 못했으면 이번 답만 메모리에서 낸다 — 견준 줄의 요약에 차이를 얹는다. 다음 실행이 같은 차이를 다시 낸다.
+    map_pending: dict[str, int] = {}
+    if tree is not None:
+        digest = tree.digest
+    else:
+        digest = base.digest
+        if summary is None and map_change:
+            try:
+                map_before = store.read_counts(base, map_change)
+                if map_before is None:
+                    raise CacheBrokenError(name)
+                digest, map_pending = _apply_token_changes(base.digest, map_change, map_before)
+            except CacheBrokenError:
+                summary = fold_all()
+        if summary is not None:
+            digest = _digest_tokens(summary)
+
+    def read_summary() -> collections.Counter[str]:
+        if contribute is None:
+            return collections.Counter()
+        if summary is not None:
+            return summary
+        found = store.read_summary(tree or base)
+        if found is None:   # 그 사이 다른 프로세스가 줄을 고쳤거나 읽지 못했다
+            return fold_all()
+        stored, is_scattered = found
+        if is_scattered and not map_pending:
+            store.compact(tree or base, stored)
+        stored.update(map_pending)
+        return collections.Counter({token: count for token, count in stored.items() if count})
+
+    return Facts({path: map_fact[path] for path in list_relative if path in set_want and path in map_fact}, digest, read_summary)
 
 
-def _collect_facts(store: FactsStore, map_current: dict[str, str], list_path: list[str], extract: Callable[[str, str], Any],
-                   read_texts: Callable[[list[str]], dict[str, str | None]], in_processes: bool, map_known: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
-    """
-    @p list_path 의 (사실, 그 가운데 소스에서 새로 뽑은 것). 저장(다른 워크트리가 뽑은 것 포함)에 없는 것만 뽑는다. 못 읽은 파일은 @p map_current 에서 뺀다.
-    """
-    map_fact = dict(map_known or {})
-    map_fact.update(store.read([(path, map_current[path]) for path in list_path if path not in map_fact]))
+def _extract_missing(map_current: dict[str, str], list_path: list[str], map_fact: dict[str, Any], extract: Callable[[str, str], Any],
+                     read_texts: Callable[[list[str]], dict[str, str | None]], in_processes: bool) -> dict[str, Any]:
+    """@p list_path 가운데 @p map_fact 에 없는 것을 소스에서 뽑아 @p map_fact 에 더한다 — 새로 뽑은 것을 돌려준다. 못 읽은 파일은 @p map_current 에서 뺀다."""
     list_missing = [path for path in list_path if path not in map_fact]
     if not list_missing:
-        return map_fact, {}
+        return {}
     map_text = read_texts(list_missing)
     list_item = [(path, text) for path in list_missing if (text := map_text.get(path)) is not None]
     map_extracted = dict(flat_map_in_processes(functools.partial(_extract_job, extract), list_item, worker_count=None if in_processes else 1))
@@ -787,7 +1015,7 @@ def _collect_facts(store: FactsStore, map_current: dict[str, str], list_path: li
         if path not in map_extracted:
             del map_current[path]
     map_fact.update(map_extracted)
-    return map_fact, map_extracted
+    return map_extracted
 
 
 def fold_facts(path: str, fact: Any) -> list[str]:
@@ -806,12 +1034,12 @@ def expand_facts(summary: Iterable[str]) -> dict[str, Any]:
 REMEMBERED_FOLDER = "remembered"
 
 
-def _remove_old_siblings(own_path: Path, prefix: str = "") -> None:
-    """@p own_path 와 같은 폴더에서 이름이 @p prefix 로 시작하고 하루 동안 쓰지 않은 다른 파일을 지운다. 아직 쓰는 것을 지워도 한 번 다시 낼 뿐이다."""
+def _remove_old_siblings(own_path: Path) -> None:
+    """@p own_path 와 같은 폴더에서 하루 동안 쓰지 않은 다른 파일을 지운다. 아직 쓰는 것을 지워도 한 번 다시 낼 뿐이다."""
     limit = time.time() - STALE_VERSION_SECONDS
     for entry in os.scandir(own_path.parent):
         try:
-            if entry.name != own_path.name and entry.name.startswith(prefix) and entry.stat().st_mtime < limit:
+            if entry.name != own_path.name and entry.stat().st_mtime < limit:
                 os.unlink(entry.path)
         except OSError:
             pass   # 다른 프로세스가 지금 쓰거나 지웠다
@@ -825,7 +1053,7 @@ def remember_result(project_root: Path, name: str, list_input: Sequence[object],
     (`LintRule.remember`). 기억은 작업 폴더마다 하나(지난번 것)만 둔다.
     """
     key = hashlib.sha1(repr(tuple(list_input)).encode("utf-8")).hexdigest()
-    path = get_cache_root(project_root) / REMEMBERED_FOLDER / f"{name}-{_get_manifest_name(project_root).removesuffix(MANIFEST_SUFFIX)}.json"
+    path = get_cache_root(project_root) / REMEMBERED_FOLDER / f"{name}-{_get_tree_name(project_root)}.json"
     try:
         document = read_json(path)
         if document["key"] == key:

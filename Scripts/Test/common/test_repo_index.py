@@ -9,7 +9,9 @@ from __future__ import annotations
 import collections
 import concurrent.futures
 import contextlib
+import hashlib
 import json
+import marshal
 import os
 import sqlite3
 import sys
@@ -20,7 +22,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
-from common import HOOK_GIT_ENVIRONMENT, repo_index  # noqa: E402
+from common import HOOK_GIT_ENVIRONMENT, git, repo_index  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.repo_index import (CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, SCRIPTS_DIR, Facts, ResultStore, clear_read_cache, compute_blob_id,  # noqa: E402
@@ -31,8 +33,8 @@ from lint.lint_rule import LintRule  # noqa: E402
 from lint.rules.naming_rules import NamingWordsRule  # noqa: E402
 
 
-# 사실 저장소(`repo_index.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약과 그 지문이 처음부터 접은 것과 같고,
-# 사실 파일 · manifest 를 망가뜨리거나 지우면 다시 지어 같은 답을 낸다. 여러 워크트리가 동시에 쓰거나 쓰기가 잠겨 있어도 답이 맞고 다음 실행이 이어 쓴다.
+# 사실 저장소(`repo_index.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 트리 줄에서 열어도 요약과 그 지문이 처음부터 접은 것과 같고,
+# 사실 파일 · 트리 줄 · 요약 줄을 망가뜨리거나 지우면 다시 지어 같은 답을 낸다. 요약은 물을 때만 읽는다. 여러 워크트리가 동시에 쓰거나 쓰기가 잠겨 있어도 답이 맞고 다음 실행이 이어 쓴다.
 # 작업 트리 키는 블롭 id 다. 판정 기억(`remember_result`)은 입력이 같을 때만 지난 답을 준다.
 def _open_words(root: Path, map_text: dict[str, str], list_read: list[str], want: list[str] | None = None) -> Facts:
     """@p map_text 를 트리로 삼아 낱말을 센다. 소스에서 뽑은 경로를 @p list_read 에 더한다."""
@@ -86,7 +88,7 @@ class IndexCacheTest(unittest.TestCase):
             del map_text["d2/f2.txt"]
             map_text["d9/new.txt"] = "z z"
             expect(map_text, ["d1/f1.txt", "d9/new.txt"], "고치기 · 지우기 · 더하기")
-            expect(map_tree, sorted(map_tree), "다른 트리(워크트리)가 남긴 manifest 에서")
+            expect(map_tree, sorted(map_tree), "다른 트리(워크트리)가 남긴 트리 줄에서")
             expect(map_text, sorted(map_text), "다시 이 트리로")
             facts_path, = (root / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
             facts_path.write_bytes(b"not a database" * 1000)
@@ -94,14 +96,53 @@ class IndexCacheTest(unittest.TestCase):
             with contextlib.closing(sqlite3.connect(facts_path)) as connection:   # 깨진 파일을 지우고 새로 지었다
                 self.assertEqual(connection.execute("SELECT count(*) FROM fact").fetchone(), (len(map_text),))
             facts_path.unlink()
-            map_text["d1/f1.txt"] = "a d"   # manifest 는 남아 있어 뺄 옛 사실이 없다
+            map_text["d1/f1.txt"] = "a d"
             expect(map_text, sorted(map_text), "사실 파일이 없어진")
-            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.marshal"):
-                manifest.write_bytes(manifest.read_bytes()[:20])   # 쓰다 멈춘 manifest
-            expect(map_text, sorted(map_text), "manifest 를 망가뜨린")
-            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.marshal"):
-                manifest.write_bytes(manifest.read_bytes().replace(b"w1", b"w9"))   # 꼴은 그대로고 글만 상한 manifest
-            expect(map_text, sorted(map_text), "manifest 의 글이 상한")
+
+            def damage(statement: str, *list_value: object) -> None:
+                with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as connection:
+                    self.assertEqual(connection.execute(statement, list_value).rowcount, 1, statement)
+
+            with contextlib.closing(sqlite3.connect(facts_path)) as connection:
+                keys, = connection.execute("SELECT keys FROM tree").fetchone()
+            damage("UPDATE tree SET keys = ?", keys[:20])   # 쓰다 멈춘 트리 줄
+            expect(map_text, sorted(map_text), "트리 줄을 망가뜨린")
+            damage("UPDATE tree SET keys = ?", keys.replace(b"d1/f1.txt", b"d1/f9.txt"))   # 꼴은 그대로고 글만 상한 트리 줄
+            expect(map_text, sorted(map_text), "트리 줄의 글이 상한")
+            damage("UPDATE summary SET token = 'zz' WHERE token = 'a'")
+            map_text["d3/f3.txt"] = "q"   # `a` 가 하나 준다 — 그 줄의 토큰이 열쇠와 다르다
+            expect(map_text, sorted(map_text), "요약 줄의 글이 상한")
+            damage("UPDATE summary SET count = 0 WHERE token = 'a'")
+            map_text["d4/f4.txt"] = "q"   # `a` 가 하나 준다 — 수가 음수가 된다
+            expect(map_text, sorted(map_text), "요약 줄의 수가 상한")
+            damage("UPDATE tree SET stamp = stamp + 1")   # 읽은 뒤 같은 작업 폴더의 다른 프로세스가 고친 줄
+            facts = open_facts(root, "probe", [], sorted(map_text), lambda _, text: text.split(), map_key={path: f"k{hash(text)}" for path, text in map_text.items()},
+                               read_texts=lambda list_path: {path: map_text.get(path) for path in list_path}, contribute=lambda _, list_word: list_word)
+            damage("UPDATE summary SET count = count + 5 WHERE token = 'q'")
+            damage("UPDATE tree SET stamp = stamp + 1")
+            self.assertEqual(facts.summary, collections.Counter(word for text in map_text.values() for word in text.split()), "연 뒤 줄이 바뀌면 요약을 저장에서 읽지 않고 다시 접는다")
+            damage("UPDATE summary SET count = count - 5 WHERE token = 'q'")   # 줄은 체크섬이 없다 — 되돌려 두고 덩어리만 상하게 한다
+            with contextlib.closing(sqlite3.connect(facts_path)) as connection:
+                snapshot, = connection.execute("SELECT summary FROM snapshot").fetchone()
+            damage("UPDATE snapshot SET summary = ?", snapshot.replace(b"q", b"r"))   # 글만 상한 덩어리 — 줄에서 읽는다
+            expect(map_text, sorted(map_text), "요약 덩어리의 글이 상한")
+            with contextlib.closing(sqlite3.connect(facts_path)) as connection:
+                rewritten, = connection.execute("SELECT summary FROM snapshot").fetchone()
+                size = hashlib.sha1().digest_size   # 덩어리 앞의 체크섬
+                self.assertEqual(marshal.loads(rewritten[size:]), marshal.loads(snapshot[size:]), "읽은 쪽이 덩어리를 다시 쓴다")
+                self.assertEqual(connection.execute("SELECT count(*) FROM summary WHERE dirty OR count = 0").fetchone(), (0,))
+
+    def test_summary_is_read_only_when_asked(self) -> None:
+        """토큰이 그대로인 커밋은 요약을 읽지 않는다(지문으로 판정을 기억하는 규칙). 요약은 처음 물을 때 저장에서 읽는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            _open_words(root, {"a.txt": "x y", "b.txt": "x"}, [])
+            with mock.patch.object(repo_index.FactsStore, "read_summary", side_effect=AssertionError("요약을 읽었다")):
+                same = _open_words(root, {"a.txt": "y x", "b.txt": "x"}, [])      # 글은 바뀌고 토큰은 그대로
+                more = _open_words(root, {"a.txt": "y x", "b.txt": "x z"}, [])    # 토큰 하나가 는다 — 그 줄만 읽고 쓴다
+            self.assertEqual(more.summary, collections.Counter({"x": 2, "y": 1, "z": 1}), "요약은 처음 물을 때 저장에서 읽는다")
+            self.assertEqual(same.summary, collections.Counter({"x": 2, "y": 1}), "연 뒤 저장이 바뀌어도 연 때의 트리로 답한다")
 
     def test_damaged_row_is_rebuilt(self) -> None:
         """파일은 열리고 본문 한 줄만 상하면 sqlite 는 오류 없이 돌려준다. 파일을 지우고 다시 뽑아 답이 맞고 다음 실행은 뽑지 않는다."""
@@ -142,8 +183,8 @@ class IndexCacheTest(unittest.TestCase):
                 _open_words(root, {"a.txt": "x"}, [])
                 _open_words(root, {"a.txt": "y"}, [])
             list_write = [call.kwargs for call in connect.call_args_list]
-            self.assertEqual(list_write[0], {}, "저장소 전체를 뽑은 새 판은 기본 시한만큼 기다린다")
-            self.assertEqual(list_write[-1], {"timeout": 0}, "증분 쓰기는 기다리지 않는다")
+            self.assertNotIn("timeout", list_write[0], "저장소 전체를 뽑은 새 판은 기본 시한만큼 기다린다")
+            self.assertEqual(list_write[-1].get("timeout"), 0, "증분 쓰기는 기다리지 않는다")
 
     def test_version_follows_the_python_version(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -155,8 +196,8 @@ class IndexCacheTest(unittest.TestCase):
             with mock.patch.object(sys, "version", "0.0"):
                 self.assertNotEqual(repo_index.compute_version([list_table[2]]), before)
 
-    def test_other_worktree_does_not_overwrite_manifest(self) -> None:
-        """다른 워크트리가 제 트리로 커밋 훅을 돌려도 데운 이 트리는 다시 뽑지 않는다(공용 manifest 하나면 모두 다시 뽑아 `lint-shape` 가 졌다)."""
+    def test_other_worktree_does_not_overwrite_tree(self) -> None:
+        """다른 워크트리가 제 트리로 커밋 훅을 돌려도 데운 이 트리는 다시 뽑지 않는다(트리 줄을 함께 쓰면 모두 다시 뽑아 `lint-shape` 가 졌다)."""
         with tempfile.TemporaryDirectory() as folder:
             main = Path(folder) / "main"
             main.mkdir()
@@ -173,21 +214,39 @@ class IndexCacheTest(unittest.TestCase):
                 return len(list_read)
 
             self.assertEqual(count_extracted(main, tree_main), len(tree_main), "처음 짓기")
-            self.assertEqual(count_extracted(worktree, tree_other), 2, "새 워크트리는 다른 manifest 에서 시작해 다른 파일만 뽑는다")
+            self.assertEqual(count_extracted(worktree, tree_other), 2, "새 워크트리는 다른 트리 줄에서 시작해 다른 파일만 뽑는다")
             self.assertEqual(count_extracted(main, tree_main), 0, "다른 워크트리가 쓴 뒤에도 데운 트리는 다시 뽑지 않는다")
-            self.assertEqual(count_extracted(worktree, tree_other), 0, "제 manifest 로 다시 연다")
+            self.assertEqual(count_extracted(worktree, tree_other), 0, "제 트리 줄로 다시 연다")
             self.assertEqual(count_extracted(main, tree_other), 0, "다른 워크트리가 이미 뽑은 내용은 뽑지 않고 읽는다")
 
+    def test_main_working_tree_is_read_without_git(self) -> None:
+        """메인 작업 폴더 · 워크트리의 `.git` 꼴에서 읽은 답이 git 이 주는 답과 같다."""
+        with tempfile.TemporaryDirectory() as folder:
+            main = Path(folder).resolve() / "main"
+            main.mkdir()
+            run_git(["init", "-q"], cwd=main)
+            run_fixture_git(main, "commit", "-q", "--allow-empty", "-m", "t")
+            worktree = main.parent / "wt"
+            run_git(["worktree", "add", "-q", str(worktree)], cwd=main)
+            for root in (main, worktree):
+                asked = Path(run_git(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root).stdout.strip()).parent
+                with mock.patch.object(git, "run_git_or_raise", side_effect=AssertionError("git 을 띄웠다")):
+                    self.assertEqual(git.get_main_working_tree.__wrapped__(root), asked.resolve())
+
     def test_locked_store_skips_the_write(self) -> None:
-        """다른 프로세스가 쓰는 중이면 기다리지 않고 쓰기를 건너뛴다. 답은 맞고, manifest 가 사실보다 앞서가지 않아 다음 실행이 같은 차이를 다시 쓴다."""
+        """다른 프로세스가 쓰는 중이면 기다리지 않고 쓰기를 건너뛴다. 답은 맞고, 트리 줄이 사실보다 앞서가지 않아 다음 실행이 같은 차이를 다시 쓴다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             run_git(["init", "-q"], cwd=root)
             map_text = {f"f{index}.txt": f"a w{index}" for index in range(10)}
             _open_words(root, map_text, [])
             facts_path, = (root / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
-            manifest_path, = facts_path.parent.glob("manifest-*")
-            before = manifest_path.read_bytes()
+
+            def read_trees() -> list[tuple]:
+                with contextlib.closing(sqlite3.connect(facts_path)) as reader:
+                    return reader.execute("SELECT name, stamp, digest FROM tree").fetchall()
+
+            before = read_trees()
             map_text["f1.txt"] = "b"
             with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as writer:
                 writer.execute("BEGIN IMMEDIATE")
@@ -195,7 +254,7 @@ class IndexCacheTest(unittest.TestCase):
                     list_read: list[str] = []
                     self.assertEqual(_open_words(root, map_text, list_read).summary, _count_words(map_text), what)
                     self.assertEqual(list_read, extracted, what)
-                    self.assertEqual(manifest_path.read_bytes(), before, what)
+                    self.assertEqual(read_trees(), before, what)
                 writer.execute("ROLLBACK")
             repo_index.get_facts_store.cache_clear()   # 다음 실행은 새 프로세스다
             for extracted in (["f1.txt"], []):

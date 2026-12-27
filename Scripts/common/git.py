@@ -115,7 +115,18 @@ def get_main_working_tree(project_root: Path) -> Path:
     """
     메인 작업 폴더(공통 `.git` 의 부모) — 워크트리에서도 빌드 · 검증 기록(`build/`)은 이 폴더 하나에 있다.
     프로세스 안에서 답이 바뀌지 않아 한 번만 묻는다(묶음 검증 한 번이 열아홉 번 물었다, git 한 번에 50 ms 남짓).
+    커밋 훅마다 묻는 값이라 저장소 꼴이 흔한 둘이면 git 을 띄우지 않고 읽는다(gitrepository-layout(5), https://git-scm.com/docs/gitrepository-layout):
+    `.git` 이 폴더면 그 부모가 메인 작업 폴더이고, 워크트리의 `.git` 파일은 `gitdir: <그 워크트리의 git 폴더>` 한 줄이며 그 폴더의 `commondir` 이
+    공통 `.git` 을(상대 경로면 그 폴더 기준으로) 가리킨다. 그 밖의 꼴(서브모듈 · 환경 변수로 준 저장소)은 git 에 묻는다.
     """
+    git_path = project_root / ".git"
+    if git_path.is_dir():
+        return project_root
+    if git_path.is_file():
+        head, _, git_folder = git_path.read_text(encoding="utf-8").strip().partition("gitdir: ")
+        common_path = project_root / git_folder / "commondir"   # 절대 경로면 뒤의 것이 이긴다
+        if head == "" and git_folder and common_path.is_file():
+            return (common_path.parent / common_path.read_text(encoding="utf-8").strip()).resolve().parent
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent
 
 
