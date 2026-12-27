@@ -546,7 +546,7 @@ namespace sw
         return _musicPlayingID.isValid();
     }
 
-    bool AudioSubsystem::playAdaptiveMusic( const AssetID& assetID )
+    bool AudioSubsystem::playAdaptiveMusic( const AssetID& assetID, Duration startOffset )
     {
         const string_view path = assetID.view();
         if ( _bInitialized == false || path.empty() )
@@ -559,7 +559,7 @@ namespace sw
         if ( _musicPlayingID.isValid() )
             _pEngine->stop( _musicPlayingID, _musicCrossfade );
         _musicPath      = string( path );
-        _musicPlayingID = _pEngine->startMusic( std::move( pMusic ), _musicCrossfade );
+        _musicPlayingID = _pEngine->startMusic( std::move( pMusic ), _musicCrossfade, startOffset );
         return _musicPlayingID.isValid();
     }
 

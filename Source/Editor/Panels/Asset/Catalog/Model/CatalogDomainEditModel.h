@@ -61,6 +61,17 @@ namespace sw::editor
     };
 
     /**
+     * @brief 반사 칸 줄로 고칠 원소 하나와 그 줄이 읽을 런타임 값입니다(`collectFieldRows` · `CatalogDomainPanel::drawFieldRows` 의 인자 묶음). 값은 다음 편집 명령까지 유효하다.
+     * @details 고른 것의 종류에 따라 정의 형식이 갈리는 모델(카트의 표지 종류, 채보의 변속 · 정지 · 변박)이 창에 한 번에 건넨다 — 창이 종류로 형식을 다시 고르지 않는다.
+     */
+    struct CatalogFieldSource
+    {
+        const TypeInfo* _pType{ nullptr };  ///< 원소를 읽는 런타임 정의의 형식
+        const void*     _pValue{ nullptr }; ///< 그 원소를 읽은 런타임 값
+        int32           _element{ 0 };      ///< 원소 번호
+    };
+
+    /**
      * @class CatalogDomainEditModel
      * @brief 파일 머리말 참고.
      */

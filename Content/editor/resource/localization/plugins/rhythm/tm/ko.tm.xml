@@ -1,18 +1,26 @@
 <TranslationMemory culture="ko">
 	<entries>
+		<entry source="Adaptive music file (*.music.xml) played by Listen; starts as the file next to the chart with the same name. Not saved in the chart."
+		       text="듣기가 내는 적응형 음악 파일(*.music.xml)입니다. 처음 값은 채보 옆의 같은 이름 파일이고, 채보에는 저장하지 않습니다." />
 		<entry source="Click a lane to place a note; click a note to select it and drag it to move."
 		       text="레인을 누르면 노트가 놓입니다. 노트를 누르면 골라지고 끌면 옮겨집니다." />
 		<entry source="Fraction of a beat that placed and dragged notes snap to (1/3 and 1/6 are triplets)"
 		       text="놓고 끄는 노트가 맞춰지는 박의 분수입니다(1/3 · 1/6 은 셋잇단)" />
 		<entry source="Judgments" text="판정" />
 		<entry source="Length" text="길이" />
+		<entry source="Listen from here" text="여기서부터 듣기" />
 		<entry source="Long note" text="롱노트로" />
 		<entry source="Long notes" text="롱노트" />
+		<entry source="Music" text="음악" />
 		<entry source="Notes" text="노트" />
 		<entry source="Open a rhythm chart (*.chart.xml) with Open... to place its notes."
 		       text="Open... 으로 리듬 채보(*.chart.xml)를 열면 노트를 놓을 수 있습니다." />
+		<entry source="Remove marker" text="표지 빼기" />
 		<entry source="Remove note" text="노트 빼기" />
 		<entry source="Snap" text="맞춤" />
+		<entry source="Stop" text="멈춤" />
 		<entry source="Tap note" text="탭 노트로" />
+		<entry source="The music could not be played - check the music path and the audio device."
+		       text="음악을 낼 수 없습니다 — 음악 경로와 오디오 장치를 확인하세요." />
 	</entries>
 </TranslationMemory>

@@ -31,6 +31,28 @@ namespace
 
     constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
     constexpr float32 kSnapBeats = 0.25f; ///< 맞춤 걸음이자 롱노트의 가장 짧은 길이(16 분음표)
+
+    /** @brief 반사 칸 줄 @p listRow 에서 속성 이름이 @p name 인 줄입니다. 없으면 nullptr 입니다. */
+    const CatalogFieldRow* findFieldRow( const vector<CatalogFieldRow>& listRow, string_view name )
+    {
+        for ( const CatalogFieldRow& row : listRow )
+        {
+            if ( row._name == name )
+                return &row;
+        }
+        return nullptr;
+    }
+
+    /** @brief 마디선 박 @p listBeat 에 @p beat 가 있으면 true 입니다. */
+    bool containsBeat( const vector<float32>& listBeat, float32 beat )
+    {
+        for ( const float32 lineBeat : listBeat )
+        {
+            if ( MathUtil::abs( lineBeat - beat ) <= kTolerance )
+                return true;
+        }
+        return false;
+    }
 } // namespace
 
 // 빈 자리에 노트를 놓으면 문서 끝에 `<Note>` 가 붙고 번호는 마지막이다. 되돌리기 한 단계로 돌아오고, 고친 글을 런타임 로더가 같은 노트 수로 읽는다.
@@ -203,6 +225,102 @@ SW_TEST_CASE( RhythmChartEditModelTest, ViewRangeZoomsAndScrollsInsideTheChart )
     view.zoom( 1000.0f, 0.5f, kTotalBeats ); // 채보 전체보다 넓어지지 않는다
     SW_EXPECT_NEAR( 0.0, view._begin, kTolerance );
     SW_EXPECT_NEAR( kTotalBeats, view._end, kTolerance );
+}
+
+// 빠르기 표지(변속 · 정지 · 변박)를 놓고 옮기고 뺀다. 놓는 것만으로는 곡이 그대로이고(변속은 그 박의 지금 빠르기), 값은 반사 칸 줄로 고친다 — 곡 길이 · 마디선이 런타임 채보에서 따라 바뀐다.
+SW_TEST_CASE( RhythmChartEditModelTest, TimingMarkersAreAddedMovedEditedAndRemoved )
+{
+    CommandStack         modelStack{ kTestLimit };
+    RhythmChartEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kChartXML ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getTimingRows().size() ); // 박 0 의 `<Bpm>`
+    SW_EXPECT_TRUE( model.getTimingRows()[0]._kind == RhythmTimingKind::Bpm );
+    SW_REQUIRE_EQUAL( 3u, RhythmChartEditModel::getTimingKindCount() );
+    SW_EXPECT_TRUE( RhythmChartEditModel::getTimingKindAt( 2 ) == RhythmTimingKind::Measure );
+    SW_EXPECT_NEAR( 3.0f, model.getChart().getEndTime(), kTolerance ); // 120 BPM 의 박 6
+    vector<CatalogFieldRow> listRow;
+
+    // 변속: 박 4 에 놓으면 그 박의 지금 빠르기(120)라 곡 길이가 그대로다. 240 으로 고치면 박 4 ~ 6 이 반으로 준다.
+    const optional<uint32> bpm = model.addTiming( RhythmTimingKind::Bpm, 4.0f );
+    SW_REQUIRE_TRUE( bpm.has_value() );
+    SW_EXPECT_EQUAL( 1u, *bpm );
+    SW_EXPECT_NEAR( 3.0f, model.getChart().getEndTime(), kTolerance );
+    const optional<CatalogFieldSource> bpmParams = model.findTimingParams( *bpm );
+    SW_REQUIRE_TRUE( bpmParams.has_value() );
+    model.collectFieldRows( bpmParams->_element, *bpmParams->_pType, bpmParams->_pValue, listRow );
+    const CatalogFieldRow* pBpmRow = findFieldRow( listRow, "bpm" );
+    SW_REQUIRE_TRUE( pBpmRow != nullptr );
+    SW_EXPECT_EQUAL( string( "120" ), pBpmRow->_text );
+    const CatalogFieldRow bpmRow = *pBpmRow; // 명령이 행을 다시 지어도 줄은 남는다
+    SW_REQUIRE_TRUE( model.commitField( bpmParams->_element, bpmRow, "240" ) );
+    SW_EXPECT_NEAR( 240.0f, model.getChart().findBpmAt( 5.0f ), kTolerance );
+    SW_EXPECT_NEAR( 2.5f, model.getChart().getEndTime(), kTolerance );
+
+    SW_REQUIRE_TRUE( model.moveTiming( *bpm, 1.0f ) ); // 박 5 로 — 박 5 ~ 6 만 빠르다
+    SW_EXPECT_NEAR( 5.0f, model.getTimingRows()[*bpm]._beat, kTolerance );
+    SW_EXPECT_NEAR( 2.75f, model.getChart().getEndTime(), kTolerance );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_NEAR( 4.0f, model.getTimingRows()[*bpm]._beat, kTolerance );
+    SW_REQUIRE_TRUE( modelStack.redo() );
+    SW_EXPECT_FALSE( model.moveTiming( 0, -1.0f ) ); // 박 0 앞으로는 가지 않는다
+    SW_EXPECT_FALSE( model.moveTiming( 9, 1.0f ) );  // 없는 표지
+
+    // 정지: 박 2 에 놓으면 그 박의 한 박 길이(0.5 초)만큼 뒤가 늦어진다
+    const optional<uint32> stop = model.addTiming( RhythmTimingKind::Stop, 2.0f );
+    SW_REQUIRE_TRUE( stop.has_value() );
+    SW_EXPECT_EQUAL( 2u, *stop ); // 변속 둘 다음
+    SW_EXPECT_NEAR( 3.25f, model.getChart().getEndTime(), kTolerance );
+
+    // 변박: 박 4 에서 세 박 마디가 시작한다(놓을 때는 정의의 기본 네 박이라 마디선이 그대로다)
+    const optional<uint32> measure = model.addTiming( RhythmTimingKind::Measure, 4.0f );
+    SW_REQUIRE_TRUE( measure.has_value() );
+    SW_EXPECT_EQUAL( 3u, *measure );
+    const optional<CatalogFieldSource> measureParams = model.findTimingParams( *measure );
+    SW_REQUIRE_TRUE( measureParams.has_value() );
+    model.collectFieldRows( measureParams->_element, *measureParams->_pType, measureParams->_pValue, listRow );
+    const CatalogFieldRow* pMeasureRow = findFieldRow( listRow, "beatsPerMeasure" );
+    SW_REQUIRE_TRUE( pMeasureRow != nullptr );
+    const CatalogFieldRow measureRow = *pMeasureRow;
+    SW_REQUIRE_TRUE( model.commitField( measureParams->_element, measureRow, "3" ) );
+    vector<float32> listMeasureBeat;
+    model.getChart().fillMeasureLineBeats( 12.0f, listMeasureBeat );
+    SW_EXPECT_TRUE( containsBeat( listMeasureBeat, 7.0f ) );
+    SW_EXPECT_FALSE( containsBeat( listMeasureBeat, 8.0f ) );
+
+    SW_REQUIRE_TRUE( model.removeTiming( *stop ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), model.getTimingRows().size() );
+    SW_EXPECT_NEAR( 2.75f, model.getChart().getEndTime(), kTolerance );
+    SW_EXPECT_FALSE( model.removeTiming( 9 ) );                                     // 없는 표지
+    SW_EXPECT_FALSE( model.addTiming( RhythmTimingKind::Stop, -1.0f ).has_value() ); // 박 0 앞
+    SW_EXPECT_FALSE( model.findTimingParams( 9 ).has_value() );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 첫 마디 -->" ) != string::npos );
+
+    RhythmChart reloaded;
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "RhythmChartEditModelTest" ) );
+    SW_EXPECT_NEAR( 240.0f, reloaded.findBpmAt( 5.5f ), kTolerance );
+    SW_EXPECT_NEAR( 2.75f, reloaded.getEndTime(), kTolerance );
+
+    // 1 BPM 아래는 로더가 거절한다(틀린 후보를 로더가 읽어 보며 내는 오류가 이 테스트가 보려는 판정이다)
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_FALSE( model.commitField( bpmParams->_element, bpmRow, "0.5" ) );
+    SW_EXPECT_NEAR( 240.0f, model.getChart().findBpmAt( 5.5f ), kTolerance );
+}
+
+// 미리 듣기의 음악은 채보와 같은 줄기의 `*.music.xml` 이 처음 값이다. 듣지 않는 동안에는 재생 머리를 옮길 자리가 없고 멈춤은 아무 일도 하지 않는다(오디오 서비스를 찾지 않는다).
+SW_TEST_CASE( RhythmChartEditModelTest, PreviewMusicIsTheSiblingOfTheChart )
+{
+    SW_EXPECT_EQUAL( string( "game/hub/resource/definitions/rhythm/stage1.music.xml" ), RhythmChartEditModel::makeSiblingMusicPath( "game/hub/resource/definitions/rhythm/stage1.chart.xml" ) );
+    SW_EXPECT_TRUE( RhythmChartEditModel::makeSiblingMusicPath( "game/hub/resource/definitions/rhythm/stage1.music.xml" ).empty() ); // 채보가 아니다
+    SW_EXPECT_TRUE( RhythmChartEditModel::makeSiblingMusicPath( "" ).empty() );
+
+    CommandStack         modelStack{ kTestLimit };
+    RhythmChartEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kChartXML ) );
+    SW_EXPECT_FALSE( model.isPreviewActive() );
+    SW_EXPECT_FALSE( model.updatePreview().has_value() );
+    model.stopPreview();
+    SW_EXPECT_FALSE( model.isPreviewActive() );
 }
 
 SW_TEST_FILE_END()

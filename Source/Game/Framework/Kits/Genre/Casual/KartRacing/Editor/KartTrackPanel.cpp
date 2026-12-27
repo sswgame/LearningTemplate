@@ -673,13 +673,13 @@ namespace sw::editor
         // 나머지 칸은 런타임 정의의 반사 칸 줄이다 — 정의에 칸을 더하면 줄이 생긴다(체크포인트는 `at` 하나라 줄이 없다)
         if ( _selectedMarker.has_value() )
         {
-            const optional<KartFieldSource> params = _model.findMarkerParams( track, *_selectedMarker );
+            const optional<CatalogFieldSource> params = _model.findMarkerParams( track, *_selectedMarker );
             if ( params.has_value() )
                 drawFieldRows( "markerValue", params->_element, *params->_pType, params->_pValue );
         }
         else if ( _selectedSurface.has_value() )
         {
-            const optional<KartFieldSource> params = _model.findSurfaceParams( track, *_selectedSurface );
+            const optional<CatalogFieldSource> params = _model.findSurfaceParams( track, *_selectedSurface );
             if ( params.has_value() )
                 drawFieldRows( "surfaceValue", params->_element, *params->_pType, params->_pValue );
         }

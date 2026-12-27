@@ -184,9 +184,10 @@ namespace sw
 
         /**
          * @brief 적응형 음악을 시작합니다. 시작 구간부터 재생하고, 재생 중인 음악은 @p fadeSeconds 동안 줄입니다. 레이어 클립의 디코드를 요청해 둡니다.
+         * @param startOffset 시작 구간 안으로 이만큼 들어간 자리부터 냅니다(`AudioMusicPlayer::start` 의 한계 그대로 — 음악 시계가 흐른 만큼까지). 0 이하는 구간의 처음이다.
          * @return 음악의 재생 id 입니다. 구간이 바뀌어도 같습니다. 설명자가 nullptr 이거나 검사(`AudioMusicDef::validate`)를 통과하지 못하면 0 을 반환합니다.
          */
-        SoundPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds );
+        SoundPlayingID startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds, Duration startOffset = Duration::zero() );
         /** @brief 구간을 바꿉니다. 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에서 샘플 단위로 바꾸고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
         void setMusicSegment( const hashed_string& segment );
         /** @brief 음악을 @p fadeSeconds 동안 줄여 멈춥니다. */
@@ -352,6 +353,7 @@ namespace sw
             uint64                              _seed{ 0 };     ///< SetRandomSeed
             float32                             _value{ 0.0f }; ///< 볼륨, 파라미터, 세기 값이다.
             Duration                            _fade{};        ///< Stop · StopEmitter · StartMusic · StopMusic 의 페이드 길이다(음수면 이벤트의 값).
+            Duration                            _startOffset{}; ///< StartMusic — 시작 구간 안으로 들어간 자리
             uint32                              _index{ 0 };    ///< 리스너 번호다.
             CommandKind                         _type{ CommandKind::PlayClip };
             bool                                _bFlag{ false }; ///< 음소거, 솔로, 일시정지 플래그다.

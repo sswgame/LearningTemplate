@@ -237,7 +237,7 @@ namespace sw::editor
         return pTrack != nullptr && marker < pTrack->_listMarker.size() && removeElement( pTrack->_listMarker[marker]._element );
     }
 
-    optional<KartFieldSource> KartTrackEditModel::findMarkerParams( uint32 track, uint32 marker ) const
+    optional<CatalogFieldSource> KartTrackEditModel::findMarkerParams( uint32 track, uint32 marker ) const
     {
         using Internal             = KartTrackEditModelInternal;
         const KartTrackRow* pTrack = findTrack( track );
@@ -251,12 +251,12 @@ namespace sw::editor
             const void* pValue = kindRow._pFindValue( _catalog.getAt( track ), row._index );
             if ( pValue == nullptr )
                 return nullopt;
-            return KartFieldSource{ kindRow._pFindType(), pValue, row._element };
+            return CatalogFieldSource{ kindRow._pFindType(), pValue, row._element };
         }
         return nullopt;
     }
 
-    optional<KartFieldSource> KartTrackEditModel::findSurfaceParams( uint32 track, uint32 surface ) const
+    optional<CatalogFieldSource> KartTrackEditModel::findSurfaceParams( uint32 track, uint32 surface ) const
     {
         const KartTrackRow* pTrack = findTrack( track );
         if ( pTrack == nullptr || surface >= pTrack->_listSurface.size() )
@@ -265,7 +265,7 @@ namespace sw::editor
         const KartSurfaceZoneDef* pZone = VectorUtil::findAt( _catalog.getAt( track )._listSurfaceZone, static_cast<int32>( row._zone ) );
         if ( pZone == nullptr )
             return nullopt;
-        return KartFieldSource{ KartSurfaceZoneDef::StaticType(), pZone, row._element };
+        return CatalogFieldSource{ KartSurfaceZoneDef::StaticType(), pZone, row._element };
     }
 
     optional<uint32> KartTrackEditModel::addSurface( uint32 track, float32 at, float32 length )

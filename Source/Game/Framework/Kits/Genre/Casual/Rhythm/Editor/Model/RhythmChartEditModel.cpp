@@ -2,7 +2,19 @@
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Editor/Model/RhythmChartEditModel.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
+
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+
+#include "Engine/Audio/AudioEngine.h"
+#include "Engine/Audio/AudioSubsystem.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
+#include "Engine/Data/Content/AssetID.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -18,6 +30,56 @@ namespace sw::editor
 
             /** @brief 두 박을 같은 자리로 보는 차이입니다 — 셋잇단(1/3 박)처럼 float 로 딱 떨어지지 않는 맞춤 걸음의 오차보다 크고 가장 잔 걸음(1/8 박)보다 훨씬 작다. */
             static constexpr float32 kBeatTolerance = MathUtil::kCoarseEpsilon;
+
+            /**
+             * @brief 빠르기 표지 종류 하나의 반사 정의와 새 표지에 적을 값입니다. 행은 이 표의 차례(종류 순)로 선다.
+             * @details 런타임 채보는 변속 · 정지를 박 → 초 표(`RhythmTimingPoint`)로 적분해 두고 정의 값을 들지 않는다. 세 정의의 칸은 모두 수라
+             *          적지 않은 칸이 읽는 값은 정의의 기본 인스턴스와 같다 — 반사 칸 줄은 그것을 읽는다.
+             */
+            struct TimingKindRow
+            {
+                using TypeFunction     = const TypeInfo* ( * )();
+                using DefaultsFunction = const void* ( * )();
+                using ValueFunction    = float32 ( * )( const RhythmChart& chart, float32 beat );
+
+                RhythmTimingKind _kind;
+                TypeFunction     _pFindType;
+                DefaultsFunction _pFindDefaults;
+                const utf8*      _pValueAttribute; ///< 새 표지에 함께 적는 칸(필수 칸). 없으면 nullptr
+                ValueFunction    _pComputeValue;   ///< 그 칸의 값 — 놓는 것만으로 곡이 바뀌지 않는 값
+            };
+
+            template <typename TDef>
+            static const void* findDefaults()
+            {
+                static const TDef s_defaults{};
+                return &s_defaults;
+            }
+
+            /** @brief 박 @p beat 의 지금 빠르기입니다 — 새 변속 표지가 적어도 곡이 그대로다. */
+            static float32 computeBpm( const RhythmChart& chart, float32 beat ) { return chart.findBpmAt( beat ); }
+            /** @brief 박 @p beat 의 한 박 길이(초)입니다 — 새 정지 표지의 처음 길이. */
+            static float32 computeNewStopValue( const RhythmChart& chart, float32 beat ) { return static_cast<float32>( constant::time::kSecondsPerMinute ) / chart.findBpmAt( beat ); }
+
+            static span<const TimingKindRow> getTimingKindRows()
+            {
+                static constexpr TimingKindRow kArrTimingKind[] = {
+                    {    RhythmTimingKind::Bpm,     &RhythmBpmChange::StaticType,     &findDefaults<RhythmBpmChange>,     "bpm",          &computeBpm},
+                    {   RhythmTimingKind::Stop,          &RhythmStop::StaticType,          &findDefaults<RhythmStop>, "seconds", &computeNewStopValue},
+                    {RhythmTimingKind::Measure, &RhythmMeasureChange::StaticType, &findDefaults<RhythmMeasureChange>,   nullptr,              nullptr},
+                };
+                return span<const TimingKindRow>( kArrTimingKind );
+            }
+
+            static const TimingKindRow* findTimingKindRow( RhythmTimingKind kind )
+            {
+                for ( const TimingKindRow& kindRow : getTimingKindRows() )
+                {
+                    if ( kindRow._kind == kind )
+                        return &kindRow;
+                }
+                return nullptr;
+            }
 
             /** @brief 노트 @p note 가 박 @p beat 를 차지하면 true 입니다(롱노트는 끝 박까지 — 로더가 끝 박에서 시작하는 노트를 겹친다고 본다). */
             static bool isCovering( const RhythmNoteRow& note, float32 beat ) { return note._beat - kBeatTolerance <= beat && beat <= note._endBeat + kBeatTolerance; }
@@ -46,6 +108,9 @@ namespace sw::editor
         : CatalogDomainEditModel{ stack, RhythmChart::kAssetType, std::move( readInteraction ) }
         , _chart{}
         , _listNote{}
+        , _listTiming{}
+        , _bPreviewActive{ SW_FALSE }
+        , _bPreviewHeard{ SW_FALSE }
     {
     }
 
@@ -58,10 +123,21 @@ namespace sw::editor
     {
         using Internal = RhythmChartEditModelInternal;
         _listNote.clear();
+        _listTiming.clear();
         if ( isRuntimeLoaded() == false )
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listElement;
+        for ( const Internal::TimingKindRow& kindRow : Internal::getTimingKindRows() )
+        {
+            collectChildren( parsed.getRootIndex(), getEnumName( kindRow._kind ), listElement );
+            for ( const int32 element : listElement )
+            {
+                const optional<float32> beat = findNumber( parsed.getElement( element ), Internal::kBeatAttribute );
+                if ( beat.has_value() )
+                    _listTiming.push_back( RhythmTimingRow{ *beat, element, kindRow._kind } ); // 로더가 읽은 문서라 `beat` 는 있다(Required)
+            }
+        }
         collectChildren( parsed.getRootIndex(), Internal::kNoteElement, listElement );
         _listNote.reserve( listElement.size() );
         for ( const int32 element : listElement )
@@ -179,5 +255,119 @@ namespace sw::editor
         if ( bLong )
             return setAttributes( row._element, { makeNumber( Internal::kEndBeatAttribute, row._beat + kNewLongNoteBeats ) } );
         return removeAttribute( row._element, Internal::kEndBeatAttribute );
+    }
+
+    uint32 RhythmChartEditModel::getTimingKindCount()
+    {
+        return static_cast<uint32>( RhythmChartEditModelInternal::getTimingKindRows().size() );
+    }
+
+    RhythmTimingKind RhythmChartEditModel::getTimingKindAt( uint32 index )
+    {
+        return RhythmChartEditModelInternal::getTimingKindRows()[index]._kind;
+    }
+
+    optional<uint32> RhythmChartEditModel::addTiming( RhythmTimingKind kind, float32 beat )
+    {
+        using Internal                                = RhythmChartEditModelInternal;
+        const Internal::TimingKindRow* const pKindRow = Internal::findTimingKindRow( kind );
+        const bool                           bInChart = isRuntimeLoaded() && beat >= 0.0f;
+        if ( pKindRow == nullptr || bInChart == false )
+            return nullopt;
+        vector<CatalogXMLNewAttribute> listAttribute;
+        listAttribute.push_back( makeNumber( Internal::kBeatAttribute, beat ) );
+        if ( pKindRow->_pValueAttribute != nullptr )
+            listAttribute.push_back( makeNumber( pKindRow->_pValueAttribute, pKindRow->_pComputeValue( _chart, beat ) ) );
+        if ( addElement( getDocument().getParsed().getRootIndex(), getEnumName( kind ), listAttribute ) == false )
+            return nullopt;
+        // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
+        for ( uint32 timing = static_cast<uint32>( _listTiming.size() ); timing > 0; --timing )
+        {
+            if ( _listTiming[timing - 1]._kind == kind )
+                return timing - 1;
+        }
+        return nullopt;
+    }
+
+    bool RhythmChartEditModel::removeTiming( uint32 timing )
+    {
+        return timing < _listTiming.size() && removeElement( _listTiming[timing]._element );
+    }
+
+    bool RhythmChartEditModel::moveTiming( uint32 timing, float32 deltaBeat )
+    {
+        if ( timing >= _listTiming.size() )
+            return false;
+        const RhythmTimingRow& row  = _listTiming[timing];
+        const float32          beat = MathUtil::max( 0.0f, row._beat + deltaBeat );
+        return beat != row._beat && setAttributes( row._element, { makeNumber( RhythmChartEditModelInternal::kBeatAttribute, beat ) } );
+    }
+
+    optional<CatalogFieldSource> RhythmChartEditModel::findTimingParams( uint32 timing ) const
+    {
+        using Internal = RhythmChartEditModelInternal;
+        if ( timing >= _listTiming.size() )
+            return nullopt;
+        const Internal::TimingKindRow* const pKindRow = Internal::findTimingKindRow( _listTiming[timing]._kind );
+        if ( pKindRow == nullptr )
+            return nullopt;
+        return CatalogFieldSource{ pKindRow->_pFindType(), pKindRow->_pFindDefaults(), _listTiming[timing]._element };
+    }
+
+    string RhythmChartEditModel::makeSiblingMusicPath( string_view chartPath )
+    {
+        const string_view chartSuffix = RhythmChart::kArrAssetSuffix[0]._text;
+        if ( StringUtil::endsWith( chartPath, chartSuffix, TextCase::IgnoreCase ) == false )
+            return {};
+        string musicPath( chartPath.substr( 0, chartPath.size() - chartSuffix.size() ) );
+        musicPath += AudioMusicAsset::kExtension;
+        return musicPath;
+    }
+
+    bool RhythmChartEditModel::startPreview( string_view musicPath, float32 fromBeat )
+    {
+        AudioSubsystem* const pAudio = editor::findSubsystem<AudioSubsystem>();
+        const bool            bReady = pAudio != nullptr && pAudio->isInitialized() && isRuntimeLoaded();
+        if ( bReady == false || musicPath.empty() )
+            return false;
+        // 같은 곡이 나고 있어도 새 자리에서 다시 낸다(`playAdaptiveMusic` 은 나고 있는 곡의 자리를 옮기지 않는다)
+        pAudio->stopMusic();
+        const float32 seconds = MathUtil::max( 0.0f, _chart.convertBeatToSeconds( fromBeat ) );
+        _bPreviewActive       = pAudio->playAdaptiveMusic( AssetID{ musicPath }, Duration::fromSeconds( seconds ) ) ? SW_TRUE : SW_FALSE;
+        _bPreviewHeard        = SW_FALSE;
+        return _bPreviewActive == SW_TRUE;
+    }
+
+    void RhythmChartEditModel::stopPreview()
+    {
+        if ( _bPreviewActive == SW_FALSE )
+            return;
+        _bPreviewActive              = SW_FALSE;
+        AudioSubsystem* const pAudio = editor::findSubsystem<AudioSubsystem>();
+        if ( pAudio != nullptr && pAudio->isInitialized() )
+            pAudio->stopMusic();
+    }
+
+    optional<float32> RhythmChartEditModel::updatePreview()
+    {
+        if ( _bPreviewActive == SW_FALSE )
+            return nullopt;
+        AudioSubsystem* const pAudio = editor::findSubsystem<AudioSubsystem>();
+        if ( pAudio == nullptr || pAudio->isInitialized() == false )
+        {
+            _bPreviewActive = SW_FALSE;
+            return nullopt;
+        }
+        const AudioMusicStatus status   = pAudio->getEngine().getMusicStatus();
+        const bool             bFlowing = status._bPlaying && status._tempo > 0.0f;
+        if ( bFlowing == false )
+        {
+            if ( _bPreviewHeard == SW_TRUE )
+                _bPreviewActive = SW_FALSE; // 흐르던 곡이 끝났다. 아직 흐른 적이 없으면 시작 명령이 오디오 스레드에 닿기 전이다
+            return nullopt;
+        }
+        _bPreviewHeard        = SW_TRUE;
+        const float64 seconds = status._beat * static_cast<float64>( constant::time::kSecondsPerMinute ) / static_cast<float64>( status._tempo );
+        return _chart.convertSecondsToBeat( static_cast<float32>( seconds ) );
     }
 } // namespace sw::editor

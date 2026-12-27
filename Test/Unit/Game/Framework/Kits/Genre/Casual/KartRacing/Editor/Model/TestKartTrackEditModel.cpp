@@ -195,7 +195,7 @@ SW_TEST_CASE( KartTrackEditModelTest, FieldRowsEditOffsetPadSizeSurfacePropertie
     vector<CatalogFieldRow> listRow;
 
     // 아이템 상자(표지 1)의 옆 비킴
-    const optional<KartFieldSource> box = model.findMarkerParams( kSquare, 1 );
+    const optional<CatalogFieldSource> box = model.findMarkerParams( kSquare, 1 );
     SW_REQUIRE_TRUE( box.has_value() );
     model.collectFieldRows( box->_element, *box->_pType, box->_pValue, listRow );
     const CatalogFieldRow* pOffset = findFieldRow( listRow, "offset" );
@@ -213,7 +213,7 @@ SW_TEST_CASE( KartTrackEditModelTest, FieldRowsEditOffsetPadSizeSurfacePropertie
     // 부스트 패드의 크기 — 적지 않은 칸은 정의의 기본값이 보이고, 음수 폭은 로더가 거절한다
     const optional<uint32> pad = model.addMarker( kSquare, KartMarkerKind::BoostPad, 0.4f );
     SW_REQUIRE_TRUE( pad.has_value() );
-    const optional<KartFieldSource> padParams = model.findMarkerParams( kSquare, *pad );
+    const optional<CatalogFieldSource> padParams = model.findMarkerParams( kSquare, *pad );
     SW_REQUIRE_TRUE( padParams.has_value() );
     model.collectFieldRows( padParams->_element, *padParams->_pType, padParams->_pValue, listRow );
     const CatalogFieldRow* pWidth = findFieldRow( listRow, "width" );
@@ -230,7 +230,7 @@ SW_TEST_CASE( KartTrackEditModelTest, FieldRowsEditOffsetPadSizeSurfacePropertie
     SW_EXPECT_NEAR( 6.0f, model.getCatalog().getAt( kSquare )._listBoostPad[0]._width, kTolerance );
 
     // 노면 구간의 성질 — 종류는 열거형 줄이다
-    const optional<KartFieldSource> surface = model.findSurfaceParams( kSquare, 0 );
+    const optional<CatalogFieldSource> surface = model.findSurfaceParams( kSquare, 0 );
     SW_REQUIRE_TRUE( surface.has_value() );
     model.collectFieldRows( surface->_element, *surface->_pType, surface->_pValue, listRow );
     const CatalogFieldRow* pScale = findFieldRow( listRow, "scale" );
@@ -279,7 +279,7 @@ SW_TEST_CASE( KartTrackEditModelTest, SurfacesAreAddedAndRemoved )
     KartTrackEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kZoneXML ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.findTrack( 0 )->_listSurface.size() ); // 씬 길 구간은 행이 아니다
-    const optional<KartFieldSource> first = model.findSurfaceParams( 0, 0 );
+    const optional<CatalogFieldSource> first = model.findSurfaceParams( 0, 0 );
     SW_REQUIRE_TRUE( first.has_value() );
     SW_EXPECT_NEAR( 0.6f, static_cast<const KartSurfaceZoneDef*>( first->_pValue )->_speedScale, kTolerance ); // 앞의 씬 길 구간(0.3)이 아니다
 

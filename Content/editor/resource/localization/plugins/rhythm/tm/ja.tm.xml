@@ -1,18 +1,26 @@
 <TranslationMemory culture="ja">
 	<entries>
+		<entry source="Adaptive music file (*.music.xml) played by Listen; starts as the file next to the chart with the same name. Not saved in the chart."
+		       text="「聴く」が再生するアダプティブ音楽ファイル(*.music.xml)です。初期値は譜面の隣の同名ファイルで、譜面には保存しません。" />
 		<entry source="Click a lane to place a note; click a note to select it and drag it to move."
 		       text="レーンをクリックするとノートを配置します。ノートをクリックで選択し、ドラッグで移動します。" />
 		<entry source="Fraction of a beat that placed and dragged notes snap to (1/3 and 1/6 are triplets)"
 		       text="配置・ドラッグするノートがスナップする拍の分数です(1/3 と 1/6 は三連符)" />
 		<entry source="Judgments" text="判定" />
 		<entry source="Length" text="長さ" />
+		<entry source="Listen from here" text="ここから聴く" />
 		<entry source="Long note" text="ロングノートに" />
 		<entry source="Long notes" text="ロングノート" />
+		<entry source="Music" text="音楽" />
 		<entry source="Notes" text="ノート" />
 		<entry source="Open a rhythm chart (*.chart.xml) with Open... to place its notes."
 		       text="Open... でリズム譜面(*.chart.xml)を開くとノートを配置できます。" />
+		<entry source="Remove marker" text="マーカーを削除" />
 		<entry source="Remove note" text="ノートを削除" />
 		<entry source="Snap" text="スナップ" />
+		<entry source="Stop" text="停止" />
 		<entry source="Tap note" text="タップノートに" />
+		<entry source="The music could not be played - check the music path and the audio device."
+		       text="音楽を再生できません — 音楽のパスとオーディオデバイスを確認してください。" />
 	</entries>
 </TranslationMemory>
