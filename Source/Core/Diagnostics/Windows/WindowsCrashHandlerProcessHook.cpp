@@ -243,12 +243,13 @@ namespace sw
             /**
              * @brief (폴트 스레드에서) 크래시를 보고 스레드에 맡기고, 보고가 나아가는 동안 기다립니다.
              * @param pPlatformContext 있으면 그 지점부터 스택을 따라갑니다(Windows 는 CONTEXT*). nullptr 이면 현재 스레드의 스택을 캡처합니다.
+             * @return 이 호출이 보고를 남겼으면 true 입니다. 보고 스레드 자신이 죽었거나 보고 차례를 잡지 못했으면(다른 스레드가 보고 중 · 같은 스레드가 보고하다 또 죽음) false 입니다.
              */
-            static void reportCrash( CrashHandler& handler, const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, EXCEPTION_POINTERS* pExceptionInfo )
+            [[nodiscard]] static bool reportCrash( CrashHandler& handler, const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, EXCEPTION_POINTERS* pExceptionInfo )
             {
                 // 보고 스레드 자신이 보고하다 죽었다. 더 할 수 있는 것이 없다. 폴트 스레드는 진척이 멈추면 스스로 끝난다.
                 if ( s_reportThreadID != 0 && GetCurrentThreadId() == s_reportThreadID )
-                    return;
+                    return false;
 
                 // 다른 스레드가 보고 중이면 그 차례가 놓일 때 깬다. 세대를 먼저 읽고 차례를 다시 보므로, 그 사이에 놓이면 세대가 올라 아래 대기가 바로 돌아온다.
                 if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []()
@@ -257,7 +258,7 @@ namespace sw
                     if ( CrashHandlerProcessHook::isReportClaimed() )
                         (void)Futex::waitFor( s_reportReleaseEpoch, epoch, kReportWaitStepMilliseconds );
                 } ) == false )
-                    return;
+                    return false;
 
                 PendingCrash crash{};
                 crash._pHandler         = &handler;
@@ -310,6 +311,7 @@ namespace sw
                 CrashHandlerProcessHook::releaseReport();
                 s_reportReleaseEpoch.fetch_add( 1 );
                 Futex::wakeAll( s_reportReleaseEpoch ); // 차례를 기다리던 다른 폴트 스레드를 깨운다
+                return true;
             }
 
             /** @brief 예외 코드를 사람이 읽을 수 있는 이름으로 바꿉니다. */
@@ -403,7 +405,14 @@ namespace sw
                 return describeAccessViolation( *pRecord, crash._pReason, hThread, crash._faultThreadID );
             }
 
-            /** @brief 처리되지 않은 SEH 예외 필터입니다. 가장 안쪽 처리기가 보고하고, 이전 필터가 있으면 넘깁니다. */
+            /**
+             * @brief 처리되지 않은 SEH 예외 필터입니다. 가장 안쪽 처리기가 보고를 남기면 `EXCEPTION_EXECUTE_HANDLER` 로 끝내고, 남기지 못했을 때만 이전 필터로 넘깁니다.
+             * @details 이전 필터(CRT 의 것)는 `EXCEPTION_CONTINUE_SEARCH` 로 답하고, 그러면 OS 가 Windows 오류 보고(WER)로 같은 크래시를 한 번 더 덤프한다.
+             *          그동안 죽는 프로세스가 붙들려 띄운 쪽이 기다린다(이벤트 로그의 오류 → WER 보고 간격: 덜 바쁠 때 4~7 초, 검증이 겹쳐 돌 때 26~54 초).
+             *          제 보고를 쓴 처리기가 OS 보고로 넘기지 않는 것은 언리얼(`ReportCrash`) · Breakpad 와 같다.
+             *          출처: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-setunhandledexceptionfilter
+             *          (`EXCEPTION_CONTINUE_SEARCH`: "Proceed with normal execution of UnhandledExceptionFilter. That means obeying the SetErrorMode flags, or invoking the Application Error pop-up message box.")
+             */
             static LONG WINAPI onUnhandledException( EXCEPTION_POINTERS* pInfo )
             {
                 const void* pFaultAddress = nullptr;
@@ -414,9 +423,10 @@ namespace sw
                     pFaultAddress = pInfo->ExceptionRecord->ExceptionAddress;
                     // 접근 위반의 자세한 이유는 여기서 만들지 않는다 — 보고 스레드가 덤프 뒤에 만든다(describeAccessViolation 설명).
                 }
-                CrashHandler* const pHandler = CrashHandlerProcessHook::findInstalled();
-                if ( pHandler != nullptr )
-                    reportCrash( *pHandler, pReason, pFaultAddress, ( pInfo != nullptr ) ? pInfo->ContextRecord : nullptr, pInfo );
+                CrashHandler* const pHandler  = CrashHandlerProcessHook::findInstalled();
+                const bool          bReported = pHandler != nullptr && reportCrash( *pHandler, pReason, pFaultAddress, ( pInfo != nullptr ) ? pInfo->ContextRecord : nullptr, pInfo );
+                if ( bReported )
+                    return EXCEPTION_EXECUTE_HANDLER;
 
                 if ( s_pPreviousFilter != nullptr )
                     return s_pPreviousFilter( pInfo );
