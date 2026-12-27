@@ -10,6 +10,7 @@
 
 namespace sw
 {
+    inline constexpr uint32 kPoolAllocatorDefaultBlocksPerChunk = 1024;
     /**
      * @class PoolAllocator
      * @brief 같은 크기의 메모리 블록을 빠르게 할당 · 해제하는 풀 할당자입니다.
@@ -32,7 +33,7 @@ namespace sw
          * @param alignment 블록 정렬(2 의 거듭제곱). `kMinAlignment` 보다 작으면 그 값이다. 청크 헤더와 기반 할당도 이 정렬로 맞춘다(`alignas( 32 )` 컴포넌트 · AVX 타입).
          * @details 늘 잠근다. 잠그지 않는 선택은 테스트만 썼고, 다툼 없는 스핀 잠금은 원자 연산 하나라 따로 둘 까닭이 없다.
          */
-        PoolAllocator( size_t blockSize, MemoryTag memoryTag, uint32 blocksPerChunk = 1024, size_t alignment = kMinAlignment );
+        PoolAllocator( size_t blockSize, MemoryTag memoryTag, uint32 blocksPerChunk = kPoolAllocatorDefaultBlocksPerChunk, size_t alignment = kMinAlignment );
         /** @brief 소유한 청크를 모두 해제합니다. */
         ~PoolAllocator();
 
@@ -112,7 +113,7 @@ namespace sw
     {
     public:
         /** @param memoryTag 청크를 세는 용도입니다(`PoolAllocator` 생성자와 같다). */
-        explicit TypedPoolAllocator( MemoryTag memoryTag, uint32 blocksPerChunk = 1024 )
+        explicit TypedPoolAllocator( MemoryTag memoryTag, uint32 blocksPerChunk = kPoolAllocatorDefaultBlocksPerChunk )
             : _pool{ sizeof( T ), memoryTag, blocksPerChunk, alignof( T ) }
         {
         }

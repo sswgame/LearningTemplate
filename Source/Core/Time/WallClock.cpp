@@ -11,6 +11,8 @@ namespace sw
     {
         struct WallClockInternal
         {
+            static constexpr int32 kCalendarYearBase = 1900; ///< `tm_year` 는 1900 년부터 센다
+
             static constexpr uint32 kYearDigitCount  = 4;
             static constexpr uint32 kFieldDigitCount = 2; ///< 월 · 일 · 시 · 분 · 초
             static constexpr uint32 kDecimalBase     = 10;
@@ -77,7 +79,7 @@ namespace sw
 #endif
         if ( bConverted == false )
             return false;
-        outCalendar._year   = calendar.tm_year + 1900;
+        outCalendar._year   = calendar.tm_year + WallClockInternal::kCalendarYearBase;
         outCalendar._month  = calendar.tm_mon + 1;
         outCalendar._day    = calendar.tm_mday;
         outCalendar._hour   = calendar.tm_hour;

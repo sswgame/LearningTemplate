@@ -157,6 +157,7 @@ namespace sw
     /** @brief 디스크 I/O 를 하는 정적 함수 묶음입니다. */
     struct SW_API FileUtil
     {
+        static constexpr uint32 kDefaultUniquePathAttempts = 1000; ///< `reserveUniquePath` 가 번호를 붙여 보는 횟수의 기본값
 
         /** @brief rootDir 기준 상대 경로를 만듭니다. */
         [[nodiscard]] static bool makeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult );
@@ -202,7 +203,7 @@ namespace sw
          *          지운 이름은 바로 다시 나간다(가장 작은 빈 번호). 잡은 이름에 딸린 항목을 옆에 더 두는 쪽은 그 항목을 다 지울 때까지 잡은 항목을 남긴다.
          *          부모 폴더는 만든다. @p maxAttempt 개를 다 써도 못 잡거나 쓰기 게이트가 막으면 이유를 남기고 빈 경로입니다.
          */
-        [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, FileEntryKind kind, uint32 maxAttempt = 1000, string_view numberSeparator = "-" );
+        [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, FileEntryKind kind, uint32 maxAttempt = kDefaultUniquePathAttempts, string_view numberSeparator = "-" );
         /**
          * @brief `reserveUniquePath` 가 지은 두 이름의 차례입니다. @p left 가 앞이면 true 입니다.
          * @details 숫자 묶음은 수로, 나머지는 글자로 견준다(자연 순서) — 꼬리 번호 `-10` 이 `-9` 뒤이고, 꼬리 없는 이름이 `-2` 앞이다. 0 을 채운 시각 줄기(`yyyyMMdd-HHmmss`)는 글자 순과 같다.

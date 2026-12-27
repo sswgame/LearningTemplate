@@ -17,6 +17,8 @@ namespace sw
 {
     namespace
     {
+        [[maybe_unused]] constexpr uint32 kLongCaptureReserveLimit = 65536; ///< 긴 캡처가 처음에 잡아 두는 사건 수의 상한
+
         /**
          * @brief 이 스레드가 마지막으로 쓴 타임라인의 버퍼입니다. 맞는지는 타임라인 쪽 표로 확인한다 — 타임라인 주소 · 슬롯 · 버퍼가 모두 같고 그 버퍼의 주인이 이 스레드여야 쓴다.
          * @details 프로세스 고유 세대 번호(전역 발급기)로 가리지 않는다: 지워진 타임라인 자리에 새 타임라인이 서도 새 표의 그 슬롯에는 낡은 버퍼 주소가 없거나 다른 스레드의 버퍼다.
@@ -206,7 +208,7 @@ namespace sw
                 return;
             pBuffer->_listLong.clear();
             pBuffer->_longEpoch = epoch;
-            pBuffer->_listLong.reserve( MathUtil::min<uint32>( limit, 65536 ) );
+            pBuffer->_listLong.reserve( MathUtil::min<uint32>( limit, kLongCaptureReserveLimit ) );
         } );
 #endif
     }

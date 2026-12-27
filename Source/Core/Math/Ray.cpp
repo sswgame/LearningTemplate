@@ -11,6 +11,8 @@ namespace sw
     {
         struct RayInternal
         {
+            static constexpr float32 kAxisParallelEpsilon = 1.0e-8f; ///< 광선이 축과 나란하면 옆면과 만나지 않는다
+
             /** @brief 삼각형 무게중심 경계의 여유입니다 — 공유 모서리를 정확히 지나는 광선이 양쪽 다 빗나가지 않게 합니다. */
             static constexpr float32 kBarycentricSlack = 1.0e-5f;
             /** @brief 이보다 작은 행렬식은 광선이 삼각형 면과 나란한 것으로 봅니다. */
@@ -64,7 +66,7 @@ namespace sw
         const float3  directionPerp = ray._direction - unitAxis * ray._direction.dot( unitAxis );
         const float3  originPerp    = fromStart - unitAxis * fromStart.dot( unitAxis );
         const float32 quadA         = directionPerp.dot( directionPerp );
-        if ( quadA > 1.0e-8f )
+        if ( quadA > RayInternal::kAxisParallelEpsilon )
         {
             const float32 quadB        = 2.0f * originPerp.dot( directionPerp );
             const float32 quadC        = originPerp.dot( originPerp ) - radiusSquare;

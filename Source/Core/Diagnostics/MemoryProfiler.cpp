@@ -45,6 +45,8 @@ namespace sw
     {
         struct MemoryProfilerInternal
         {
+            static constexpr int32 kCallStackStatsReserveSlack = 16; ///< 묶는 동안 새로 생기는 스택 몫
+
             /**
              * @brief 칸의 합(부호 있음)을 살아 있는 양으로 읽습니다. 0 아래는 0 입니다.
              * @details 해제는 센 블록만 오므로(블록 헤더의 기록기 번호) 끝난 합은 0 아래로 가지 않습니다. 다만 칸을 차례로 읽는 동안 다른
@@ -644,7 +646,7 @@ namespace sw
                 if ( pOutListNewlyExceeded != nullptr )
                     pOutListNewlyExceeded->push_back( static_cast<MemoryTag>( tagIndex ) );
                 SW_LOG_WARNING_ID( "MemoryProfiler.OverBudget", "[MemoryBudget] %# is over budget: %# KB live (peak %# KB) > %# KB budget", kArrMemoryTagName[tagIndex],
-                                   liveBytes / 1024, summary._peakAllocatedBytes.load( std::memory_order_relaxed ) / 1024, budget / 1024 );
+                                   liveBytes / constant::memory::kBytesPerKilobyte, summary._peakAllocatedBytes.load( std::memory_order_relaxed ) / constant::memory::kBytesPerKilobyte, budget / constant::memory::kBytesPerKilobyte );
             }
             else if ( bWasOver && liveBytes * constant::ratio::kPercent<uint64> < budget * MemoryProfilerInternal::kBudgetRearmPercent )
             {
@@ -682,7 +684,7 @@ namespace sw
             entryCount = _mapCallStackStats.size();
         }
         vector<CallStackAllocationStats> listResult;
-        listResult.reserve( entryCount + entryCount / 4 + 16 );
+        listResult.reserve( entryCount + entryCount / 4 + MemoryProfilerInternal::kCallStackStatsReserveSlack );
 
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };

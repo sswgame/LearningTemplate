@@ -73,6 +73,8 @@ namespace sw
      */
     struct FixedStepTimer
     {
+        static constexpr float32 kStepToleranceRatio = 1.0e-5f; ///< 누적 오차로 한 걸음이 밀리지 않게 보는 여유(걸음 길이 대비)
+
         constexpr FixedStepTimer() = default;
         constexpr FixedStepTimer( float32 step, float32 maxFrameTime )
             : _step{ step }
@@ -150,7 +152,7 @@ namespace sw
             if ( bPositive == false )
                 return FixedStepRange( getStep(), 0 );
             _accumulator += MathUtil::min( deltaTime, _maxFrameTime ) * timeScale;
-            const float32 tolerance = _step * 1.0e-5f;
+            const float32 tolerance = _step * kStepToleranceRatio;
             int32         stepCount = 0;
             while ( stepCount < maxStepCount && _accumulator + tolerance >= _step )
             {

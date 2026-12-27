@@ -36,6 +36,11 @@ namespace sw
     #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     namespace
     {
+        constexpr int32 kMaxDescriptorScan                 = 65536; ///< 닫을 기술자를 훑는 범위의 상한
+        constexpr int32 kExecFailedExitCode                = 127;   ///< exec 에 실패한 자식의 종료 코드(POSIX 셸 관례)
+        constexpr int32 kPosixSignalExitCodeBase           = 128;   ///< 시그널로 끝난 프로세스의 종료 코드는 128 + 시그널 번호다(POSIX 셸 관례)
+        constexpr int32 kPosixInputPollTimeoutMilliseconds = 100;   ///< 멈춤 요청을 다시 보는 간격
+
         /** @brief 파이프 서술자를 `Process` 의 `void*` 칸(`_pStdOutRead` · `_pStdInWrite`)에 담는 값입니다. 서술자 + 1 이라 0(nullptr)은 "없음" 이다. */
         void* encodeDescriptor( int32 descriptor )
         {
@@ -67,7 +72,7 @@ namespace sw
         int32 getDescriptorLimit()
         {
             const int64 openMax = static_cast<int64>( sysconf( _SC_OPEN_MAX ) );
-            return ( openMax <= 0 || openMax > 65536 ) ? 65536 : static_cast<int32>( openMax );
+            return ( openMax <= 0 || openMax > kMaxDescriptorScan ) ? kMaxDescriptorScan : static_cast<int32>( openMax );
         }
 
         /**
@@ -116,7 +121,7 @@ namespace sw
                 (void)retryOnInterrupt( [&]()
                 { return write( errorFd, &errorCode, sizeof( errorCode ) ); } );
             }
-            _exit( 127 );
+            _exit( kExecFailedExitCode );
         }
 
         /**
@@ -137,7 +142,7 @@ namespace sw
             if ( WIFEXITED( status ) )
                 return static_cast<int32>( WEXITSTATUS( status ) );
             if ( WIFSIGNALED( status ) )
-                return 128 + static_cast<int32>( WTERMSIG( status ) );
+                return kPosixSignalExitCodeBase + static_cast<int32>( WTERMSIG( status ) );
             return nullopt;
         }
 
@@ -559,7 +564,7 @@ namespace sw
             {
                 (void)retryOnInterrupt( [&]()
                 { return write( arrPidFd[1], &grandchildPid, sizeof( grandchildPid ) ); } );
-                _exit( grandchildPid < 0 ? 127 : 0 );
+                _exit( grandchildPid < 0 ? kExecFailedExitCode : 0 );
             }
 
             const int32 nullFd = open( "/dev/null", O_RDWR );
@@ -769,7 +774,7 @@ namespace sw
 
     string Process::getHostName()
     {
-        utf8 arrBuffer[256]{};
+        utf8 arrBuffer[constant::buffer::kMax256]{};
         if ( ::gethostname( arrBuffer, sizeof( arrBuffer ) - 1 ) != 0 )
             return {};
         return string( arrBuffer );
@@ -878,10 +883,10 @@ namespace sw
             if ( stopToken.isStopRequested() )
                 return false;
             pollfd      descriptor{ STDIN_FILENO, POLLIN, 0 };
-            const int32 ready = poll( &descriptor, 1, 100 );
+            const int32 ready = poll( &descriptor, 1, kPosixInputPollTimeoutMilliseconds );
             if ( ready <= 0 )
                 continue; // 시한(멈춤 요청을 다시 본다) · EINTR
-            utf8          arrBuffer[512];
+            utf8          arrBuffer[constant::buffer::kMax512];
             const ssize_t count = read( STDIN_FILENO, arrBuffer, sizeof( arrBuffer ) );
             if ( count <= 0 )
             {

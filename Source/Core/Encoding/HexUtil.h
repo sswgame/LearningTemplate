@@ -17,12 +17,14 @@ namespace sw
     /** @brief 16진 쓰기 · 읽기 도우미입니다(전부 static). */
     struct SW_API HexUtil
     {
+        static constexpr uint32 kUint64HexDigits = 16; ///< 64 비트 값을 16진으로 적은 자릿수
+
         /** @brief @p pData 의 @p size 바이트를 바이트마다 두 글자로 @p inoutText 뒤에 붙입니다(앞 바이트가 먼저). */
         static void appendBytes( string& inoutText, const uint8* pData, size_t size, HexCase hexCase = HexCase::Lower );
         /** @brief `appendBytes` 를 새 글로 돌려줍니다. */
         [[nodiscard]] static string encodeBytes( const uint8* pData, size_t size, HexCase hexCase = HexCase::Lower );
         /** @brief @p value 를 큰 자리부터 @p digitCount 글자(1 ~ 16, 모자라면 0 채움)로 붙입니다. */
-        static void appendUint64( string& inoutText, uint64 value, uint32 digitCount = 16, HexCase hexCase = HexCase::Lower );
+        static void appendUint64( string& inoutText, uint64 value, uint32 digitCount = kUint64HexDigits, HexCase hexCase = HexCase::Lower );
         /** @brief 64 비트 값(해시 · 다이제스트)을 16 자리 소문자 글로 돌려줍니다. 읽는 짝은 `Hash::tryParseText` 입니다. */
         [[nodiscard]] static string encodeUint64( uint64 value );
         /** @brief @p value 를 앞 0 없이(적어도 @p minDigits 글자, 0 은 한 글자) 붙입니다. 값이 필요한 만큼만 쓰고 싶을 때(청크 크기 · 주소)의 짝입니다. */

@@ -22,6 +22,8 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kProcessSessionTextCapacity = 24;
+
         /**
          * @brief 인자 하나를 CommandLineToArgvW(= MSVC C 런타임) 규칙으로 인용해 붙입니다.
          * @details 공백 · 따옴표가 없으면 그대로 붙인다. 있으면 큰따옴표로 감싸고, 따옴표 앞의 역슬래시 n 개는 2n+1 개(따옴표를 글자로),
@@ -339,7 +341,7 @@ namespace sw
         /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
         struct ProcessSessionText
         {
-            utf8 _arrText[24]{};
+            utf8 _arrText[kProcessSessionTextCapacity]{};
         };
 
         /**

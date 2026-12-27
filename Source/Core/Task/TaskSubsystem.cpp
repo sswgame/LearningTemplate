@@ -23,6 +23,8 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32 kSpinCountPerClockCheck = 32; ///< 시계를 매번 보면 그것이 스핀 비용이다
+
         thread_local int32 t_currentWorkerIndex = constant::invalid_index::kInt32; ///< 현재 워커 스레드의 인덱스. 워커가 아니면 -1
         /**
          * @brief 스레드마다 하나인 태스크 관리 상태입니다. 정적 칸을 늘리지 않으려고 한 구조체로 모았습니다.
@@ -1682,7 +1684,7 @@ namespace sw
                 if ( _bStop.load( std::memory_order_relaxed ) )
                     break;
                 // 시계는 32번에 한 번만 확인한다. 매번 보면 그것 자체가 스핀 비용이다.
-                for ( uint32 spin = 0; spin < 32; ++spin )
+                for ( uint32 spin = 0; spin < kSpinCountPerClockCheck; ++spin )
                 {
                     ThreadUtil::pauseCPU();
                 }
@@ -1719,7 +1721,7 @@ namespace sw
             _idleWorkerMask.fetch_and( ~idleBit, std::memory_order_seq_cst );
         }
 
-        t_currentWorkerIndex = -1;
+        t_currentWorkerIndex = constant::invalid_index::kInt32;
     }
 
     SubsystemInitResult TaskSubsystem::initializeSubsystem()

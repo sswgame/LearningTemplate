@@ -28,6 +28,8 @@ namespace sw
      */
     struct DeterministicRandom32
     {
+        static constexpr float32 kUnit24Range = 16777216.0f; ///< 2 의 24 제곱 — float32 가 정확히 담는 정수의 끝
+
         /** @brief 씨앗을 주지 않은 수열의 시작 상태입니다. */
         static constexpr uint32 kDefaultSeed = RandomMix::kGoldenRatio32;
 
@@ -67,7 +69,7 @@ namespace sw
         }
 
         /** @brief @p value 의 위 24 비트로 만든 [0, 1) 실수입니다(float32 가 정확히 담는다). */
-        [[nodiscard]] static constexpr float32 toUnit24( uint32 value ) noexcept { return static_cast<float32>( value >> 8 ) * ( 1.0f / 16777216.0f ); }
+        [[nodiscard]] static constexpr float32 toUnit24( uint32 value ) noexcept { return static_cast<float32>( value >> 8 ) * ( 1.0f / kUnit24Range ); }
 
         /** @brief 지금 상태입니다. 0 이 아니고, 그대로 `setSeed` 에 넣으면 수열이 이어집니다. */
         [[nodiscard]] uint32 getState() const { return _state; }

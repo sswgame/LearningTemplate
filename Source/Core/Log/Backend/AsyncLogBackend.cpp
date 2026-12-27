@@ -49,12 +49,13 @@ namespace sw
          */
         struct LogDateCache
         {
-            int64 _unixSeconds{ -1 };
-            int32 _year{ 0 };
-            int32 _month{ 0 };
-            int32 _day{ 0 };
-            int32 _hour{ 0 };
-            utf8  _arrDate[LocalCalendarTime::kDisplayTextLength + 1]{};
+            static constexpr int64 kNoDateSecond = -1; ///< 아직 날짜를 푼 적이 없다
+            int64                  _unixSeconds{ kNoDateSecond };
+            int32                  _year{ 0 };
+            int32                  _month{ 0 };
+            int32                  _day{ 0 };
+            int32                  _hour{ 0 };
+            utf8                   _arrDate[LocalCalendarTime::kDisplayTextLength + 1]{};
         };
 
         thread_local LogDateCache t_logDateCache{};
@@ -106,9 +107,9 @@ namespace sw
             }
 
             /** @brief 시계 레이블(`Logger::setClockNumber` — 전용 서버의 틱, 리슨 호스트의 프레임)입니다. 남긴 순간 정하지 않았으면 빈 글입니다. */
-            static fixed_string<32> makeClockTag( const LogMetadata& metadata )
+            static fixed_string<constant::buffer::kMax32> makeClockTag( const LogMetadata& metadata )
             {
-                fixed_string<32> tickTag{};
+                fixed_string<constant::buffer::kMax32> tickTag{};
                 if ( metadata._bHasClock )
                     formatTruncated( tickTag, ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
                 return tickTag;
@@ -118,9 +119,9 @@ namespace sw
              * @brief 줄의 종류 id(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID`)를 본문 앞에 붙일 꼬리표 `[id:영역.사건] ` 로 만듭니다. id 가 없으면 빈 글입니다.
              * @details 자식 프로세스의 출력만 본 쪽(시나리오의 로그 게이트)도 허용 목록의 id 로 줄을 가릴 수 있게 한다. 줄 전체가 버퍼를 넘으면 `formatLine` 이 자른다.
              */
-            static fixed_string<128> makeIDTag( const utf8* pID )
+            static fixed_string<constant::buffer::kMax128> makeIDTag( const utf8* pID )
             {
-                fixed_string<128> idTag{};
+                fixed_string<constant::buffer::kMax128> idTag{};
                 if ( StringUtil::isNullOrEmpty( pID ) == false )
                     formatTruncated( idTag, "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
                 return idTag;
@@ -188,7 +189,7 @@ namespace sw
         , _onceClaims{}
         , _listOutput{}
         , _pFileOutput{ nullptr }
-        , _pQueue{ make_unique<ConcurrentQueue<LogRecord, 4096>>() }
+        , _pQueue{ make_unique<ConcurrentQueue<LogRecord, kQueueCapacity>>() }
         , _workerThread{}
         , _cv{}
         , _mutex{}
@@ -553,7 +554,7 @@ namespace sw
         // 문맥이 없으면 꼬리표가 빈 글이다.
         utf8 arrContextTag[LogContext::kMaxTagSize];
         (void)event._metadata._context.formatTag( arrContextTag, LogContext::kMaxTagSize );
-        const fixed_string<32> tickTag = Internal::makeClockTag( event._metadata );
+        const fixed_string<constant::buffer::kMax32> tickTag = Internal::makeClockTag( event._metadata );
 
         // 2단계: 스택의 8KB 버퍼에 한 번만 포맷한다(힙 할당 없음). 본문의 줄바꿈 · 제어 문자는 텍스트 줄에서만 바꾼다 — 리스너 · JSON 은 원문을 받는다.
         string      lineSafeMessage;
@@ -563,8 +564,8 @@ namespace sw
             lineSafeMessage = Internal::escapeLineBreaks( pEffectiveMessage );
             pLineMessage    = lineSafeMessage.c_str();
         }
-        utf8                    arrFormatted[constant::buffer::kMax8192]; // 채우지 않는다 — formatLine 이 널까지 쓴다
-        const fixed_string<128> idTag = Internal::makeIDTag( event._pID );
+        utf8                                          arrFormatted[constant::buffer::kMax8192]; // 채우지 않는다 — formatLine 이 널까지 쓴다
+        const fixed_string<constant::buffer::kMax128> idTag = Internal::makeIDTag( event._pID );
         Internal::formatLine( arrFormatted, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pLineMessage, pEffectiveFile, event._line );
 
         // 3단계: 64비트 SWAR 로 UTF-8 인지 빠르게 검증하고, 아니면 잘못된 바이트만 `\xNN` 으로 바꾼다. 줄 전체를 로캘 변환하면

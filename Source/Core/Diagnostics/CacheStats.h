@@ -16,6 +16,7 @@
  *          두면 엔진을 다시 세울 때 그 핸들이 죽은 칸을 가리키고, 종료 누수 보고에도 오릅니다. 칸 수는 `kMaxCacheCount` 로 막고 넘치면 오류로 멈춘다(조용히 안 센다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -29,7 +30,7 @@ namespace sw
      * @class CacheStatsCounters
      * @brief 캐시 하나의 카운터 칸입니다. 이름이 하나 있고 프로세스가 끝날 때까지 사라지지 않습니다(`CacheStats` 가 고정 배열에 둡니다).
      */
-    class alignas( 64 ) CacheStatsCounters final
+    class alignas( constant::memory::kCacheLineBytes ) CacheStatsCounters final
     {
     public:
         /** @brief 이름 길이 상한입니다(널 제외). 캐시 종류 이름은 코드의 문자열 상수이므로 이 안에 든다. */

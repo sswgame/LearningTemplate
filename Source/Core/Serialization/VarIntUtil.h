@@ -16,6 +16,12 @@ namespace sw
      */
     struct VarIntUtil
     {
+        static constexpr uint64 kPayloadMask          = 0x7FULL; ///< 바이트마다 싣는 7 비트
+        static constexpr uint8  kContinuationBit      = 0x80;    ///< 뒤에 바이트가 더 있다
+        static constexpr uint32 kValueBits            = 64;
+        static constexpr uint32 kLastByteShift        = 63;   ///< 열째 바이트가 싣는 자리(7 × 9)
+        static constexpr int32  kLastByteOverflowMask = 0x7E; ///< 열째 바이트는 1 비트만 싣는다 — 나머지가 서면 64 비트를 넘는다
+
         // 인코딩에는 32비트 오버로드가 없다(일부러 비대칭이다).
         // 32비트 값을 `encodeVarUint64` 에 넘기면 승격되어 같은 바이트가 나온다. 오버로드는 `static_cast` 한 줄을 감쌀 뿐이라
         // 두지 않는다(`ByteWriter::writeVarUint` 도 32비트 값을 64비트 인코더로 넣는다).
@@ -62,10 +68,10 @@ namespace sw
             size_t written = 0;
             do
             {
-                uint8 byte = static_cast<uint8>( value & 0x7FULL );
+                uint8 byte = static_cast<uint8>( value & kPayloadMask );
                 value >>= 7;
                 if ( value != 0 )
-                    byte |= 0x80;
+                    byte |= kContinuationBit;
                 writeByte( byte );
                 ++written;
             } while ( value != 0 );
@@ -101,15 +107,15 @@ namespace sw
         {
             outValue      = 0;
             uint64 result = 0;
-            for ( uint32 shift = 0; shift < 64; shift += 7 )
+            for ( uint32 shift = 0; shift < kValueBits; shift += 7 )
             {
                 uint8 byte = 0;
                 if ( nextByte( byte ) == false )
                     return false;
-                if ( shift == 63 && ( byte & 0x7E ) != 0 )
+                if ( shift == kLastByteShift && ( byte & kLastByteOverflowMask ) != 0 )
                     return false;
-                result |= static_cast<uint64>( byte & 0x7FULL ) << shift;
-                if ( ( byte & 0x80 ) == 0 )
+                result |= static_cast<uint64>( byte & kPayloadMask ) << shift;
+                if ( ( byte & kContinuationBit ) == 0 )
                 {
                     outValue = result;
                     return true;

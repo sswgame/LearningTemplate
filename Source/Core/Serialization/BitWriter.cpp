@@ -179,7 +179,7 @@ namespace sw
 
     void BitWriter::writeFloat( float32 value )
     {
-        writeBits( BitUtil::floatToBits( value ), 32 );
+        writeBits( BitUtil::floatToBits( value ), BitMath::kUint32Bits );
     }
 
     void BitWriter::writeFloat3( const float3& value )
@@ -414,7 +414,7 @@ namespace sw
 
     float32 BitReader::readFloatBits()
     {
-        return BitUtil::bitsToFloat( readBits( 32 ) );
+        return BitUtil::bitsToFloat( readBits( BitMath::kUint32Bits ) );
     }
 
     template <typename T>

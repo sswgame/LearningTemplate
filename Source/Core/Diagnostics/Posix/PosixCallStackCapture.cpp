@@ -20,6 +20,8 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kPosixHandlerFrameSlack = 16; ///< 시그널 처리기 · 트램펄린 프레임 몫(폴트 프레임 앞에 쌓인다)
+
         /// @brief backtrace_symbols / dladdr 를 동시에 부르지 못하게 막습니다.
         mutex s_symbolMutex{};
 
@@ -134,8 +136,8 @@ namespace sw
         // 프레임(이 함수 · reportCrash · onFatalSignal · 트램폴린)이 얹혀 있다는 것뿐이다. 그래서 컨텍스트에서 폴트 PC 를
         // 꺼내 그 프레임을 찾고 거기서부터 담는다. 그러면 스택이 폴트 지점에서 시작하는 Windows(StackWalk64 + CONTEXT)
         // 와 같은 형태가 된다.
-        void*       arrTempFrame[DeepCallStack::kMaxFrames + 16];
-        const int32 count = collectFramesInternal( arrTempFrame, static_cast<int32>( DeepCallStack::kMaxFrames + 16 ) );
+        void*       arrTempFrame[DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack];
+        const int32 count = collectFramesInternal( arrTempFrame, static_cast<int32>( DeepCallStack::kMaxFrames + kPosixHandlerFrameSlack ) );
         if ( count <= 0 )
             return;
 

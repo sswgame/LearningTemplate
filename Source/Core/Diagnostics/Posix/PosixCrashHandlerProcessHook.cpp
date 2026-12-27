@@ -31,6 +31,9 @@ namespace sw
         /** @brief POSIX 훅의 도우미입니다. 시그널 처리기와 그 뒤의 보고 단계입니다(주인 타입은 크로스 플랫폼이라 시그널 형식을 들 수 없다). */
         struct PosixCrashHandlerProcessHookInternal
         {
+            static constexpr int32 kSignalExitCodeBase         = 128; ///< 시그널로 끝난 프로세스의 종료 코드는 128 + 시그널 번호다(POSIX 셸 관례)
+            static constexpr int32 kReportWaitStepMilliseconds = 10;
+
             static constexpr int32  kArrFatalSignal[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
             static constexpr size_t kFatalSignalCount = sizeof( kArrFatalSignal ) / sizeof( kArrFatalSignal[0] );
             /**
@@ -72,7 +75,7 @@ namespace sw
                 }
                 [[maybe_unused]] const ssize_t written =
                     ::write( STDERR_FILENO, CrashHandlerProcessHook::kReportStalledMessage, sizeof( CrashHandlerProcessHook::kReportStalledMessage ) - 1 );
-                ::_exit( 128 + s_reportSignalNumber.load() );
+                ::_exit( kSignalExitCodeBase + s_reportSignalNumber.load() );
             }
 
             /** @brief 폴트 종류와 콜 스택을 @p handler 의 폴더에 남깁니다. */
@@ -81,7 +84,7 @@ namespace sw
                 // nanosleep 은 시그널 안에서 불러도 된다(async-signal-safe).
                 const auto fnSleep = []()
                 {
-                    const timespec waitStep{ 0, 10 * constant::time::kNanosecondsPerMillisecond };
+                    const timespec waitStep{ 0, kReportWaitStepMilliseconds * constant::time::kNanosecondsPerMillisecond };
                     ::nanosleep( &waitStep, nullptr );
                 };
                 if ( CrashHandlerProcessHook::tryClaimReport( getCurrentThreadID(), fnSleep ) == false )

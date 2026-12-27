@@ -11920,6 +11920,7 @@
     "CharacterDataCacheInternal": "CharacterDataKindsInternal — 캐시 선언은 에셋 헤더로 옮기고 등록 파일은 CharacterDataKinds.cpp 다(TU 전용 구조체는 파일 줄기 + Internal)",
     "findDXGIPreferredAdapter": "DXGIAdapterUtil::findPreferredAdapter — 두 TU 가 쓰는 주인 없는 정적 묶음은 XxxUtil 구조체다(CppStyle Helpers 2)",
     "editorcommand": "EditorCommandIDs — 명령 id 상수는 주인 형식의 정적 상수다(파일 이름 = 주 형식)",
+    "kMemoryProfilerCacheLineSize": "constant::memory::kCacheLineBytes — 캐시 라인 크기는 Core 상수 한 곳이다(ConcurrentQueue · TaskSubsystem · CacheStats 와 함께 쓴다)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

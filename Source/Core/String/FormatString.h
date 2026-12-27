@@ -23,6 +23,8 @@ namespace sw
     /** @brief %# 플레이스홀더에 붙는 출력 옵션입니다. */
     class Format
     {
+        static constexpr int32 kMaxFieldValue = 255; ///< 폭 · 정밀도 칸은 uint8 이다
+
         friend class FormatString;
 
     public:
@@ -85,7 +87,7 @@ namespace sw
         /** @brief 소수점 아래 자릿수를 지정합니다. */
         constexpr explicit Format( const int32 precision ) noexcept
         {
-            _data._precision = static_cast<uint8>( MathUtil::clamp( precision, 0, 255 ) );
+            _data._precision = static_cast<uint8>( MathUtil::clamp( precision, 0, kMaxFieldValue ) );
             _data.setFlag( FormatData::Flags::Precision );
         }
 
@@ -95,7 +97,7 @@ namespace sw
         /** @brief 너비와 정렬을 지정합니다. */
         constexpr Format( const int32 width, const Alignment align ) noexcept
         {
-            _data._width = static_cast<uint8>( MathUtil::clamp( width, 0, 255 ) );
+            _data._width = static_cast<uint8>( MathUtil::clamp( width, 0, kMaxFieldValue ) );
             _data.setFlag( FormatData::Flags::Width );
             if ( align == Alignment::Left )
                 _data.setFlag( FormatData::Flags::LeftAlign );
@@ -104,7 +106,7 @@ namespace sw
         /** @brief 너비와 채움 문자를 지정합니다. */
         constexpr Format( const int32 width, const Padding pad ) noexcept
         {
-            _data._width = static_cast<uint8>( MathUtil::clamp( width, 0, 255 ) );
+            _data._width = static_cast<uint8>( MathUtil::clamp( width, 0, kMaxFieldValue ) );
             _data.setFlag( FormatData::Flags::Width );
             if ( pad == Padding::Zero )
                 _data.setFlag( FormatData::Flags::ZeroPad );
@@ -113,7 +115,7 @@ namespace sw
         /** @brief 정밀도를 정합니다. */
         constexpr Format& precision( const int32 precision ) noexcept
         {
-            _data._precision = static_cast<uint8>( MathUtil::clamp( precision, 0, 255 ) );
+            _data._precision = static_cast<uint8>( MathUtil::clamp( precision, 0, kMaxFieldValue ) );
             _data.setFlag( FormatData::Flags::Precision );
             return *this;
         }
@@ -121,7 +123,7 @@ namespace sw
         /** @brief 너비를 정합니다. */
         constexpr Format& width( const int32 width ) noexcept
         {
-            _data._width = static_cast<uint8>( MathUtil::clamp( width, 0, 255 ) );
+            _data._width = static_cast<uint8>( MathUtil::clamp( width, 0, kMaxFieldValue ) );
             _data.setFlag( FormatData::Flags::Width );
             return *this;
         }
@@ -542,7 +544,7 @@ namespace sw
             bool   bHasWidth{ false };
             while ( inoutCursor < format.size() && CharUtil::isDigit( format[inoutCursor] ) )
             {
-                widthValue = widthValue * 10u + static_cast<uint32>( format[inoutCursor] - '0' );
+                widthValue = widthValue * static_cast<uint32>( StringUtil::kDecimalBase ) + static_cast<uint32>( format[inoutCursor] - '0' );
                 bHasWidth  = true;
                 ++inoutCursor;
             }
@@ -558,7 +560,7 @@ namespace sw
                 uint32 precisionValue{ 0 };
                 while ( inoutCursor < format.size() && CharUtil::isDigit( format[inoutCursor] ) )
                 {
-                    precisionValue = precisionValue * 10u + static_cast<uint32>( format[inoutCursor] - '0' );
+                    precisionValue = precisionValue * static_cast<uint32>( StringUtil::kDecimalBase ) + static_cast<uint32>( format[inoutCursor] - '0' );
                     ++inoutCursor;
                 }
                 outFormat.precision( static_cast<int32>( precisionValue ) );
@@ -1014,7 +1016,7 @@ namespace sw
 
             // 숫자 열은 StringBuilder::append( 수 ) 와 같은 StringUtil::formatNumber 가 쓴다(to_chars 는 2 진수도 받는다). 64 자리 2 진수와 널 문자가 들어가게 한 칸 더 준다.
             const Format::Base base         = format.getBase();
-            const int32        numberBase   = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
+            const int32        numberBase   = ( base == Format::Base::HexUpper ) ? StringUtil::kHexBase : static_cast<int32>( base );
             const uint32       digitLength  = StringUtil::formatNumber( pPointer, static_cast<uint32>( kIntegerBufferSize + 1 ), absoluteValue, numberBase );
             const uint32       prefixLength = static_cast<uint32>( pPointer - pOutput );
             if ( base == Format::Base::HexUpper )

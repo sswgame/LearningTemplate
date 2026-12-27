@@ -32,7 +32,7 @@ namespace sw
         , _logFolderPath{}
         , _currentLogFileName{}
         , _pFile{ nullptr }
-        , _lastLogHour{ -1 }
+        , _lastLogHour{ kNoLogHour }
         , _nextOpenAttempt{}
         , _bOpened{ false }
         , _bFixedFileStarted{ false }
@@ -101,7 +101,7 @@ namespace sw
             (void)std::fclose( _pFile );
             _pFile = nullptr;
         }
-        _lastLogHour          = -1;
+        _lastLogHour          = kNoLogHour;
         _nextOpenAttempt      = MonotonicNanoseconds{};
         _bOpenFailureReported = false;
         _bOpened              = false;

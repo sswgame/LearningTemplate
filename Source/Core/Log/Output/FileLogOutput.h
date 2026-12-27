@@ -31,6 +31,8 @@ namespace sw
     class SW_API FileLogOutput final : public ILogOutput
     {
     public:
+        static constexpr int32 kNoLogHour = -1; ///< 아직 연 로그 파일이 없다(시간 단위 회전의 기준)
+
         /** @param fixedFilePath 비면 `Logs/LOG_<날짜>_<세션>.txt`, 아니면 이 파일 하나(명령줄의 상대 경로는 `CommandLineDiskPath` 가 절대로 올린다). */
         explicit FileLogOutput( AbsolutePath fixedFilePath = {} );
         /** @param rollingFolder 시간별 파일(`LOG_<날짜>_<세션>.txt`)을 열 폴더입니다(`Logs` 대신). */

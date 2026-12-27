@@ -41,6 +41,8 @@ namespace sw
 
         struct FileUtilInternal
         {
+            static constexpr int32 kReplaceRetryDelayMilliseconds = 20; ///< 잠깐 잠긴 대상을 다시 바꿔 보기 전에 쉬는 시간
+
             /** @brief 디스크 입구의 실패 결과입니다(이유는 입구가 로그로 이미 남겼다 — 부르는 쪽은 종류와 대상으로 가른다). */
             static unexpected<Error> failIO( const utf8* pOperation, string_view path ) { return unexpected( Error{ ErrorKind::ExternalFailure, pOperation, path } ); }
             /** @brief 원자적 쓰기의 결과를 디스크 입구 결과로 옮깁니다. 거절(쓰기 정책 · 읽기 전용 대상)은 `AccessDenied`, 교체에 진 것은 `Conflict`, 그 밖의 실패는 `ExternalFailure` 다. */
@@ -369,7 +371,7 @@ namespace sw
                     }
                     if ( PlatformFileSystem::isLastErrorTransientLock() == false ) // 실패 바로 뒤에 묻는다(다른 호출이 마지막 오류를 덮기 전에)
                         break;
-                    ThreadUtil::sleep( Duration::fromMilliseconds( 20 ) );
+                    ThreadUtil::sleep( Duration::fromMilliseconds( kReplaceRetryDelayMilliseconds ) );
                 }
                 discardTempFile( target, tempPath );
                 return AtomicWriteResult::ReplaceFailed;

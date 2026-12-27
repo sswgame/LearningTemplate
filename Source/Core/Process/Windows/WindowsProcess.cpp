@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
@@ -24,6 +25,10 @@ namespace sw
     {
         struct WindowsProcessInternal
         {
+            static constexpr int32 kShellExecuteErrorLimit       = 32;  ///< ShellExecute 는 이 값 이하를 오류 코드로 돌려준다(옛 계약)
+            static constexpr int32 kInputPollTimeoutMilliseconds = 100; ///< 멈춤 요청을 다시 보는 간격
+            static constexpr int32 kConsoleRecordBatch           = 64;
+
             /** @brief 절대 경로 실행 파일을 `CreateProcessW` 의 응용 프로그램 이름(UTF-16, 구분자 `\`)으로 바꿉니다. */
             static wstring toApplicationName( const string& executable )
             {
@@ -419,7 +424,7 @@ namespace sw
         const wstring                                wideURL = StringUtil::utf8ToUTF16( string( url ).c_str() );
         // cmd 를 거치지 않고 스킴의 연결 처리기를 찾는다. 입구(`launchURL`)가 http(s) 만 통과시키므로 브라우저만 뜬다. 32 이하는 오류 코드다(ShellExecute 의 옛 계약).
         const INT_PTR result = reinterpret_cast<INT_PTR>( ShellExecuteW( nullptr, L"open", wideURL.c_str(), nullptr, nullptr, SW_SHOWNORMAL ) );
-        if ( result <= 32 )
+        if ( result <= WindowsProcessInternal::kShellExecuteErrorLimit )
         {
             SW_LOG_ERROR_ID( "WindowsProcess.ShellExecuteWFailedURL", "ShellExecuteW failed (%#) for URL: %#", static_cast<int64>( result ), string( url ) );
             return false;
@@ -746,9 +751,9 @@ namespace sw
                 {
                     // Enter 까지 막히는 ReadConsoleW 를 쓰지 않는다. 그 읽기는 `stop` 의 취소가 듣지 않아 Enter 없이 두면 종료가 5 초 뒤 치명 오류로 멈췄다.
                     // 신호가 선 뒤 쌓인 입력 레코드만 읽어 줄을 직접 엮으므로 막히지 않고, 멈춤 요청은 대기 시한(100 ms)마다 본다.
-                    if ( WaitForSingleObject( hInput, 100 ) != WAIT_OBJECT_0 )
+                    if ( WaitForSingleObject( hInput, WindowsProcessInternal::kInputPollTimeoutMilliseconds ) != WAIT_OBJECT_0 )
                         continue;
-                    INPUT_RECORD arrRecord[64];
+                    INPUT_RECORD arrRecord[WindowsProcessInternal::kConsoleRecordBatch];
                     DWORD        recordCount = 0;
                     if ( ReadConsoleInputW( hInput, arrRecord, static_cast<DWORD>( SW_COUNT_OF( arrRecord ) ), &recordCount ) == FALSE )
                     {
@@ -772,7 +777,7 @@ namespace sw
                 case WindowsStandardInputReaderInternal::InputKind::File:
                 {
                     // 파이프는 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`). 파일 · NUL 은 막히지 않는다.
-                    utf8  arrBuffer[512];
+                    utf8  arrBuffer[constant::buffer::kMax512];
                     DWORD readCount = 0;
                     if ( ReadFile( hInput, arrBuffer, static_cast<DWORD>( sizeof( arrBuffer ) ), &readCount, nullptr ) == FALSE )
                     {

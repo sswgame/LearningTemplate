@@ -49,12 +49,14 @@ namespace sw
     class SW_API JSONWriter
     {
     public:
+        static constexpr int32 kCompactIndent = -1; ///< 들여쓰기 없이 한 줄로 쓴다
+
         /** @brief 쓰기기가 가진 버퍼에 씁니다. 다 쓰면 `finish` 로 `JSONText` 를 꺼낸다(서명 · 전송할 페이로드). */
-        explicit JSONWriter( int32 indent = -1 );
+        explicit JSONWriter( int32 indent = kCompactIndent );
         /** @brief @p outJSON 끝에 덧붙여 씁니다. 큰 출력은 부르는 쪽이 `reserve` 해 둔다. */
-        explicit JSONWriter( string& outJSON, int32 indent = -1 );
+        explicit JSONWriter( string& outJSON, int32 indent = kCompactIndent );
         /** @brief 고정 버퍼 @p pBuffer ( @p capacity 바이트, 끝 0 포함)에 처음부터 씁니다. 할당하지 않는다. */
-        JSONWriter( utf8* pBuffer, uint32 capacity, int32 indent = -1 );
+        JSONWriter( utf8* pBuffer, uint32 capacity, int32 indent = kCompactIndent );
 
         JSONWriter( const JSONWriter& )            = delete;
         JSONWriter& operator=( const JSONWriter& ) = delete;
