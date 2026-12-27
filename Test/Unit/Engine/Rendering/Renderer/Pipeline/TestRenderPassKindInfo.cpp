@@ -282,6 +282,7 @@ namespace
         { "타일 분류로 그리는 조명", []( const RenderPassKindInfo& info ) { return info.usesDeferredTiles(); }, "Lighting" },
         { "렌즈 값을 받는 컴퓨트 구현", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::CameraLens; }, "DepthOfField" },
         { "블룸 값을 받는 컴퓨트 구현", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::BloomParams; }, "BloomDownsample" },
+        { "컴퓨트 구현의 상수를 적은 줄(적지 않은 줄은 비어 있다)", []( const RenderPassKindInfo& info ) { return info.getComputeImplementationConstant().has_value(); }, "DepthOfField BloomDownsample" },
         { "ShadowDepthRole", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::ShadowDepthRole ); }, "Shadow" },
         { "BlendableLocation", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::BlendableLocation ); }, "PostProcessMaterial" },
         { "TemporalJitter", []( const RenderPassKindInfo& info ) { return info.hasRule( RenderPassRule::TemporalJitter ); }, "TAA" },

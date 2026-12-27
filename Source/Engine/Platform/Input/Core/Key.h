@@ -140,7 +140,7 @@ namespace sw
     };
 
     /// @brief 마우스 버튼 종류를 정의하는 열거형입니다.
-    ENUM( Invalid = Count )
+    ENUM()
     enum class MouseButton : uint8
     {
         Left = 0,

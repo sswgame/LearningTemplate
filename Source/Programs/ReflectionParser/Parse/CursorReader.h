@@ -115,6 +115,8 @@ namespace sw
          * @details 필드 커서 범위는 클래스 안 초기값까지 덮는다. 애노테이션 괄호 안의 글(`Tooltip = "…"`)은 이름 앞이라 보지 않는다.
          */
         [[nodiscard]] static bool hasStringLiteralDefault( CXCursor fieldCursor, const string& name );
+        /** @brief 필드 @p name 의 헤더 초기값(`= …` · `{ … }`)이 열거자 @p enumerator 를 한정 이름(`E::Count`)으로 적는지 봅니다. 보는 범위는 `hasStringLiteralDefault` 와 같다. */
+        [[nodiscard]] static bool hasEnumeratorDefault( CXCursor fieldCursor, const string& name, const string& enumerator );
 
         // 애노테이션 자리 — 철자만 읽고, 토큰을 DTO 에 넣는 일은 `AnnotationLookup` 이 한다. 자리는 두 모양이다.
         // - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)이다.

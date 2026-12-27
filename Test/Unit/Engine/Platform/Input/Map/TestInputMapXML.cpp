@@ -5,9 +5,12 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/Map/InputMapParams.h"
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -54,6 +57,23 @@ namespace
         sw::string text;
         SW_EXPECT_TRUE( sw::InputRemapSerializer::save( map, path ) && sw::FileUtil::readTextFile( path, text ).has_value() );
         return text;
+    }
+
+    /** @brief 칸 묶음 @p source 의 trigger 칸 @p pTrigger 가 값 복사(바이너리로 쓰고 되읽는다)와 글 왕복 뒤에도 같은지 봅니다. 필수 칸은 부르는 쪽이 채운다. */
+    template <typename TParams>
+    void expectTriggerRoundTrip( const TParams& source, sw::optional<sw::ActionTrigger> TParams::* pTrigger )
+    {
+        TParams copied;
+        SW_EXPECT_TRUE( sw::PropertySerializer::copyAuthoredProperties( *TParams::StaticType(), sw::ObjectAddress{ &source }, sw::MutableObjectAddress{ &copied } ) );
+        SW_EXPECT_TRUE( copied.*pTrigger == source.*pTrigger );
+
+        sw::XMLDocument   doc;
+        const sw::XMLNode node = doc.appendRoot( "element" );
+        sw::XMLFields::writeProperties( node, source );
+        sw::ValidationContext                  context( "trigger round trip" );
+        const sw::PropertyReadResult<TParams> reread = sw::XMLFields::readProperties<TParams>( node, context );
+        SW_EXPECT_TRUE_MSG( reread._bValid, context.joinMessages().c_str() );
+        SW_EXPECT_TRUE( reread._value.*pTrigger == source.*pTrigger );
     }
 } // namespace
 
@@ -109,6 +129,71 @@ SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryKind )
     SW_REQUIRE_TRUE( pSave != nullptr );
     SW_EXPECT_TRUE( pSave->_kind == sw::BindingKind::Shortcut && pSave->_modifierMask == static_cast<uint8>( sw::ModifierKey::Ctrl | sw::ModifierKey::Shift ) );
     SW_EXPECT_EQUAL( first, writeEveryAction( reread ) );
+}
+
+/**
+ * @brief [InputMapXMLTest] trigger 를 적지 않은 액션 · 바인딩 칸은 비어 있고, 빈 채로도 적은 채로도 값 복사와 글로 왕복한다
+ * @details 변이: 칸이 "적지 않음" 을 끝 표식(`ActionTrigger::Count`)으로 들면 바이너리 읽기가 그 값을 거절해 빈 칸의 값 복사가 진다(`ValueSerializer` 의 열거 읽기).
+ */
+SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerRoundTripsEmpty )
+{
+    using namespace sw;
+    InputMapActionParams action;
+    action._name = hashed_string( "Jump" );
+    InputMapBindParams bind;
+    bind._code = "Space";
+    InputMapAxis1DParams axis;
+    axis._negative = "Q";
+    axis._positive = "E";
+    InputMapChordParams chord;
+    chord._modifier = Key::LeftControl;
+    chord._trigger  = Key::R;
+    SW_EXPECT_FALSE( action._trigger.has_value() || bind._trigger.has_value() || axis._trigger.has_value() || chord._triggerMode.has_value() );
+    expectTriggerRoundTrip( action, &InputMapActionParams::_trigger );
+    expectTriggerRoundTrip( bind, &InputMapBindParams::_trigger );
+    expectTriggerRoundTrip( axis, &InputMapAxis1DParams::_trigger );
+    expectTriggerRoundTrip( chord, &InputMapChordParams::_triggerMode );
+
+    action._trigger    = ActionTrigger::Tap;
+    bind._trigger      = ActionTrigger::Released;
+    axis._trigger      = ActionTrigger::Pulse;
+    chord._triggerMode = ActionTrigger::HoldThreshold;
+    expectTriggerRoundTrip( action, &InputMapActionParams::_trigger );
+    expectTriggerRoundTrip( bind, &InputMapBindParams::_trigger );
+    expectTriggerRoundTrip( axis, &InputMapAxis1DParams::_trigger );
+    expectTriggerRoundTrip( chord, &InputMapChordParams::_triggerMode );
+}
+
+/**
+ * @brief [InputMapXMLTest] 바인딩의 trigger 는 바인딩 → 액션 → 종류 기본값(단일 키 · 조합은 Pressed, 축 합성은 Down) 차례로 정해진다
+ * @details 변이: 빈 칸을 값으로 읽으면(끝 표식을 그대로 넘기면) 적지 않은 바인딩이 종류 기본값을 받지 못한다.
+ */
+SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerFallsBackToActionThenKind )
+{
+    sw::XMLDocument doc;
+    SW_REQUIRE_TRUE( doc.parse( "<UserBindings>"
+                                "<action name=\"Plain\" layer=\"Gameplay\"><bind source=\"Key\" code=\"Space\"/></action>"
+                                "<action name=\"Slide\" layer=\"Gameplay\"><axis1d negative=\"Q\" positive=\"E\"/></action>"
+                                "<action name=\"Tapped\" layer=\"Gameplay\" trigger=\"Tap\"><bind source=\"Key\" code=\"J\"/><bind source=\"Key\" code=\"K\" trigger=\"Released\"/></action>"
+                                "</UserBindings>",
+                                "trigger fallback" ) );
+    sw::ValidationContext context( "trigger fallback" );
+    bool                  bValid = true;
+    sw::InputMap          map;
+    for ( const sw::XMLNode actionNode : doc.getRoot( "UserBindings" ).children( "action" ) )
+    {
+        sw::InputMapXML::readAction( map, actionNode, sw::hashed_string{}, context, bValid );
+    }
+    SW_REQUIRE_TRUE( context.report() && bValid );
+    const sw::hashed_string plain( "Plain" );
+    const sw::hashed_string slide( "Slide" );
+    const sw::hashed_string tapped( "Tapped" );
+    const bool              bAllRead = map.getBindingCount( plain ) == uint32{ 1 } && map.getBindingCount( slide ) == uint32{ 1 } && map.getBindingCount( tapped ) == uint32{ 2 };
+    SW_REQUIRE_TRUE( bAllRead );
+    SW_EXPECT_TRUE( map.getBinding( plain, 0 )->_trigger == sw::ActionTrigger::Pressed );
+    SW_EXPECT_TRUE( map.getBinding( slide, 0 )->_trigger == sw::ActionTrigger::Down );
+    SW_EXPECT_TRUE( map.getBinding( tapped, 0 )->_trigger == sw::ActionTrigger::Tap );
+    SW_EXPECT_TRUE( map.getBinding( tapped, 1 )->_trigger == sw::ActionTrigger::Released );
 }
 
 /**

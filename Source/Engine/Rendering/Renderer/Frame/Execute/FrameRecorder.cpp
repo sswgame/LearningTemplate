@@ -3391,8 +3391,10 @@ namespace sw
             }
         }
         // 엔진 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 어느 상수인지는 종류의 줄이 적는다(표 검사가 컴퓨트 구현 줄에 요구한다).
-        uint32       valueSize = 0;
-        const uint8* pParam    = context._passValues.find( EngineConstantNames::getBuiltin().get( RenderPassKindInfo::find( input._passType ).getComputeImplementationConstant() ), valueSize );
+        uint32                         valueSize     = 0;
+        const optional<EngineConstant> paramConstant = RenderPassKindInfo::find( input._passType ).getComputeImplementationConstant();
+        SW_ASSERT( paramConstant.has_value() );
+        const uint8* pParam = paramConstant.has_value() ? context._passValues.find( EngineConstantNames::getBuiltin().get( *paramConstant ), valueSize ) : nullptr;
         if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )
             Memory::copy( constants._arrParam, pParam, sizeof( constants._arrParam ) );
         const uint8* pInvViewProj = context._passValues.find( EngineConstantNames::getBuiltin().get( EngineConstant::InvViewProj ), valueSize );

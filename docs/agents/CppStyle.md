@@ -105,6 +105,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsoleReply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
+- 열거의 끝 표식(`Count`)은 칸 수라 "적지 않음" 값으로 쓰지 않는다. 글 · 바이너리 읽기가 거절해 그 칸은 쓴 값을 되읽지 못한다. "적지 않음" 이 뜻인 `PROPERTY` 는 `optional<E>` 이고 그 밖의 칸은 실제 열거자를 초기값으로 둔다(초기값이 끝 표식이면 파서 오류 `ERRORPROPERTYEndMarkerDefault`).
 - `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
 - `namespace sw` 안에서는 `unexpected( … )`, `using namespace sw;` 만 있으면 `sw::unexpected( … )`(MSVC `<eh.h>` 충돌).
 

@@ -156,8 +156,8 @@ namespace sw
              * @brief enum 값 하나를 열거자 정체성(이름 해시)으로 읽습니다.
              * @details 끝 표식(`Count`) 이상인 값은 받지 않는다. 값이 아니라 칸 수라서, 받으면 바이트 하나가 열거 크기 표(`EnumArray` · 손 배열)를 한 줄 넘겨 읽는
              *          색인이 된다(글 읽기 `EnumInfo::tryParseText` 와 같은 규칙). 이름 해시 · 이름 없이 실린 값 · 플래그 조합이 모두 지나도록 모은 값 하나를 본다.
-             *          읽기 실패 되돌리기(`SerializeContext::isRestoringValueBeforeRead`)만 받는다. 방금 같은 칸에서 쓴 읽기 전 값이고, 기본값이 끝 표식인 칸
-             *          (`InputMapBindParams::_trigger`)에서 되돌리기까지 막으면 칸 하나의 읽기 실패가 객체째 실패로 커진다.
+             *          읽기 실패 되돌리기(`SerializeContext::isRestoringValueBeforeRead`)만 받는다. 방금 같은 칸에서 쓴 읽기 전 값이라, 코드가 끝 표식을 넣어 둔 칸에서
+             *          되돌리기까지 막으면 칸 하나의 읽기 실패가 객체째 실패로 커진다. 칸의 헤더 초기값은 파서가 끝 표식을 거절한다(`ERRORPROPERTYEndMarkerDefault`).
              * @return 바이트가 모자라면 false 입니다. 모르는 열거자 이름이나 끝 표식이면 값은 그대로 두고 false 입니다(바이트는 끝까지 읽었으며, XML 의 모르는 이름과
              *         같은 필드 실패입니다).
              */
