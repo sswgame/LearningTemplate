@@ -200,6 +200,28 @@ namespace sw
             kept._verticalMoveSpeed = _verticalMoveSpeed;
             *this                   = kept;
         }
+
+        /**
+         * @brief 칸을 선언 차례로 싣고 되읽습니다(리플레이 키의 물리 입력 — `PhysicsComponent::serializeInputState`). 칸을 더하면 여기에도 더한다.
+         * @details @p io 는 `StateIO` 다. 이 헤더가 직렬화 헤더를 끌지 않게 형식을 미룬다.
+         */
+        template <typename TStateIO>
+        void serializeCommand( TStateIO& io )
+        {
+            io.value( _moveVelocity );
+            io.value( _pendingRootMotion );
+            io.value( _pendingSurfaceVelocity );
+            io.value( _pendingLaunch );
+            _pendingField.serializeSample( io );
+            io.value( _pendingMoveScale );
+            io.value( _pendingJumpSpeed );
+            io.value( _pendingClimbVelocity );
+            io.value( _pendingDriveVelocity );
+            io.value( _verticalMoveSpeed );
+            io.value( _bPendingClimb );
+            io.value( _bPendingDrive );
+            io.value( _bPendingStop );
+        }
     };
 
     /** @struct CharacterCommand2D @brief 2D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다(이동 요청 · 점프 · 오르기 대기 — `CharacterCommand3D` 와 같은 계약). */
@@ -219,6 +241,19 @@ namespace sw
             CharacterCommand2D kept{};
             kept._moveVelocity = _moveVelocity;
             *this              = kept;
+        }
+
+        /** @brief 칸을 선언 차례로 싣고 되읽습니다(`CharacterCommand3D::serializeCommand` 와 같은 계약). 칸을 더하면 여기에도 더한다. */
+        template <typename TStateIO>
+        void serializeCommand( TStateIO& io )
+        {
+            io.value( _pendingClimbVelocity );
+            io.value( _pendingLaunch );
+            io.value( _moveVelocity );
+            io.value( _pendingJumpSpeed );
+            io.value( _pendingSurfaceVelocity );
+            io.value( _bPendingClimb );
+            io.value( _bPendingStop );
         }
     };
 

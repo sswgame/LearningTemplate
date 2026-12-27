@@ -895,6 +895,7 @@ namespace sw
         }
         if ( bPlaced == false )
         {
+            SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerLobby", "MatchQueue: no server for lobby match %# of mode '%#' - lobby reopened", match._matchID, lobby._modeID );
             if ( _dependencies._pPartyLobby != nullptr )
                 _dependencies._pPartyLobby->reopenLobby( lobby._lobbyID ); // 다시 시작할 수 있게 한다
             return;
