@@ -129,6 +129,15 @@ namespace sw
          * @details 뷰 모델을 잡은 손은 리그의 손 IK 가 뷰 모델의 소켓을 따라와 함께 밀린다(언리얼 1인칭 팔의 절차 반동 자리 — 여기는 총이 앞서고 손이 IK 로 따른다).
          */
         void setViewModelKick( float32 kick );
+        /**
+         * @brief 뷰 모델을 든 팔의 길이 비(1 = 오프셋을 맞춘 기본 팔, 0 이상)를 정합니다. 다음 `applyToCamera`(`setEyePosition`)가 눈 기준 오프셋에 이 비를 곱합니다.
+         * @details 눈과 뷰 모델을 잇는 선 위에서 당기므로 화면에서 뷰 모델의 자리는 그대로이고 가까워지기만 한다(앞 거리만 줄이면 화면 아래로 빠진다).
+         *          팔이 짧은 체형의 손 IK 가 뷰 모델의 소켓에 닿게 한다. 언리얼 Two Bone IK 의 Allow Stretching 은 닿지 않는 팔을 늘이는데, 그러면 체형이 줄인 팔이
+         *          도로 길어지므로 여기는 대상(뷰 모델)을 당긴다.
+         */
+        void setViewModelReach( float32 reach );
+        /** @brief 뷰 모델의 카메라 로컬 자리입니다 — 팔 길이 비 @p reach 를 곱한 오프셋 @p offset 에 반동 @p kick(0 ~ 1)만큼의 @p kickOffset 을 더합니다. */
+        [[nodiscard]] static float3 computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick );
         /** @brief 지금 값으로 같은 오브젝트의 카메라와 뷰 모델을 둡니다. 틱 밖에서 부르면 바로 보입니다. */
         void applyToCamera();
         /** @brief 화면 확대 배율(1 = 그대로, 쌍안경 · 조준경)입니다. 1 보다 크면 뷰 모델을 숨기고 카메라를 바로 다시 둡니다. */
@@ -183,5 +192,7 @@ namespace sw
         // 싣지 않는다 — 든 쪽(슈터 플레이어)이 틱마다 제 상태(마지막 발사 뒤 시간)에서 다시 내 넣는다.
         PROPERTY( Transient )
         float32 _viewModelKick{ 0.0f }; ///< 뷰 모델이 반동으로 밀린 정도(0 ~ 1, `setViewModelKick`)
+        PROPERTY( Transient )
+        float32 _viewModelReach{ 1.0f }; ///< 뷰 모델을 든 팔의 길이 비(`setViewModelReach`) — 든 쪽이 틱마다 몸의 체형에서 다시 넣는다
     };
 } // namespace sw

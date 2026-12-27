@@ -34,6 +34,7 @@ namespace sw
                 hashed_string _strideScale{ RigStrideWarpingParams::kStrideScaleControl };
                 hashed_string _directionX{ RigStrideWarpingParams::kDirectionXControl };
                 hashed_string _directionZ{ RigStrideWarpingParams::kDirectionZControl };
+                hashed_string _lengthRatio{ "length_ratio" }; ///< 2 본 IK 노드의 출력(체형이 준 사슬 길이 비)
 
                 static const Names& get()
                 {
@@ -191,6 +192,25 @@ namespace sw
                                                          []( ShooterViewComponent& avatar, GameObjectManager& /*manager*/ )
             { MeshComponent::setFirstPersonViewOnObject( avatar.getOwner(), avatar._bFirstPerson == SW_TRUE ); } );
         }
+    }
+
+    optional<float32> ShooterViewComponent::findViewArmLengthRatio() const
+    {
+        const PoseModifierComponent* const pRig = getOwner().getComponent<PoseModifierComponent>();
+        // 슬롯을 적지 않은 몸은 슬롯 없는 노드(빈 이름)가 모두 걸리므로 보지 않는다.
+        const bool bNoViewHands = pRig == nullptr || pRig->isRigReady() == false || _firstPersonHandsSlot.empty();
+        if ( bNoViewHands )
+            return nullopt;
+        const RigInstance& instance = pRig->getRigInstance();
+        optional<float32>  smallest;
+        for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
+        {
+            const RigNode& node  = instance.getNode( nodeIndex );
+            float32        ratio = 1.0f;
+            if ( node.getWeightSlot() == _firstPersonHandsSlot && node.getOutputValue( ShooterViewComponentInternal::Names::get()._lengthRatio, ratio ) )
+                smallest = smallest.has_value() ? MathUtil::min( *smallest, ratio ) : ratio;
+        }
+        return smallest;
     }
 
     void ShooterViewComponent::setWeaponItem( const hashed_string& itemID )

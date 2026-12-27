@@ -74,6 +74,8 @@
 	<DevCommand line="exec PlayerBody applySliderValue ArmLength -1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ArmLength" near="-1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
+	<!-- 짧은 팔의 길이 비가 리그 출력에 닿았다 — 시점 총이 그 비만큼 눈 쪽으로 당겨진다(짧은 쪽 극값이 다시 좁혀지면 여기서 진다) -->
+	<WaitUntil watch="Rig.Output" target="PlayerBody" key="LeftHandView.length_ratio" atMost="0.95" timeoutFrames="30"/>
 	<Press slot="Key.S"/>
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
