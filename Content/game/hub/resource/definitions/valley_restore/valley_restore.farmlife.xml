@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골짜기 복구의 밭 밖 일. 지점 id 는 물려받은 맵(maps/harvest_valley/farm)과 그 위에 얹은 맵(maps/valley_restore/valley)의 FarmInteractionPointComponent 가 가리킨다.
+  복구 셋의 재료가 새 규칙을 한 번씩 지난다: 다리는 편지로 온 널빤지, 물뿌리개는 품평회 리본, 곡괭이는 품질 1 이상 열매로 담근 과수원 절임.
+-->
+<FarmLifeCatalog>
+	<Forage item="wild_herb" weight="3"/>
+	<Forage item="berry" season="Spring" weight="3"/>
+	<Forage item="mushroom" season="Fall" weight="3"/>
+
+	<Fish item="sardine" weight="6"/>
+	<Fish item="trout" season="Spring" fromHour="6" toHour="12" weight="3"/>
+	<Fish item="catfish" rainOnly="true" weight="3"/>
+
+	<Mine floors="20" elevatorEvery="5" rocksPerFloor="6" stamina="3"/>
+	<Ore item="stone" weight="6"/>
+	<Ore item="copper_ore" weight="4"/>
+	<Ore item="iron_ore" minFloor="5" weight="3"/>
+	<Ore item="gem" minFloor="10" weight="1"/>
+
+	<Animal id="chicken" feed="hay" product="egg" largeProduct="large_egg" produceDays="1" largeAffinity="40"/>
+	<Animal id="cow" feed="hay" product="milk" largeProduct="large_milk" produceDays="2" largeAffinity="60"/>
+
+	<!-- 다리가 놓여야 광산이 열리고, 구리는 광산에서만 난다 — 다리가 첫 복구다 -->
+	<Project id="bridge" flag="valleyBridgeMended">
+		<Need item="plank" count="4"/>
+		<Need item="wild_herb" count="2"/>
+	</Project>
+	<Project id="watering_can_upgrade" flag="valleyCanMended">
+		<Need item="copper_bar" count="2"/>
+		<Need item="fair_ribbon" count="1"/>
+	</Project>
+	<Project id="pickaxe_upgrade" flag="valleyPickaxeMended">
+		<Need item="copper_bar" count="3"/>
+		<Need item="orchard_preserve" count="1"/>
+	</Project>
+
+	<Food item="berry" stamina="8"/>
+	<Food item="stonefruit" stamina="12"/>
+	<Food item="jam" stamina="25"/>
+	<Food item="fish_stew" stamina="45"/>
+
+	<Stock item="hay" price="20"/>
+	<Stock item="bouquet" price="100"/>
+	<Stock item="ring" price="300"/>
+
+	<Family bouquet="bouquet" ring="ring" datingAffinity="10" marriageAffinity="20" childDays="14" spouseWaterCount="6"/>
+
+	<!-- 과수: 심고 나흘 뒤부터 봄에 하루 하나씩 셋까지 달린다. 다 자란 뒤 사흘마다 열매 품질이 한 단계(상한 2) 오른다 -->
+	<OrchardTree id="stonefruit" seed="stonefruit_sapling" produce="stonefruit" season="Spring" growthDays="4" maxProduce="3" qualityDays="3" maxQuality="2"/>
+
+	<!-- 편지: 깃발이 서면 편지함(지점 mailbox)에 와 있다. 깃발은 맵의 DelayedResultComponent 가 품평회 입상 하루 뒤에 세운다. 적은 순서로 읽는다 -->
+	<Letter id="timber_from_tilde" flag="valleyLetterTimber" item="plank" count="4"/>
+	<Letter id="sapling_from_maren" flag="valleyLetterSapling" item="stonefruit_sapling" count="1"/>
+
+	<!-- 새순 품평회(지점 sprout_fair): 봄 6 일 9 시부터 14 시 전까지 손에 든 것을 낸다. 품질 2 이상이면 리본을 받는다 -->
+	<Fair id="sprout_fair" season="Spring" dayOfSeason="6" fromHour="9" toHour="14" minQuality="2" flag="valleyFairWon" reward="fair_ribbon"/>
+</FarmLifeCatalog>

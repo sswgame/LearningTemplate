@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골짜기 복구의 이웃 · 가축 호감도 — 이웃 세력 id 는 일정의 NPC id(ai/valley_restore/neighbors.schedules.xml), 가축은 farmlife 의 가축 id 다. 단계 번호가 일정의 minAffinity 로 들어간다.
+  말 걸기와 선물은 하루 한 번씩이고 합쳐 하루 상한 14 에서 잘린다. 취향은 건넨 조각의 품질을 본다: 잘 돌봐 거둔 작물(품질 1 이상)과 오래된 나무의 열매가 보통 선물보다 높다.
+-->
+<ReputationCatalog>
+  <Faction id="maren" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="14">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="15" perDay="1"/>
+    <Activity id="gift" points="8" perDay="1"/>
+    <Taste item="orchard_preserve" points="14"/>
+    <Taste tag="Produce.Crop" minQuality="2" points="12"/>
+  </Faction>
+  <Faction id="odo" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="14">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="15" perDay="1"/>
+    <Activity id="gift" points="8" perDay="1"/>
+    <Taste tag="Produce.Fruit" minQuality="1" points="12"/>
+  </Faction>
+  <Faction id="tilde" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="14">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="15" perDay="1"/>
+    <Activity id="gift" points="8" perDay="1"/>
+    <Taste tag="Produce.Crop" minQuality="1" points="12"/>
+  </Faction>
+  <Faction id="chicken" min="0" max="200" start="0" decay="1" idleOnly="true">
+    <Activity id="pet" points="10" perDay="1"/>
+    <Activity id="feed" points="5" perDay="1"/>
+  </Faction>
+  <Faction id="cow" min="0" max="200" start="0" decay="1" idleOnly="true">
+    <Activity id="pet" points="10" perDay="1"/>
+    <Activity id="feed" points="5" perDay="1"/>
+  </Faction>
+</ReputationCatalog>

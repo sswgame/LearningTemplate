@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  골짜기 복구의 작물 밖 물건. value 는 출하 값이고 0 이면 출하하지 않는다. tags 와 칸의 품질(수확 · 과수 · 편지가 붙인다)은 가공 레시피의 <InTag> 와 선물 취향 <Taste tag> 가 고른다.
+  앞 묶음은 물려받은 맵(maps/harvest_valley/farm)의 지점이 id 로 찾는 것이라 그 id 그대로다(가판대 hay · bouquet · ring, 가축 산물, 광석).
+-->
+<ItemCatalog>
+  <Item id="wild_herb" name="Wild Herb" category="Forage" maxStack="99" value="12"/>
+  <Item id="mushroom" name="Mushroom" category="Forage" maxStack="99" value="20"/>
+  <Item id="berry" name="Berry" category="Forage" maxStack="99" value="15"/>
+  <Item id="sardine" name="Sardine" category="Fish" maxStack="99" value="30"/>
+  <Item id="trout" name="Trout" category="Fish" maxStack="99" value="60"/>
+  <Item id="catfish" name="Catfish" category="Fish" maxStack="99" value="120"/>
+  <Item id="stone" name="Stone" category="Ore" maxStack="99" value="2"/>
+  <Item id="copper_ore" name="Copper Ore" category="Ore" maxStack="99" value="8"/>
+  <Item id="iron_ore" name="Iron Ore" category="Ore" maxStack="99" value="15"/>
+  <Item id="gem" name="Gem" category="Ore" maxStack="99" value="100"/>
+  <Item id="copper_bar" name="Copper Bar" category="Artisan" maxStack="99" value="60"/>
+  <Item id="jam" name="Jam" category="Artisan" maxStack="99" value="55"/>
+  <Item id="mayonnaise" name="Mayonnaise" category="Artisan" maxStack="99" value="80"/>
+  <Item id="fish_stew" name="Fish Stew" category="Artisan" maxStack="99" value="90"/>
+  <Item id="herbal_tonic" name="Herbal Tonic" category="Artisan" maxStack="99" value="35"/>
+  <Item id="pelt" name="Pelt" category="Animal" maxStack="99" value="25"/>
+  <Item id="leather" name="Leather" category="Artisan" maxStack="99" value="75"/>
+  <Item id="egg" name="Egg" category="Animal" tags="Produce.Egg" maxStack="99" value="30"/>
+  <Item id="large_egg" name="Large Egg" category="Animal" tags="Produce.Egg" quality="1" maxStack="99" value="55"/>
+  <Item id="milk" name="Milk" category="Animal" tags="Produce.Milk" maxStack="99" value="70"/>
+  <Item id="large_milk" name="Large Milk" category="Animal" tags="Produce.Milk" quality="1" maxStack="99" value="110"/>
+  <Item id="hay" name="Hay" category="Feed" maxStack="99" value="0"/>
+  <Item id="bouquet" name="Bouquet" category="Gift" maxStack="9" value="0"/>
+  <Item id="ring" name="Wedding Ring" category="Gift" maxStack="1" value="0"/>
+
+  <!-- 골짜기의 작물 수확물 — 태그를 달려고 여기에도 적는다. 출하함은 여기 있는 물건을 이 value 로 팔므로 작물 표(valley_restore.crops.xml)의 sellPrice 와 같게 둔다 -->
+  <Item id="dewroot" name="Dewroot" category="Crop" tags="Produce.Crop" maxStack="99" value="45"/>
+  <Item id="marsh_bean" name="Marsh Bean" category="Crop" tags="Produce.Crop" maxStack="99" value="40"/>
+  <Item id="sunmelon" name="Sunmelon" category="Crop" tags="Produce.Crop" maxStack="99" value="210"/>
+  <Item id="emberleaf" name="Emberleaf" category="Crop" tags="Produce.Crop" maxStack="99" value="95"/>
+  <!-- 과수 · 편지 · 품평회 -->
+  <Item id="stonefruit_sapling" name="Stonefruit Sapling" category="Sapling" maxStack="9" value="0"/>
+  <Item id="stonefruit" name="Stonefruit" category="Fruit" tags="Produce.Fruit" maxStack="99" value="40"/>
+  <Item id="orchard_preserve" name="Orchard Preserve" category="Artisan" maxStack="99" value="140"/>
+  <Item id="plank" name="Plank" category="Material" maxStack="99" value="0"/>
+  <Item id="fair_ribbon" name="Fair Ribbon" category="Gift" maxStack="9" value="0"/>
+</ItemCatalog>
