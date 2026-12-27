@@ -15,6 +15,7 @@
 namespace sw
 {
     class Component;
+    class FrameTimeBudget;
     class GameObject;
     class GameObjectManager;
 } // namespace sw
@@ -48,12 +49,10 @@ namespace sw::editor
 
     /**
      * @struct HierarchyTreeRow
-     * @brief 편 행 하나입니다(모델 안의 캐시). 포인터는 구조 세대가 그대로인 동안만 유효하다 — `HierarchyRowTree::refresh` 직후에만 읽는다. 그 밖에서는 id 를 쓴다.
+     * @brief 편 행 하나입니다(모델 안의 캐시). 포인터 없이 id 만 든다 — 다시 짓기를 미룬 사이(`HierarchyRowTree::refresh`)에 오브젝트가 지워져도 읽을 낡은 주소가 없고, 읽는 쪽이 id 로 찾아 없으면 건너뛴다.
      */
     struct HierarchyTreeRow
     {
-        GameObject*      _pObject{ nullptr };    ///< 행의 오브젝트(컴포넌트 행이면 주인)
-        Component*       _pComponent{ nullptr }; ///< 컴포넌트 행의 컴포넌트. 오브젝트 행이면 nullptr
         uint64           _id{ 0 };               ///< 오브젝트 행은 오브젝트 id, 컴포넌트 행은 컴포넌트 id
         uint64           _objectID{ 0 };         ///< 행의 오브젝트(주인) id
         uint32           _parentRow{ 0 };        ///< 부모 행 번호. 루트면 `kNoRow`
@@ -89,9 +88,13 @@ namespace sw::editor
         /**
          * @brief 행 모델이 지금 매니저 · 구조 세대 · 태그 세대 · 필터 글 · 숨길 루트와 맞지 않으면 다시 짓고, 그것이나 펼침이 바뀌었으면 행을 다시 폅니다. 행을 읽기 전에 한 번 부릅니다.
          * @param hiddenRootID 목록에 넣지 않을 루트 오브젝트 id(화면을 그리는 에디터 카메라 — 편집 대상이 아니고 저장에서도 빠진다). 0 이면 없다.
+         * @param rebuildBudget 다시 짓기에 쓰는 예산입니다. 구조 · 태그 세대만 바뀐 다시 짓기는 이것이 다 찼으면 미루고(행은 앞 구조 그대로다), 짓는 시간을 여기에 잰다.
+         *                      이번에 꼭 맞아야 하면 무제한 예산(`FrameTimeBudget{}`)을 준다.
          * @details 필터는 걸린 오브젝트마다 조상을 거슬러 올라가며 표시한다(이미 표시된 조상에서 멈춘다). 노드마다 서브트리를 다시 묻지 않는다. 펼친 오브젝트의 컴포넌트 행은 필터와 무관하게 모두 든다.
+         *          플레이 중 스폰 · 파괴가 이어지면 구조 세대가 프레임마다 올라 프레임마다 전 오브젝트를 훑고 루트를 정렬한다 — 그 다시 짓기만 미룬다(언리얼 아웃라이너도 밀린 트리 갱신을
+         *          틱마다 묶어 한다). 매니저 · 필터 글 · 숨길 루트 · 펼침이 바뀌면 사용자가 방금 한 일이라 예산과 무관하게 바로 짓는다.
          */
-        void refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID );
+        void refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID, FrameTimeBudget& rebuildBudget );
         /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
         bool isRowVisible( const GameObject* pObject ) const;
         /** @brief 편 행입니다(위에서 아래 순서). */
@@ -112,7 +115,7 @@ namespace sw::editor
         void expandAncestors( const GameObject& object );
 
         // ------------------------------------------------------------------------------
-        // 행 찾기 — id 만 읽는다(명령이 프레임 중간에 구조를 바꿔도 낡은 포인터를 읽지 않는다)
+        // 행 찾기 — 행은 id 만 든다(명령이 프레임 중간에 구조를 바꾸거나 다시 짓기를 미뤄도 낡은 주소를 읽지 않는다)
         // ------------------------------------------------------------------------------
         /** @brief 오브젝트 행 사이에서 @p objectID 의 번호(0 부터)입니다. 행 목록에 없으면(접힌 조상 아래 · 필터 밖) 없음입니다. */
         [[nodiscard]] optional<uint32> findObjectRowIndex( uint64 objectID ) const;
@@ -139,7 +142,7 @@ namespace sw::editor
 
     private:
         // 루트 · 필터
-        vector<GameObject*>                     _listRoot;            ///< 형제 순서의 루트(삭제 대기 제외)
+        vector<GameObject*>                     _listRoot;            ///< 형제 순서의 루트(삭제 대기 제외). 지을 때의 구조 세대에서만 유효해 `rebuildRows` 만 읽는다
         unordered_set<uint64>                   _uniqueFilterMatchID; ///< 자기나 후손이 필터에 걸린 오브젝트 id. 필터가 꺼져 있으면 비어 있다
         fixed_string<constant::buffer::kMax128> _filterText;          ///< 지을 때의 필터 글
         const GameObjectManager*                _pManager;            ///< 지을 때의 매니저

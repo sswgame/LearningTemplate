@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
@@ -7,7 +9,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestHierarchyViewModel )
 
@@ -103,6 +107,72 @@ SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, .
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_EXPECT_TRUE( pEntry->_label.find( "HierarchyTextRenamed" ) != sw::string::npos );
     pManager->destroyGameObject( pObject->getHandle() );
+}
+
+/**
+ * @brief [HierarchyViewModelTest] 행 다시 짓기를 미룬 사이에 지워진 오브젝트는 빈 줄로 넘기고(낡은 주소를 읽지 않는다), 이름 바꾸기 요청은 찬 예산이어도 그 프레임에 새 오브젝트의 행을 짓는다
+ */
+SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRenameForcesCurrentRows, ._tags = "editorApp" )
+{
+    using Internal = HierarchyViewModelTestInternal;
+    const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
+    sw::GlobalVariableManager&                   variables = sw::editor::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "gv_editorRefreshWindowMilliseconds" );
+    sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "gv_editorRefreshBudgetMicroseconds" );
+    SW_REQUIRE_NOT_NULL( pWindow );
+    SW_REQUIRE_NOT_NULL( pBudget );
+    // 창은 테스트보다 길게(한 시간), 예산은 가장 작게 — 다시 짓기 한 번이 1 ns 이상을 쓰므로 천 번 안에 반드시 찬다(보통 첫 번에 찬다)
+    const sw::test::ScopedGlobalVariableValue longWindow{ *pWindow, "3600000" };
+    const sw::test::ScopedGlobalVariableValue smallBudget{ *pBudget, "1" };
+    SW_REQUIRE_TRUE( longWindow.isApplied() );
+    SW_REQUIRE_TRUE( smallBudget.isApplied() );
+    constexpr uint32 kMaxRebuildsUntilSpent = 1001;
+
+    sw::GameObjectManager* const pManager = sw::editor::EditorSceneUtil::getActiveObjectManager();
+    SW_REQUIRE_NOT_NULL( pManager );
+    sw::GameObject* const pProbe = pManager->createGameObject( sw::hashed_string( "HierarchyDeferProbe" ) );
+    SW_REQUIRE_NOT_NULL( pProbe );
+    const uint64 probeID = pProbe->getObjectID();
+
+    sw::editor::HierarchyViewModel       viewModel;
+    sw::editor::HierarchyRowVisibleRange window{};
+    window._bSkipOffscreenRows = SW_FALSE;
+    sw::editor::HierarchyViewState state;
+    viewModel.gather( "", window, state );
+    SW_REQUIRE_NOT_NULL( Internal::findObjectEntry( state, probeID ) );
+
+    // 예산이 찰 때까지 구조를 바꿔 가며 모은다 — 찬 뒤에 만든 오브젝트는 행에 없다
+    sw::vector<sw::GameObjectHandle> listCreated;
+    uint64                           lateID = 0;
+    for ( uint32 attempt = 0; attempt < kMaxRebuildsUntilSpent && lateID == 0; ++attempt )
+    {
+        sw::GameObject* const pLate = pManager->createGameObject( sw::hashed_string( "HierarchyDeferLate" ) );
+        SW_REQUIRE_NOT_NULL( pLate );
+        listCreated.push_back( pLate->getHandle() );
+        viewModel.gather( "", window, state );
+        if ( Internal::findObjectEntry( state, pLate->getObjectID() ) == nullptr )
+            lateID = pLate->getObjectID();
+    }
+    SW_REQUIRE_TRUE( lateID != 0 );
+
+    // 미룬 사이에 지운 오브젝트 — 행 트리에는 남아 있지만 세부 없이 빈 줄이 된다
+    const size_t entryCountBefore = state._listEntry.size();
+    pManager->destroyGameObject( pProbe->getHandle() );
+    viewModel.gather( "", window, state );
+    SW_EXPECT_TRUE( Internal::findObjectEntry( state, probeID ) == nullptr );
+    SW_EXPECT_EQUAL( state._listEntry.size(), entryCountBefore ); // 자리는 그대로 — 아래 행이 밀리지 않는다
+
+    // 이름 바꾸기 요청은 그 행이 이번 프레임에 있어야 한다
+    viewModel.requestRename( lateID );
+    viewModel.gather( "", window, state );
+    SW_EXPECT_TRUE( Internal::isRenaming( state, lateID ) );
+    SW_EXPECT_TRUE( Internal::findObjectEntry( state, probeID ) == nullptr );
+    viewModel.endRename();
+
+    for ( const sw::GameObjectHandle handle : listCreated )
+    {
+        pManager->destroyGameObject( handle );
+    }
 }
 
 /**

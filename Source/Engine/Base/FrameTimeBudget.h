@@ -1,6 +1,6 @@
 /**
  * @file FrameTimeBudget.h
- * @brief "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(`FrameTimeBudget`) · 개수 상한(`FrameCountLimit`)입니다. 결정적 실행이면 스스로 무제한이 된다.
+ * @brief "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(`FrameTimeBudget`) · 개수 상한(`FrameCountLimit`)과 창마다 다시 차는 예산(`WindowedTimeBudget`)입니다. 결정적 실행이면 스스로 무제한이 된다.
  * @details 셀 짓기 · 글리프 래스터 · PSO 만들기 · 파편 셰이프 미리 짓기처럼 벽시계로 일을 끊으면 끊긴 자리가 실행마다 갈린다.
  *          그래서 예산은 만들 때 결정적 실행 정책(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)을 스스로 읽고, 예산을 쓰는 코드는 깃발을 모른다
  *          (언리얼 `FTimeLimit` 에 자동화의 `FlushAsyncLoading` 을 묶은 자리). 엔진 서비스가 묶이지 않은 테스트 · 도구에서는 정책이 없으니 적은 예산 그대로다.
@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CoreFwd.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
@@ -84,5 +85,32 @@ namespace sw
 
     private:
         uint32 _maxCount;
+    };
+
+    /**
+     * @class WindowedTimeBudget
+     * @brief 창(주기)마다 다시 차는 시간 예산입니다. 나눌 수 없는 일(목록 다시 짓기 · 도형 다시 모으기)을 "창마다 예산까지" 만 하게 합니다.
+     * @details 창이 바뀐 뒤의 첫 일은 예산이 새로 차 있어 늘 하고, 그 뒤는 쓴 시간이 예산에 닿을 때까지만 한다. 그래서 가벼운 일은 창 안에서 매번 돌고,
+     *          예산보다 긴 일도 창마다 한 번은 돌아 결과가 창 길이보다 오래 낡지 않는다(언리얼 `FTimerManager` 의 주기에 `FTimeLimit` 을 묶은 자리).
+     *          창을 넘기는 때만 시계(`ClockReference`)를 본다. 결정적 실행이면 `FrameTimeBudget` 이 무제한이라 창과 무관하게 매번 한다.
+     */
+    class SW_API WindowedTimeBudget
+    {
+    public:
+        explicit WindowedTimeBudget( ClockReference clock = ClockReference::realTime() ) noexcept;
+
+        /**
+         * @brief 창 @p window 가 지났거나 처음이면 예산 @p budget 을 다시 채우고, 지금 창의 예산을 돌려줍니다. 다 찼으면(`isExhausted`) 일을 미루고, 아니면 `start` · `stop` 사이에 합니다.
+         * @details 예산이 무제한인지(결정적 실행 정책 · 0 이하 예산)가 바뀌어도 다시 채운다 — 정책을 켠 뒤에 앞 창의 찬 예산이 남아 일을 미루지 않는다.
+         */
+        FrameTimeBudget& refill( Duration window, Duration budget ) noexcept;
+        /** @brief 지금 창의 예산입니다(다시 채우지 않는다). `refill` 전에는 무제한입니다. */
+        [[nodiscard]] FrameTimeBudget& getBudget() noexcept { return _budget; }
+
+    private:
+        ClockReference       _clock;
+        FrameTimeBudget      _budget;
+        MonotonicNanoseconds _windowStart; ///< 지금 창이 열린 시각. `_bOpened` 일 때만 뜻이 있다
+        uint8                _bOpened : 1; ///< 한 번이라도 채웠다
     };
 } // namespace sw

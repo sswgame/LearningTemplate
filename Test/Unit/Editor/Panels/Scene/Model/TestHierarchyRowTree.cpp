@@ -3,12 +3,14 @@
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Object/GameObject/SceneTestObject.h"
 
 SW_TEST_FILE_BEGIN( TestHierarchyRowTree )
@@ -33,14 +35,15 @@ SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
 
     sw::editor::HierarchyRowTree rows;
-    rows.refresh( manager, "", 0 );
+    sw::FrameTimeBudget          unlimited; // 예산 없이 늘 바로 짓는다
+    rows.refresh( manager, "", 0, unlimited );
     SW_EXPECT_TRUE( rows.getVisibleRootCount() == 2u );
     SW_EXPECT_TRUE( rows.getRebuildCount() == 1u );
     SW_EXPECT_FALSE( rows.findObjectRowIndex( pChild->getObjectID() ).has_value() );
     SW_EXPECT_TRUE( rows.findObjectRowIndex( pOther->getObjectID() ).value_or( 99u ) == 1u );
 
     rows.setExpanded( Kind::Object, pParent->getObjectID(), true );
-    rows.refresh( manager, "", 0 );
+    rows.refresh( manager, "", 0, unlimited );
     SW_EXPECT_TRUE( rows.getRebuildCount() == 1u );
     SW_EXPECT_TRUE( rows.findObjectRowIndex( pChild->getObjectID() ).value_or( 99u ) == 1u );
     SW_EXPECT_TRUE( rows.findObjectRowIndex( pOther->getObjectID() ).value_or( 99u ) == 2u );
@@ -50,7 +53,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots
     SW_EXPECT_TRUE( rows.getRows()[*childRow]._parentRow == 0u );
 
     rows.setExpanded( Kind::Object, pParent->getObjectID(), false );
-    rows.refresh( manager, "", 0 );
+    rows.refresh( manager, "", 0, unlimited );
     SW_EXPECT_FALSE( rows.findObjectRowIndex( pChild->getObjectID() ).has_value() );
 }
 
@@ -69,9 +72,10 @@ SW_TEST_CASE( HierarchyRowTreeTest, RowOffsetAndRowAtOffsetAgree )
     SW_REQUIRE_NOT_NULL( pLast );
 
     sw::editor::HierarchyRowTree rows;
-    rows.refresh( manager, "", 0 );                                 // 처음 보는 매니저는 펼침을 비우므로 먼저 매니저를 잡는다
+    sw::FrameTimeBudget          unlimited; // 예산 없이 늘 바로 짓는다
+    rows.refresh( manager, "", 0, unlimited );                                 // 처음 보는 매니저는 펼침을 비우므로 먼저 매니저를 잡는다
     rows.setExpanded( Kind::Object, pParent->getObjectID(), true ); // 컴포넌트 행이 오브젝트 행 사이에 든다
-    rows.refresh( manager, "", 0 );
+    rows.refresh( manager, "", 0, unlimited );
     const sw::optional<uint32> lastRow = rows.findRowOfObject( pLast->getObjectID() );
     SW_REQUIRE_TRUE( lastRow.has_value() );
     SW_REQUIRE_TRUE( *lastRow >= 2u ); // 부모 · 그 장면 컴포넌트 · 마지막 루트
@@ -104,16 +108,94 @@ SW_TEST_CASE( HierarchyRowTreeTest, FilterKeepsAncestorsAndHiddenRootIsLeftOut )
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
 
     sw::editor::HierarchyRowTree rows;
-    rows.refresh( manager, "Needle", 0 );
+    sw::FrameTimeBudget          unlimited; // 예산 없이 늘 바로 짓는다
+    rows.refresh( manager, "Needle", 0, unlimited );
     SW_EXPECT_TRUE( rows.isFilterActive() );
     SW_EXPECT_TRUE( rows.getVisibleRootCount() == 1u );
     SW_EXPECT_TRUE( rows.findObjectRowIndex( pParent->getObjectID() ).has_value() );
     SW_EXPECT_FALSE( rows.findObjectRowIndex( pOther->getObjectID() ).has_value() );
 
-    rows.refresh( manager, "", pOther->getObjectID() );
+    rows.refresh( manager, "", pOther->getObjectID(), unlimited );
     SW_EXPECT_FALSE( rows.isFilterActive() );
     SW_EXPECT_TRUE( rows.getVisibleRootCount() == 1u );
     SW_EXPECT_FALSE( rows.findObjectRowIndex( pOther->getObjectID() ).has_value() );
+}
+
+/**
+ * @brief [HierarchyRowTreeTest] 구조만 바뀐 다시 짓기는 예산이 찬 동안 미뤄 앞 행이 남고, 예산이 다시 차면 밀린 변화를 한 번에 따라잡는다. 펼침 · 필터가 바뀌면 찬 예산이어도 바로 짓는다
+ */
+SW_TEST_CASE( HierarchyRowTreeTest, StructureOnlyRebuildWaitsForBudgetAndThenCatchesUp )
+{
+    using Internal = sw::test::SceneTestObject;
+    using Kind     = sw::editor::HierarchyRowKind;
+    const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
+
+    sw::GameObjectManager manager;
+    sw::GameObject*       pFirst = Internal::spawn( manager, "BudgetFirst" );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    const uint64 firstID = pFirst->getObjectID();
+
+    sw::editor::HierarchyRowTree rows;
+    sw::FrameTimeBudget          spent = sw::FrameTimeBudget::fromDuration( sw::Duration::fromNanoseconds( 1 ) );
+    rows.refresh( manager, "", 0, spent ); // 처음 보는 매니저는 예산과 무관하게 짓고, 그 시간이 예산을 채운다
+    SW_EXPECT_TRUE( rows.getRebuildCount() == 1u );
+    SW_REQUIRE_TRUE( spent.isExhausted() );
+
+    // 미룬 동안: 새 오브젝트는 행에 없고, 지운 오브젝트의 행은 id 로 남는다(읽는 쪽이 id 로 찾아 건너뛴다)
+    sw::GameObject* pLate = Internal::spawn( manager, "BudgetLate" );
+    SW_REQUIRE_NOT_NULL( pLate );
+    const uint64 lateID = pLate->getObjectID();
+    manager.destroyGameObject( pFirst->getHandle() );
+    rows.refresh( manager, "", 0, spent );
+    SW_EXPECT_TRUE( rows.getRebuildCount() == 1u );
+    SW_EXPECT_FALSE( rows.findRowOfObject( lateID ).has_value() );
+    SW_EXPECT_TRUE( rows.findRowOfObject( firstID ).has_value() );
+
+    // 다음 창 — 예산이 다시 찼다
+    sw::FrameTimeBudget refilled = sw::FrameTimeBudget::fromDuration( sw::Duration::fromNanoseconds( 1 ) );
+    rows.refresh( manager, "", 0, refilled );
+    SW_EXPECT_TRUE( rows.getRebuildCount() == 2u );
+    SW_EXPECT_TRUE( rows.findRowOfObject( lateID ).has_value() );
+    SW_EXPECT_FALSE( rows.findRowOfObject( firstID ).has_value() );
+
+    // 찬 예산이어도 펼침 · 필터가 바뀌면 바로 짓는다(낡은 루트 주소로 행을 펴지 않는다)
+    sw::GameObject* pChild = Internal::spawn( manager, "BudgetChild" );
+    SW_REQUIRE_NOT_NULL( pChild );
+    SW_REQUIRE_TRUE( pChild->attachToParent( pLate ) );
+    SW_REQUIRE_TRUE( refilled.isExhausted() );
+    rows.refresh( manager, "", 0, refilled );
+    SW_EXPECT_TRUE( rows.getRebuildCount() == 2u );
+    rows.setExpanded( Kind::Object, lateID, true );
+    rows.refresh( manager, "", 0, refilled );
+    SW_EXPECT_TRUE( rows.getRebuildCount() == 3u );
+    SW_EXPECT_TRUE( rows.findRowOfObject( pChild->getObjectID() ).has_value() );
+
+    sw::GameObject* pFiltered = Internal::spawn( manager, "BudgetNeedle" );
+    SW_REQUIRE_NOT_NULL( pFiltered );
+    rows.refresh( manager, "Needle", 0, refilled );
+    SW_EXPECT_TRUE( rows.getRebuildCount() == 4u );
+    SW_EXPECT_TRUE( rows.findRowOfObject( pFiltered->getObjectID() ).has_value() );
+}
+
+/**
+ * @brief [HierarchyRowTreeTest] 결정적 실행은 예산이 무제한이라 구조가 바뀔 때마다 그 프레임에 다시 짓는다 — 시나리오 단언이 벽시계에 달리지 않는다
+ */
+SW_TEST_CASE( HierarchyRowTreeTest, DeterministicRunRebuildsOnEveryStructureChange )
+{
+    using Internal = sw::test::SceneTestObject;
+    const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
+
+    sw::GameObjectManager        manager;
+    sw::editor::HierarchyRowTree rows;
+    sw::FrameTimeBudget          budget = sw::FrameTimeBudget::fromDuration( sw::Duration::fromNanoseconds( 1 ) );
+    for ( uint32 spawned = 1; spawned <= 3u; ++spawned )
+    {
+        sw::GameObject* pObject = Internal::spawn( manager, "DeterministicRow" );
+        SW_REQUIRE_NOT_NULL( pObject );
+        rows.refresh( manager, "", 0, budget );
+        SW_EXPECT_TRUE( rows.getRebuildCount() == spawned );
+        SW_EXPECT_TRUE( rows.findRowOfObject( pObject->getObjectID() ).has_value() );
+    }
 }
 
 /**
