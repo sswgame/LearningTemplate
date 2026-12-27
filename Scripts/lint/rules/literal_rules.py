@@ -29,8 +29,8 @@ from lint.lint_rule import Baseline, LintRule, SourceFile
 # - 수가 줄면 기준선도 같이 낮춰야 커밋이 선다(`--ratchet` 이 낮추기만 한다) — 옮긴 자리에 다시 리터럴이 들어오지 못한다.
 # - 기준선을 올리는 길은 `--accept <파일…>` 하나다(통합에서 합친 브랜치가 규칙 전 코드를 가져올 때). diff 에 그대로 보인다.
 #
-# 세지 않는 것(오탐 유형은 `--self-check` 가 고정한다): 테스트 · 생성물 · 리플렉션 메타 · 표 줄 · 이름 붙은 정의 · 형식 번호 장소, 흔한 수학 값
-# (`COMMON_FLOAT` — 0 · 1 · 2 · 0.5), 모든 비트 마스크(`0xFF…`), 비트 이동 폭(`<< 16`), 뜻이 산술 · 운영체제 계약인 `-1`(방향 · 파일 기술자).
+# 세지 않는 것(오탐 유형은 `--self-check` 가 고정한다): 테스트 · 생성물 · 리플렉션 메타 · 표 줄 · 이름 붙은 정의 · 형식 번호 · 컴파일 단언 · 등록 문장 장소,
+# 흔한 수학 값(`COMMON_FLOAT` — 0 · 1 · 2 · 0.5), 모든 비트 마스크(`0xFF…`), 비트 이동 폭(`<< 16`), 뜻이 산술 · 운영체제 계약인 `-1`(방향 · 파일 기술자).
 #
 #     py -3 -m Scripts lint magic-literals                    # 래칫 검사(저장소 전체)
 #     py -3 -m Scripts lint magic-literals --ratchet          # 줄어든 파일의 기준선을 낮춘다(올리지 않는다)
@@ -53,13 +53,23 @@ SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
 NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:\[[^\]=;]*\]\s*)*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
 REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
+# 컴파일 단언의 기대값(`static_assert( sizeof( PackHeader ) == 96, … )`)은 배치 · 범위를 못 박는 검사 값이다 — 단언 글과 함께 리터럴로 둔다(CppStyle.md Constants).
+STATIC_ASSERT = re.compile(r"\bstatic_assert\s*\(")
+# 형식 별칭(`using ServerTick = NetMessageBodyDesc<0x00, …>;`)은 별칭 이름이 템플릿 인자의 뜻을 말한다.
+TYPE_ALIAS = re.compile(r"^\s*using\s+\w+\s*=")
+# 네임스페이스 범위의 매크로 문장(`SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );` · `SW_GLOBAL_VARIABLE( int32, gv_x, 30, "…" );`)은 선언이다 — 함수 몸통
+# 밖이라 실행문일 수 없고 첫 인자들이 이름을 준다. 등록 줄이 이름 · 순서 · 기본값을 한 줄에 적는 표의 행이다. 매크로 목록을 두지 않고 자리로 가른다(매크로를 더해도 고칠 곳이 없다).
+SCOPE_MACRO = re.compile(r"^\s*SW_[A-Z0-9_]+\s*\(")
+NAMESPACE_HEAD = re.compile(r"\b(?:namespace|extern)\b[^;{}()=]*$")   # `extern "C"` 는 문자열이 지워져 `extern` 만 남는다
+BRACE = re.compile(r"[{}]")
+STATEMENT_BREAK = re.compile(r"[;{}]")
 # 열거자에 적은 값(`ReliableOverflow = 10,`)은 와이어 · 저장 형식 번호다. 열거자 이름이 뜻을 말하고, 줄 순서에 묻히지 않게 일부러 적는다.
 ENUMERATOR_VALUE = re.compile(r"^\s*[A-Z]\w*\s*=\s*(?:\d[\d']*|0[xX][0-9A-Fa-f']+)[uUlL]*\s*,?\s*$")
 TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
 # 칸의 기본값: 선언(`float32 _speed{ 3.5f };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다(PROPERTY · 설정 · 카탈로그 칸 —
 # CppStyle.md Constants "조절 값은 데이터다") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
 FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
-# 래칫이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값은 이미 이름이나 표가 뜻을 말한다.
+# 래칫이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값 · 컴파일 단언 · 등록 문장은 이미 이름이나 표가 뜻을 말한다.
 COUNTED_PLACE = "code"
 # 스크립트가 짓는 C++ 데이터 표(이름 꼬리 `.generated.` 로 가르지 않는다 — 그 이름의 손 파일이 래칫을 비켜 간다). 생성기를 더하면 여기에 적는다.
 GENERATED_DATA_FILES = frozenset({"Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl"})   # Scripts/assets/make_ltc_table.py
@@ -87,7 +97,7 @@ class LiteralRow:
 
     kind: str      # minus-one · float · hex · integer
     value: str
-    place: str     # generated · test · reflection-meta · format · named-definition · table-row · field-default · code
+    place: str     # generated · test · reflection-meta · static-assert · named-definition · registration · format · table-row · field-default · code
     common: bool   # 흔한 수학 값 · 모든 비트 마스크 · 비트 이동 폭 · 산술 `-1` — 래칫이 세지 않는다
 
     @property
@@ -97,22 +107,39 @@ class LiteralRow:
         return self.place == COUNTED_PLACE or (self.place == "field-default" and self.kind == "minus-one")
 
 
-def _classify_place(relative: str, line: str, in_call: bool = False) -> str:
+def _find_statement_place(line: str, b_namespace_scope: bool = False) -> str | None:
+    """
+    문장 머리가 제 값의 이름 · 뜻을 말하는 문장의 장소입니다(아니면 None). 문장이 여러 줄이면 닫힐 때까지 그 장소가 이어진다 —
+    줄마다 따로 보던 때는 이름 붙은 표의 둘째 줄 · 여러 줄 `PROPERTY` 의 뒷줄 · 여러 줄 `static_assert` 가 일반 코드로 세였다.
+    @p b_namespace_scope 는 줄이 함수 · 클래스 몸통 밖에서 시작한다는 뜻이다(`SCOPE_MACRO`).
+    """
+    if REFLECTION_META.search(line) is not None:
+        return "reflection-meta"
+    if STATIC_ASSERT.search(line) is not None:
+        return "static-assert"
+    if NAMED_DEFINITION.search(line) is not None or TYPE_ALIAS.match(line) is not None:
+        return "named-definition"
+    if b_namespace_scope and SCOPE_MACRO.match(line) is not None:
+        return "registration"
+    return None
+
+
+def _classify_place(relative: str, line: str, in_call: bool = False, statement_place: str | None = None) -> str:
     """
     리터럴이 놓인 장소입니다. 생성물 · 테스트가 가장 먼저(줄 모양과 무관하게 옮기지 않는다).
     @p in_call 은 줄이 아직 닫히지 않은 괄호 안(여러 줄에 걸친 호출 인자)에서 시작한다는 뜻이다. 그 안의 `{ … },` 줄은 이름 붙은 표의 행이 아니라
     호출에 넘기는 중괄호 목록이라 일반 코드로 센다(`beginHeaderTable( "##id", { { "Weight", flags, 0.6f }, … } )` 의 0.6f 가 빠져 기준선이 거짓으로 줄었다).
+    @p statement_place 는 이 줄이 든 문장의 장소다(`_find_statement_place` — 없으면 이 줄만 보고 찾는다).
     """
     if ".gen." in relative or "/Generated/" in relative or relative in GENERATED_DATA_FILES:
         return "generated"
     if is_test_path(relative):
         return "test"
-    if REFLECTION_META.search(line) is not None:
-        return "reflection-meta"
+    statement_place = statement_place or _find_statement_place(line)
+    if statement_place is not None:
+        return statement_place
     if FORMAT_NAME.search(line) is not None or ENUMERATOR_VALUE.match(line) is not None:
         return "format"
-    if NAMED_DEFINITION.search(line) is not None:
-        return "named-definition"
     if TABLE_ROW.match(line) is not None:
         return "code" if in_call else "table-row"
     if FIELD_DEFAULT.match(line) is not None:
@@ -135,17 +162,34 @@ def _is_common_float(value: str) -> bool:
 def _find_literals(file: SourceFile) -> list[LiteralRow]:
     """파일 하나의 리터럴을 모읍니다. 주석 · 문자열 · 전처리 줄은 보지 않는다."""
     list_row: list[LiteralRow] = []
-    paren_depth = 0       # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
-    b_named_call = False  # 열린 괄호가 이름 붙은 정의의 것이다(`constexpr auto kArrRow = EnumArray<…>::makeKeyed( {` — 행이 그 표의 행이다)
+    paren_depth = 0                  # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
+    held: str | None = None          # 앞 줄이 열어 둔 문장의 장소(`_find_statement_place`)
+    held_depth = 0                   # 그 문장이 연 괄호 · 중괄호 수
+    list_scope: list[bool] = []      # 열린 중괄호마다 네임스페이스 것인가 — 모두 참이면 함수 · 클래스 몸통 밖이다
+    previous = ""                    # 바로 앞의 빈 줄 아닌 줄(`namespace sw` 다음 줄의 `{`)
     for index, line in enumerate(file.code.split("\n")):
-        in_call = paren_depth > 0 and not b_named_call
-        if paren_depth == 0:
-            b_named_call = NAMED_DEFINITION.search(line) is not None
-        paren_depth = max(0, paren_depth + line.count("(") - line.count(")"))
-        b_named_call = b_named_call and paren_depth > 0
+        in_call = paren_depth > 0 and held is None
+        if held is None:
+            held = _find_statement_place(line, paren_depth == 0 and all(list_scope))
+            held_depth = 0
+        statement_place = held
+        opened = line.count("(") - line.count(")")
+        paren_depth = max(0, paren_depth + opened)
+        for match in BRACE.finditer(line):
+            if match.group() == "}":
+                del list_scope[-1:]
+                continue
+            head = STATEMENT_BREAK.split(line[: match.start()])[-1]
+            list_scope.append(NAMESPACE_HEAD.search(head if head.strip() else previous) is not None)
+        if line.strip():
+            previous = line
+        if held is not None:
+            held_depth = max(0, held_depth + opened + line.count("{") - line.count("}"))
+            if held_depth == 0 and (held != "named-definition" or ";" in line):   # 이름 붙은 정의는 `=` 뒤에서 줄이 바뀌어도 `;` 까지다
+                held = None
         if DIGIT.search(line) is None:   # 글자마다 isdigit 을 묻던 것이 이 규칙 시간의 6 할이었다 — 줄을 고르는 패턴은 모두 `\d` 를 요구한다
             continue
-        place = _classify_place(file.path, line, in_call)
+        place = _classify_place(file.path, line, in_call, statement_place)
 
         def add_row(kind: str, value: str, common: bool) -> None:
             list_row.append(LiteralRow(kind, value, place, common))
@@ -215,6 +259,7 @@ class MagicLiteralsRule(LintRule):
         assert [row.kind for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
         assert _classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
         assert _classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
+        assert _classify_place("Source/Engine/Foo.cpp", "SW_EDITOR_POPUP( A, 300 );") == "code", "a macro statement is a registration only at namespace scope"
 
         # 래칫이 세지 않는 오탐 유형 — 하나씩 고정한다.
         def counted_values(code: str) -> list[str]:
@@ -247,6 +292,22 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("return a < b ? -1 : 1;") == [], "a sign ternary is arithmetic"
         assert counted_values("        ReliableOverflow = 10, ///< 넘쳤다") == [], "an enumerator's wire value is a format number"
         assert counted_values("        x = 10;") == ["10"], "assigning a local is code, not an enumerator"
+        assert counted_values("static constexpr uint32 kArrUpper[] = { 0x00C5, 0x0181,\n    0x0220, 0x01FE };\nx = 0x10;") == ["0x10"], "a wrapped line of a named table is that table"
+        assert counted_values("static const GUID kSubFormat = {\n    0x00000003,\n    0x0010,\n    { 0x80, 0x00 } };") == [], "member lines of a named aggregate are that definition"
+        assert counted_values("static constexpr float32 kSpeed =\n    3.5f;\nx = 3.5f;") == ["3.5f"], "a named definition runs to its semicolon"
+        assert counted_values("    PROPERTY( Min = 0.0,\n              Max = 32767.0 )\n    float32 _order{ 3.5f };") == [], "a wrapped PROPERTY is reflection metadata"
+        assert counted_values("static_assert( sizeof( PackHeader ) == 96, \"text\" );") == [], "a static_assert pins a layout value"
+        assert counted_values("static_assert( kSlotA == kSlot0 + 10 &&\n               kSlotB == kSlot0 + 11,\n               \"text\" );\nx = 11;") == ["11"], "a wrapped static_assert ends at its parenthesis"
+        assert counted_values("using ServerTick = NetMessageBodyDesc<0x0E, NetChannelKind::Unreliable, Body>;") == [], "a type alias names its template arguments"
+        assert counted_values("namespace sw\n{\n    namespace\n    {\n        SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 9500 );\n    }\n}") == [], "a namespace-scope macro statement is a registration"
+        assert counted_values("SW_GLOBAL_VARIABLE_RANGE( int32, gv_holdFrames, 120,\n                          \"text\", 0, 100 );\nvoid f()\n{\n    g( 120 );\n}") == ["120"], \
+            "a global variable macro names its default, and the registration ends at its parenthesis"
+        assert counted_values("namespace sw\n{\n    void f()\n    {\n        SW_ASSERT( count < 16 );\n    }\n    SW_EDITOR_POPUP( A, 300 );\n}") == ["16"], \
+            "a macro call in a function body is code, and the scope closes with the body"
+        assert counted_values("namespace sw\n{\n    struct A\n    {\n        SW_SLOT( 16 );\n    };\n}") == ["16"], "a macro in a class body is not a registration"
+        assert counted_values("extern \"C\"\n{\n    SW_EXPORT_TABLE( kTable, 64 );\n}") == [], "an extern block is namespace scope"
+        assert counted_values("list.forEach( [&]( Item& item )\n{\n    static constexpr float32 kSpeed = 3.5f;\n    item._heat = 4.5f;\n} );") == ["4.5f"], \
+            "a named definition inside a lambda argument is still named"
 
 
 # ------------------------------------------------------------------------------
