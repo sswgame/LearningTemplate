@@ -132,12 +132,12 @@ namespace sw
         return 0;
     }
 
-    AutomationLogGap AutomationLogCapture::takeLongestGap()
+    AutomationLogGap AutomationLogCapture::takeLongestGap( bool bKeep )
     {
         if ( _listenerSubscription.isActive() == false )
             return {};
         ScopedLock<mutex> lock{ _mutex };
-        return _gapTracker.finishFrame( MonotonicClock::now() );
+        return _gapTracker.finishFrame( MonotonicClock::now(), bKeep );
     }
 
     void AutomationLogCapture::onLogWritten( const LogEntry& entry )

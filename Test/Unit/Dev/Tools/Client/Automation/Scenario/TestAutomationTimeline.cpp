@@ -5,6 +5,7 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationTimeline )
@@ -114,15 +115,40 @@ SW_TEST_CASE( AutomationTimelineTest, LogGapNamesTheLinesAroundTheSilence )
     tracker.recordLine( "Test.First", MonotonicNanoseconds{ 110 } );
     tracker.recordLine( "Test.Second", MonotonicNanoseconds{ 160 } );
     tracker.recordLine( "Test.Third", MonotonicNanoseconds{ 170 } );
-    const AutomationLogGap firstFrame = tracker.finishFrame( MonotonicNanoseconds{ 180 } );
+    const AutomationLogGap firstFrame = tracker.finishFrame( MonotonicNanoseconds{ 180 }, true );
     SW_EXPECT_EQUAL( int64{ 50 }, firstFrame._time.toNanoseconds() );
     SW_EXPECT_EQUAL( string( "Test.First" ), firstFrame._afterLogID );
     SW_EXPECT_EQUAL( string( "Test.Second" ), firstFrame._beforeLogID );
 
-    const AutomationLogGap secondFrame = tracker.finishFrame( MonotonicNanoseconds{ 200 } );
+    const AutomationLogGap secondFrame = tracker.finishFrame( MonotonicNanoseconds{ 200 }, true );
     SW_EXPECT_EQUAL( int64{ 20 }, secondFrame._time.toNanoseconds() ); // 앞 프레임의 50 이 남지 않는다
     SW_EXPECT_EQUAL( string( "Test.Third" ), secondFrame._afterLogID );
     SW_EXPECT_TRUE( secondFrame._beforeLogID.empty() );
+}
+
+/** @brief [AutomationTimelineTest] 남기지 않는 프레임은 빈 구간을 주고 글을 할당하지 않는다(프레임마다 도는 길). 버린 프레임의 구간은 다음 프레임에 남지 않는다 */
+SW_TEST_CASE( AutomationTimelineTest, LogGapOfAnUnkeptFrameAllocatesNothing )
+{
+    const string            longID = "Test.LogIDLongerThanTheSmallStringCapacity"; // 짧은 글 칸을 넘어야 복사가 힙을 쓴다
+    AutomationLogGapTracker tracker;
+    tracker.start( MonotonicNanoseconds{ 100 } );
+    tracker.recordLine( longID, MonotonicNanoseconds{ 110 } );
+    tracker.recordLine( longID, MonotonicNanoseconds{ 190 } );
+    SW_EXPECT_EQUAL( int64{ 0 }, tracker.finishFrame( MonotonicNanoseconds{ 200 }, false )._time.toNanoseconds() ); // 버퍼는 이 프레임이 잡았다
+
+    const test::ScopedAllocationCount allocationCount;
+    for ( int64 frame = 0; frame < 4; ++frame )
+    {
+        const AutomationLogGap gap = tracker.finishFrame( MonotonicNanoseconds{ 210 + frame * 10 }, false );
+        SW_EXPECT_EQUAL( int64{ 0 }, gap._time.toNanoseconds() );
+        SW_EXPECT_TRUE( gap._afterLogID.empty() );
+    }
+    if ( test::ScopedAllocationCount::kCountsAreActive )
+        SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount.getCount() );
+
+    const AutomationLogGap kept = tracker.finishFrame( MonotonicNanoseconds{ 245 }, true );
+    SW_EXPECT_EQUAL( int64{ 5 }, kept._time.toNanoseconds() ); // 버린 프레임의 80 · 10 이 남지 않는다
+    SW_EXPECT_EQUAL( longID, kept._afterLogID );
 }
 
 /** @brief [AutomationTimelineTest] 요약 한 줄은 종류마다 `이름 ms/프레임`, 무거운 단계 종류 넷, 가장 긴 대기 하나를 적는다(ms 는 반올림) */
