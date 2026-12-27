@@ -57,7 +57,7 @@ namespace sw
                 CookInput input;
                 input._kind        = kind;
                 input._source      = std::move( source );
-                input._contentHash = contentHash;
+                input._contentHash = std::move( contentHash );
                 job.recordInput( input );
             }
 
@@ -301,13 +301,13 @@ namespace sw
         input._source      = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
         input._kind        = input._source.empty() ? CookInputKind::DiskFile : CookInputKind::Asset;
         input._source      = input._source.empty() ? diskPath.str() : input._source;
-        input._contentHash = contentHash;
+        input._contentHash = std::move( contentHash );
         return input;
     }
 
     bool CookJob::recordDiskInput( const DiskPath& diskPath, optional<uint64> contentHash )
     {
-        const optional<CookInput> input = makeDiskInput( diskPath, contentHash );
+        const optional<CookInput> input = makeDiskInput( diskPath, std::move( contentHash ) );
         if ( input.has_value() )
             recordInput( *input );
         return input.has_value();

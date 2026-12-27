@@ -93,7 +93,7 @@ namespace sw
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes, ByteRange{ 0, stat._sizeBytes } ).has_value() == false )
             return false; // 파일 입구가 까닭을 남겼다
-        return read( bytes.data(), bytes.size(), expectedBuildID, path.str() );
+        return read( bytes.data(), bytes.size(), std::move( expectedBuildID ), path.str() );
     }
 
     expected<void> ReplayFile::writeFile( const AbsolutePath& path ) const

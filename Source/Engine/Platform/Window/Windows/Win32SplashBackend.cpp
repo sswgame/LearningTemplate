@@ -153,6 +153,7 @@ namespace sw
         return bReady; // 실패면 스레드는 창 없이 이미 끝났다 — `close` 가 합류한다
     }
 
+    // NOLINTNEXTLINE(performance-unnecessary-value-param): 스레드 진입 함수다 — `open` 이 돌아가고 백엔드가 사라져도 살도록 상태와 제목을 제 사본으로 든다
     void Win32SplashBackend::runMessageLoop( shared_ptr<State> pState, wstring title )
     {
         State&    state     = *pState;

@@ -469,9 +469,8 @@ namespace sw
             if ( FileUtil::isRegularFile( path ) == false )
                 continue;
             // 출력은 임시 파일에 흘려 쓰고 본문 해시가 맞을 때만 바꿔 끼운다 — 어긋난 항목이 출력 자리를 건드리지 않는다.
-            AtomicFileWriter   writer;
-            const AbsolutePath outputDiskPath = outputPath;
-            if ( writer.open( outputDiskPath ).has_value() == false )
+            AtomicFileWriter writer;
+            if ( writer.open( outputPath ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "DDC.OutputNotWritable", "DDC: cannot write '%#' from the cache - treated as a miss", outputPath.str() );
                 return false;

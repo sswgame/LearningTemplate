@@ -179,7 +179,7 @@ namespace sw
         , _listLength{}
         , _listWeight{}
         , _playLength{ 0.0f }
-        , _maxLODGrade{ maxLODGrade }
+        , _maxLODGrade{ std::move( maxLODGrade ) }
         , _lodFade{}
     {
         _listLength.reserve( _listClip.size() );

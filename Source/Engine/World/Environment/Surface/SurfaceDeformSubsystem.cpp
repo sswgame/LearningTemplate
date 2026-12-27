@@ -133,7 +133,7 @@ namespace sw
         held._def                       = def;
         held._point                     = point;
         held._yaw                       = yaw;
-        const SurfaceStampHandle handle = _persistentStampTable.insert( std::move( held ) );
+        const SurfaceStampHandle handle = _persistentStampTable.insert( held );
         _grid.applyStamp( def, point._x, point._z, yaw, 0.0f, 0.0f );
         ++_stampCount;
         return handle;

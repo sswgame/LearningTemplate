@@ -85,7 +85,7 @@ namespace sw
          * @param screen          트리가 속한 화면 핸들입니다(노드에 적는다).
          * @param focusedWidget   이 트리에서 포커스를 가진 위젯입니다(없으면 `kInvalidWidgetID`). 그 노드에 포커스 상태가 켜지고 `_focusedNode` 가 정해진다.
          */
-        static void appendTree( const WidgetTree& tree, uint32 screen, WidgetID focusedWidget, UIAccessibilitySnapshot& inoutSnapshot );
+        static void appendTree( const WidgetTree& tree, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot );
         /** @brief @p root 아래 글 위젯의 보이는 글을 트리 순서로 공백 하나로 이어 돌려줍니다(단추의 이름). 글이 없으면 빈 문자열입니다. */
         [[nodiscard]] static string collectLabel( Widget& root );
     };

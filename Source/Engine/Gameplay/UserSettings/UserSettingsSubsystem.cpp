@@ -902,7 +902,7 @@ namespace sw
     optional<uint32> UserSettingsSubsystem::findIndex( const hashed_string& settingID ) const
     {
         // 스키마에 있어도 상태가 아직 따라오지 않은 설정(appendSchema 도중)은 없는 것이다.
-        const optional<uint32> settingIndex = _schema.findSettingIndex( settingID );
+        optional<uint32> settingIndex = _schema.findSettingIndex( settingID );
         if ( settingIndex.has_value() == false || *settingIndex >= static_cast<uint32>( _listState.size() ) )
             return nullopt;
         return settingIndex;
@@ -910,7 +910,7 @@ namespace sw
 
     optional<uint32> UserSettingsSubsystem::resolveKeyIndex( const hashed_string& settingID, UserSettingKind expectedType ) const
     {
-        const optional<uint32> settingIndex = findIndex( settingID );
+        optional<uint32> settingIndex = findIndex( settingID );
         if ( settingIndex.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UserSettings.KeyUnresolved", "User setting '%#' is not in the schema", settingID.c_str() );

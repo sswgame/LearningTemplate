@@ -145,7 +145,7 @@ namespace sw
                 expected<UIWidgetSkin> skin = UIWidgetSkin::build( sheet );
                 if ( skin.has_value() == false )
                     return unexpected( skin.error() );
-                return shared_ptr<const void>( make_shared<UIWidgetSkin>( std::move( *skin ) ) );
+                return shared_ptr<const void>( make_shared<UIWidgetSkin>( *skin ) );
             }
         };
     } // namespace

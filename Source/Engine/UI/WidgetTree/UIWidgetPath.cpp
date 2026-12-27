@@ -164,10 +164,10 @@ namespace sw
         return makePathTo( tree, pBest->getID(), outPath );
     }
 
-    bool UIWidgetPath::makePathTo( const WidgetTree& tree, WidgetID widget, UIWidgetPath& outPath )
+    bool UIWidgetPath::makePathTo( const WidgetTree& tree, const WidgetID& widget, UIWidgetPath& outPath )
     {
         outPath._listWidget.clear();
-        const Widget* pWidget = tree.findWidgetByID( std::move( widget ) );
+        const Widget* pWidget = tree.findWidgetByID( widget );
         if ( pWidget == nullptr )
             return false;
         for ( const Widget* pCurrent = pWidget; pCurrent != nullptr; pCurrent = pCurrent->getParent() )

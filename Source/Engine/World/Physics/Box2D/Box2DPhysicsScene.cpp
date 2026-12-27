@@ -1327,7 +1327,7 @@ namespace sw
         record._bodyA                   = desc._bodyA;
         record._bodyB                   = desc._bodyB;
         record._type                    = desc._type;
-        const PhysicsJointHandle handle = PhysicsJointHandle::fromSlot( _joints.insert( std::move( record ) ) );
+        const PhysicsJointHandle handle = PhysicsJointHandle::fromSlot( _joints.insert( record ) );
         setJointMotor( handle, desc._motor );
         return handle;
     }
@@ -1460,7 +1460,7 @@ namespace sw
             body._bLockRotation = true;
             record._innerBody   = createBody( body );
         }
-        return PhysicsCharacterHandle::fromSlot( _characters.insert( std::move( record ) ) );
+        return PhysicsCharacterHandle::fromSlot( _characters.insert( record ) );
     }
 
     bool Box2DPhysicsScene::setCharacterSizeImpl( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )

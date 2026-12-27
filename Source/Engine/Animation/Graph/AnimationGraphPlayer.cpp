@@ -117,13 +117,13 @@ namespace sw
         return true;
     }
 
-    bool AnimationGraphPlayer::enterNodeThroughTransition( const AnimationGraphNode& node, const AnimationStateTransition& link, optional<LoopMode> loopWhenUnspecified )
+    bool AnimationGraphPlayer::enterNodeThroughTransition( const AnimationGraphNode& node, const AnimationStateTransition& link, const optional<LoopMode>& loopWhenUnspecified )
     {
         const optional<Duration> blendSeconds = link._blendMode == AnimationBlendMode::Inertialization ? optional<Duration>{ link._halfLife } : link._blend;
         return enterNode( node, loopWhenUnspecified, link._blendMode, blendSeconds );
     }
 
-    bool AnimationGraphPlayer::enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, optional<Duration> blendSeconds )
+    bool AnimationGraphPlayer::enterNode( const AnimationGraphNode& node, const optional<LoopMode>& loopWhenUnspecified, AnimationBlendMode blendMode, const optional<Duration>& blendSeconds )
     {
         _currentNodeID          = node._id;
         _currentStateName       = hashed_string( node._name );

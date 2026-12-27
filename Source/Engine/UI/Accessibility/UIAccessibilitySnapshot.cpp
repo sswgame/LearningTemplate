@@ -208,11 +208,11 @@ namespace sw
         return _listNode[node]._indexInParent;
     }
 
-    void UIAccessibilitySnapshot::appendTree( const WidgetTree& tree, uint32 screen, WidgetID focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
+    void UIAccessibilitySnapshot::appendTree( const WidgetTree& tree, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
     {
         Widget* pRoot = tree.getRoot();
         if ( pRoot != nullptr )
-            UIAccessibilitySnapshotInternal::visit( *pRoot, nullopt, screen, std::move( focusedWidget ), inoutSnapshot );
+            UIAccessibilitySnapshotInternal::visit( *pRoot, nullopt, screen, focusedWidget, inoutSnapshot );
     }
 
     string UIAccessibilitySnapshot::collectLabel( Widget& root )

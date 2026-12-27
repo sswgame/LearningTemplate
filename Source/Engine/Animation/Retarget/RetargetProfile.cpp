@@ -124,7 +124,6 @@ namespace sw
     bool RetargetProfile::saveToFile( const AbsolutePath& absPath ) const
     {
         const string fullText = toXML();
-        string       text     = fullText;
         if ( _baseID.empty() == false )
         {
             RetargetProfile parent;
@@ -139,7 +138,7 @@ namespace sw
                 return reread.loadFromDetachedText( deltaText, absPath.str() ) ? reread.toXML() : string{};
             } );
         }
-        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
+        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( fullText, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
         {
             SW_LOG_ERROR_ID( "RetargetProfile.WriteFailed", "Retarget profile could not be written: %#", absPath.str() );
             return false;

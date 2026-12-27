@@ -192,7 +192,7 @@ namespace sw
 
     string AssetImportedFolder::placeOutput( string_view sideID ) const
     {
-        const string      side         = PathUtil::normalizePath( sideID ).str();
+        string            side         = PathUtil::normalizePath( sideID ).str();
         const string_view formatFolder = findFormatFolder( side );
         string            marker{ "/" };
         marker.append( formatFolder ).append( "/" );
@@ -207,8 +207,8 @@ namespace sw
 
     string AssetImportedFolder::findSideOutput( string_view outputID ) const
     {
-        const string output = PathUtil::normalizePath( outputID ).str();
-        const bool   bFile  = PathUtil::getFileNamePart( output ).find( '.' ) != string_view::npos;
+        string     output = PathUtil::normalizePath( outputID ).str();
+        const bool bFile  = PathUtil::getFileNamePart( output ).find( '.' ) != string_view::npos;
         if ( placeOutput( output ) != output )
             return {};
         string sourceMarker{ "/" };

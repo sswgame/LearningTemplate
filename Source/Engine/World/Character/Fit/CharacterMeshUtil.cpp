@@ -612,7 +612,7 @@ namespace sw
                     const bool                 bRebind    = mesh.getSkinBinding().matchesForVertices( first.getSkinBinding(), mesh.getSkinVertices() ) == false;
                     expected<vector<float4x4>> listRebind = bRebind ? mesh.getSkinBinding().makeRebindMatrices( first.getSkinBinding() ) : expected<vector<float4x4>>{ vector<float4x4>{} };
                     if ( listRebind.has_value() == false )
-                        return unexpected( std::move( listRebind.error() ) );
+                        return unexpected( listRebind.error() );
                     listSkin.resize( listVertex.size() );
                     for ( size_t vertex = 0; vertex < listNewIndex.size(); ++vertex )
                     {
