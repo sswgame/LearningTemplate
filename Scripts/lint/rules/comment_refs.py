@@ -237,7 +237,8 @@ class CommentRefsRule(LintRule):
         if not scope.whole_repo and not any(_is_vocabulary_path(path) for path in (*scope.list_file, *scope.list_removed)):
             return []
         list_repo = list_repo_files(self.root)
-        list_vocabulary = [path for path in list_repo if _is_vocabulary_path(path)]
+        # 어휘 파일은 경로만으로 정해져 파일 목록이 그대로인 커밋은 지난번 목록을 꺼낸다(저장소 2 만 2 천 경로를 커밋마다 가리는 데 10 ~ 20 ms 였다, 2026-12-28).
+        list_vocabulary = self.remember(scope, "paths", (get_repo_digest(self.root),), lambda: [path for path in list_repo if _is_vocabulary_path(path)])
 
         def open_vocabulary(want: Iterable[str]) -> Facts:
             return open_facts(self.root, self.id, [__file__, cpp_text.__file__], list_vocabulary, extract_facts, errors="ignore", want=want, contribute=fold_tokens, in_processes=True)

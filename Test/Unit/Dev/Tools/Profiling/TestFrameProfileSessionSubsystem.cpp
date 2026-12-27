@@ -195,7 +195,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     FrameProfileSessionTestUtil::runWindow( session, 8, test::makeScratchPath( "first.profile.json" ), first );
     SW_EXPECT_EQUAL( 50u, first._scale );
     SW_EXPECT_EQUAL( int64( 8 ), first._frames );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), first._listWorstFrameMicro.size() );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), first._listWorstFrameMicro.size() );
     SW_EXPECT_TRUE( first._listWorstFrameMicro.back() > 0 );
     // 히치 줄은 임계값마다 하나이고 그 임계값을 함께 싣는다(임계값을 더해도 보고 칸을 따로 고치지 않는다).
     SW_REQUIRE_EQUAL( SW_COUNT_OF( FrameProfileSessionSubsystem::kArrHitchThresholdMicro ), first._listHitchCount.size() );
@@ -209,7 +209,7 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     FrameProfileSessionTestUtil::runWindow( session, 1, test::makeScratchPath( "second.profile.json" ), second );
     SW_EXPECT_EQUAL( 200u, second._scale );
     SW_EXPECT_EQUAL( int64( 1 ), second._frames );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileSessionSubsystem::kWorstFrameCount ), second._listWorstFrameMicro.size() );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), second._listWorstFrameMicro.size() );
     SW_EXPECT_TRUE( second._listWorstFrameMicro[0] > 0 );
     SW_EXPECT_EQUAL( int64( 0 ), second._listWorstFrameMicro[1] );
 }

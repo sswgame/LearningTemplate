@@ -219,6 +219,34 @@ class IndexCacheTest(unittest.TestCase):
             self.assertEqual(count_extracted(worktree, tree_other), 0, "제 트리 줄로 다시 연다")
             self.assertEqual(count_extracted(main, tree_other), 0, "다른 워크트리가 이미 뽑은 내용은 뽑지 않고 읽는다")
 
+    def test_removed_worktree_rows_are_dropped(self) -> None:
+        """지운 워크트리가 남긴 트리 줄(요약 한 벌이 딸린다)은 새 워크트리가 제 줄을 만들 때 지운다. 있는 워크트리의 줄은 남는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            main = Path(folder) / "main"
+            main.mkdir()
+            run_git(["init", "-q"], cwd=main)
+            run_fixture_git(main, "commit", "-q", "--allow-empty", "-m", "t")
+            gone, kept, new = (Path(folder) / name for name in ("gone", "kept", "new"))
+            for worktree in (gone, kept, new):
+                run_git(["worktree", "add", "-q", str(worktree)], cwd=main)
+            map_text = {f"f{index}.txt": f"a w{index}" for index in range(5)}
+            for root in (main, gone, kept):   # 트리가 남의 줄과 같으면 제 줄을 쓰지 않는다. 작업 폴더마다 한 파일씩 다르게 둔다
+                _open_words(root, dict(map_text, **{"own.txt": root.name}), [])
+            run_git(["worktree", "remove", "--force", str(gone)], cwd=main)
+            facts_path, = (main / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
+
+            def list_trees() -> set[str]:
+                with contextlib.closing(sqlite3.connect(facts_path)) as connection:
+                    set_tree = {Path(name).name for (name,) in connection.execute("SELECT name FROM tree")}
+                    for table in ("summary", "snapshot"):
+                        self.assertEqual(connection.execute(f"SELECT count(DISTINCT tree) FROM {table}").fetchone(), (len(set_tree),), f"{table} 은 트리 줄마다 한 벌이다")
+                return set_tree
+
+            _open_words(kept, dict(map_text, **{"f0.txt": "b"}), [])
+            self.assertEqual(list_trees(), {"main", "gone", "kept"}, "이미 줄이 있는 작업 폴더의 쓰기는 남의 폴더를 묻지 않는다")
+            self.assertEqual(_open_words(new, map_text, []).summary, _count_words(map_text))
+            self.assertEqual(list_trees(), {"main", "kept", "new"})
+
     def test_main_working_tree_is_read_without_git(self) -> None:
         """메인 작업 폴더 · 워크트리의 `.git` 꼴에서 읽은 답이 git 이 주는 답과 같다."""
         with tempfile.TemporaryDirectory() as folder:

@@ -65,6 +65,25 @@ SW_TEST_CASE( AutomationFrameStatsTest, EmptyRecordingIsAllZero )
     const FrameStatsSummary summary = AutomationFrameStats::summarize( {} );
     SW_EXPECT_EQUAL( 0u, summary._frameCount );
     SW_EXPECT_NEAR( 0.0, summary._p99Milliseconds, 0.0 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), summary._listWorstMilliseconds.size() );
+    SW_EXPECT_NEAR( 0.0, summary._listWorstMilliseconds[0], 0.0 );
+}
+
+SW_TEST_CASE( AutomationFrameStatsTest, WorstFramesAreLongestFirstAndZeroPadded )
+{
+    // 끊김을 몇 번까지 허용하는 판정은 가장 긴 프레임 하나가 아니라 여럿을 센다 — 큰 순으로, 늘 같은 수를 싣는다.
+    const FrameStatsSummary many = AutomationFrameStats::summarize( { 4.0, 60.0, 8.0, 35.0, 5.0, 6.0, 7.0 } );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), many._listWorstMilliseconds.size() );
+    SW_EXPECT_NEAR( 60.0, many._listWorstMilliseconds[0], 1e-9 );
+    SW_EXPECT_NEAR( 35.0, many._listWorstMilliseconds[1], 1e-9 );
+    SW_EXPECT_NEAR( 8.0, many._listWorstMilliseconds[2], 1e-9 );
+    SW_EXPECT_NEAR( 6.0, many._listWorstMilliseconds[4], 1e-9 );
+
+    const FrameStatsSummary few = AutomationFrameStats::summarize( { 9.0, 12.0 } );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), few._listWorstMilliseconds.size() );
+    SW_EXPECT_NEAR( 12.0, few._listWorstMilliseconds[0], 1e-9 );
+    SW_EXPECT_NEAR( 9.0, few._listWorstMilliseconds[1], 1e-9 );
+    SW_EXPECT_NEAR( 0.0, few._listWorstMilliseconds[2], 0.0 );
 }
 
 // 구간의 스코프 표는 가장 긴 프레임의 것이다 — 그 뒤 프레임의 값이 덮거나, 그 프레임에 불리지 않은 스코프가 실리면 끊김의 원인을 잘못 가리킨다.

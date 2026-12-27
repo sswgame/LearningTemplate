@@ -383,7 +383,8 @@ def get_module_file(module_name: str) -> str:
 # 첫 커밋이 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 바뀐 파일 수에 비례해 읽고 쓰게 표 셋으로 나눈다:
 # - `fact`: (경로, 내용 키) → 사실. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 줄만 읽고, 줄은 쓴 뒤 바뀌지 않는다. 다른 워크트리가 이미 뽑은 내용은 뽑지 않고 읽는다.
 # - `tree`: 작업 폴더마다 한 줄 — 그 트리의 경로 → 내용 키(한 덩어리)와 요약의 지문. 늘 읽는다. 작업 폴더마다 따로라 다른 워크트리의 커밋 훅이 내 트리를 제 것으로
-#   덮지 않는다. 제 줄이 없는 새 워크트리는 가장 최근에 쓴 다른 줄에서 시작한다. 하루 동안 쓰지 않은 남의 줄(지운 워크트리의 것)은 쓸 때 지운다.
+#   덮지 않는다. 제 줄이 없는 새 워크트리는 가장 최근에 쓴 다른 줄에서 시작한다. 하루 동안 쓰지 않은 남의 줄은 쓸 때 지우고, 폴더가 없어진 줄(지운 워크트리의 것)은
+#   새 워크트리가 제 줄을 만들 때 지운다.
 # - `summary`: (트리, 토큰) → 수. 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일의 옛 토큰과
 #   새 토큰에서 수가 달라진 토큰의 줄만 읽고 쓴다. 요약 전체는 규칙이 처음 물을 때만 읽는다(`Facts.summary`) — 지문이 그대로라 판정을 기억에서 꺼내는 커밋은 읽지 않는다.
 # - `snapshot`: 트리마다 요약 전체를 한 덩어리로 둔 것. 요약 전체는 이 덩어리에 그 뒤 바뀐 줄(`dirty`)만 얹어 읽는다 — 줄을 모두 읽으면 줄마다 약 3 µs 라
@@ -416,9 +417,15 @@ def get_cache_root(project_root: Path) -> Path:
 
 
 @functools.cache
+def _get_tree_folder(project_root: Path) -> str:
+    """이 작업 폴더의 경로 — 트리 줄의 이름이다. 워크트리마다 다르고, 이 폴더가 없어진 줄은 지운 워크트리가 남긴 것이다(`FactsStore._write_tree` 가 지운다)."""
+    return os.path.normcase(str(project_root.resolve()))
+
+
+@functools.cache
 def _get_tree_name(project_root: Path) -> str:
-    """이 작업 폴더의 이름(경로 해시). 워크트리마다 다르다(Windows 경로라 대소문자를 접는다)."""
-    return hashlib.sha1(str(project_root.resolve()).lower().encode("utf-8")).hexdigest()[:12]
+    """이 작업 폴더의 짧은 이름(경로 해시) — 판정 기억의 파일 이름에 쓴다."""
+    return hashlib.sha1(_get_tree_folder(project_root).encode("utf-8")).hexdigest()[:12]
 
 
 def get_index_keys(project_root: Path) -> dict[str, str]:
@@ -610,7 +617,7 @@ class _Tree:
 class _TreeChange:
     """쓰기 한 번이 이 작업 폴더의 트리 줄 · 요약에 할 일. 사실 쓰기와 한 트랜잭션이라 트리 줄이 사실보다 앞서가지 않는다."""
 
-    name: str                                         # 이 작업 폴더(`_get_tree_name`)
+    name: str                                         # 이 작업 폴더(`_get_tree_folder`)
     base: _Tree                                       # 견준 줄
     map_key: dict[str, str]                           # 새 트리
     map_change: Mapping[str, int]                     # 수가 달라진 토큰 → 늘거나 준 수
@@ -774,7 +781,10 @@ class FactsStore:
             with contextlib.closing(sqlite3.connect(self.path, isolation_level=None, **({} if wait_for_lock else {"timeout": 0}))) as connection:
                 connection.text_factory = bytes
                 connection.execute("PRAGMA journal_mode = WAL")
-                connection.execute("PRAGMA synchronous = NORMAL")   # WAL 에서는 정전에도 깨지지 않고 마지막 쓰기만 잃는다
+                # fsync 를 하지 않는다. NORMAL 은 쓰기마다 fsync 가 세 번(새 WAL 머리 · 닫을 때 체크포인트의 WAL 과 본문)이라 색인 하나에 14 ms, 커밋 훅 하나가 쓰는
+                # 색인 열 개에 140 ms(빌드와 겹치면 190 ~ 600 ms)였다(2026-12-28). 프로세스가 죽어도 WAL 의 프레임 체크섬이 트랜잭션을 지키고, 운영체제가 죽거나 전원이
+                # 나가 상한 파일은 지우고 다시 짓는다(`_remove`). 캐시는 파생물이다(ccache · ESLint 캐시 · 언리얼 DDC 도 fsync 하지 않는다).
+                connection.execute("PRAGMA synchronous = OFF")
                 connection.execute("BEGIN IMMEDIATE")
                 try:
                     for statement in SCHEMA:
@@ -837,9 +847,13 @@ class FactsStore:
             connection.executemany("INSERT OR REPLACE INTO summary VALUES(?, ?, ?, ?, 1)", ((own, _hash_row(token), token, count) for token, count in map_after.items()))
         stamp = time.time_ns()
         connection.execute("UPDATE tree SET stamp = ?, digest = ?, keys = ? WHERE id = ?", (stamp, str(digest), _make_checked_bytes(marshal.dumps(change.map_key)), own))
-        for (stale,) in connection.execute("SELECT id FROM tree WHERE id != ? AND stamp < ?", (own, stamp - STALE_VERSION_SECONDS * 10**9)).fetchall():
-            for table, column in (("summary", "tree"), ("snapshot", "tree"), ("tree", "id")):
-                connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (stale,))
+        # 남의 줄은 하루 동안 쓰지 않았으면 지우고, 폴더가 없어진 줄(지운 워크트리)은 새 작업 폴더가 제 줄을 만들 때 지운다. 줄마다 요약 한 벌이 딸려 있어
+        # 지운 워크트리의 줄이 하루씩 남으면 저장이 그만큼 커진다(comment-refs 한 판에 줄 52 개 가운데 42 개가 지운 워크트리의 것이었고 요약 1,240 만 줄 · 1.6 GB, 2026-12-28).
+        for stale, folder, written in connection.execute("SELECT id, name, stamp FROM tree WHERE id != ?", (own,)).fetchall():
+            is_removed = found is None and not Path(folder.decode("utf-8")).is_dir()
+            if written < stamp - STALE_VERSION_SECONDS * 10**9 or is_removed:
+                for table, column in (("summary", "tree"), ("snapshot", "tree"), ("tree", "id")):
+                    connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (stale,))
         return _Tree(own, stamp, change.map_key, digest, True)
 
     def _remove(self) -> None:
@@ -918,7 +932,11 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
     """
     list_relative = list(list_relative)
     if map_key is None:
-        map_key = {relative: key for relative in list_relative if (key := get_working_tree_key(project_root, relative)) is not None}
+        # 인덱스와 같은 파일(거의 모두)의 키는 인덱스 표에서 바로 읽고, 바뀐 · 새 파일만 `get_working_tree_key` 로 낸다. 파일마다 그 함수를 처음 부르면 2.4 µs 라
+        # 파일 1 만 1 천 개인 색인 하나에 27 ms 였다(표에서 바로는 3.5 ms, 2026-12-28).
+        set_dirty, index_keys = get_dirty_files(project_root), get_index_keys(project_root)
+        map_key = {relative: key for relative in list_relative
+                   if (key := (None if relative in set_dirty else index_keys.get(relative)) or get_working_tree_key(project_root, relative)) is not None}
     if read_texts is None:
         read_texts = functools.partial(_read_working_tree, project_root, errors=errors)
     version = compute_version(list_version_file)
@@ -927,7 +945,7 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
     map_current = {relative: map_key[relative] for relative in list_relative if relative in map_key}
     set_want = set(want)
     with store.keep_open():
-        base = store.read_tree(_get_tree_name(project_root))
+        base = store.read_tree(_get_tree_folder(project_root))
         is_new_version = base is None
         base = base or _Tree()
         list_needed = [path for path, key in map_current.items() if path in set_want or base.map_key.get(path) != key]
@@ -955,7 +973,7 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
 
     def write() -> _Tree | None:
         """사실 · 요약의 차이 · 트리 줄을 쓴 뒤의 이 트리 줄(바뀐 것이 없으면 견준 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 None."""
-        change = _TreeChange(_get_tree_name(project_root), base, map_current, map_change, summary) if map_current != base.map_key or summary is not None else None
+        change = _TreeChange(_get_tree_folder(project_root), base, map_current, map_change, summary) if map_current != base.map_key or summary is not None else None
         if not store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}, wait_for_lock=is_new_version, change=change):
             return None
         return base if change is None else change.tree
