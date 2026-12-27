@@ -75,6 +75,14 @@ namespace sw
     /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setScenePlaying`). */
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
+    /**
+     * @brief 씬이 활성이 됐다는 알림입니다 — 플레이 중이면 그 씬의 내용이 시작(`beginPlay`)하기 앞에 옵니다(`SceneSubsystem::activateScene`).
+     * @details 연 씬의 내용을 갈아 끼우는 쪽(스냅숏 복원)은 여기서 한다. 로드의 답(`loadSceneAsync` 의 future)을 받은 뒤에 갈아 끼우면 문서 내용이 시작하고 한 프레임 돈 뒤 지워지고
+     *          되살린 내용이 또 시작한다(허브 복귀마다 게임 모드 시작 · 내비메시 굽기가 두 번 돌았다). 갈아 끼운 쪽이 비운 매니저를 시작시켰으면(`GameStateSnapshot::readEnvelope`)
+     *          매니저는 다시 시작시키지 않고, 손대지 않았으면 문서 내용을 그대로 시작시킨다. 언리얼 `AGameModeBase::InitGame`(액터 BeginPlay 앞)에서 세이브를 얹는 자리다.
+     */
+    using SceneActivatedDelegate = MulticastDelegate<void( Scene& scene )>;
+
     /** @brief 씬 로드 요청 하나의 지금 상태입니다(`SceneSubsystem::readLoadProgress`). */
     ENUM()
     enum class SceneLoadProgress : uint8
@@ -273,6 +281,8 @@ namespace sw
         bool isWorldPlaying() const { return _bWorldPlaying; }
         /** @brief 월드의 플레이가 바뀔 때 부를 함수 목록입니다(언리얼 `FWorldDelegates::OnWorldBeginPlay` · `FEditorDelegates::EndPIE` 자리) — 씬의 컴포넌트가 시작하기 앞 · 끝난 뒤에 범위를 켜고 끈다. */
         WorldPlayChangedDelegate& onWorldPlayChanged() { return _onWorldPlayChanged; }
+        /** @brief 씬이 활성이 될 때 부를 함수 목록입니다(`SceneActivatedDelegate`) — 그 씬의 내용이 시작하기 앞이다. 구독은 돌려받은 `Subscription` 이 풉니다. */
+        SceneActivatedDelegate& onSceneActivated() { return _onSceneActivated; }
         /**
          * @brief 에디터 모듈을 리로드하는 동안 플레이 전 편집 씬의 롤백 스냅샷을 맡습니다. 앞에 맡긴 것은 버립니다.
          * @details 월드는 리로드 너머로 계속 돈다 — 새 에디터 이미지가 `takePlaySnapshot` 으로 되찾아 Stop 이 편집 씬을 되돌린다. 형이 엔진 것이라
@@ -464,6 +474,7 @@ namespace sw
         GameObjectsInvalidatedDelegate _onGameObjectsInvalidated; ///< `onGameObjectsInvalidated`
         SceneLoadRequestedDelegate     _onSceneLoadRequested;     ///< `onSceneLoadRequested`
         WorldPlayChangedDelegate       _onWorldPlayChanged;       ///< `onWorldPlayChanged`
+        SceneActivatedDelegate         _onSceneActivated;         ///< `onSceneActivated`
         SceneNetContext                _netLink;                  ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetContext`). 비어 있으면 올리지 않는다
 
         unique_ptr<PreloadJob>        _pScenePreload;     ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr

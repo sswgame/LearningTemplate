@@ -125,12 +125,13 @@ namespace sw
         void applySavedMinigame( vector<MinigameSavedFrame> listFrame );
         /**
          * @brief 세이브의 칸 스택(@p listFrame, 비지 않는다)으로 바꾸고 맨 위 미니게임을 켠 뒤 세이브의 씬 @p scenePath 를 엽니다. 씬이 선 뒤(졌으면 nullptr) @p onLoaded 를 부릅니다.
+         * @param onActivated 그 씬이 활성이 된 자리(내용이 시작하기 앞)에서 세이브를 되살릴 함수입니다(`GameSceneSubsystem::SceneActivatedFunction`).
          * @return 정의를 읽지 못하거나 검사 · 깊이 한도 · 넷 세션에 걸리거나, 다른 진입 · 나가기가 맵을 기다리거나, 켜기 · 씬 요청이 지면 알리고 false 입니다 — 지금 칸은 그대로다.
          */
         [[nodiscard]] bool travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded,
-                                                  uint32 sessionTravel );
-        /** @brief @p scenePath 를 이 흐름의 요청으로 맡깁니다 — 칸 스택을 둔 채 씬을 다시 연다(받아들임 알림이 장치 밖 이동으로 보지 않게). */
-        [[nodiscard]] bool requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel );
+                                                  uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated );
+        /** @brief @p scenePath 를 이 흐름의 요청으로 맡깁니다 — 칸 스택을 둔 채 씬을 다시 연다(받아들임 알림이 장치 밖 이동으로 보지 않게). @p onActivated 는 `GameSceneSubsystem::requestSceneLoad` 로 그대로 넘긴다. */
+        [[nodiscard]] bool requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated = {} );
         /**
          * @brief 틱 뒤 작업(디렉터의 `MatchGameModeComponent::finishMatch`)에서 나가기를 맡깁니다 — 다음 `update`(틱 밖)가 `leave` 합니다. 맡긴 나가기가 이미 있으면 경고하고 이것을 버립니다.
          * @details 하위 레벨 나가기는 그 자리에서 하위 레벨을 빼므로 그 안 디렉터의 규칙 중에 부르면 자기를 지운다 — 진입(`requestEnter`)과 같은 줄로 미룬다.
@@ -223,9 +224,10 @@ namespace sw
         /** @brief 나가며 돌아갈 씬을 기다리는 동안 쥐는 것입니다 — 나간 칸(찍은 씬 · 저장 막기를 복원까지 쥔다)과 넘길 결과. */
         struct PendingReturn
         {
-            MinigameFrame  _frame;     ///< 나간 칸
-            MinigameResult _result;    ///< 복원 뒤에 넘길 결과
-            string         _scenePath; ///< 돌아갈 씬
+            MinigameFrame  _frame;              ///< 나간 칸
+            MinigameResult _result;             ///< 복원 뒤에 넘길 결과
+            string         _scenePath;          ///< 돌아갈 씬
+            bool           _bRestored{ false }; ///< 돌아간 씬이 활성이 된 자리에서 찍은 씬을 되살렸다(`restoreReturnScene`) — 끝 알림(`onReturnLoaded`)이 읽는다
         };
 
         /** @brief 미니게임을 켜는 피어의 몫입니다. */
@@ -264,14 +266,21 @@ namespace sw
 
         /**
          * @brief @p scenePath 를 이 흐름의 요청으로 맡기고, 그 로드를 아직 기다리고 있을 때 끝나면 @p pHandler 를 부릅니다. @p onLoaded 는 그 로드가 끝나면 늘 부릅니다(졌거나 밀려났으면 nullptr).
+         * @param onActivated 묶여 있으면 그 씬이 활성이 된 자리(내용이 시작하기 앞)에서 부른다(`GameSceneSubsystem::SceneActivatedFunction`).
          * @return 요청이 지면 false 입니다.
          */
-        [[nodiscard]] bool requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded = {}, uint32 sessionTravel = 0 );
+        [[nodiscard]] bool requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded = {}, uint32 sessionTravel = 0,
+                                                const Delegate<void( Scene& scene )>& onActivated = {} );
         /** @brief 진입한 미니게임 맵이 섰습니다(`requestAwaitedScene`). @p pScene 이 nullptr 이면 실패로 알리고 그 칸을 꺼낸다. */
         void onMapLoaded( Scene* pScene );
         /** @brief 세이브의 미니게임 맵이 섰습니다(`travelToSavedMinigame`). 졌으면 바꾸기 전 칸 스택을 되돌립니다. */
         void onSavedMapLoaded( Scene* pScene );
-        /** @brief 나가며 돌아갈 씬(찍은 씬 또는 입구)이 섰습니다. 찍어 둔 씬이 있으면 복원하고 결과를 넘깁니다. */
+        /**
+         * @brief 나가며 돌아갈 씬이 활성이 됐습니다(그 내용이 시작하기 앞) — 찍어 둔 씬이 있으면 여기서 되살리고 결과를 `PendingReturn::_bRestored` 에 적습니다.
+         * @details 끝 알림(`onReturnLoaded`)에서 되살리면 문서 내용이 시작해 한 프레임 돈 뒤 지워지고 되살린 내용이 또 시작한다(게임 모드 시작 · 내비메시 굽기가 두 번). 물린 나가기 · 입구 씬은 손대지 않는다.
+         */
+        void restoreReturnScene( Scene& scene );
+        /** @brief 나가며 돌아갈 씬(찍은 씬 또는 입구)이 섰습니다. 찍어 둔 씬의 복원 결과(`restoreReturnScene`)를 알리고 결과를 넘깁니다. */
         void onReturnLoaded( Scene* pScene );
         /** @brief 씬 로드 받아들임 알림입니다. 이 흐름이 요청하지 않은 게임 이동이면 칸 스택과 미니게임을 비웁니다(`clearForOutsideTravel`). */
         void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );

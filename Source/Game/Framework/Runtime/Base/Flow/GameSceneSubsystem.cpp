@@ -30,6 +30,7 @@ namespace sw
         , _listPendingSceneLoad{}
         , _titleSaveBlock{}
         , _sceneLoadRequestedSubscription{}
+        , _sceneActivatedSubscription{}
         , _listSessionCommandRegistration{}
         , _openSessionTravel{ kGameplayTravel }
         , _lastSessionTravel{ kGameplayTravel }
@@ -54,7 +55,10 @@ namespace sw
             updateTitleSaveBlock( pSceneManager->getActiveScene()->getSourcePath() );
         // 씬 로드를 누가 요청했든 받아들임 알림으로 로딩 화면을 띄운다(언리얼 로딩 화면 모듈이 PreLoadMap 을 구독하는 것과 같다). 첫 씬 요청(onInitialize) 앞에 건다.
         if ( pSceneManager != nullptr )
+        {
             _sceneLoadRequestedSubscription = pSceneManager->onSceneLoadRequested().add( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &GameSceneSubsystem::onSceneLoadRequested, this ) );
+            _sceneActivatedSubscription     = pSceneManager->onSceneActivated().add( SW_DELEGATE_METHOD( Delegate<void( Scene& )>, &GameSceneSubsystem::onSceneActivated, this ) );
+        }
         // 리로드 앞의 인스턴스가 기다리던 이동은 씬 매니저가 다시 띄운다 — 이 인스턴스가 세이브 막기와 끝 알림을 이어받는다.
         if ( pSceneManager != nullptr && _bResumingWorld == SW_TRUE )
             pSceneManager->replayPendingLoadRequests( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &GameSceneSubsystem::onSceneLoadRequested, this ) );
@@ -64,6 +68,7 @@ namespace sw
     void GameSceneSubsystem::shutdownSubsystem()
     {
         _sceneLoadRequestedSubscription.reset();
+        _sceneActivatedSubscription.reset();
         _listPendingSceneLoad.clear();
         _titleSaveBlock.reset();
         _openSessionTravel = kGameplayTravel;
@@ -237,9 +242,23 @@ namespace sw
         if ( kind != SceneLoadKind::Travel )
             return; // 도구가 연 씬(편집기 · 진단)은 게임 흐름이 아니다
         // 로드가 끝날 때까지 세이브를 막는다 — 언리얼 게임도 로딩 화면 동안 세이브를 받지 않는다(맵이 반쯤 섰다).
-        _listPendingSceneLoad.push_back( PendingSceneLoad{ scenePath, future, _saveBlockList.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{} } );
+        _listPendingSceneLoad.push_back( PendingSceneLoad{ scenePath, future, _saveBlockList.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{}, SceneActivatedFunction{} } );
         if ( _pLoadingScreen != nullptr && _pLoadingScreen->hasLoadingScreenDocument() )
             (void)_pLoadingScreen->beginLoading();
+    }
+
+    void GameSceneSubsystem::onSceneActivated( Scene& scene )
+    {
+        // 이 활성화가 답인 요청만 부른다 — 이미 답이 난 요청(밀려남 · 실패)은 이 씬의 것이 아니고, 답은 활성화가 끝난 뒤에 온다. 부른 쪽이 새 로드를 맡기면 목록이 자라므로 칸을 쥐지 않는다.
+        for ( size_t index = 0; index < _listPendingSceneLoad.size(); ++index )
+        {
+            const PendingSceneLoad& pending   = _listPendingSceneLoad[index];
+            const bool              bAnswered = pending._onActivated.isBound() && pending._future.isReady() == false && PathUtil::isSameAssetID( pending._scenePath, scene.getSourcePath() );
+            if ( bAnswered == false )
+                continue;
+            const SceneActivatedFunction onActivated = pending._onActivated;
+            onActivated( scene );
+        }
     }
 
     void GameSceneSubsystem::publishFinishedSceneLoads()
@@ -277,7 +296,7 @@ namespace sw
         }
     }
 
-    bool GameSceneSubsystem::requestSceneLoad( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel )
+    bool GameSceneSubsystem::requestSceneLoad( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel, const SceneActivatedFunction& onActivated )
     {
         if ( requestLoadScene( scenePath, "requested", sessionTravel ) == false )
             return false;
@@ -287,7 +306,8 @@ namespace sw
             SW_LOG_ERROR_ID( "GameSceneSubsystem.SceneLoadNotTracked", "The scene '%#' was requested but the scene flow did not receive the load - its completion cannot be delivered", scenePath.c_str() );
             return false;
         }
-        _listPendingSceneLoad.back()._onLoaded = onLoaded;
+        _listPendingSceneLoad.back()._onLoaded    = onLoaded;
+        _listPendingSceneLoad.back()._onActivated = onActivated;
         return true;
     }
 } // namespace sw

@@ -263,18 +263,35 @@ namespace sw
             _pendingSlotRestore               = nullopt;
             publishSlotLoaded( previous._slot, false, previous._onApplied, previous._sessionTravel );
         }
-        _pendingSlotRestore = PendingSlotRestore{ slot, std::move( bytes ), sessionTravel, onApplied };
+        _pendingSlotRestore = PendingSlotRestore{ slot, std::move( bytes ), sessionTravel, onApplied, false };
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
-        const GameSceneSubsystem::SceneLoadedFunction onLoaded   = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
+        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
         { onSaveSceneLoaded( pScene, sessionTravel ); } );
-        const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneLoad( savedSceneID, onLoaded, sessionTravel )
-                                                                                     : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel );
+        // 봉투는 그 씬이 활성이 된 자리에서 푼다 — 끝 알림에서 풀면 문서 내용이 먼저 시작해 두 번 시작한다(`GameSceneSubsystem::SceneActivatedFunction`).
+        const GameSceneSubsystem::SceneActivatedFunction restoreScene = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [this, sessionTravel]( Scene& /*scene*/ )
+        { restoreLoadedScene( sessionTravel ); } );
+        const bool                                       bRequested   = listFrame.empty() ? sceneFlow.requestSceneLoad( savedSceneID, onLoaded, sessionTravel, restoreScene )
+                                                                                          : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel, restoreScene );
         if ( bRequested == false )
         {
             SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSceneNotRequested", "Save slot '%#' was made in scene '%#', which could not be requested - nothing is loaded", slot.c_str(), savedSceneID.c_str() );
             _pendingSlotRestore = nullopt;
             publishSlotLoaded( slot, false, onApplied, sessionTravel );
         }
+    }
+
+    void SaveGameSubsystem::restoreLoadedScene( uint32 sessionTravel )
+    {
+        // 종료가 거뒀거나 뒤 불러오기 · 이동에 물렸으면 풀지 않는다(끝 알림이 실패로 알린다).
+        const bool bWaiting = _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel && _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
+        if ( bWaiting == false )
+            return;
+        // 꺼내서 푼다 — 복원 안의 훅이 다른 불러오기를 맡겨 기다리는 칸을 바꿔도 풀던 바이트가 살아 있다.
+        const string        slot      = _pendingSlotRestore->_slot;
+        const vector<uint8> bytes     = std::move( _pendingSlotRestore->_bytes );
+        const bool          bRestored = restoreSlot( slot, bytes );
+        if ( _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel )
+            _pendingSlotRestore->_bRestored = bRestored;
     }
 
     void SaveGameSubsystem::onSaveSceneLoaded( Scene* pScene, uint32 sessionTravel )
@@ -286,7 +303,9 @@ namespace sw
         const bool bCurrent              = _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
         if ( pScene == nullptr && bCurrent )
             SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSceneNotOpened", "The scene of save slot '%#' did not open (failed or replaced by a later request) - nothing is loaded", pending._slot.c_str() );
-        publishSlotLoaded( pending._slot, pScene != nullptr && bCurrent && restoreSlot( pending._slot, pending._bytes ), pending._onApplied, sessionTravel );
+        // 봉투는 그 씬이 활성이 된 자리에서 이미 풀었다(`restoreLoadedScene`).
+        const bool bLoaded = pScene != nullptr && bCurrent && pending._bRestored;
+        publishSlotLoaded( pending._slot, bLoaded, pending._onApplied, sessionTravel );
     }
 
     bool SaveGameSubsystem::restoreSlot( const string& slot, const vector<uint8>& bytes )

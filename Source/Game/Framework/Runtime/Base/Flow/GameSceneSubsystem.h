@@ -43,6 +43,11 @@ namespace sw
 
         /** @brief 맡긴 씬 로드의 끝을 받는 함수입니다 — 활성이 된 씬, 실패 · 뒤 요청에 밀렸으면 nullptr. */
         using SceneLoadedFunction = Delegate<void( Scene* pScene )>;
+        /**
+         * @brief 맡긴 씬이 활성이 된 자리에서 부르는 함수입니다 — 문서 내용이 시작하기 앞이라(`SceneSubsystem::onSceneActivated`) 그 내용을 갈아 끼우는 쪽(스냅숏 복원)이 쓴다.
+         * @details 끝 알림(`SceneLoadedFunction`)에서 갈아 끼우면 문서 내용이 한 번 시작해 한 프레임 돈 뒤 지워지고 되살린 내용이 또 시작한다. 결과는 맡긴 쪽이 적어 두고 끝 알림에서 알린다.
+         */
+        using SceneActivatedFunction = Delegate<void( Scene& scene )>;
 
         /**
          * @brief @p settings 는 게임 인스턴스의 gamesettings 이고 이 서브시스템보다 오래 산다. 화면 전환 · 로딩 화면은 같은 게임 범위의 형제다(먼저 선다). 로딩 화면은 없을 수 있다(전용 서버 — `IGameInstanceClientHook` 이 없다).
@@ -97,8 +102,9 @@ namespace sw
          * @brief @p scenePath 의 로드를 게임 이동으로 요청하고, 끝나면 그 로드의 `SceneLoadCompletedEvent` 바로 뒤에 @p onLoaded 를 부릅니다. 요청이 실패하면 false 이고 @p onLoaded 는 불리지 않습니다.
          * @details 세이브 불러오기(찍은 씬으로 옮긴 뒤 적용)와 깨진 복원 뒤 씬 다시 열기가 쓴다. 이벤트 버스가 없는 범위(도구 · 테스트)에서도 끝을 잃지 않게 이벤트 구독이 아니라
          *          그 로드에 묶인 함수로 받는다(유니티 `LoadSceneAsync(...).completed`, 언리얼은 `OpenLevel` 뒤 `PostLoadMapWithWorld` 구독).
+         * @param onActivated 묶여 있으면 그 씬이 활성이 된 자리(내용이 시작하기 앞, @p onLoaded 보다 먼저)에서 부른다 — 연 씬에 스냅숏을 되살리는 쪽이 넘긴다(`SceneActivatedFunction`).
          */
-        [[nodiscard]] bool requestSceneLoad( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel );
+        [[nodiscard]] bool requestSceneLoad( const string& scenePath, const SceneLoadedFunction& onLoaded, uint32 sessionTravel, const SceneActivatedFunction& onActivated = {} );
 
         /**
          * @brief 플레이어가 고른 이동(타이틀로 · 시작 · 세이브 불러오기)을 하나 시작하고 그 번호를 돌려줍니다 — 앞의 것은 물립니다(마지막에 고른 것이 이긴다).
@@ -144,6 +150,7 @@ namespace sw
             Subscription            _saveBlock;       ///< 로드가 끝날 때까지 세이브를 막는다 — 반쯤 선 씬 · 옛 씬을 새 씬 이름으로 쓰지 않게 한다(목록에서 빠지면 풀린다)
             uint32                  _sessionTravel{}; ///< 이 로드가 닫을 플레이어의 이동(`kGameplayTravel` 이면 없음)
             SceneLoadedFunction     _onLoaded;        ///< 끝을 받을 함수(`requestSceneLoad`) — 묶이지 않았으면 이벤트만 낸다
+            SceneActivatedFunction  _onActivated;     ///< 활성이 된 자리에서 내용을 갈아 끼울 함수(`requestSceneLoad`) — 묶이지 않았으면 문서 내용 그대로다
         };
 
         /**
@@ -153,6 +160,8 @@ namespace sw
         [[nodiscard]] bool requestLoadScene( const string& scenePath, const utf8* pWhich, uint32 sessionTravel );
         /** @brief 씬 로드 받아들임 알림입니다. 게임 이동(`SceneLoadKind::Travel`)이면 대기 목록에 넣고 로딩 화면을 띄웁니다. */
         void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );
+        /** @brief 씬이 활성이 됐다는 알림입니다 — 이 활성화가 답인 맡긴 로드(같은 경로 · 아직 답이 없다)의 내용 갈아 끼우기를 맡긴 순서로 부릅니다. */
+        void onSceneActivated( Scene& scene );
         /** @brief 활성 씬 @p scenePath 가 타이틀 씬이면 세이브를 막고, 아니면 풉니다 — 타이틀은 게임 진행이 아니라 저장하면 이어 하기가 타이틀을 연다. */
         void updateTitleSaveBlock( const string& scenePath );
         /** @brief 하던 진행을 잊게 합니다 — 타이틀로 · 시작이 부른다(`AutosaveController::beginNewGame`). */
@@ -168,6 +177,7 @@ namespace sw
         vector<PendingSceneLoad>   _listPendingSceneLoad;           ///< 맡겼지만 아직 끝을 알리지 않은 씬 로드
         Subscription               _titleSaveBlock;                 ///< 활성 씬이 타이틀인 동안 세이브를 막는다(`updateTitleSaveBlock`)
         Subscription               _sceneLoadRequestedSubscription; ///< 씬 로드 받아들임 알림의 구독(초기화가 걸고 종료가 푼다)
+        Subscription               _sceneActivatedSubscription;     ///< 씬 활성화 알림의 구독(초기화가 걸고 종료가 푼다)
         vector<Subscription>       _listSessionCommandRegistration; ///< UI 전역 명령(StartGame · ReturnToTitle)의 등록 구독(`holdSessionCommand` 가 받는다)
         uint32                     _openSessionTravel;              ///< 열려 있는 플레이어의 이동(`kGameplayTravel` 이면 없음)
         uint32                     _lastSessionTravel;              ///< 마지막으로 매긴 번호
