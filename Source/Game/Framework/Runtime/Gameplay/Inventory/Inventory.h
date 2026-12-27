@@ -24,6 +24,8 @@ namespace sw
     class ItemCatalog;
     class ItemStackList;
     struct InventoryRules;
+    template <typename T>
+    class ScopedRollback;
 
     /**
      * @brief 어빌리티 칸에 끼운 아이템 하나입니다. 가방 묶음의 겹침 키(id · 품질)를 지녀, 빼면 끼우기 전과 같은 묶음으로 돌아갑니다.
@@ -213,6 +215,11 @@ namespace sw
          * @details 결과 · 돌려줌 · 되산 조각처럼 여럿을 한 번에 받는 거래가 쓴다. 조각마다 따로 자리를 보면 앞 조각이 뒤 조각의 자리를 먹어 나머지가 버려진다.
          */
         [[nodiscard]] bool addStacks( const vector<InventorySlot>& listStack );
+        /**
+         * @brief `addStacks` 와 같되 되돌림은 부르는 쪽이 이미 쥔 이 가방의 @p outerRollback 이 맡습니다. 실패하면 앞 조각이 든 채 false 이고, 부르는 쪽이 확정하지 않고 돌아가면 가방 전체가 되돌아갑니다.
+         * @details 재료를 꺼내고 결과를 넣는 거래(제작 · 되사기 · 장비 바꾸기)는 가방을 한 번 떠 두고 있어, 안쪽이 사본을 한 번 더 뜨지 않게 한다. 되돌림 객체를 인자로 받아 쥐지 않은 호출이 이 길을 타지 못한다.
+         */
+        [[nodiscard]] bool addStacks( const vector<InventorySlot>& listStack, const ScopedRollback<Inventory>& outerRollback );
         /** @brief `addStack` 으로 넣고, 자리가 없으면 넘침 목록에 둡니다(버릴 수 없는 아이템 — 불러오기가 벗긴 장비). */
         void addStackOrOverflow( const InventorySlot& stack );
         /**

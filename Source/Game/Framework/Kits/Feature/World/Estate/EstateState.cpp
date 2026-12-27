@@ -336,7 +336,7 @@ namespace sw
             stack._count  = output._count + bonus;
             listOutput.push_back( stack );
         }
-        if ( bag.addStacks( listOutput ) == false )
+        if ( bag.addStacks( listOutput, rollback ) == false )
             return EstateResult::NoRoom;
         if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
             return EstateResult::NoEnergy;
