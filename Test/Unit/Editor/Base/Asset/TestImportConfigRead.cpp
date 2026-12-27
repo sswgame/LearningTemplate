@@ -284,6 +284,7 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
     sw::editor::ModelImportConfig config;
     SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationSampleRate": 0 } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationSampleRate": 3000 } ] })" ) ); // 30 의 자릿수 오타 — 상한(240) 밖
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "fracture": { "levels": [0] } } ] })" ) );
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "fracture": { "sliceJitter": 0.9 } } ] })" ) );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );

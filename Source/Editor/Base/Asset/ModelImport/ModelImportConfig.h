@@ -102,8 +102,8 @@ namespace sw::editor
         string _animationCodec{ "acl" }; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
         PROPERTY()
         string _rootMotionBone{}; ///< 루트 모션 트랙이 될 본(비면 없음)
-        PROPERTY( Min = 0.000001 )
-        float32 _animationSampleRate{ 30.0f }; ///< 초당 표본 수
+        PROPERTY( Min = 0.000001, Max = 240 )
+        float32 _animationSampleRate{ 30.0f }; ///< 초당 표본 수. 상한은 모션 캡처 장비의 높은 표본율(240 Hz)이다 — 그 위는 자릿수 오타로 보고 설정 오류다
         PROPERTY( Min = 0.000001 )
         float32 _animationPrecision{ 0.0001f }; ///< 코덱 정밀도(`AnimationCodecSettings`)
         PROPERTY( Min = 0.000001 )
