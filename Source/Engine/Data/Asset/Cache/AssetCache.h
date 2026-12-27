@@ -15,8 +15,8 @@
  *            함수 포인터 칸으로 받지 않는 것은 다른 이미지에서 dllimport 함수의 주소가 상수식이 아니기 때문이다.
  *
  *          적중 경로는 비가상 인라인입니다(해시 조회 하나 + 계측 칸 하나). 가상 함수는 레지스트리가 훑는 진단 · 비우기 · 다시 읽기뿐입니다.
- *          아직 이 템플릿에 들지 않은 캐시(공유 에셋 · 메시 · 텍스처 · 머티리얼 · 프리팹 · UI 글)는 `AssetCacheBase` 를 직접 잇습니다. 비동기로 읽는 공유 에셋 · 메시는
- *          진행 중 로드 표를 `AssetLoadTable<정책>`(AssetLoadTable.h) 하나로 쓴다.
+ *          이 템플릿은 표 하나를 동기로 나눠 주는 약한 참조 캐시만 맡습니다. 읽는 길 · 수명이 다른 캐시는 `AssetCacheBase` 를 직접 잇고 표만 공용 템플릿을 씁니다 —
+ *          공유 에셋 · 메시 · 프리팹 · UI 글은 진행 중 로드 표 `AssetLoadTable<정책>`, 텍스처 · 머티리얼은 참조 횟수 표 `AssetRefCountTable<정책>` 입니다(넣지 않는 까닭은 SharedAssetCache.h 머리말).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
