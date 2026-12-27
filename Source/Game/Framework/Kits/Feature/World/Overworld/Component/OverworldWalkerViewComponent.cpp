@@ -86,12 +86,12 @@ namespace sw
         // 걷는 중 · 방향이 같으면 프레임마다 이름을 짓고 비교하지 않는다.
         const bool            bWalking   = pGameMode->isHeroWalking();
         const FacingDirection facing     = pGameMode->getHeroFacing();
-        const int32           playingKey = static_cast<int32>( facing ) * 2 + ( bWalking ? 1 : 0 );
+        const int32           playingKey = FacingDirectionInfo::makeAnimationKey( facing, bWalking );
         if ( playingKey == _playingKey )
             return;
-        // 애니메이션 이름은 `walk_` · `idle_` 뒤에 방향의 열거자 이름이다(`walk_Down`).
-        string animation = bWalking ? "walk_" : "idle_";
-        animation += getEnumName( facing );
+        // 애니메이션 이름은 줄기 `walk` · `idle` 에 방향 꼬리를 붙인 것이다(`walk_Down` — `FacingDirectionInfo::appendAnimationSuffix`).
+        string animation = bWalking ? "walk" : "idle";
+        FacingDirectionInfo::appendAnimationSuffix( animation, facing );
         pAnimator->play( animation );
         _playingKey = playingKey;
     }

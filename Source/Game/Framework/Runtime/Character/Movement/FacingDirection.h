@@ -4,8 +4,10 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -61,5 +63,17 @@ namespace sw
             else if ( axisX < -kAxisDeadZone )
                 inoutFacing = FacingDirection::Left;
         }
+
+        /**
+         * @brief 방향마다 따로 둔 스프라이트 애니메이션의 이름을 줄기 @p inoutName 뒤에 맺습니다 — `<줄기>_<방향의 열거자 이름>`(`walk` → `walk_Down`).
+         * @details 스프라이트 클립 데이터의 애니메이션 이름이 이 꼴 하나를 따른다. 방향 애니메이션을 트는 뷰(`DirectionalSpriteComponent` · `OverworldWalkerViewComponent`)가 이름을 따로 짓지 않는다.
+         */
+        static void appendAnimationSuffix( string& inoutName, FacingDirection facing )
+        {
+            inoutName += '_';
+            inoutName += getEnumName( facing );
+        }
+        /** @brief (방향, 움직임) 짝의 번호입니다. 방향 애니메이션을 트는 뷰가 프레임마다 이름을 짓고 견주지 않게 지금 트는 것을 이 번호로 든다. */
+        static constexpr int32 makeAnimationKey( FacingDirection facing, bool bMoving ) { return static_cast<int32>( facing ) * 2 + ( bMoving ? 1 : 0 ); }
     };
 } // namespace sw
