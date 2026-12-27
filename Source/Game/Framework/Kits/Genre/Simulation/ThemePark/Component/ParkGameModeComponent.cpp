@@ -44,7 +44,6 @@ namespace sw
         , _listPlacement{}
         , _listCoaster{}
         , _parkYaw{ 0.0f }
-        , _parkRevision{ 0 }
     {
     }
 
@@ -342,7 +341,6 @@ namespace sw
         if ( cheapestCoaster.has_value() )
             (void)buildPlacement( *cheapestCoaster );
         _autoBuildTimer.start( _autoBuildInterval ); // 첫 자동 건설도 한 간격 뒤다
-        ++_parkRevision;
         startStatusLog( _statusLogInterval );
         return true;
     }
@@ -479,8 +477,7 @@ namespace sw
         io.end(); // 금고 · 자동 건설 시계는 상태 칸이다(`GameModeComponent::serializeState`)
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _listCoaster = std::move( listCoaster );
-        ++_parkRevision;
+        _listCoaster = std::move( listCoaster ); // 읽은 공원의 모습은 베이스가 판 번호를 올려 뷰에 알린다(`onStateApplied`)
     }
 
     bool ParkGameModeComponent::buildCheapestRemaining()

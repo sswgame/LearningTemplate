@@ -18,7 +18,6 @@ namespace sw
         , _pCropCatalog{}
         , _field{}
         , _speed{}
-        , _fieldRevision{ 0 }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -38,9 +37,7 @@ namespace sw
             return;
         }
         FarmField::serializeSection( io, _field, _fieldWidth, _fieldHeight, *_pCropCatalog );
-        io.end();
-        if ( io.isReading() && io.isOk() )
-            ++_fieldRevision;
+        io.end(); // 읽은 밭의 모습은 베이스가 판 번호를 올려 뷰에 알린다(`onStateApplied`)
     }
 
     bool FarmPlotGameModeComponent::startGame()
@@ -89,7 +86,6 @@ namespace sw
             }
         }
         _bFastForward = SW_FALSE;
-        ++_fieldRevision;
         return true;
     }
 
@@ -165,7 +161,7 @@ namespace sw
             SW_LOG_INFO_ID( "FarmPlot.DayHarvestSold", "[FarmPlot] day %# - harvest sold for %# G (wallet %# G)", state.getClock().getDay(), earned,
                             wallet.getWallet().getBalance( _pCropCatalog->getCurrency() ) );
         }
-        ++_fieldRevision;
+        markViewChanged();
     }
 
     void FarmPlotGameModeComponent::replant( int32 x, int32 y, const hashed_string& season )

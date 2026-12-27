@@ -140,8 +140,7 @@ namespace sw
         FarmTool getTool() const { return _tool; }
         /** @brief 끝낸(밭이 바뀐) 도구 사용 수입니다. 오를 때마다 농부 몸이 그 도구의 동작을 한 번 한다(`FarmerViewComponent`). 저장하지 않는 화면용 값이다. */
         uint32 getToolUseCount() const { return _toolUseCount; }
-        /** @brief 밭이 바뀔 때(판 열기 · 도구 사용 · 하루 넘김 · 복원)마다 오릅니다. 밭 뷰가 이 값이 같으면 칸을 다시 맞추지 않는다(`FarmPlotGameModeComponent::getFieldRevision` 과 같은 몫). */
-        uint32 getFieldRevision() const { return _fieldRevision; }
+        // 밭의 판은 베이스의 판 번호다(`getViewRevision` — 판 열기 · 도구 사용 · 하루 넘김 · 복원에 오른다). 밭 뷰가 그 값이 같으면 칸을 다시 맞추지 않는다.
         /** @brief 마지막으로 끝낸 도구 사용의 도구입니다. */
         FarmTool getLastUsedTool() const { return _lastUsedTool; }
         /** @brief 농부의 남은 기력(욕구 수치 "stamina")입니다. 판이 열리기 전에는 0 입니다. */
@@ -323,8 +322,6 @@ namespace sw
         FarmTool _tool{ FarmTool::Hoe };
         PROPERTY( Transient )
         FarmTool _lastUsedTool; ///< `_toolUseCount` 가 오를 때 뷰가 고를 동작. 규칙은 읽지 않는다
-        PROPERTY( Transient )
-        uint32 _fieldRevision; ///< `getFieldRevision`. 뷰가 맞출 때를 알리는 판이라 싣지 않고 읽을 때마다 오른다(열린 판은 1 부터)
         PROPERTY( Transient )
         uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerViewComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
         PROPERTY( Transient )

@@ -190,8 +190,6 @@ namespace sw
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _witheredCropLook;
         PROPERTY( Transient )
-        uint32 _shownRevision; ///< 칸을 맞춘 밭의 판(`FarmGameModeComponent::getFieldRevision`, 0 이면 아직)
-        PROPERTY( Transient )
         uint8 _bSpawned : 1; ///< 칸 오브젝트가 서 있다
         PROPERTY( Transient )
         uint8                  _bRejected : 1; ///< 작물 모델 표가 틀려 세우지 않는다(`validateModels`)
@@ -208,7 +206,6 @@ namespace sw
         , _arrSoilLook{}
         , _plainCropLook{}
         , _witheredCropLook{}
-        , _shownRevision{ 0 }
         , _bSpawned{ SW_FALSE }
         , _bRejected{ SW_FALSE }
         , _reserved{ 0 }
@@ -222,8 +219,7 @@ namespace sw
         manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _listTileView.clear();
-        _shownRevision = 0;
-        _bSpawned      = SW_FALSE;
+        _bSpawned = SW_FALSE;
     }
 
     const shared_ptr<MaterialInstance>& FarmFieldViewComponent::findCropVisual( const hashed_string& cropID, bool bWithered, bool bCropColored ) const
@@ -273,10 +269,8 @@ namespace sw
             _bSpawned = SW_TRUE;
         }
         // 밭이 바뀐 판에만 칸을 맞춘다(칸마다 오브젝트 둘을 풀고 자람 비율을 매 프레임 다시 구하지 않는다). 못 맞춘 칸이 있으면 판을 남겨 다음 프레임에 다시 본다.
-        if ( _shownRevision == director.getFieldRevision() )
-            return;
-        if ( syncTiles( manager, director ) )
-            _shownRevision = director.getFieldRevision();
+        if ( consumeViewRevision( director ) && syncTiles( manager, director ) == false )
+            invalidateViewRevision();
     }
 
     void FarmFieldViewComponent::updateHUD( const FarmGameModeComponent& director )

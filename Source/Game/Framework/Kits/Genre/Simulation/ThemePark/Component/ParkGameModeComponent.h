@@ -125,8 +125,7 @@ namespace sw
         const CoasterTrain* findCoasterTrain( int32 coasterIndex ) const;
         /** @brief 배치 @p placementIndex 에 건설한 코스터의 번호입니다. 코스터가 아니거나 건설 전이면 nullopt 입니다. */
         [[nodiscard]] optional<int32> findCoasterIndex( int32 placementIndex ) const;
-        /** @brief 공원이 새로 열리거나 복원될 때마다 오르는 번호입니다(열린 판은 1 이상) — 뷰는 이 값이 바뀌면 모습을 모두 다시 세운다. 건설은 올리지 않는다. */
-        uint32 getParkRevision() const { return _parkRevision; }
+        // 공원이 새로 열리거나 복원될 때는 베이스의 판 번호(`getViewRevision`)가 오른다 — 뷰는 그 값이 바뀌면 모습을 모두 다시 세운다. 건설은 올리지 않는다(`markViewChanged` 를 부르지 않는다).
         /** @brief 손님이 @p from 에서 @p to 로 걷는 길의 점(시작은 뺀다)입니다 — 뷰가 그 자리에 길을 깐다. */
         void findGuestRoute( const float3& from, const float3& to, vector<float3>& outListPoint ) const;
         /** @brief 공원과 놀이기구의 지금 상태를 로그로 남깁니다. */
@@ -211,8 +210,6 @@ namespace sw
         Countdown _autoBuildTimer{}; ///< 다음 자동 건설까지 남은 시간
         PROPERTY( Transient )
         float32 _parkYaw; ///< `getParkYaw`
-        PROPERTY( Transient )
-        uint32 _parkRevision; ///< `getParkRevision`. 열 때 · 읽을 때마다 오르는 화면용 값이라 싣지 않는다
 
         PROPERTY( Interface = IMinigameResultSource )
         MinigameResultPort<ParkGameModeComponent> _minigameResultPort{ *this };

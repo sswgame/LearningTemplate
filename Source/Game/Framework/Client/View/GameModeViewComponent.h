@@ -276,6 +276,8 @@ namespace sw
         [[nodiscard]] bool consumeViewRevision( const GameModeComponent& gameMode );
         /** @brief 맞춘 번호를 지워 다음 `consumeViewRevision` 이 true 가 되게 합니다(맞추지 못한 칸이 남았다 · 모습을 걷었다). */
         void invalidateViewRevision() { _shownViewRevision = 0; }
+        /** @brief 이번 플레이에 한 번이라도 맞췄으면 true 입니다. 처음 세우기와 복원 뒤 다시 세우기를 가르는 뷰가 `consumeViewRevision` 앞에서 읽는다. */
+        bool isViewRevisionShown() const { return _shownViewRevision != 0; }
         /**
          * @brief 묶음 @p batches(`PrefabViewPool` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
          * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.

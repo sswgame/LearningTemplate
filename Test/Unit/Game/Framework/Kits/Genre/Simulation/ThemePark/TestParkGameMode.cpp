@@ -38,7 +38,7 @@ namespace
         SW_EXPECT_FALSE( gameMode.submitToggleRideOpen( 0 ) );
         SW_EXPECT_FALSE( gameMode.submitRidePriceChange( 0, 1 ) );
         SW_EXPECT_FALSE( gameMode.submitEntryFeeChange( 1 ) );
-        SW_EXPECT_EQUAL( 0u, gameMode.getParkRevision() );
+        SW_EXPECT_EQUAL( 0u, gameMode.getViewRevision() );
     }
 
     /** @brief 코드로 붙인 디렉터의 필수 소리 칸을 `park.scene.xml` 과 같은 값으로 채웁니다(플레이 시작 검사가 빈 필수 칸을 오류로 알린다). */
@@ -119,7 +119,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_EXPECT_NEAR( 3.0f, pGameMode->getSimulation().getSettings()._gatePosition._y, kTolerance );
 
     // 처음에 가장 싼 평지 놀이기구를 지었다 — 열린 공원은 명령을 받는다.
-    SW_EXPECT_EQUAL( 1u, pGameMode->getParkRevision() );
+    SW_EXPECT_EQUAL( 1u, pGameMode->getViewRevision() );
     SW_EXPECT_EQUAL( 0, placement._rideIndex );
     SW_EXPECT_FALSE( pGameMode->submitBuild( 0 ) ); // 이미 지었다
     SW_EXPECT_TRUE( pGameMode->submitToggleRideOpen( 0 ) );
@@ -135,7 +135,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_REQUIRE_TRUE( pGameMode->getSimulation().getRides()[0]._bOpen == SW_TRUE );
     sw::ComponentStateCodec::restoreComponent( *pGameMode, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( pGameMode->getSimulation().getRides()[0]._bOpen == SW_FALSE ); // 쓴 때의 닫힘으로 돌아왔다
-    SW_EXPECT_EQUAL( 2u, pGameMode->getParkRevision() );
+    SW_EXPECT_EQUAL( 2u, pGameMode->getViewRevision() );
     manager.endPlay();
 }
 
