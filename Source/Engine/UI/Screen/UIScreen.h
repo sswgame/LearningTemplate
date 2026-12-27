@@ -127,8 +127,8 @@ namespace sw
 
         /**
          * @brief 트리의 위젯 @p source 가 명령 @p command 를 냈을 때 불립니다. 처리했으면 true 입니다.
-         * @details 기본 구현은 `registerCommand` 로 등록한 함수를 부르고, 없으면 이 화면 형식의 명령 함수를 부른다(`runCommand`). 아무도 처리하지 않으면 경고를 한 줄 남겨,
-         *          문서의 명령 이름 오타가 조용히 묻히지 않게 한다.
+         * @details 기본 구현은 `registerCommand` 로 등록한 함수를 부르고, 없으면 이 화면 형식의 명령 함수를 부른다(`runCommand`). 명령 함수가 거절하면(`refuseCommand`) false 다.
+         *          아무도 처리하지 않으면 경고를 한 줄 남겨, 문서의 명령 이름 오타가 조용히 묻히지 않게 한다.
          */
         virtual bool onCommand( const hashed_string& command, Widget& source );
         /**
@@ -168,6 +168,14 @@ namespace sw
          */
         virtual void onClosing();
 
+    protected:
+        /**
+         * @brief 지금 도는 명령 함수가 이 누름을 받지 못했다고 알립니다. `onCommand` 가 false 로 답해 화면 디스패치가 전역 명령 표를 찾고, 거기도 없으면 경고합니다.
+         * @details 명령 함수는 값을 돌려주지 않는다. 할 일을 못 한 길(스택 밖 화면 · 목록에 없는 줄 단추 · 사라진 모델)에서 이것을 부르고 돌아간다 — 그냥 `return` 하면
+         *          처리한 것으로 답해 문서 · 배선 결함이 조용히 묻힌다. 일부러 버리는 누름(중복 누름)은 부르지 않는다.
+         */
+        void refuseCommand() { _bCommandRefused = SW_TRUE; }
+
     private:
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
         void markClosing();
@@ -196,7 +204,8 @@ namespace sw
         WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
         uint32                       _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
         uint8                        _bClosing;
-        uint8                        _bHiddenByLayer; ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
+        uint8                        _bHiddenByLayer;  ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
+        uint8                        _bCommandRefused; ///< 지금 도는 명령 함수가 거절했다(`refuseCommand`). `onCommand` 가 그 호출 동안만 읽는다
 
     private:
         /** @brief 명령 → 처리 함수입니다(`registerCommand`). 맨 끝 멤버라 먼저 사라져 남은 등록 구독을 무효화한다. */

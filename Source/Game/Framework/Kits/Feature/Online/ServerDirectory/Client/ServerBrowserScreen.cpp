@@ -72,17 +72,18 @@ namespace sw
 
     void ServerBrowserScreen::pick()
     {
-        const Widget* const     pSource = getCommandSource();
-        const ServerList* const pModel  = _model.get();
-        if ( pSource == nullptr || pModel == nullptr )
+        const Widget* const     pSource  = getCommandSource();
+        const ServerList* const pModel   = _model.get();
+        const ListViewWidget*   pServers = pSource != nullptr && pModel != nullptr ? getTree().findWidget<ListViewWidget>( hashed_string( ServerBrowserScreenInternal::kServersName ) ) : nullptr;
+        const optional<uint32>  index    = pServers != nullptr ? pServers->findItemIndex( *pSource ) : nullopt;
+        // 받지 않는 서버는 고를 수 없다(단추도 꺼져 있다). 모델이 사라졌거나 목록의 줄이 아닌 단추가 낸 것도 받지 않는다.
+        const bool bPickable = index.has_value() && *index < pModel->getEntries().size() && pModel->getEntries()[*index]._state == ServerState::Open;
+        if ( bPickable == false )
+        {
+            refuseCommand();
             return;
-        const ListViewWidget*  pServers = getTree().findWidget<ListViewWidget>( hashed_string( ServerBrowserScreenInternal::kServersName ) );
-        const optional<uint32> index    = pServers != nullptr ? pServers->findItemIndex( *pSource ) : nullopt;
-        if ( index.has_value() == false || *index >= pModel->getEntries().size() )
-            return;
+        }
         const ServerListEntry server = pModel->getEntries()[*index]; // 델리게이트가 모델을 바꿔도 안전하게 복사해 둔다
-        if ( server._state != ServerState::Open )
-            return; // 받지 않는 서버는 고를 수 없다(단추도 꺼져 있다)
         if ( _onPicked.isBound() )
             _onPicked( server );
         close();

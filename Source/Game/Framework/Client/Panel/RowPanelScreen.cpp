@@ -177,7 +177,10 @@ namespace sw
         const ListViewWidget*  pRows   = getTree().findWidget<ListViewWidget>( hashed_string( kRowsName ) );
         const optional<uint32> index   = pRows != nullptr && pSource != nullptr ? pRows->findItemIndex( *pSource ) : nullopt;
         if ( index.has_value() == false )
+        {
+            refuseCommand(); // 목록의 줄이 아닌 단추가 냈다
             return;
+        }
         if ( _action.isBound() )
             _action( static_cast<int32>( *index ) );
         refresh();
