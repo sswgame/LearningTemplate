@@ -8,6 +8,8 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 - `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
   arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
 - `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
+  따로 컴파일할 소스(`SEPARATE`)는 묶음에서 빠지고 남은 소스의 묶음은 그대로다. `sw_list_changed_sources_internal` 은 커밋 뒤에 더하거나 고친 `Source/` · `Test/` 파일을 낸다
+  (`SW_UNITY_VERIFIED_COMMIT` — 묶음이 가리는 빠진 include 를 바뀐 소스에서 잡는다).
 - `sw_get_link_pool_size`(cmake/Modules/Config/AutoOption.cmake): Ninja 링크 풀 크기 — ThinLTO 구성은 하나(그 링크가 코어를 모두 쓴다).
 - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
 - `sw_resolve_memory_backend`(같은 파일): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
@@ -41,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import project_constants  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.host_platform import list_platform_folders  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import find_cmake  # noqa: E402
@@ -458,11 +461,12 @@ class ShippingLinkCheckTest(unittest.TestCase):
         self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
 
 
-def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str]) -> dict[str, list[str]]:
-    """`sw_compute_unity_groups_internal` 이 나눈 묶음(이름 → 소스, 나온 차례)."""
+def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str], separate: list[str] | None = None) -> dict[str, list[str]]:
+    """`sw_compute_unity_groups_internal` 이 나눈 묶음(이름 → 소스, 나온 차례). @p separate 는 따로 컴파일할 소스다."""
+    separate_text = "" if separate is None else " SEPARATE " + " ".join(f"[[{path}]]" for path in separate)
     lines = ["cmake_minimum_required(VERSION 3.24)",
              f'include("{(PROJECT_ROOT / "cmake/Modules/Build/UnityBuild.cmake").as_posix()}")',
-             f'sw_compute_unity_groups_internal(unity "{source_dir}" "{binary_dir}" {batch_size} {" ".join(f"[[{path}]]" for path in paths)})',
+             f'sw_compute_unity_groups_internal(unity "{source_dir}" "{binary_dir}" {batch_size} {" ".join(f"[[{path}]]" for path in paths)}{separate_text})',
              "foreach(group IN LISTS unity_GROUPS)",
              '\tstring(REPLACE ";" "|" members "${unity_MEMBERS_${group}}")',
              '\tmessage(NOTICE "${group}=[${members}]")',
@@ -507,6 +511,46 @@ class UnityGroupTest(unittest.TestCase):
         outside = ["C:/vcpkg/buildtrees/a.cpp", f"{self.SOURCE}/Stray.cpp"]
         self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, outside), {"External_0": sorted(outside)})
         self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, []), {})
+
+    def test_separate_sources_leave_their_group_and_the_rest_keep_theirs(self) -> None:
+        paths = [f"{self.SOURCE}/Source/Engine/World/File{index}.cpp" for index in range(1, 8)]
+        whole = _unity_groups(self.SOURCE, self.BINARY, 3, paths)
+        separate = [paths[1], paths[3], paths[6], f"{self.SOURCE}/Source/Engine/World/Header.h", f"{self.SOURCE}/Source/Editor/Other.cpp"]   # 이 타깃에 없는 바뀐 파일도 함께 온다
+        groups = _unity_groups(self.SOURCE, self.BINARY, 3, paths, separate)
+        # 빠진 소스는 어느 묶음에도 없고(GROUP 모드는 묶음 이름이 없는 소스를 따로 컴파일한다), 남은 소스는 빠지기 전과 같은 이름의 묶음에 있다. 모두 빠진 묶음은 생기지 않는다.
+        self.assertEqual(groups, {"Source_Engine_0": [paths[0], paths[2]], "Source_Engine_1": [paths[4], paths[5]]})
+        for name, members in groups.items():
+            self.assertLessEqual(set(members), set(whole[name]))
+        self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 3, paths, []), whole)
+
+    def test_changed_sources_are_the_files_added_or_edited_after_the_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run_fixture_git(root, "init", "-q")
+            for name in ("Source/Engine/Kept.cpp", "Source/Engine/Edited.cpp", "Source/Engine/Removed.cpp", "Test/Unit/Committed.cpp", "docs/Notes.md"):
+                write_fixture_file(root / name, "a\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "--no-verify", "-m", "a")
+            verified = run_fixture_git(root, "rev-parse", "HEAD").strip()
+            write_fixture_file(root / "Test/Unit/Committed.cpp", "b\n")
+            write_fixture_file(root / "Source/Engine/가.cpp", "b\n")
+            (root / "Source/Engine/Removed.cpp").unlink()
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "--no-verify", "-m", "b")
+            write_fixture_file(root / "Source/Engine/Edited.cpp", "c\n")   # 커밋하지 않은 고침도 바뀐 소스다
+            write_fixture_file(root / "docs/Notes.md", "c\n")
+
+            def list_changed(commit: str) -> list[str]:
+                lines = ["cmake_minimum_required(VERSION 3.24)",
+                         f'include("{(PROJECT_ROOT / "cmake/Modules/Build/UnityBuild.cmake").as_posix()}")',
+                         f'sw_list_changed_sources_internal(list_changed "{root.as_posix()}" "{commit}")',
+                         'string(REPLACE ";" "|" changed "${list_changed}")',
+                         'message(NOTICE "changed=[${changed}]")']
+                return sorted(_run_cmake_script("\n".join(lines) + "\n")["changed"].split("|"))
+
+            self.assertEqual(list_changed(verified), [f"{root.as_posix()}/{name}" for name in ("Source/Engine/Edited.cpp", "Source/Engine/가.cpp", "Test/Unit/Committed.cpp")])
+            with self.assertRaisesRegex(AssertionError, "SW_UNITY_VERIFIED_COMMIT='no-such-commit'"):   # 읽지 못하는 커밋은 모두 묶는 쪽으로 넘어가지 않고 구성을 세운다
+                list_changed("no-such-commit")
 
 
 class PathPrefixFilterTest(unittest.TestCase):
