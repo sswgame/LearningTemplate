@@ -15,8 +15,8 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/RestaurantHUDViewModel.h"
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/Client/RestaurantHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/Component/RestaurantGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -33,8 +33,8 @@ namespace sw
      * @class RestaurantCounterComponent
      * @brief 줄 고르기 · 사기 · 가격 올리기 · 내리기 · 열기와 다음 날을 디렉터 명령으로 넘기고 식당을 그립니다.
      */
-    REFLECT( Category = "RestaurantSim", DisplayName = "Restaurant Counter",
-             Tooltip = "Client side of a RestaurantSim run: sends commands to the Restaurant Game Mode on the same object, draws the seats and the kitchen and fills the HUD" )
+    REFLECT( Category = "Restaurant", DisplayName = "Restaurant Counter",
+             Tooltip = "Client side of a Restaurant run: sends commands to the Restaurant Game Mode on the same object, draws the seats and the kitchen and fills the HUD" )
     class RestaurantCounterComponent : public GameModeViewComponent
     {
     private:

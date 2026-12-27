@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/Component/RestaurantGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"

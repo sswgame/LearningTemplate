@@ -93,7 +93,7 @@ namespace sw
                 "BattleRoyaleBackpack", // Game_BattleRoyale
                 "SurvivalHorrorItem",   // Game_SurvivalHorror
                 "MonsterHuntAlchemy",   // Game_MonsterHuntRPG
-                "RestaurantIngredient", // Game_RestaurantSim
+                "RestaurantIngredient", // Game_Restaurant
                 "WesternFood",          // Game_OpenWorldWestern
                 "WesternClothing",      // Game_OpenWorldWestern
                 "WesternHuntWeapon",    // Game_OpenWorldWestern

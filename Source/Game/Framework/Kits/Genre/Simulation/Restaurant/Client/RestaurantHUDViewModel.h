@@ -10,7 +10,7 @@
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/Component/RestaurantGameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

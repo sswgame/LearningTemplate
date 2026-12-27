@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimulation.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/RestaurantSimulation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/RestaurantCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"

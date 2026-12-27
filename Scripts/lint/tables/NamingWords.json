@@ -134,7 +134,6 @@
     "should"
   ],
   "_keep": {
-    "RestaurantSim": "있던 키트 폴더 이름(금지 명사 Sim 의 예외) — 파일 이름까지 함께 바꾸는 개명은 따로 한다. 폴더에 파일을 더할 때마다 지지 않게 둔다",
     "DummyType": "리플렉션 테스트의 형식 이름 표본(열거형 끝말 kind 규칙의 예외)",
     "LayoutScalarType": "C++ 수 형식(int32 · float32 …)을 가리킨다 — 값의 갈래가 아니라 형식이다(kind 규칙의 예외)",
     "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",

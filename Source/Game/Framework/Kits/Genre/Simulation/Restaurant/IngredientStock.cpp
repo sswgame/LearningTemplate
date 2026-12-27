@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/IngredientStock.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"

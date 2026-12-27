@@ -3434,7 +3434,7 @@
     "MonsterCollectorDemoComponent": "MonsterCollectorGameModeComponent — 몬스터 수집 시연을 허브 미니게임 monstercollector 로 — 디렉터는 키트 Component/, 입력 · HUD 는 Game_Client_MonsterCollector",
     "MonsterHuntRPGDemoComponent": "MonsterHuntGameModeComponent — 몬스터 사냥 시연을 허브 미니게임 monsterhuntrpg 로 — 디렉터는 키트 Component/, 입력 · HUD 는 Game_Client_MonsterHuntRPG",
     "MonsterHuntAlchemyDef": "MonsterHuntAlchemyFragment — 연금술 물건은 ItemCatalog 아이템의 조각(<MonsterHuntAlchemy>)이다. MonsterHuntCatalog 의 <Item> 표 · findAlchemy 는 지웠다",
-    "RestaurantSimDemoComponent": "RestaurantGameModeComponent — 식당 경영 시연을 허브 미니게임 restaurantsim 으로 — 디렉터는 키트 Component/, 입력 · HUD 는 Game_Client_RestaurantSim",
+    "RestaurantSimDemoComponent": "RestaurantGameModeComponent — 식당 경영 시연을 허브 미니게임 restaurantsim 으로 — 디렉터는 키트 Component/, 입력 · HUD 는 Game_Client_Restaurant",
     "AsymmetricHorrorDemoComponent": "AsymmetricHorrorGameModeComponent — 규칙만 돌리던 시연을 키트 디렉터 · 클라이언트와 허브 미니게임으로 갈랐다",
     "CoopScavengerDemoComponent": "ScavengerGameModeComponent — 규칙만 돌리던 시연을 키트 디렉터 · 클라이언트와 허브 미니게임으로 갈랐다",
     "GhostHuntDemoComponent": "GhostHuntGameModeComponent — 규칙만 돌리던 시연을 키트 디렉터 · 클라이언트와 허브 미니게임으로 갈랐다",
@@ -11904,6 +11904,10 @@
     "resetSceneObjects": "resetGameObjects — SceneObject 는 GameObject 로 통일했다",
     "BaseSceneObjectIsOutsideTheSubLevelMinigame": "BaseGameObjectIsOutsideTheSubLevelMinigame — SceneObject 는 GameObject 로 통일했다",
     "setSocketed": "InventorySlot::replaceSocketed — 끼우는 것은 id 가 아니라 가방 묶음으로 넣어 칸이 겹침 키(id · 품질)를 지닌다. 있던 것은 묶음으로 돌아온다(2026-12-27)",
+    "Game_Client_RestaurantSim": "Game_Client_Restaurant — 줄임 Sim 은 쓰지 않는다 — 키트 이름은 형식 접두사와 같은 Restaurant",
+    "Game_RestaurantSim": "Game_Restaurant — 줄임 Sim 은 쓰지 않는다 — 키트 이름은 형식 접두사와 같은 Restaurant",
+    "RestaurantSimGameFeature": "RestaurantGameFeature — 줄임 Sim 은 쓰지 않는다 — 키트 이름은 형식 접두사와 같은 Restaurant",
+    "RestaurantSim": "Restaurant — 줄임 Sim 은 쓰지 않는다 — 키트 이름은 형식 접두사와 같은 Restaurant",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

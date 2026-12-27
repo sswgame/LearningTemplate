@@ -3,7 +3,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/RestaurantCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

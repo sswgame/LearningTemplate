@@ -5,9 +5,9 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantSimulation.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/IngredientStock.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/RestaurantCatalog.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/RestaurantSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -26,7 +26,7 @@
 SW_TEST_FILE_BEGIN( TestRestaurantReadState )
 
 // RestaurantReadStateTest — 식당 상태 바이트의 신뢰 경계: 음수 값, 없는 손님 · 요리 · 직원, 겹친 줄과 자리, 규칙으로 나올 수 없는 주문을 거절하고 상태를 그대로 둔다.
-// 꾸민 바이트의 리플렉션 칸은 식당 하나의 칸을 바꿔 코덱으로 쓰고, 메뉴 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다. 키트 Game_RestaurantSim(nogpu).
+// 꾸민 바이트의 리플렉션 칸은 식당 하나의 칸을 바꿔 코덱으로 쓰고, 메뉴 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다. 키트 Game_Restaurant(nogpu).
 
 namespace
 {

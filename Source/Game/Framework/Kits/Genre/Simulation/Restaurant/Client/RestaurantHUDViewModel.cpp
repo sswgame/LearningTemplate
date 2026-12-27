@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Client/RestaurantHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/Client/RestaurantHUDViewModel.h"
 
 namespace sw
 {

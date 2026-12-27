@@ -19,7 +19,7 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
+#include "Game/Framework/Kits/Genre/Simulation/Restaurant/IngredientStock.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/VisitorPatience.h"
