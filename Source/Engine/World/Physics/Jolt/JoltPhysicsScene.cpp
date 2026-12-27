@@ -95,6 +95,19 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
 
+            /**
+             * @brief 씬에서 빠질 바디 @p bodyID 에 닿아 자던 바디를 깨웁니다. 빼기 전에 부른다.
+             * @details Jolt 는 바디를 뺄 때 이웃을 깨우지 않아 받침을 잃은 바디가 떠 있다(`setBodyTransform` 과 같은 까닭). 쉬는 바디는 받침과 딱 닿아 있어 경계를 투기적 접촉 거리만큼 넓힌다.
+             *          PhysX `removeActor` 의 wakeOnLostTouch · Box2D `b2DestroyBody` 자리다.
+             */
+            static void wakeBodiesTouching( JPH::PhysicsSystem& system, const JPH::BodyID& bodyID )
+            {
+                JPH::BodyInterface& bodies = system.GetBodyInterface();
+                JPH::AABox          bounds = bodies.GetTransformedShape( bodyID ).GetWorldSpaceBounds();
+                bounds.ExpandBy( JPH::Vec3::sReplicate( system.GetPhysicsSettings().mSpeculativeContactDistance ) );
+                bodies.ActivateBodiesInAABox( bounds, JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
+            }
+
             static constexpr auto kArrMotionType = EnumArray<PhysicsBodyType, JPH::EMotionType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    JPH::EMotionType::Static},
                 {PhysicsBodyType::Kinematic, JPH::EMotionType::Kinematic},
@@ -1281,6 +1294,10 @@ namespace sw
             listDestroyed.push_back( body );
         }
         JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
+        for ( const JPH::BodyID& bodyID : listRemoveID )
+        {
+            JoltPhysicsSceneInternal::wakeBodiesTouching( _system, bodyID );
+        }
         if ( listRemoveID.empty() == false )
             bodyInterface.RemoveBodies( listRemoveID.data(), static_cast<int32>( listRemoveID.size() ) );
         if ( listDestroyID.empty() == false )
@@ -1311,6 +1328,7 @@ namespace sw
         }
         else
         {
+            JoltPhysicsSceneInternal::wakeBodiesTouching( _system, pRecord->_bodyID );
             bodyInterface.RemoveBody( pRecord->_bodyID );
             // 빠진 바디의 접촉은 Jolt 가 알리지 않는다. 추적기가 끝낸다.
             _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
