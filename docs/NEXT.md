@@ -115,6 +115,9 @@
 - 부하 테스트 개편(사용자 지시 2026-12-25, 성능 최적화와 결함 찾기 겸용): 공통 틀 하나로 규모 두 단계 이상(N · 4N)의 증가율, 도중 생성 · 삭제 반복, 여러 시스템을 겹친 장면, 로그 오류 · 메모리 증가 · 종료 누수 판정을 둔다. 검증 층 · 교착 탐지는 시간 측정과 다른 실행으로 돌린다. 대조에서 비용이 개체 수에 따라 느는 기능을 모두 담고, 잰 값으로 고친 뒤 다시 잰다. 틀과 시나리오는 main 에 있다. 남은 몫: `load-budget fill`, 누수 한도 실측, `characters` · `locomotion_2d` · `townsfolk` · `appearance_churn` 의 애니메이션 LOD 를 끄고 다시 재기.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
 
+- 병합 빌드 뒤 돌려 보며 값을 정해 채울 시나리오 단언(`w-scengaps` 가 못 채운 것): 미니게임의 정해진 승 · 패(mecharena · klondike · kitdemo_hook · kitdemo_respawn · kitdemo_platformercombat · bombmission · cardrun · hiddenrole · monstercollector · kitdemo_tactics · kartreef · kartsplit · shooter3d_raid · world_boss · floormatch), survivalhorde 이기는 판, courtcase 전용 시나리오.
+- 장비에 낀 아이템의 태그 수로 거는 단계 효과(`IEquipmentSetLookup` 을 넓힌다).
+
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
 - `w-linuxrsync`(`8130e523db4`): 리눅스 검증 클론을 rsync 로 맞춰 커밋 전 수정도 짓고, 깨끗한 트리의 결과만 커밋 통과로 기록한다(사용자 지시 2026-12-27, push 뒤 병합).
