@@ -6,10 +6,12 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBase.h"
 #include "Core/Math/AABB.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -18,6 +20,7 @@
 #include "Engine/World/Physics/Collision/CollisionLayers.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -205,6 +208,8 @@ namespace sw
      *          적은 오브젝트가 아니라서 어빌리티 시스템을 거치지 않는다 — 룸의 고정 방어 공식(`DamageMath::applyArmor`)으로 계산한다.
      *          적의 탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 룸 평면(x, y, z = 0)에 묶어 돌리고, 플레이어 맞음(무적 · 한 프레임 한 번)만 룸이 본다.
      *          탄 수치는 사격 줄이 가리키는 탄 정의(게임 서비스 `ProjectileCatalog`)다. 몬스터 카탈로그와 같은 길(서비스)로 받고, 종을 처음 세울 때 그 종의 탄을 함께 풀어 둔다.
+     *          패턴이 있는 종(`MonsterDef::_patternID`)은 `archetype` 추적과 사격 간격 대신 패턴 두뇌(`AIPatternBrain`)가 돌린다. 패턴의 프레임은 60 Hz 이고(`constant::time::kDefaultFixedStepSeconds`)
+     *          `moveX` 는 플레이어 쪽이 양수(속도는 `_stats._speed`), `fire` 상태에 들어서면 `<Shot>` 한 차례를 쏘고, 닿은 피해는 `attack` 상태 동안만 든다. 맞으면 `onHit`, 남은 체력 비율로 `<Phase>` 가 넘어간다.
      */
     REFLECT()
     class SW_KIT_API ActionCombatRoom
@@ -313,7 +318,7 @@ namespace sw
             PROPERTY()
             float32 _hp{ 1.0f };
             PROPERTY()
-            Countdown _attackTimer{}; ///< 다음 사격까지 남은 시간(쏘는 종만)
+            Countdown _attackTimer{}; ///< 다음 사격까지 남은 시간(쏘는 종만). 패턴이 있는 종은 다음 패턴 프레임까지 남은 시간이다
             PROPERTY()
             Countdown _invulnerableTimer{}; ///< 맞은 뒤 무적이 남은 시간(`MonsterStatsDef::_invincibility`). 남아 있는 동안 플레이어 공격이 닿지 않는다
             PROPERTY()
@@ -354,6 +359,12 @@ namespace sw
         void tryPlayerAttack( const ActionCombatRoomFrameInput& input, ActionCombatRoomFrameResult& outResult );
         /** @brief 액터를 갱신합니다. 적이 쏜 횟수를 @p outResult 에 더합니다. */
         void updateCombatant( GameSeconds frameTime, float32 playerX, float32 playerY, ActionCombatRoomFrameResult& outResult );
+        /** @brief 패턴이 있는 적 @p index 를 이번 걸음에 밀린 패턴 프레임만큼 돌립니다(단계 넘기기 · 걷기 · 쏘기). */
+        void updatePattern( size_t index, GameSeconds frameTime, const float2& player, ActionCombatRoomFrameResult& outResult );
+        /** @brief 적 @p combatant 가 @p player 를 겨눠 그 종의 사격 줄을 한 차례 쏩니다. */
+        void fireVolley( const Combatant& combatant, const float2& player );
+        /** @brief 적 @p index 에 닿으면 피해가 드는지입니다. 패턴이 있는 적은 `attack` 상태 동안만이고, 없는 적은 늘 든다. */
+        bool hasContactDamage( size_t index ) const;
         /** @brief 투사체를 갱신하고 이번 걸음의 사건을 반환합니다(다음 걸음까지 유효). */
         const vector<ProjectileEvent>& updateProjectiles( float32 deltaTime );
         /** @brief 플레이어 피격을 처리합니다. 이번 걸음에 끝난 탄은 @p listProjectileEvent 로 봅니다. */
@@ -392,6 +403,10 @@ namespace sw
         vector<MonsterDef> _listMonsterDef; ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
         PROPERTY( Transient )
         vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
+        PROPERTY( Transient )
+        shared_ptr<const GameCatalog<AIPatternDef>> _pPatternTable; ///< 이번 싸움의 패턴 표 사본. 두뇌가 빌리므로 힙에 둔다(룸을 옮기거나 복사해도 주소가 그대로다). 패턴 종이 없는 싸움은 비었다
+        PROPERTY( CustomState )
+        vector<optional<AIPatternBrain>> _listBrain; ///< `_listCombatant` 와 같은 순서. 패턴이 없는 종의 자리는 비었다. 손 본문이 패턴이 있는 적만 싣는다
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )

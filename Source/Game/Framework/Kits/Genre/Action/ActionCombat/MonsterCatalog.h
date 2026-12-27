@@ -11,8 +11,11 @@
  *         <Shot angle="0" projectile="boss_orb"/>
  *         <Shot angle="90" projectile="boss_orb_slow"/>
  *       </Monster>
+ *       <Monster id="warden" name="Warden" pattern="warden"> ... </Monster>
+ *       <Pattern id="warden" start="stalk"><State id="stalk" frames="90" next="lunge" moveX="0.5"/><State id="lunge" frames="20" next="stalk" moveX="1" attack="true"/></Pattern>
  *     </MonsterCatalog>
  * @endcode
+ *          `<Pattern>` 은 적 · 우두머리의 패턴(`AIPatternDef`)이고 `<Monster pattern>` 이 가리킨다. 패턴이 있는 종은 액션 룸이 걷기 · 쏘기 · 닿은 피해를 패턴으로 돌린다(`ActionCombatRoom`).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -33,6 +36,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -145,6 +149,9 @@ namespace sw
         string _name{};
         PROPERTY()
         MonsterArchetype _archetype{ MonsterArchetype::MeleePatrol };
+        /// @brief 같은 표의 `<Pattern>` id 입니다. 적으면 액션 룸이 걷기 · 쏘기 · 닿은 피해를 패턴으로 돌리고 `archetype` 과 `<AI>` 는 쓰지 않는다. 비면 `archetype` 대로다
+        PROPERTY( Name = "pattern" )
+        hashed_string _patternID{};
 
         MonsterStatsDef        _stats{};    ///< `<Stats>`
         MonsterAIDef           _ai{};       ///< `<AI>`
@@ -204,6 +211,8 @@ namespace sw
 
         /** @brief 허수아비 · 부서지는 소품에 주는 것(`<Combatant>`)입니다. 적지 않았으면 nullptr 입니다. */
         const MonsterCombatantDef* findCombatant() const { return _combatant._abilitySet.empty() ? nullptr : &_combatant; }
+        /** @brief 표의 패턴(`<Pattern>`) 전부입니다. 액션 룸이 싸움을 열 때 사본을 떠 두뇌(`AIPatternBrain`)에 빌려 준다. */
+        const GameCatalog<AIPatternDef>& getPatternCatalog() const { return _patternCatalog; }
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -219,9 +228,13 @@ namespace sw
          * @return 오류가 없으면 true 이고 카탈로그에 더합니다. 오류면 더하지 않습니다(모르는 archetype · 범위 밖 속도 포함).
          */
         [[nodiscard]] bool loadMonster( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadPattern( const XMLNode& node, ValidationContext& context );
+        /** @brief 패턴이 쏘는데(`fire`) 그 패턴을 쓰는 종에 `<Shot>` 이 없으면 오류를 적고 false 입니다. 없는 패턴 id 는 참조 표(`data_catalog_references.xml`)가 본다. */
+        [[nodiscard]] bool validatePatternShots( ValidationContext& context ) const;
 
     private:
-        MonsterCombatantDef _combatant{};
+        MonsterCombatantDef       _combatant{};
+        GameCatalog<AIPatternDef> _patternCatalog{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCatalog>::acquire` 로 한 벌을 받습니다. */
