@@ -147,6 +147,8 @@ namespace sw
         if ( _softBodies.take( softBody.getSlot(), record ) == false )
             return;
         _vertexCount -= record._vertexCount;
+        // 천에 얹혀 잠든 강체가 공중에 남지 않게 한다. 씬 전체 비우기(`clear`)는 깨울 바디가 남지 않아 부르지 않는다.
+        JoltUtil::wakeBodiesTouching( _system, record._bodyID );
         remove( record );
     }
 
