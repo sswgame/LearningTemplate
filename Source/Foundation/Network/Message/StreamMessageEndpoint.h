@@ -172,38 +172,15 @@ namespace sw
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
+        /// 연결 하나입니다. 연결 잠금을 쥔 채 하는 일(`…Locked` — 받은 바이트 풀기 · 프레임 쌓기 · 보내기 · 끊기)은 잠금의 주인인 이 형식의 멤버다(정의는 .cpp).
         struct Connection;
         struct Event;
 
         shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;
         /** @brief 지금 전송입니다(꺼졌으면 nullptr). 표 잠금 아래에서 읽는다 — `shutdown` 이 같은 잠금 아래에서 놓는다. */
         IStreamTransport* findTransport() const;
-        /** @brief 받은 바이트를 (TLS 면 복호해서) 디코더에 넣고 프레임을 큐에 쌓습니다(I/O 스레드, 연결 잠금 안). */
-        void acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size );
-        /**
-         * @brief 디코더가 든 바이트를 프레임으로 잘라 큐에 쌓고, 상대의 close_notify 까지 처리했으면 마칩니다(연결 잠금 안). 읽기를 멈춰야 하면 남은 프레임을 디코더에 둔 채 돌아옵니다.
-         * @details 받은 I/O 스레드와, 멈춘 연결을 다시 여는 `poll` 이 부른다.
-         * @return 디코더를 다 비웠으면 true 다. 멈췄거나 연결을 끊었으면 false 다.
-         */
-        bool decodeFramesLocked( Connection& connection );
-        /** @brief 디코더에서 꺼낸 프레임 하나를 처리합니다(연결 잠금 안). 연결을 끊었거나 이미 닫혔으면 false 를 반환합니다. */
-        [[nodiscard]] bool acceptFrameLocked( Connection& connection, const StreamFrameView& frame );
-        /** @brief 위 층에 넘길 프레임을 받은 줄에 쌓습니다(연결 잠금 안). 몫을 먼저 예약하고, 단단한 상한을 넘거나 봉투가 깨졌으면 연결을 끊고 false 를 반환합니다. */
-        [[nodiscard]] bool queueFrameLocked( Connection& connection, const StreamFrameView& frame );
-        /** @brief 프레임 바이트를 (TLS 면 세션을 거쳐) 전송에 넘깁니다(연결 잠금 안). */
-        StreamSendResult writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes );
-        /** @brief TLS 세션이 내놓은 암호문(핸드셰이크, 레코드, 경고)을 전송에 넘깁니다(연결 잠금 안). */
-        StreamSendResult flushCiphertextLocked( Connection& connection );
-        void             announceOpenLocked( Connection& connection );
         /** @brief 사건을 받은 줄에 쌓습니다. @p pConnection 의 닫힘을 이미 쌓았으면 쌓지 않고 false 를 반환합니다(`poll` 이 이어 해독하는 사이 I/O 스레드가 닫을 수 있다 — 닫힘이 마지막 사건이다). */
         bool pushEvent( Connection* pConnection, Event&& event, const uint8* pBody, int32 bodySize );
-        /** @brief 연결을 끊고 까닭을 로그에 남깁니다(연결 잠금 안). 잠금을 잡는 곳은 그 앞에 `ScopedDeferredLog` 를 두어 로그가 잠금을 놓은 뒤에 쓰이게 한다. */
-        void closeForError( Connection& connection, StreamCloseReason reason );
-        /**
-         * @brief 받은 줄이 연결 상한을 넘었거나, 전체 예산이 넘친 동안 이 연결의 프레임이 줄에 남아 있으면 읽기를 멈춥니다(연결 잠금 안). 멈춘 상태면(이미 멈췄어도) true 를 반환합니다.
-         * @details 전체 예산은 프레임이 남은 연결만 멈춘다 — 그 프레임이 `poll` 로 나갈 때 다시 읽기를 풀기 때문이다(남은 프레임이 없는 연결을 멈추면 풀 계기가 없다).
-         */
-        [[nodiscard]] bool pauseReceiveIfOverBudgetLocked( Connection& connection );
 
     private:
         mutable mutex                                              _tableMutex;
