@@ -165,6 +165,16 @@
 				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="CollectionCodex.RegionCount" source="{region} {found}/{total}">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Collection/CollectionCodex.cpp</item>
+			</origins>
+		</entry>
+		<entry key="CollectionCodex.Speaker" source="Adventure Tome">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Collection/CollectionCodex.cpp</item>
+			</origins>
+		</entry>
 		<entry key="ContentRules.AgeCheck" source="Age check: enter your birth date">
 			<origins>
 				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>

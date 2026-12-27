@@ -194,12 +194,8 @@ namespace sw
 
     void ScavengerFacility::clear()
     {
-        // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다.
-        for ( const FlagName& flag : _listUnlockedFlag )
-        {
-            (void)_pFlags->clearFlag( flag );
-        }
-        _listUnlockedFlag.clear();
+        // 빌린 플래그는 나눠 쓴다. 판 수명으로 선언된 것(문 잠금 해제 — 카탈로그가 `Run` 인지 본다)만 지우고 영구 플래그는 남긴다.
+        (void)_pFlags->clearLifetime( FlagLifetime::Run );
         _listGroundScrap.clear();
         _roomCount       = 0;
         _lockedDoorCount = 0;
@@ -211,7 +207,6 @@ namespace sw
         if ( pDoor == nullptr || _pFlags->hasFlag( pDoor->_unlockFlag ) )
             return false;
         _pFlags->setFlag( pDoor->_unlockFlag );
-        _listUnlockedFlag.push_back( pDoor->_unlockFlag );
         return true;
     }
 
@@ -221,10 +216,18 @@ namespace sw
         if ( pDoor == nullptr )
             return false;
         if ( _pFlags->clearFlag( pDoor->_unlockFlag ) == false )
-            return unlockDoor( roomID );
-        VectorUtil::removeIf( _listUnlockedFlag, [pDoor]( const FlagName& flag )
-        { return flag == pDoor->_unlockFlag; } );
+            _pFlags->setFlag( pDoor->_unlockFlag );
         return true;
+    }
+
+    int32 ScavengerFacility::getOpenDoorCount() const
+    {
+        int32 openCount = 0;
+        for ( const LockedDoor& door : _listLockedDoor )
+        {
+            openCount += _pFlags->hasFlag( door._unlockFlag ) ? 1 : 0;
+        }
+        return openCount;
     }
 
     bool ScavengerFacility::isSecurityDoor( const hashed_string& roomID ) const
@@ -351,7 +354,9 @@ namespace sw
         const ScavengerMoonDef* pMoon = facility._pCatalog->findMoon( facility._layoutMoonID );
         if ( pMoon == nullptr )
             return;
-        ScavengerFacility built{ *facility._pCatalog, *facility._pFlags };
+        // 지도만 다시 만든다. 빌린 플래그를 주면 `createLayout` 이 방금 읽은 문 잠금 해제(판 수명 플래그)를 지운다 — 주인은 플래그를 시설보다 먼저 읽는다.
+        GameFlags         scratchFlags;
+        ScavengerFacility built{ *facility._pCatalog, scratchFlags };
         if ( built.createLayout( *pMoon, facility._layoutSeed, 1.0f ) == false )
             return;
         facility._graph          = std::move( built._graph );

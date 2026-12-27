@@ -926,6 +926,7 @@
 		<entry key="Rail" text="선로" sourceHash="984b002bd363c899" />
 		<entry key="Rail Cart" text="광차" sourceHash="bf65a1722f26fc3d" />
 		<entry key="Random item boxes" text="확률형 아이템 상자" sourceHash="041333793bd32644" />
+		<entry key="Rank" text="랭크" sourceHash="9841212bd35bac27" />
 		<entry key="Raw Meat" text="생고기" sourceHash="99f47bf35ad2f820" />
 		<entry key="Reach wave 3" text="웨이브 3 에 이른다" sourceHash="78b2a4d673590b48" />
 		<entry key="Reach wave 3 with 25 enemies defeated"
@@ -1423,6 +1424,7 @@
 		       sourceHash="87e711e1bfae3457" />
 		<entry key="Your squad is out" text="분대가 탈락했습니다" sourceHash="d6fb3828410be124" />
 		<entry key="Zone" text="구역" sourceHash="1667f96d19635ec7" />
+		<entry key="[action=Stranger.Ping] Signal" text="[action=Stranger.Ping] 신호" sourceHash="9c916bdcaad557cc" />
 		<entry key="destroy the enemy Command Center" text="적 사령부를 파괴하라" sourceHash="d178dfd766a1eaa4" />
 		<entry key="mail.parcel" text="소포" sourceHash="3c8bc4ebc0fa0410" />
 		<entry key="mail.parcel.lost" text="소포를 잃었습니다" sourceHash="c968f15fae1ea376" />

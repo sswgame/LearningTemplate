@@ -2,7 +2,8 @@
 <!--
   가면 릴레이 미니게임(maps/mask_relay · 데이터 *.actionplatformer.xml) — 시작 가면 하나로 열고, 의상실에서 둘째 가면을 얻어 바꿔 쓰고, 셋째를 얻으며 하나를 버리고, 무대의 프롬프터를 쓰러뜨려 이긴다. 이어 다시 들어가 금화로 강화를 사고, 쓰러져 진다.
   첫 방과 둘째 의상실 들머리는 실제 입력(공격 · 주문 · 가면 바꿔 쓰기)으로 본다. 갈림길의 방과 축복은 씨앗이 정하므로 나머지는 actionplatformer.clear_room 으로 지나고, 어느 가면이 나오는지는 isOneOf 로 본다.
-  감시 값: ActionPlatformer.RoguePhase(ActionRoguePhase) · .Masks · .MaskWorn · .SwapWait(프레임) · .EnemiesAlive · .Gold · .Upgrades · Match.Result(MatchResult).
+  가면의 랭크는 1 에서 시작하고, 가면을 버리면 남은 든 가면이 하나 오른다(새 가면은 1). 다음 판은 다시 1 이다.
+  감시 값: ActionPlatformer.RoguePhase(ActionRoguePhase) · .Masks · .MaskWorn · .MaskRank(쓴 가면) · .SpareMaskRank(남는 가면) · .SwapWait(프레임) · .EnemiesAlive · .Gold · .Upgrades · Match.Result(MatchResult).
   실행: App -scenario=dev/game/automation/mask_relay/mask_relay_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.mask_relay)
 -->
 <Scenario name="game.mask_relay.mask_relay_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -18,6 +19,7 @@
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.Masks" equals="1"/>
 	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<Expect watch="ActionPlatformer.MaskRank" equals="1"/>
 	<Action name="MaskRelay.Choice1"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
@@ -63,6 +65,9 @@
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.Masks" equals="2"/>
 	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<!-- 빈 칸에 든 가면은 랭크 1 이고, 버린 가면이 없어 쓴 가면도 그대로다 -->
+	<Expect watch="ActionPlatformer.MaskRank" equals="1"/>
+	<Expect watch="ActionPlatformer.SpareMaskRank" equals="1"/>
 	<ExpectLog id="ActionPlatformer.MaskKept" count="1"/>
 	<Action name="MaskRelay.Choice1"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
@@ -120,6 +125,9 @@
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.Masks" equals="2"/>
 	<Expect watch="ActionPlatformer.MaskWorn" isOneOf="ogre,heron,widow"/>
+	<!-- 버린 칸에 든 새 가면은 랭크 1 이고, 남은 든 가면은 버린 가면 몫으로 하나 오른다 -->
+	<Expect watch="ActionPlatformer.MaskRank" equals="1"/>
+	<Expect watch="ActionPlatformer.SpareMaskRank" equals="2"/>
 	<ExpectLog id="ActionPlatformer.MaskKept" count="2"/>
 	<Action name="MaskRelay.Choice1"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
@@ -154,6 +162,7 @@
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.Masks" equals="1"/>
 	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<Expect watch="ActionPlatformer.MaskRank" equals="1"/>
 	<Action name="MaskRelay.Choice1"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>

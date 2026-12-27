@@ -35,6 +35,13 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _food, string_view{ food } );
         (void)SW_SET_VIEW_MODEL_FIELD( _maskWorn, director.findMaskName( 0 ) );
         (void)SW_SET_VIEW_MODEL_FIELD( _maskSpare, director.findMaskName( 1 ) );
+        // 랭크는 가면을 든 칸에만 보인다(빈 칸의 수는 감춘 채 0 이다).
+        const optional<int32> wornRank  = director.findMaskRank( 0 );
+        const optional<int32> spareRank = director.findMaskRank( 1 );
+        (void)SW_SET_VIEW_MODEL_FIELD( _maskWornRank, wornRank.has_value() ? *wornRank : 0 );
+        (void)SW_SET_VIEW_MODEL_FIELD( _maskSpareRank, spareRank.has_value() ? *spareRank : 0 );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _maskWornRankVisibility, wornRank.has_value() );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _maskSpareRankVisibility, spareRank.has_value() );
         (void)SW_SET_VIEW_MODEL_RATIO( _swapReadyRatio, director.computeSwapReadyRatio() );
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, director.getMatchResult() == MatchResult::Win );
         (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, director.getMatchResult() == MatchResult::Lose );

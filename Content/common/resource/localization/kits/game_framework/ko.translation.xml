@@ -33,6 +33,8 @@
 		<entry key="Case.Tilt" text="기울이기" sourceHash="48de89fb300c23a6" />
 		<entry key="Case.TurnSideways" text="옆으로 돌리기" sourceHash="9c6a358b0dc199bd" />
 		<entry key="Case.WatchForTic" text="버릇 살피기" sourceHash="ebec6a58f4c815a8" />
+		<entry key="CollectionCodex.RegionCount" text="{region} {found}/{total}" sourceHash="7198250359f7da18" />
+		<entry key="CollectionCodex.Speaker" text="모험 도감" sourceHash="f2025950229a1b46" />
 		<entry key="ContentRules.AgeCheck"
 		       text="연령 확인: 생년월일을 입력하세요"
 		       sourceHash="1fec60e0ec02917a" />

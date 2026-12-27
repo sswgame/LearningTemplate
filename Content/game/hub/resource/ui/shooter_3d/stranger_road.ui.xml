@@ -9,7 +9,7 @@
 			<TextWidget _name="PingCount" _text="{bind:_choice}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="900,116" />
 			</TextWidget>
-			<TextWidget _name="PingHint" _text="[action=Stranger.Ping] 신호" _bRichText="true" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="PingHint" _text="[action=Stranger.Ping] Signal" _bRichText="true" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="900,156" />
 			</TextWidget>
 		</CanvasPanel>

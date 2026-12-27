@@ -10,6 +10,7 @@
 		<entry source="A purchase is still in progress." text="購入処理中です。" />
 		<entry source="Achievements {unlocked}/{total}" text="実績 {unlocked}/{total}" />
 		<entry source="Add {entry}" text="追加: {entry}" />
+		<entry source="Adventure Tome" text="冒険図鑑" />
 		<entry source="Age check: enter your birth date" text="年齢確認: 生年月日を入力してください" />
 		<entry source="Age confirmed." text="年齢を確認しました。" />
 		<entry source="Already hired." text="すでに雇っています。" />
@@ -251,6 +252,7 @@
 		<entry source="{name}   {percent}/100   {description}" text="{name}   {percent}/100   {description}" />
 		<entry source="{name} ({channel})" text="{name}（{channel}）" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
+		<entry source="{region} {found}/{total}" text="{region} {found}/{total}" />
 		<entry source="{skill}   revert {form}" text="{skill}   元に戻す {form}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stage} G{generation}  NO JOB" text="{stage} {generation}代目  無職" />

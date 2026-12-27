@@ -4300,6 +4300,12 @@ msgctxt "Random item boxes"
 msgid "Random item boxes"
 msgstr "확률형 아이템 상자"
 
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Rank"
+msgid "Rank"
+msgstr "랭크"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Raw Meat"
@@ -6555,6 +6561,12 @@ msgstr "분대가 탈락했습니다"
 msgctxt "Zone"
 msgid "Zone"
 msgstr "구역"
+
+#. Context: TextWidget._text
+#: game/ui/shooter_3d/stranger_road.ui.xml
+msgctxt "[action=Stranger.Ping] Signal"
+msgid "[action=Stranger.Ping] Signal"
+msgstr "[action=Stranger.Ping] 신호"
 
 #. Context: SkirmishTrigger._message
 #: game/maps/star_skirmish/skirmish.scene.xml

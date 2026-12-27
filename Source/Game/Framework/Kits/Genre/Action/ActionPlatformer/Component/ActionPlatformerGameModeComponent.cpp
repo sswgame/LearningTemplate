@@ -406,6 +406,14 @@ namespace sw
         return pMask != nullptr ? string_view{ pMask->_name } : string_view{};
     }
 
+    optional<int32> ActionPlatformerGameModeComponent::findMaskRank( int32 slot ) const
+    {
+        const SkillRank* const pHeld = VectorUtil::findAt( _rogue.getMasks(), slot );
+        if ( pHeld == nullptr )
+            return nullopt;
+        return pHeld->_rank;
+    }
+
     float32 ActionPlatformerGameModeComponent::computeSwapReadyRatio() const
     {
         // 쿨다운은 지금 콤보로 전환하며 걸린 것이다(`MoveComboDef::_switchCooldownFrames`).
