@@ -18,15 +18,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.cpp_text import strip_code  # noqa: E402
 from common.git import run_git  # noqa: E402
-from lint.rules import cpp_style  # noqa: E402
-from lint.rules.forward_declarations import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
-from lint.class_members import collect_classes  # noqa: E402
-from lint.rules.cpp_style import find_pending_property_ctor_problems  # noqa: E402
-from lint.rules.member_shapes import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
+from lint.rules import cpp_statements  # noqa: E402
+from lint.rules.cpp_types import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
+from lint.source_facts import collect_classes  # noqa: E402
+from lint.rules.cpp_statements import find_pending_property_ctor_problems  # noqa: E402
+from lint.rules.cpp_types import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
                                                 find_property_ctor_problems, inspect_property_ctor_constants)
-from lint.rules.statement_shapes import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
+from lint.rules.cpp_statements import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                                    find_loop_brace_problems, find_range_check_problems, find_statement_end)
-from lint.rules.type_shapes import find_free_function_problems, find_pure_interface_export_problems  # noqa: E402
+from lint.rules.cpp_types import find_free_function_problems, find_pure_interface_export_problems  # noqa: E402
 
 HEADER = """REFLECT( Category = "Test" )
 class Turret
@@ -82,7 +82,7 @@ class PropertyCtorDefaultTest(unittest.TestCase):
         """`;` 없는 별칭 매크로 정의 줄 다음의 별칭도 모은다(git grep 출력은 줄을 잇는다)."""
         output = ("#define SW_DECLARE_DELEGATE( ReturnType, DelegateName, ... ) using DelegateName = sw::Delegate<ReturnType( __VA_ARGS__ )>\n"
                   "using OnHit = sw::Delegate<void()>;\nusing OnHitAlias = OnHit;\nSW_DECLARE_DELEGATE( void, OnDone );\nusing Other = vector<int32>;\n")
-        self.assertEqual(cpp_style.collect_delegate_names(output), frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"}))
+        self.assertEqual(cpp_statements.collect_delegate_names(output), frozenset({"Delegate", "DelegateName", "OnHit", "OnHitAlias", "OnDone"}))
 
     def test_header_facts_survive_runs_on_other_files(self) -> None:
         """파일 하나만 보는 실행(커밋 훅 · lint-shape 탐침)이 다른 짝 헤더의 색인을 버리지 않는다. 다음 저장소 전체 실행이 헤더를 다시 뽑지 않는다."""
@@ -96,7 +96,7 @@ class PropertyCtorDefaultTest(unittest.TestCase):
 
             def run(list_name: list[str]) -> tuple[int, list[str]]:
                 found = {f"Source/X/{name}.cpp": [(1, f"{name}|_count|2", PROPERTY_CTOR_PENDING, "")] for name in list_name}
-                with mock.patch.object(cpp_style, "extract_header_property_defaults", wraps=extract_header_property_defaults) as extract:
+                with mock.patch.object(cpp_statements, "extract_header_property_defaults", wraps=extract_header_property_defaults) as extract:
                     count = len(find_pending_property_ctor_problems(root, found))
                 return count, sorted(call.args[0] for call in extract.call_args_list)
 

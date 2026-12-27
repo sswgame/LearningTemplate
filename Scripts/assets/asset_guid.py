@@ -14,7 +14,7 @@ Scripts/assets/asset_guid.py
   표와 산출물의 어긋남은 `import-outputs` 가 찾는다.
 - `--fix` 는 조용히 새 GUID 를 만들지 않는다: `.meta` 를 잃은 파일은 HEAD 의 같은 `.meta` 에 있던 GUID 를 되살리고, 짝 잃은 `.meta` 는 원본을 내용(HEAD 의 블롭 해시)
   · 이름으로 찾아 다시 붙인다. 붙일 곳이 하나로 정해지지 않으면 오류다. 새 GUID 는 정체성이 처음 생기는 파일과 복사본에만 준다.
-- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/asset_rules.py`): 바뀐 파일과 그 짝의 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `repo_index`), 그리고 HEAD 에 있던
+- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/reference_rules.py`): 바뀐 파일과 그 짝의 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `repo_index`), 그리고 HEAD 에 있던
   경로의 GUID 가 바뀐 것(한 커밋에서 같은 경로를 지우고 다시 만들었다 — 내용 바꾸기는 GUID 를 지킨다)을 막는다. 저장소 전체는 `asset-ids` 가 본다.
 """
 
@@ -29,9 +29,8 @@ from pathlib import Path
 from typing import Iterator
 
 from common.config_file import escape_xml, require_config, wrap_long_line
-from common.content_layout import get_content_layout
+from common.content_layout import LAYOUT
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
-from common.project_paths import get_project_root
 from common.key_tables import ScriptMember
 from common.repo_index import (Facts, LintScope, decode_text, get_dirty_files, get_index_keys, open_facts, read_checkout_changes, read_index_blobs,
                                read_index_keys, read_text)
@@ -45,7 +44,6 @@ MetaField = ScriptMember.AssetMeta
 OverrideField = ScriptMember.AssetImportOverride
 OutputField = ScriptMember.AssetImportOutput
 RemapField = ScriptMember.AssetMaterialRemap
-LAYOUT = get_content_layout(get_project_root())
 CONTENT_FOLDER = LAYOUT.root_folder           # 콘텐츠 뿌리. 배포 · 원본 · 개발 전용은 그 아래 도메인마다의 종류 폴더다
 IMPORT_SOURCE_DOMAIN = LAYOUT.source_domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
 META_EXTENSION = ".meta"

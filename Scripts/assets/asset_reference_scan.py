@@ -703,7 +703,7 @@ def find_working_tree_reference_problems(project_root: Path) -> list[str]:
 # ------------------------------------------------------------------------------
 class AssetIdsCommand(Command):
     """
-    에셋 정체성(GUID) 명령 — 판정 · 고치기는 `asset_guid.py`, 린트 갈래는 `lint/rules/asset_rules.py` 의 `identity` 다.
+    에셋 정체성(GUID) 명령 — 판정 · 고치기는 `asset_guid.py`, 린트 갈래는 `lint/rules/reference_rules.py` 의 `identity` 다.
 
       py -3 -m Scripts asset-ids              # 작업 트리 검사(결함을 찍는다)
       py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다

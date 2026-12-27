@@ -65,7 +65,7 @@ from source_edit.move_source import (
 from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, Schema, find_data_name_problems, group_places, is_data_path, make_field_rename,
                                            make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, replace_serialized_name)
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
-from lint.banned_names import get_banned_new_name
+from lint.lint_rule import get_banned_new_name
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.
@@ -443,7 +443,7 @@ def _find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[
 
 def format_changed(root: Path, list_path: list[Path]) -> int:
     """이름 길이가 바뀌면 clang-format 의 정렬 칸이 어긋난다 — 바꾼 C++ 파일만 다시 포맷한다."""
-    from lint.format_files import filter_cpp_format_targets, run_clang_format_batch
+    from lint.lint import filter_cpp_format_targets, run_clang_format_batch
 
     list_cpp = filter_cpp_format_targets([path for path in list_path if path.suffix.lower() in CPP_SUFFIX], root)
     return run_clang_format_batch(list_cpp, cwd=root) if list_cpp else ExitCode.PASSED

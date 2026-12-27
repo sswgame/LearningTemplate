@@ -1,40 +1,44 @@
 """
-Scripts/lint/rules/magic_literals.py
+Scripts/lint/rules/literal_rules.py
 
-숫자 리터럴 래칫. `Source` 의 C++ 에서 `-1` · 실수 · 두 자리 이상 정수 · 16진수를 모아 어디에 있는지(생성물 · 테스트 · 표 줄 · 리플렉션 메타 ·
-이름 붙은 정의 · 형식 번호 · 일반 코드)로 나눈다. 정본 규칙은 `docs/agents/CppStyle.md Constants`.
-
-왜 래칫인가. 리터럴 하나가 매직인지는 형식이 가르지 못한다(`0.5f` 는 절반이고 `0.35f` 는 튜닝이다). 그래서 모든 줄을 막지 않고, 일반 코드
-(`code` 장소)에서 흔한 수학 값이 아닌 리터럴의 파일마다 종류별 수를 기준선(`Scripts/lint/tables/MagicLiteralsBaseline.json`)에 두고:
-- 수가 기준선보다 늘면 커밋이 멈춘다 — 새 값에 이름을 붙이거나(`XxxInternal::k…`) 데이터(PROPERTY · 카탈로그)로 옮긴다.
-- 수가 줄면 기준선도 같이 낮춰야 커밋이 선다(`--ratchet` 이 낮추기만 한다) — 옮긴 자리에 다시 리터럴이 들어오지 못한다.
-- 기준선을 올리는 길은 `--accept <파일…>` 하나다(통합에서 합친 브랜치가 규칙 전 코드를 가져올 때). diff 에 그대로 보인다.
-
-세지 않는 것(오탐 유형은 `--self-check` 가 고정한다): 테스트 · 생성물 · 리플렉션 메타 · 표 줄 · 이름 붙은 정의 · 형식 번호 장소, 흔한 수학 값
-(`COMMON_FLOAT` — 0 · 1 · 2 · 0.5), 모든 비트 마스크(`0xFF…`), 비트 이동 폭(`<< 16`), 뜻이 산술 · 운영체제 계약인 `-1`(방향 · 파일 기술자).
-
-    py -3 -m Scripts lint magic-literals                    # 래칫 검사(저장소 전체)
-    py -3 -m Scripts lint magic-literals --ratchet          # 줄어든 파일의 기준선을 낮춘다(올리지 않는다)
-    py -3 -m Scripts lint magic-literals --accept <파일…>   # 그 파일의 기준선을 지금 수로(올리는 유일한 길)
-    py -3 -m Scripts lint magic-literals --self-check
+수를 기준선으로 묶는 래칫 규칙 — 매직 리터럴(`magic-literals`), 배포 분기 매크로(`dev-macros`).
 """
 
 from __future__ import annotations
 
 import collections
+import functools
 import re
 from dataclasses import dataclass
 from typing import Mapping
 
-from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, is_test_path
-from common.project_constants import ENGINE_CPP_SUFFIXES
-from lint.lint_rule import LintRule, SourceFile
+from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path
 from common.repo_index import LintScope, read_staged_renames
-from lint.rule_tables import Baseline
+from generators.config_headers import is_dev_kind_path, load_tables
+from lint.lint_rule import Baseline, LintRule, SourceFile
 
 
-GROWN_ADVICE = "이름 붙은 상수(XxxInternal · 소유 타입)나 데이터(PROPERTY · 카탈로그)로 옮긴다"
-KINDS = ("minus-one", "float", "integer", "hex")
+# ------------------------------------------------------------------------------
+# 숫자 리터럴 래칫. `Source` 의 C++ 에서 `-1` · 실수 · 두 자리 이상 정수 · 16진수를 모아 어디에 있는지(생성물 · 테스트 · 표 줄 · 리플렉션 메타 ·
+# 이름 붙은 정의 · 형식 번호 · 일반 코드)로 나눈다. 정본 규칙은 `docs/agents/CppStyle.md Constants`.
+#
+# 왜 래칫인가. 리터럴 하나가 매직인지는 형식이 가르지 못한다(`0.5f` 는 절반이고 `0.35f` 는 튜닝이다). 그래서 모든 줄을 막지 않고, 일반 코드
+# (`code` 장소)에서 흔한 수학 값이 아닌 리터럴의 파일마다 종류별 수를 기준선(`Scripts/lint/tables/MagicLiteralsBaseline.json`)에 두고:
+# - 수가 기준선보다 늘면 커밋이 멈춘다 — 새 값에 이름을 붙이거나(`XxxInternal::k…`) 데이터(PROPERTY · 카탈로그)로 옮긴다.
+# - 수가 줄면 기준선도 같이 낮춰야 커밋이 선다(`--ratchet` 이 낮추기만 한다) — 옮긴 자리에 다시 리터럴이 들어오지 못한다.
+# - 기준선을 올리는 길은 `--accept <파일…>` 하나다(통합에서 합친 브랜치가 규칙 전 코드를 가져올 때). diff 에 그대로 보인다.
+#
+# 세지 않는 것(오탐 유형은 `--self-check` 가 고정한다): 테스트 · 생성물 · 리플렉션 메타 · 표 줄 · 이름 붙은 정의 · 형식 번호 장소, 흔한 수학 값
+# (`COMMON_FLOAT` — 0 · 1 · 2 · 0.5), 모든 비트 마스크(`0xFF…`), 비트 이동 폭(`<< 16`), 뜻이 산술 · 운영체제 계약인 `-1`(방향 · 파일 기술자).
+#
+#     py -3 -m Scripts lint magic-literals                    # 래칫 검사(저장소 전체)
+#     py -3 -m Scripts lint magic-literals --ratchet          # 줄어든 파일의 기준선을 낮춘다(올리지 않는다)
+#     py -3 -m Scripts lint magic-literals --accept <파일…>   # 그 파일의 기준선을 지금 수로(올리는 유일한 길)
+#     py -3 -m Scripts lint magic-literals --self-check
+# ------------------------------------------------------------------------------
+MAGIC_LITERAL_GROWN_ADVICE = "이름 붙은 상수(XxxInternal · 소유 타입)나 데이터(PROPERTY · 카탈로그)로 옮긴다"
+MAGIC_LITERAL_KINDS = ("minus-one", "float", "integer", "hex")
 
 # 단항 `-1`(뺄셈 `x - 1` 은 아니다): 앞이 여는 괄호 · 쉼표 · 대입 · 비교 · return · 삼항 · 중괄호 · 논리 연산(`&& -1 <= x`)이다.
 MINUS_ONE = re.compile(r"(?:(?<=[(,=<>?:{\[])|(?<=&&)|(?<=\|\|)|(?<=return)|(?<=\breturn ))\s*-\s*1\b(?![.\deEfFxX'])")
@@ -162,10 +166,10 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
 
 # --- 래칫 ------------------------------------------------------------------------------------------
 
-def _count_kinds(file: SourceFile) -> dict[str, int]:
+def _count_magic_literal_kinds(file: SourceFile) -> dict[str, int]:
     """래칫이 세는 종류별 수입니다(0 인 종류는 적지 않는다 — 기준선 JSON 이 짧고 diff 가 읽힌다)."""
     counter = collections.Counter(row.kind for row in _find_literals(file) if row.counted)
-    return {kind: counter[kind] for kind in KINDS if counter[kind] > 0}
+    return {kind: counter[kind] for kind in MAGIC_LITERAL_KINDS if counter[kind] > 0}
 
 
 class MagicLiteralsRule(LintRule):
@@ -181,13 +185,13 @@ class MagicLiteralsRule(LintRule):
     skip_parts = SKIP_THIRD_PARTY
 
     def inspect(self, file: SourceFile) -> dict[str, int]:
-        return _count_kinds(file)
+        return _count_magic_literal_kinds(file)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
         """늘었으면 이름 붙이기를, 줄었으면 기준선 낮추기를 요구한다(옮긴 파일은 옛 경로의 기준선을 잇는다). 없는 파일의 기준선은 저장소 전체일 때만 센다."""
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), KINDS, lambda _: GROWN_ADVICE, self.id) if list_path else []
+        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), MAGIC_LITERAL_KINDS, lambda _: MAGIC_LITERAL_GROWN_ADVICE, self.id) if list_path else []
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
 
@@ -243,3 +247,83 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("return a < b ? -1 : 1;") == [], "a sign ternary is arithmetic"
         assert counted_values("        ReliableOverflow = 10, ///< 넘쳤다") == [], "an enumerator's wire value is a format number"
         assert counted_values("        x = 10;") == ["10"], "assigning a local is code, not an enumerator"
+
+
+# ------------------------------------------------------------------------------
+# 배포 분기 래칫. Dev · Editor 종류 밖(런타임 모듈) C++ 에서 배포 구성으로 갈리는 자리를 파일마다 종류별로 센다.
+# - `if-shipping`: `SW_SHIPPING` 을 묻는 전처리 조건 줄(`#if defined( SW_SHIPPING )` · `#if !defined( SW_SHIPPING )` · `#ifdef` · `#ifndef` · `#elif`)
+# - `k-shipping`: 코드의 `build::kShipping`
+# - `dev-only-function`: 코드의 `SW_DEV_ONLY_FUNCTION`(정의하는 `#define` 줄은 세지 않는다)
+#
+# 개발 기능은 매크로로 배포에서 접지 않고 배포에 들지 않는 Dev 모듈(EngineDev · DevTools · GameFrameworkDev, 표의 `Dev/` 폴더)로 옮긴다(docs/agents/CppStyle.md "Build configuration switches").
+# 옮기기 전까지 수가 기준선(`Scripts/lint/tables/DevMacrosBaseline.json`)보다 늘면 커밋이 멈추고, 줄면 `--ratchet` 으로 낮춘다(`magic-literals` 와 같은 `Baseline` 형식).
+# `#if SW_DO_CHECKS` 와 `SW_PROFILE_*` 는 세지 않는다. 핫 경로에서 지우는 검사 · 계측이라 매크로로 남긴다(언리얼 `DO_CHECK` · `STATS` 자리).
+#
+# Dev · Editor 종류 판정은 `Config/Build/DevFolders.json` 하나를 읽는다(배포가 짓지 않는 자리와 같은 표). 경로를 여기 다시 적지 않는다.
+#
+#     py -3 -m Scripts lint dev-macros                    # 래칫 검사
+#     py -3 -m Scripts lint dev-macros --ratchet          # 줄어든 파일의 기준선을 낮춘다
+#     py -3 -m Scripts lint dev-macros --self-check
+# ------------------------------------------------------------------------------
+DEV_MACRO_GROWN_ADVICE = "개발 기능은 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)이나 DevFolders.json 의 `Dev/` 폴더로 옮긴다. 핫 경로 검사는 SW_DO_CHECKS 로 둔다"
+DEV_MACRO_KINDS = ("if-shipping", "k-shipping", "dev-only-function")
+
+IF_SHIPPING = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b[^\n]*\bSW_SHIPPING\b", re.M)
+CODE_PATTERNS = (("k-shipping", re.compile(r"\bkShipping\b")), ("dev-only-function", re.compile(r"\bSW_DEV_ONLY_FUNCTION\b")))
+
+
+def _count_dev_macro_kinds(file: SourceFile) -> dict[str, int]:
+    """세는 종류별 수(0 인 종류는 적지 않는다)."""
+    counter: collections.Counter[str] = collections.Counter()
+    counter["if-shipping"] = len(IF_SHIPPING.findall(file.code_with_macros))
+    for kind, pattern in CODE_PATTERNS:
+        counter[kind] = len(pattern.findall(file.code))
+    return {kind: counter[kind] for kind in DEV_MACRO_KINDS if counter[kind] > 0}
+
+
+class DevMacrosRule(LintRule):
+    id = "dev-macros"
+    group = "래칫"
+    blocks = "런타임 모듈(Dev · Editor 밖)의 배포 분기(SW_SHIPPING · kShipping · SW_DEV_ONLY_FUNCTION)가 파일마다 늘어남"
+    why_not_type = "같은 DLL 안의 배포 분기는 형식이 가르지 못한다. Dev 모듈로 옮기는 동안 늘지 않게만 막는다"
+    tables = ("Baseline",)
+    inputs = (DEV_FOLDERS_FILE,)
+    caches_inspect = True
+    baseline_comment = ("배포 분기 래칫 기준선(Scripts/lint/rules/literal_rules.py). 런타임 모듈 파일마다 SW_SHIPPING 조건 줄 · kShipping · SW_DEV_ONLY_FUNCTION 수다. "
+                        "늘면 커밋이 멈추고, 줄면 `py -3 -m Scripts lint dev-macros --ratchet` 으로 낮춘다. 손으로 올리지 않는다.")
+
+    roots = (SOURCE_ROOT,)
+    suffixes = ENGINE_CPP_SUFFIXES
+    skip_parts = SKIP_THIRD_PARTY
+    skip_tests = True
+
+    @functools.cached_property
+    def dev_tables(self) -> dict[str, list[str]]:
+        return load_tables(self.root)
+
+    def selects(self, path: str) -> bool:
+        return super().selects(path) and not is_dev_kind_path(path, self.dev_tables)
+
+    def inspect(self, file: SourceFile) -> dict[str, int]:
+        return _count_dev_macro_kinds(file)
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
+        """늘면 옮기기를, 줄면 기준선 낮추기를 요구한다. 저장소 전체일 때는 고르지 않는 파일(지웠거나 Dev 로 옮긴 파일)의 기준선 줄도 낸다."""
+        baseline = Baseline.load(self.root, self.id)
+        list_path = [path for path in scope.list_file if self.selects(path)]
+        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), DEV_MACRO_KINDS, lambda _: DEV_MACRO_GROWN_ADVICE, self.id) if list_path else []
+        return list_problem + (baseline.list_missing(set(list_path)) if scope.whole_repo else [])
+
+    def self_check(self) -> None:
+        tables = {"_devModuleRoots": ["Dev/Tools/", "Dev/Game/"], "_devFolderAllowed": ["Engine/World/Scene/Dev/", "Game/Samples/"],
+                  "_editorFolderAllowed": ["Game/Framework/Kits/"]}
+        for path, expected in (("Source/Dev/Tools/A.cpp", True), ("Source/Dev/Game/B.h", True), ("Source/Engine/World/Scene/Dev/C.cpp", True),
+                               ("Source/Engine/World/Scene/Scene.cpp", False), ("Source/Game/Samples/Hub/Client/Dev/D.cpp", True), ("Source/Game/Samples/Hub/E.cpp", False),
+                               ("Source/Game/Framework/Kits/Feature/X/Editor/F.cpp", True), ("Source/Game/Framework/Kits/Feature/X/G.cpp", False),
+                               ("Source/Game/Framework/Runtime/Editor/H.cpp", False), ("Source/Engine/DevToolsLike.cpp", False)):
+            assert is_dev_kind_path(path, tables) == expected, f"{path}: dev kind should be {expected}"
+        text = ("#if !defined( SW_SHIPPING )\n#  ifdef SW_SHIPPING\n#elif defined( SW_DEBUG ) && !defined( SW_SHIPPING )\n#if defined( SW_SHIPPING_BUILD )\n"
+                "#if SW_DO_CHECKS\n// #if defined( SW_SHIPPING )\nif constexpr ( build::kShipping ) {}\nconst char* p = \"kShipping\";\n"
+                "#define SW_DEV_ONLY_FUNCTION [[maybe_unused]]\nSW_DEV_ONLY_FUNCTION void f();\n")
+        assert _count_dev_macro_kinds(SourceFile("Source/Engine/A.cpp", text)) == {"if-shipping": 3, "k-shipping": 1, "dev-only-function": 1}, \
+            "only shipping conditions and code uses count (not comments, strings, other macros or the #define)"

@@ -232,8 +232,8 @@ class RepositoryTableTest(unittest.TestCase):
 
     def test_table_matches_engine_buckets_and_result_caches(self) -> None:
         from common.include_graph import INCLUDE_INDEX_CACHE_DIR
-        from lint.tidy import CACHE_DIR as TIDY_CACHE_DIR
-        from lint.shader_syntax_check import CACHE_DIR as SHADER_SYNTAX_CACHE_DIR
+        from lint.tool_checks import TIDY_CACHE_DIR
+        from lint.tool_checks import SHADER_SYNTAX_CACHE_DIR
 
         section = require_table(REPOSITORY_ROOT / DEV_CONFIG_PATH)["_cacheEviction"]
         header = (REPOSITORY_ROOT / "Source/Engine/Data/Asset/Cook/CookRecord.h").read_text(encoding="utf-8")

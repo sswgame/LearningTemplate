@@ -15,7 +15,7 @@ from pathlib import Path
 from common.cpp_text import CPP_TOKEN, find_gap_list, get_line_of, is_our_cpp, merge_text, strip_code
 from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
-from lint.rules.hand_written_patterns import ERROR_TEXT_PATTERN
+from lint.rules.code_patterns import ERROR_TEXT_PATTERN
 
 
 # ------------------------------------------------------------------------------

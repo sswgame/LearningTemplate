@@ -258,7 +258,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 - 텍스트 I/O 는 `encoding="utf-8"`(바이트는 `"rb"` · `read_bytes()`).
 - `pathlib.Path` 를 쓴다. `os.path` 는 `normpath` · `relpath` · `commonpath` · `commonprefix` · `expandvars` · `splitext` · `normcase`(pathlib 에 짝이 없다)에만. 그 밖은 재 보고 느린 핫 루프에서만 이유와 수치를 주석에 적고 쓴다.
 - `__main__` 한 줄은 `sys.exit(…main())`, `raise SystemExit(…)` 금지(테스트는 `unittest.main()`).
-- `Scripts/` 의 명령은 `Command` 하위 클래스(한 줄 리터럴 `name`)이고, 이름 · 모듈 · 도움말은 `common/script_command.py` 의 표 `COMMANDS` 에 한 줄로 적는다. `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 같은 일의 명령 여럿은 파일 하나에 둔다. 린트 규칙은 `lint/rules/<규칙>.py` 의 `LintRule` 하위 클래스다(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 폴더는 제 폴더와 앞 폴더만 import 한다(차례는 [FolderLayout](FolderLayout.md) 3 절). 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
+- `Scripts/` 의 명령은 `Command` 하위 클래스(한 줄 리터럴 `name`)이고, 이름 · 모듈 · 도움말은 `common/script_command.py` 의 표 `COMMANDS` 에 한 줄로 적는다. `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 같은 일의 명령 여럿은 파일 하나에 둔다. 린트 규칙은 `lint/rules/` 모듈(주제별 파일 하나에 규칙 여럿)의 `LintRule` 하위 클래스다(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 폴더는 제 폴더와 앞 폴더만 import 한다(차례는 [FolderLayout](FolderLayout.md) 3 절). 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
 - 출력은 평범한 `print`. 예상한 예외만 잡는다. `except Exception` 은 계속 가야 하는 경계에서 삼킨 것을 보고할 때만. 필수 설정이 없으면 `sys.exit` 로 멈추고 `os.environ.get( "X", "<기본값>" )` 은 쓰지 않는다.
 
 ### HLSL

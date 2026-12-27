@@ -28,7 +28,7 @@ from common.repo_index import (CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, SCRI
                                list_repo_folders, list_staged_with_unstaged_changes, make_staged_scope, open_facts, read_checkout_changes,
                                remember_result)
 from lint.lint_rule import LintRule  # noqa: E402
-from lint.rules.naming_words import NamingWordsRule  # noqa: E402
+from lint.rules.naming_rules import NamingWordsRule  # noqa: E402
 
 
 # 사실 저장소(`repo_index.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약과 그 지문이 처음부터 접은 것과 같고,

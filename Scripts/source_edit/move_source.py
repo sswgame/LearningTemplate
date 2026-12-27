@@ -16,8 +16,7 @@ from common.git import list_tracked_files, move_tracked_file
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
-from lint.banned_names import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
-from lint.rule_tables import get_table_path
+from lint.lint_rule import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT, get_table_path
 
 
 # ------------------------------------------------------------------------------
@@ -616,7 +615,7 @@ class MoveSourceCommand(Command):
                     changed_cpp_set.add(path)
         list_changed_cpp = sorted(changed_cpp_set)
 
-        from lint.format_files import filter_cpp_format_targets, run_clang_format_batch
+        from lint.lint import filter_cpp_format_targets, run_clang_format_batch
 
         run_clang_format_batch(filter_cpp_format_targets(list_changed_cpp, root), cwd=root)  # 경로가 바뀌면 include 순서와 정렬 칸이 어긋난다
         for warning in list_warning:
