@@ -30,6 +30,7 @@ namespace sw
         Int,
         Float,
         String,
+        Count, ///< 끝 표식입니다. 형식이 아닙니다.
     };
 
     /** @brief 스키마 파일 루트(`<TelemetrySchema version>`)의 칸입니다. 적지 않으면 첫 판(0)이다. */
