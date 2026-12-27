@@ -171,6 +171,13 @@ SW_TEST_CASE( MaterialPackingTest, PackedSizeAndTypeClasses )
     SW_EXPECT_TRUE( MaterialPacking::isTextureType( MaterialPropertyKind::Texture3D ) );
     SW_EXPECT_TRUE( MaterialPacking::isTextureType( MaterialPropertyKind::Texture2DArray ) );
     SW_EXPECT_FALSE( MaterialPacking::isTextureType( MaterialPropertyKind::Uint ) );
+    // 종류 목록에서 쓰기 칸이 `Texture` 인 줄은 위 넷뿐이다 — 끝 표식(`Count`)도 텍스처가 아니다
+    uint32 textureKindCount = 0;
+    for ( uint8 typeIndex = 0; typeIndex <= static_cast<uint8>( MaterialPropertyKind::Count ); ++typeIndex )
+    {
+        textureKindCount += MaterialPacking::isTextureType( static_cast<MaterialPropertyKind>( typeIndex ) ) ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 4u, textureKindCount );
 
     SW_EXPECT_TRUE( MaterialPacking::isNonBufferType( MaterialPropertyKind::Keyword ) );
     SW_EXPECT_FALSE( MaterialPacking::isNonBufferType( MaterialPropertyKind::Bool ) );
