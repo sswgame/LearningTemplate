@@ -126,8 +126,10 @@ sw_add_test(Build.Layout LABEL nogpu TIMEOUT 60
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
 # 이름은 `Scripts.<줄기의 낙타 이름>`(test_asset_references.py → Scripts.AssetReferences). cmake 를 부르는 테스트는 손으로 돌릴 때와 같게 PATH 의 cmake 를 쓴다(`common.script_command.find_cmake`).
 # 도구 정책 훅의 판정 테스트(`.claude/hooks/test_*.py`)도 함께 돈다 — 손으로만 돌면 규칙 데이터가 바뀌어도 모른다.
-file(GLOB list_script_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Test/Scripts/*/test_*.py" "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
-foreach(script_test IN LISTS list_script_test)
+# `Test/` 는 한 번만 훑는 뿌리라 `sw_glob_source_tree` 로 고른다(직접 훑으면 빌드의 글롭 검사가 멈춘다). 훅 폴더는 뿌리 밖이라 그대로 훑는다.
+sw_glob_source_tree(list_script_test RECURSE "${CMAKE_SOURCE_DIR}/Test/Scripts/test_*.py")
+file(GLOB list_hook_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
+foreach(script_test IN LISTS list_script_test list_hook_test)
 	get_filename_component(script_test_stem "${script_test}" NAME_WE)
 	string(REGEX REPLACE "^test_" "" script_test_stem "${script_test_stem}")
 	string(REPLACE "_" ";" list_script_test_word "${script_test_stem}")
