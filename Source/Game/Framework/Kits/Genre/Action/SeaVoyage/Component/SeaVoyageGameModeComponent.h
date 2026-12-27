@@ -81,7 +81,7 @@ namespace sw
         void clearCrewRequests();
 
         // ---- 읽기 ----
-        bool                       isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
+        bool                       isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         bool                       hasVoyage() const { return _bReady == SW_TRUE; }
         const SeaVoyageSimulation& getSimulation() const { return _simulation; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */

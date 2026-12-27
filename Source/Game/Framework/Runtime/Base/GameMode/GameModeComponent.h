@@ -13,6 +13,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -150,6 +151,16 @@ namespace sw
          * @details 콘텐츠 규칙 `auto_play` 가 끄면 어느 쪽이든 false 다. 자동 사냥 · 자동 계획 같은 자동 모드는 이 인자로 넘긴다(`isAutoPlayOn() ||` 로 이으면 규칙을 건너뛴다).
          */
         bool isAutoPlayOn( bool bPlayerRequested = false ) const;
+        /**
+         * @brief 뷰가 다시 맞출 때를 아는 판 번호입니다(1 부터, 저장하지 않는다). 판을 열거나 상태를 복원하면 베이스가 올리고, 걸음 밖에서 모습을 바꾸는 디렉터는 `markViewChanged` 로 올린다.
+         * @details 뷰는 마지막으로 맞춘 번호를 들고 다를 때만 다시 짓는다(`GameModeViewComponent::consumeViewRevision`). 규칙 객체가 내는 내용 정체성(`IdentityToken`)과 달리 걸음마다 오를 수 있어 셈 하나다.
+         */
+        uint32 getViewRevision() const { return _viewRevision; }
+        /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
+        bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
+        /** @brief 컴퓨터 쪽을 세워 두거나(@p held 1) 다시 돌립니다(0). 시나리오가 봇의 난수 · 피해 없이 사람 쪽 규칙만 볼 때 쓴다. 판을 다시 열어도 그대로다(키트마다 명령 · 깃발을 따로 두지 않는다). */
+        FUNCTION( DevCommand = "gamemode.holdbots", Tooltip = "1 keeps the computer players and enemies of this game mode still and harmless, 0 lets them act again" )
+        void setBotsHeld( int32 held ) { _bBotsHeld = held != 0 ? SW_TRUE : SW_FALSE; }
 
         /**
          * @brief 핸들의 오브젝트에 붙은 @p TDirector 입니다. 없으면 nullptr 입니다.
@@ -296,6 +307,14 @@ namespace sw
          * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).
          */
         void startStatusLog( Duration interval );
+        /** @brief 뷰가 보는 모습이 걸음 밖에서 바뀌었음을 알립니다(배치 · 덱 · 지도를 명령이 바꿨다). 판 번호(`getViewRevision`)를 올린다. */
+        void markViewChanged();
+        /**
+         * @brief 자동 플레이의 다음 수를 둘 때면 true 입니다 — 자동 플레이가 켜져 있고(`isAutoPlayOn`) 씬 칸 `_autoPlayInterval` 이 찼다. 찬 걸음에 다음 간격을 다시 건다.
+         * @details 판을 열 때 베이스가 한 간격을 걸어 첫 수도 한 간격 뒤다. 걸음(`updateGame`)마다 한 번 부른다. 자동 플레이가 꺼진 걸음은 시간을 흘리지 않는다.
+         *          한 수씩 두는 판(카드 · 준비 단계 떠나기)이 쓴다 — 디렉터마다 간격 칸 · 타이머 · 거는 줄을 다시 적지 않는다.
+         */
+        [[nodiscard]] bool consumeAutoPlayStep( GameSeconds frameTime );
         /** @brief 틱 뒤에 낼 소리를 쌓는 큐입니다. */
         GameSoundQueue& getSoundQueue() { return _soundQueue; }
         // 이 게임 모드가 사는 씬의 매니저는 기반 `Component::findManager`(읽기, 쓰기는 `executeOrDeferPostTickOnScene` 으로 미룬다) · `findMutableManager`(틱 밖 쓰기)다.
@@ -358,6 +377,12 @@ namespace sw
                   Tooltip = "Platform cloud file that keeps this game's progress across matches (lowercase file name, one per game); game modes that save progress do not start without it" )
         string _progressFile{};
 
+        PROPERTY( Category = "Game Mode", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves of a game mode that plays move by move", Min = 0.01, Units = s )
+        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
+        // 상태 칸(`RuntimeState`)이 아니라 `serializeState` 가 손으로 싣는다 — 베이스에 상태 칸을 두면 상태 칸이 없던 디렉터까지 판을 열 때마다 기본값 사본을 만든다(`resetRuntimeState`).
+        PROPERTY( CustomState )
+        Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수까지 남은 시간(`consumeAutoPlayStep`). 판을 열 때마다 한 간격으로 다시 건다
+
         PROPERTY( Transient )
         vector<GameObjectHandle> _listSpawned;
         PROPERTY( Transient )
@@ -371,6 +396,8 @@ namespace sw
         PROPERTY( Transient )
         uint32 _compactThreshold; ///< 이 수를 넘으면 사라진 핸들을 덜어 낸다
         PROPERTY( Transient )
+        uint32 _viewRevision; ///< 뷰가 맞춘 번호와 견주는 판 번호(0 은 열린 적 없음)
+        PROPERTY( Transient )
         GameSeconds _pendingRuleDeltaTime; ///< 틱이 쌓고 틱 뒤 `runPendingRules` 가 쓰는 시간
         PROPERTY( Transient )
         uint8 _bStarted : 1;
@@ -381,7 +408,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bRuleOnSubTick : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
-        uint8                  _bAutoPlay : 1;
-        [[maybe_unused]] uint8 _reserved  : 3;
+        uint8 _bAutoPlay : 1;
+        PROPERTY( Transient )
+        uint8                  _bBotsHeld : 1; ///< 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽을 세워 두었다(판 상태가 아니라 다시 열어도 남는다)
+        [[maybe_unused]] uint8 _reserved  : 2;
     };
 } // namespace sw

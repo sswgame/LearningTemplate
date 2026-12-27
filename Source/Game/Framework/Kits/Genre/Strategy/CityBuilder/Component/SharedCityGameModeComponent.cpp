@@ -57,7 +57,7 @@ namespace sw
         } );
         io.end();
         if ( io.isReading() && io.isOk() )
-            markLayoutChanged();
+            markViewChanged();
     }
 
     optional<CitySimulation> SharedCityGameModeComponent::makeCity( GameStateComponent& state, WalletComponent& wallet ) const
@@ -133,7 +133,7 @@ namespace sw
         const int32 roadCount = getMutableCity().placeRoadLine( int2{ _roadFromX, _roadFromY }, int2{ _roadToX, _roadToY } );
         if ( roadCount == 0 )
             SW_LOG_ERROR_ID( "City.RoadLaidNoTile", "[City] the road (%#, %#) -> (%#, %#) laid no tile - check the scene layout", _roadFromX, _roadFromY, _roadToX, _roadToY );
-        markLayoutChanged();
+        markViewChanged();
     }
 
     void SharedCityGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

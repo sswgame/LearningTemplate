@@ -67,7 +67,6 @@ namespace sw
         openCamp();
         _bPreparing = SW_TRUE;
         _bReady     = SW_TRUE;
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -198,15 +197,15 @@ namespace sw
             return;
         if ( _bPreparing == SW_TRUE )
         {
-            // 말판을 펴 둔 동안은 자동 플레이가 출발하지 않는다
-            const bool bIdle = isAutoPlayOn() && _bBoard == SW_FALSE;
-            if ( bIdle && _autoPlayTimer.update( frameTime ) )
+            // 말판을 펴 둔 동안은 자동 플레이가 출발하지 않는다(시간도 흘리지 않는다)
+            if ( _bBoard == SW_FALSE && consumeAutoPlayStep( frameTime ) )
                 startHunt();
             return;
         }
         const float32 quarryHealth = _encounter.getMonsterHealth().getHealth();
         const float32 hunterHealth = _encounter.getHunterHealth().getHealth();
         const int32   roarCount    = countRoars();
+        _encounter.setPacified( isBotHeld() ); // 개발 명령 `gamemode.holdbots` — 괴물을 세워 둔다
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeBotCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
         const float2 move   = _command._move;
@@ -240,12 +239,6 @@ namespace sw
     {
         if ( isHunting() )
             _encounter.placeHunter( bBehind != 0 ? HitZone::Back : HitZone::Front );
-    }
-
-    void BeastHuntGameModeComponent::setMonsterPacified( int32 bPacified )
-    {
-        if ( isHunting() )
-            _encounter.setPacified( bPacified != 0 );
     }
 
     void BeastHuntGameModeComponent::weakenMonster( int32 percent )

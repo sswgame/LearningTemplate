@@ -14,7 +14,7 @@
 	<WaitUntil watch="BeastHunt.Weapon" equals="2" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<!-- 화염(약점 1.5 배): 두 발이면 터지고 다음 문턱이 오른다 -->
 	<Action name="BeastHunt.Weapon"/>
 	<WaitUntil watch="BeastHunt.ElementThreshold" equals="60" timeoutFrames="30"/>

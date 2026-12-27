@@ -8,7 +8,7 @@
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="BeastHunt.Alerted" equals="0"/>
 	<Action name="BeastHunt.Armor"/>
 	<WaitUntil watch="BeastHunt.Scans" equals="1" timeoutFrames="30"/>

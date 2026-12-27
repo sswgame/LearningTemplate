@@ -104,7 +104,6 @@ namespace sw
         _bSpectator     = SW_FALSE;
         _bInputServed   = SW_FALSE;
         _bReady         = SW_TRUE;
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -359,7 +358,7 @@ namespace sw
         }
         if ( _bPreparing == SW_TRUE )
         {
-            if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
+            if ( consumeAutoPlayStep( frameTime ) )
                 startRaid();
             return;
         }

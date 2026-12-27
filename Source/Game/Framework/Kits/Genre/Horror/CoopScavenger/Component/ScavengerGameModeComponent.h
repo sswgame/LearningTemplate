@@ -122,9 +122,7 @@ namespace sw
         /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
         const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
         const vector<ScavengerThreat>& getThreats() const { return _listThreat; }
-        /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isMatchInProgress(); }
-        bool isHuman( int32 player ) const;
+        bool                           isHuman( int32 player ) const;
         /** @brief 서버의 판을 받기만 하는 클라이언트면 true 입니다. */
         bool isReplica() const;
         /** @brief 이 화면의 첫 사용자가 잡는 승무원입니다. 클라이언트가 자리를 모르면 음수입니다. */

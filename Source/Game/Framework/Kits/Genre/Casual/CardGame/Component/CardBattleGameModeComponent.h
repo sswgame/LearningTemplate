@@ -114,8 +114,6 @@ namespace sw
         CardBattleRules _battleSettings{};
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
         hashed_string _playSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
@@ -132,7 +130,5 @@ namespace sw
         BoundAssetRef<CardBattleCatalog> _pCatalog;
         PROPERTY( CustomState )
         optional<CardBattle> _battle; ///< 판이 열렸을 때만 있다. 상태는 같은 카탈로그 · 덱으로 새로 만든 전투에 읽는다
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수
     };
 } // namespace sw

@@ -9,7 +9,7 @@
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<Action name="BeastHunt.Attack"/>
 	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
@@ -36,7 +36,7 @@
 	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<Action name="BeastHunt.Attack"/>
 	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
@@ -74,7 +74,7 @@
 	<WaitUntil watch="BeastHunt.Weapon" equals="2" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<DevCommand line="beasthunt.stance Director 0"/>
 	<Action name="BeastHunt.Weapon"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 사이(시간이 내용) -->

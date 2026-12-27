@@ -6,7 +6,7 @@
   순찰꾼은 쏘인 뒤 다가와 한 발(22)을 쏠 틈이 있을 뿐이라(연사 간격 1 초, 내 세 발은 0.8 초) 명중 · 출혈 굴림과 상관없이 산다.
   벽(고철 더미, x 2..3 · z 8..15): 더미 서쪽 (0, 12) 에서 동쪽을 봐도 너머의 고물지기 · 용접공이 보이지 않고, 더미를 돌아 (4, 12) 에 서면 고물지기가 보인다(용접공은 원뿔 55 도 밖 58 도).
   보관함과 가방의 경계(기지에서만 옮긴다 · 나서면 0 개 · 정산), 시야 원뿔(등 뒤의 봇은 보이지 않아 쏘지 못한다), 관통 등급(등급 2 방어구가 관통 1 탄을 막는다), 방어구 장비 칸(껴야 등급이 선다), 출혈과 치료를 값으로 판정한다.
-  봇의 명중 · 출혈 굴림은 씨앗이 정하므로 봇은 가만히 두고(extractionraid.pacify), 출혈은 명중률 1 · 출혈 1 인 용접공의 한 발로 받는다. 자리는 extractionraid.place 로 잡는다(기지를 나서는 걸음만 실제 입력).
+  봇의 명중 · 출혈 굴림은 씨앗이 정하므로 봇은 가만히 두고(gamemode.holdbots), 출혈은 명중률 1 · 출혈 1 인 용접공의 한 발로 받는다. 자리는 extractionraid.place 로 잡는다(기지를 나서는 걸음만 실제 입력).
   감시 값: ExtractionRaid.Phase(ExtractionRaidPhase) · .Result(ExtractionRaidResult) · .BagItems · .StashItems · .VisibleBots · .LivingBots · .Shots · .BlockedShots · .ArmorTier · .BleedCount · .KeptItems · .LostItems · Match.Result.
   실행: App -scenario=dev/game/automation/scrap_run/scrap_run_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.scrap_run)
 -->
@@ -42,7 +42,7 @@
 	<ExpectLog id="ExtractionRaid.Deployed" count="1"/>
 	<Expect watch="ExtractionRaid.RaidTimeLeft" atLeast="140"/>
 	<Expect watch="ExtractionRaid.StashItems" equals="0"/>
-	<DevCommand line="extractionraid.pacify Raid 1"/>
+	<DevCommand line="gamemode.holdbots Raid 1"/>
 	<Expect watch="ExtractionRaid.LivingBots" equals="3"/>
 
 	<!-- 상자: 구리 코일 둘 -->
@@ -113,9 +113,9 @@
 	<DevCommand line="extractionraid.hurt Raid 20"/>
 	<WaitUntil watch="ExtractionRaid.PlayerHealth" atMost="80" timeoutFrames="10"/>
 	<Expect watch="ExtractionRaid.BleedCount" equals="0"/>
-	<DevCommand line="extractionraid.pacify Raid 0"/>
+	<DevCommand line="gamemode.holdbots Raid 0"/>
 	<WaitUntil watch="ExtractionRaid.BleedCount" atLeast="1" timeoutFrames="120"/>
-	<DevCommand line="extractionraid.pacify Raid 1"/>
+	<DevCommand line="gamemode.holdbots Raid 1"/>
 	<Expect watch="ExtractionRaid.PlayerHealth" atMost="54"/>
 	<Action name="ScrapRun.Heal"/>
 	<WaitUntil watch="ExtractionRaid.BleedCount" equals="0" timeoutFrames="30"/>
@@ -147,7 +147,7 @@
 	<DevCommand line="extractionraid.place Raid 0 8"/>
 	<WaitUntil watch="ExtractionRaid.Phase" is="Raid" timeoutFrames="30"/>
 	<ExpectLog id="ExtractionRaid.Deployed" count="2"/>
-	<DevCommand line="extractionraid.pacify Raid 1"/>
+	<DevCommand line="gamemode.holdbots Raid 1"/>
 	<Store watch="ExtractionRaid.StashItems" as="stash_at_deploy"/>
 	<DevCommand line="extractionraid.clock Raid 1"/>
 	<WaitUntil watch="ExtractionRaid.RaidTimeLeft" atMost="1" timeoutFrames="10"/>

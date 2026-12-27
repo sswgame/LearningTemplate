@@ -49,7 +49,7 @@ namespace sw
         bool                      isPreparing() const { return _bPreparing == SW_TRUE; }
         bool                      isPlaying() const { return hasRun() && _bPreparing == SW_FALSE; }
         bool                      isMonochrome() const { return _bMonochrome == SW_TRUE; }
-        bool                      isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
+        bool                      isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const RuinTrialEncounter& getEncounter() const { return _encounter; }
         const RuinTrialCatalog*   findCatalog() const { return _pCatalog.get(); }
         int32                     getGear() const { return _gear; }
@@ -132,8 +132,6 @@ namespace sw
         void placeByFoe( int32 foeIndex );
         FUNCTION( DevCommand = "ruintrial.sign", Tooltip = "Put the player on the summon sign" )
         void placeBySummonSign( int32 unused );
-        FUNCTION( DevCommand = "ruintrial.pacify", Tooltip = "1 keeps foes still and harmless" )
-        void setPacified( int32 bPacified );
         FUNCTION( DevCommand = "ruintrial.weaken", Tooltip = "Cut giant health down to this percent" )
         void weakenBoss( int32 percent );
         FUNCTION( DevCommand = "ruintrial.hurt", Tooltip = "Deal this much damage to the player" )
@@ -149,8 +147,6 @@ namespace sw
     private:
         PROPERTY( Category = "Trial", DisplayName = "Seed" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time before auto play leaves the preparation", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
@@ -161,8 +157,6 @@ namespace sw
         BoundAssetRef<RuinTrialCatalog> _pCatalog;
         PROPERTY( CustomState )
         RuinTrialEncounter _encounter;
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{};
         PROPERTY( Transient )
         RuinTrialCommand _command;
         PROPERTY( CustomState )

@@ -30,6 +30,7 @@ namespace sw
         uint32 _updateCount;
         int32  _seenRound;
         uint32 _destroyCount;
+        uint32 _rebuildCount;         ///< 디렉터의 판 번호가 바뀌어 모습을 다시 맞춘 수(`consumeViewRevision`)
         uint64 _hudSerialBeforeWrite; ///< 이번 갱신이 적기 전 HUD 뷰모델의 알림 번호(방금 만든 뷰모델이면 0)
 
         explicit GameModeViewTestComponent( GameObject& owner )
@@ -37,6 +38,7 @@ namespace sw
             , _updateCount{ 0 }
             , _seenRound{ 0 }
             , _destroyCount{ 0 }
+            , _rebuildCount{ 0 }
             , _hudSerialBeforeWrite{ 0 }
         {
         }
@@ -45,6 +47,8 @@ namespace sw
         {
             (void)manager;
             ++_updateCount;
+            if ( consumeViewRevision( gameMode ) )
+                ++_rebuildCount;
             _seenRound            = gameMode._roundCount;
             RunHUDViewModel& hud  = ensureHUDViewModel<RunHUDViewModel>();
             _hudSerialBeforeWrite = hud.getChangeSerial();
@@ -109,6 +113,34 @@ SW_TEST_CASE( GameModeViewTest, UpdatesOnlyWhileTheGameIsOpen )
     manager.endPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, pView->_updateCount );
+}
+
+/**
+ * @brief [GameModeViewTest] 뷰는 디렉터의 판 번호가 바뀐 갱신에만 모습을 다시 맞춘다 — 첫 갱신, 디렉터가 알린 뒤, 다음 플레이의 첫 갱신
+ * @details 변이: `onEndPlay` 의 `invalidateViewRevision` 을 지워도 새 판이 번호를 올려 마지막 단언은 통과한다. `consumeViewRevision` 이 번호를 적지 않으면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( GameModeViewTest, RebuildsOnlyWhenTheViewRevisionChanges )
+{
+    constexpr GameSeconds            kFrame{ 1.0f / 60.0f };
+    GameObjectManager                manager;
+    GameObject*                      pObject = manager.createGameObject( hashed_string( "Director" ) );
+    GameModeTestComponent*           pGame   = pObject->addComponent<GameModeTestComponent>();
+    const GameModeViewTestComponent* pView   = pObject->addComponent<GameModeViewTestComponent>();
+    SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
+    manager.beginPlay();
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 1u, pView->_rebuildCount ); // 연 판의 첫 갱신
+    manager.update( kFrame );
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 1u, pView->_rebuildCount ); // 판이 그대로면 다시 맞추지 않는다
+    pGame->markViewChangedForTest();
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 2u, pView->_rebuildCount );
+    manager.endPlay();
+    manager.beginPlay();
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 3u, pView->_rebuildCount ); // 걷은 모습은 다음 플레이가 다시 맞춘다
+    manager.endPlay();
 }
 
 /**

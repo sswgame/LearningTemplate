@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -67,6 +68,8 @@ namespace sw
 
         /** @brief 판을 열 때 부르는 플레이어 상태 찾기입니다. */
         const GameObject* requirePlayerStateForTest() const { return requirePlayerState(); }
+        /** @brief 걸음 밖에서 모습이 바뀌었음을 알립니다(명령이 배치를 바꾼 디렉터의 자리). */
+        void markViewChangedForTest() { markViewChanged(); }
 
     protected:
         bool startGame() override
@@ -109,5 +112,38 @@ namespace sw
                 _roundCount = 0;
         }
         void updateGame( GameSeconds frameTime ) override { (void)frameTime; }
+    };
+
+    /**
+     * @brief 판 디렉터 베이스(`MatchGameModeComponent`)의 몫을 테스트하는 디렉터입니다 — 걸음마다 자동 플레이의 수를 세고, 테스트가 판을 끝낸다.
+     * @details 결과를 보이는 시간은 베이스 기본값이라 테스트가 그 시간을 흘리지 않으면 미니게임을 끝내러 가지 않는다(미니게임 흐름 없는 테스트 세계).
+     */
+    REFLECT( HideInMenu )
+    struct MatchGameModeTestComponent : public MatchGameModeComponent
+    {
+        REFLECT_BODY();
+
+        uint32 _autoPlayStepCount; ///< `consumeAutoPlayStep` 이 참이던 걸음 수
+
+        explicit MatchGameModeTestComponent( GameObject& owner )
+            : MatchGameModeComponent{ owner }
+            , _autoPlayStepCount{ 0 }
+        {
+        }
+
+        void finishMatchForTest( MatchResult result ) { finishMatch( result ); }
+
+    protected:
+        bool startGame() override { return true; }
+        void serializeGameState( StateIO& io ) override
+        {
+            io.header( StateFormatDesc{ "TMGM" } );
+            io.end();
+        }
+        void updateMatch( GameSeconds frameTime ) override
+        {
+            if ( consumeAutoPlayStep( frameTime ) )
+                ++_autoPlayStepCount;
+        }
     };
 } // namespace sw

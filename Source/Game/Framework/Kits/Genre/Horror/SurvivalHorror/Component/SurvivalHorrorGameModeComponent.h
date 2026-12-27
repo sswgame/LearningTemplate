@@ -92,8 +92,6 @@ namespace sw
         const SurvivalHorrorSession&   getSession() const { return requireSession(); }
         const SurvivalHorrorMapLayout& getStage() const { return _stage; }
         const AreaGraph&               getGraph() const { return _graph; }
-        /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isMatchInProgress(); }
         /** @brief 전투 중이면 true 입니다. */
         FUNCTION( Watch = "SurvivalHorror.Fighting", Tooltip = "1 during a fight" )
         bool isFighting() const { return _encounterSpot >= 0; }

@@ -269,6 +269,14 @@ namespace sw
         /** @brief 이번 플레이에 HUD 뷰모델을 만들었으면 true 입니다. */
         bool hasHUDViewModel() const { return _hudViewModel != nullptr; }
         /**
+         * @brief 디렉터의 판 번호(`GameModeComponent::getViewRevision`)가 마지막으로 맞춘 번호와 다르면 true 이고 그 번호를 맞춘 것으로 적습니다.
+         * @details 판이 바뀔 때만 다시 짓는 모습(배치 · 지도 · 칸)을 가릅니다. 플레이가 끝나면 맞춘 번호를 지워 다음 플레이의 첫 호출이 true 다 — 뷰마다 맞춘 번호 칸과 지우는 줄을 두지 않는다.
+         *          맞추다 실패해 다음 프레임에 다시 봐야 하면 `invalidateViewRevision` 을 부른다.
+         */
+        [[nodiscard]] bool consumeViewRevision( const GameModeComponent& gameMode );
+        /** @brief 맞춘 번호를 지워 다음 `consumeViewRevision` 이 true 가 되게 합니다(맞추지 못한 칸이 남았다 · 모습을 걷었다). */
+        void invalidateViewRevision() { _shownViewRevision = 0; }
+        /**
          * @brief 묶음 @p batches(`PrefabViewPool` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
          * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.
          *          묶음은 서로 독립이라 begin 은 모두 먼저, end 는 모두 나중에 한다. 묶음 몇 개든 오버로드는 이 하나다(묶음 쌍이 인자 둘로 갈라져 있으면 오버로드 해석이 모호하다).
@@ -309,6 +317,8 @@ namespace sw
         TComponentHandle<GameModeComponent> _gameMode;
         PROPERTY( Transient )
         unique_ptr<UIViewModel> _hudViewModel; ///< HUD 가 보는 값(`ensureHUDViewModel` 이 만들고 `onEndPlay` 가 지운다. HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        uint32 _shownViewRevision; ///< 마지막으로 맞춘 디렉터의 판 번호(0 이면 아직 — 열린 디렉터의 판은 1 부터다)
         PROPERTY( Transient )
         uint8                  _bTimeRunning : 1;
         [[maybe_unused]] uint8 _reserved     : 7;

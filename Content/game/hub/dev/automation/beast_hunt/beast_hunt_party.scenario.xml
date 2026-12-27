@@ -19,7 +19,7 @@
 	<WaitUntil watch="BeastHunt.Members" equals="4" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<!-- 1500 × 2.5, 100 + 스튜 2 단계 × 25, 방어구 3 + 세트 1 = 공격 2 단계 -->
 	<Expect watch="BeastHunt.QuarryMaxHealth" equals="3750"/>
 	<Expect watch="BeastHunt.HunterMaxHealth" equals="150"/>

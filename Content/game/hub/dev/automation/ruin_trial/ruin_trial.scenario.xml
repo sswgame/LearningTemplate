@@ -18,7 +18,7 @@
 	<WaitUntil watch="RuinTrial.Gear" equals="0" timeoutFrames="30"/>
 	<Action name="RuinTrial.Start"/>
 	<WaitUntil watch="RuinTrial.Phase" is="Explore" timeoutFrames="30"/>
-	<DevCommand line="ruintrial.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<!-- 말뚝에서 가장 가까운 적은 북쪽(x 0)의 낭인이다 -->
 	<Expect watch="RuinTrial.WindX" near="0" tolerance="0.01"/>
 	<Expect watch="RuinTrial.PlayerX" near="0" tolerance="0.01"/>

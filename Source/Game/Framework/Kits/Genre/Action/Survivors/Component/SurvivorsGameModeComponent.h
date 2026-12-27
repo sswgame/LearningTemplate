@@ -61,8 +61,7 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "survivors.spawn", Tooltip = "Put a ring of enemies around the player at a distance (m)" ) bool devSpawn( int32 count, float32 distance );
 
         // ---- 읽기 ----
-        bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
-        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         /** @brief 판이 열렸으면 true 입니다. */
         bool                hasRun() const { return _bReady == SW_TRUE; }
         const SurvivorsRun& getRun() const { return _run; }
@@ -126,8 +125,6 @@ namespace sw
         SurvivorsRules _rules{};
         PROPERTY( Category = "Run", DisplayName = "Seed" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play picks", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Level Up Sound" )
@@ -138,8 +135,6 @@ namespace sw
         BoundAssetRef<RunUpgradeCatalog> _pCatalog;
         PROPERTY( CustomState )
         SurvivorsRun _run;
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{};
         PROPERTY( Transient )
         float2 _move;
         PROPERTY( Transient )
