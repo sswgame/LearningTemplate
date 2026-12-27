@@ -436,17 +436,17 @@ namespace sw
             static bool isFloatShaderType( MaterialPropertyKind shaderType ) { return shaderType < MaterialPropertyKind::Count && kArrKindRow[shaderType]._scalar == ShaderScalarKind::Float; }
 
             /**
-             * @brief 행 하나짜리 성분 종류 · 열 수의 셰이더 타입입니다. 종류 표에서 자기 자신이 기본 셰이더 타입이고(별칭 `Color` · `Range` · `Bool` 은 뺀다) 성분 종류와 크기가 맞는 행이다.
-             *        불리언 변수는 4 바이트 uint 칸이라 uint 행을 쓴다. @p scalar 는 알려진 종류, @p columns 는 1 ~ 4 여야 한다.
+             * @brief 성분 종류 @p scalar 이고 패킹 크기가 @p byteSize 인 셰이더 타입입니다. 종류 표에서 자기 자신이 기본 셰이더 타입이고(별칭 `Color` · `Range` · `Bool` 은 뺀다) 성분 종류와 크기가 맞는 행이다.
+             *        불리언 변수는 4 바이트 uint 칸이라 uint 행을 쓴다. 맞는 행이 없으면 `Unknown` 입니다. @p scalar 는 알려진 종류여야 한다.
              */
-            static MaterialPropertyKind findVectorShaderType( ShaderScalarKind scalar, uint32 columns )
+            static MaterialPropertyKind findShaderTypeOfSize( ShaderScalarKind scalar, uint32 byteSize )
             {
                 const ShaderScalarKind rowScalar = scalar == ShaderScalarKind::Bool ? ShaderScalarKind::Uint : scalar;
                 for ( const MaterialPropertyKind kind : EnumRange<MaterialPropertyKind>() )
                 {
                     const KindRow& row          = kArrKindRow[kind];
                     const bool     bSelfDefault = row._defaultShaderType == kind;
-                    const bool     bSameShape   = row._scalar == rowScalar && row._size == columns * sizeof( uint32 );
+                    const bool     bSameShape   = row._scalar == rowScalar && row._size == byteSize;
                     if ( bSelfDefault && bSameShape )
                         return kind;
                 }
@@ -558,23 +558,12 @@ namespace sw
         const bool bKnownScalar = variable._scalar != ShaderScalarKind::Unknown && variable._scalar < ShaderScalarKind::Count;
         const bool bVectorShape = variable.isMatrix() == false && 1 <= variable._columns && variable._columns <= 4;
         if ( bKnownScalar && bVectorShape )
-            return MaterialPackingInternal::findVectorShaderType( variable._scalar, variable._columns );
+            return MaterialPackingInternal::findShaderTypeOfSize( variable._scalar, variable._columns * static_cast<uint32>( sizeof( uint32 ) ) );
         const bool bFourByFour = variable._rows == 4 && variable._columns == 4;
         if ( variable._scalar == ShaderScalarKind::Float && bFourByFour )
             return MaterialPropertyKind::Float4x4;
-        // 성분을 모르거나(구조체 · 64 비트) 4 × 4 가 아닌 행렬이면 크기로 고른다
-        const uint32 byteSize = variable._size;
-        if ( byteSize == 4 )
-            return MaterialPropertyKind::Float;
-        if ( byteSize == 8 )
-            return MaterialPropertyKind::Float2;
-        if ( byteSize == 12 )
-            return MaterialPropertyKind::Float3;
-        if ( byteSize == 16 )
-            return MaterialPropertyKind::Float4;
-        if ( byteSize == 64 )
-            return MaterialPropertyKind::Float4x4;
-        return MaterialPropertyKind::Unknown;
+        // 성분을 모르거나(구조체 · 64 비트) 4 × 4 가 아닌 행렬이면 크기가 같은 실수 행으로 고른다(크기는 종류 목록의 칸 하나다)
+        return MaterialPackingInternal::findShaderTypeOfSize( ShaderScalarKind::Float, variable._size );
     }
 
     uint32 MaterialPacking::alignOffset( uint32 offset, uint32 typeSize )

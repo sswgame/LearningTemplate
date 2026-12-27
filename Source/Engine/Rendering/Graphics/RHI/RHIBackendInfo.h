@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -312,6 +313,33 @@ namespace sw
     // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
     static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 
+    /**
+     * @brief 플랫폼마다의 쿠킹 표 줄(`platform_rhi_backends`)입니다. 줄 순서는 `build::Platform` 과 같고 `RHIAvailability` 가 이 빌드의 줄(`build::kPlatform`)을 읽습니다.
+     * @details 내보내는 형식(`RHIAvailability`) 밖에 두는 까닭: 가져오는 모듈에서는 내보낸 형식의 정적 배열 주소가 상수식이 아니다.
+     */
+    struct RHIPlatformBackendTable
+    {
+        struct Row
+        {
+            RHIBackend             _default{};
+            span<const RHIBackend> _listOrder{};
+            span<const RHIBackend> _listScenario{};
+        };
+
+// 쿠킹 표가 플랫폼마다 낸 매크로(`SW_RHI_BACKEND_ORDER_<플랫폼>` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>` · `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`)를 플랫폼 목록(`SW_BUILD_PLATFORM_LIST`) 차례로 편다.
+// 플랫폼을 `#elif` 로 다시 나열하지 않는다 — 플랫폼을 더하면 쿠킹 표에 줄 하나이고, 줄이 없으면 그 플랫폼의 매크로가 없어 모든 플랫폼의 컴파일이 멈춘다.
+#define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
+#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                            \
+    static constexpr RHIBackend kArrOrder##id[]    = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
+    static constexpr RHIBackend kArrScenario##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kArrOrder##id, kArrScenario##id },
+        SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_BACKEND_ARRAYS )
+        static constexpr Row kArrRow[] = { SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_ROW ) };
+#undef SW_RHI_PLATFORM_ROW
+#undef SW_RHI_PLATFORM_BACKEND_ARRAYS
+#undef SW_RHI_BACKEND_ENUMERATOR_ROW
+    };
+
     /** @brief 이 OS와 빌드의 백엔드 가용성과 정적 능력 테이블 조회입니다. 둘 다 `RHIBackendInfoTable` 을 읽습니다. */
     struct SW_API RHIAvailability
     {
@@ -319,61 +347,16 @@ namespace sw
          * @brief 이 플랫폼의 기본 백엔드입니다(쿠킹 표 `platform_rhi_backends` 의 `default` 필수 칸 — 표를 읽을 때 backends 안의 이름인지 본다).
          * @details 목록 차례로 기본을 정하지 않는다. 유니티 Graphics APIs 목록은 첫 줄이 기본이지만 표에 역할이 보이지 않는다.
          */
-        static constexpr RHIBackend getPlatformDefaultBackend() noexcept
-        {
-#if defined( SW_PLATFORM_WINDOWS )
-            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Windows;
-#elif defined( SW_PLATFORM_LINUX )
-            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Linux;
-#elif defined( SW_PLATFORM_ANDROID )
-            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Android;
-#elif defined( SW_PLATFORM_WEB )
-            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Web;
-#else
-    #error "Unsupported platform"
-#endif
-        }
-
-// 플랫폼 백엔드 목록 X 매크로(`X( Backend )`) 둘을 열거자 배열로 펼친다. 두 함수 뒤에서 #undef 한다.
-#define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
+        static constexpr RHIBackend getPlatformDefaultBackend() noexcept { return getPlatformRow()._default; }
 
         /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
-        static span<const RHIBackend> getPlatformBackendOrder() noexcept
-        {
-#if defined( SW_PLATFORM_WINDOWS )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#elif defined( SW_PLATFORM_LINUX )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#elif defined( SW_PLATFORM_ANDROID )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#elif defined( SW_PLATFORM_WEB )
-            static constexpr RHIBackend kArrOrder[] = { SW_RHI_BACKEND_ORDER_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#else
-    #error "Unsupported platform"
-#endif
-            return kArrOrder;
-        }
+        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._listOrder; }
 
         /**
          * @brief 검증 체인(`-scenario-backends=all`)이 이 플랫폼에서 묶음마다 도는 백엔드입니다(쿠킹 표 `scenario_backends` — 만들 수 있는 것의 부분집합).
          * @details 만들 수 있다고 모두 검증 체인에 드는 것은 아니다 — 골든을 갖춘 백엔드만 든다(언리얼 자동화도 플랫폼 기본 RHI 로 돌고 다른 RHI 는 따로 지정한다).
          */
-        static span<const RHIBackend> getScenarioBackends() noexcept
-        {
-#if defined( SW_PLATFORM_WINDOWS )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Windows( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#elif defined( SW_PLATFORM_LINUX )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Linux( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#elif defined( SW_PLATFORM_ANDROID )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Android( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#elif defined( SW_PLATFORM_WEB )
-            static constexpr RHIBackend kArrScenario[] = { SW_RHI_SCENARIO_BACKENDS_Web( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#else
-    #error "Unsupported platform"
-#endif
-            return kArrScenario;
-        }
-#undef SW_RHI_BACKEND_ENUMERATOR_ROW
+        static span<const RHIBackend> getScenarioBackends() noexcept { return getPlatformRow()._listScenario; }
 
         /** @brief 이 OS/빌드에서 해당 백엔드를 만들 수 있으면 true 입니다. */
         static bool isAvailable( RHIBackend backend ) noexcept
@@ -400,5 +383,9 @@ namespace sw
             const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( backend );
             return pInfo != nullptr ? pInfo->_capabilities : RHICapabilities{};
         }
+
+    private:
+        /** @brief 이 빌드의 플랫폼 줄입니다. */
+        static constexpr const RHIPlatformBackendTable::Row& getPlatformRow() noexcept { return RHIPlatformBackendTable::kArrRow[static_cast<size_t>( build::kPlatform )]; }
     };
 } // namespace sw
