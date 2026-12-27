@@ -318,8 +318,8 @@ namespace sw
     {
     }
 
-    FileChangeWatcher::FileChangeWatcher( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy )
-        : _createWatcher{ createWatcher }
+    FileChangeWatcher::FileChangeWatcher( CreateWatcherDelegate createWatcher, const FileWatchPolicy& policy )
+        : _createWatcher{ std::move( createWatcher ) }
         , _policy{ policy }
         , _listRoot{}
         , _listWatch{}

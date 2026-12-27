@@ -40,8 +40,8 @@ namespace sw
         /** @brief 열쇠 @p key 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 목록 잠금은 풀려 있다. */
         using ReleaseFunction = Delegate<void( TKey )>;
 
-        explicit SubscriptionListImpl( const ReleaseFunction& onRelease ) noexcept
-            : _onRelease{ onRelease }
+        explicit SubscriptionListImpl( ReleaseFunction onRelease ) noexcept
+            : _onRelease{ std::move( onRelease ) }
         {
         }
 

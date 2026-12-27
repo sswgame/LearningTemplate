@@ -35,6 +35,7 @@ namespace sw
             Key _key;
             T   _value;
 
+            // NOLINTNEXTLINE(modernize-pass-by-value): 넣는 쪽이 늘 `const Key&` 를 전달한다 — 값으로 받으면 복사 하나에 이동이 하나 더 붙는다
             LRUCacheNode( const Key& key, T&& value, uint32 next, uint32 tag )
                 : _key( key )
                 , _value( std::move( value ) )

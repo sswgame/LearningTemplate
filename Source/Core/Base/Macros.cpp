@@ -235,7 +235,7 @@ namespace sw::internal
         AssertDialogSubscription registration = state._dialogSlot.bind( pfnDialog );
         if ( registration.isActive() )
         {
-            const std::lock_guard<std::mutex> lock{ state._mutex };
+            const std::scoped_lock<std::mutex> lock{ state._mutex };
             state._ignoredSiteCount = 0; // 새 주인의 대화상자는 앞 실행의 "항상 무시" 를 물려받지 않는다
         }
         return registration;
@@ -248,15 +248,15 @@ namespace sw::internal
 
     uint32 AssertUtil::getIgnoredAssertSiteCount() noexcept
     {
-        AssertDialogState&                state = s_dialogState;
-        const std::lock_guard<std::mutex> lock{ state._mutex };
+        AssertDialogState&                 state = s_dialogState;
+        const std::scoped_lock<std::mutex> lock{ state._mutex };
         return state.getStoredSiteCount();
     }
 
     void AssertUtil::clearIgnoredAssertSites() noexcept
     {
-        AssertDialogState&                state = s_dialogState;
-        const std::lock_guard<std::mutex> lock{ state._mutex };
+        AssertDialogState&                 state = s_dialogState;
+        const std::scoped_lock<std::mutex> lock{ state._mutex };
         state._ignoredSiteCount = 0;
     }
 
@@ -267,9 +267,9 @@ namespace sw::internal
         if ( s_bInDialog )
             return true;
 
-        AssertDialogState&                state = s_dialogState;
-        const std::lock_guard<std::mutex> lock{ state._mutex };
-        const AssertDialogFunction        pfnDialog = state._dialogSlot.get();
+        AssertDialogState&                 state = s_dialogState;
+        const std::scoped_lock<std::mutex> lock{ state._mutex };
+        const AssertDialogFunction         pfnDialog = state._dialogSlot.get();
         if ( pfnDialog == nullptr )
             return true;
         const uint32 storedCount = state.getStoredSiteCount();

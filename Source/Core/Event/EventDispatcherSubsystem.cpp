@@ -13,9 +13,7 @@ namespace sw
     {
     }
 
-    EventBase::~EventBase()
-    {
-    }
+    EventBase::~EventBase() = default;
 
     EventDispatcherSubsystem::EventDispatcherSubsystem()
         : _busSpinLock{}
@@ -267,10 +265,8 @@ namespace sw
             if ( bHasQueuedEvent == false )
             {
                 _mapChannelQueue.clear();
-                for ( uint32 allocIndex = 0; allocIndex < 2; ++allocIndex )
-                {
-                    _arrListOverflowAllocation[allocIndex].clear();
-                }
+                _arrListOverflowAllocation[0].clear();
+                _arrListOverflowAllocation[1].clear();
                 _arrFrameAllocator[0].clear();
                 _arrFrameAllocator[1].clear();
             }

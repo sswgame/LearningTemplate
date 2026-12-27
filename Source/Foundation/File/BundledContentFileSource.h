@@ -43,7 +43,7 @@ namespace sw
          * @param mountRoot 엔진이 묻는 폴더 경로(`ProcessRoots::_packs`)입니다.
          * @param bundledFolder 묶음 안 폴더 이름(`Packs`)입니다.
          */
-        BundledContentFileSource( const IBundledFileReader& reader, const DiskPath& mountRoot, string_view bundledFolder );
+        BundledContentFileSource( const IBundledFileReader& reader, DiskPath mountRoot, string_view bundledFolder );
 
         /**
          * @brief 경로 @p path 를 묶음 안 이름으로 옮깁니다. @p mountRoot 자체는 @p bundledFolder, 그 아래는 `<bundledFolder>/<나머지>` 입니다.

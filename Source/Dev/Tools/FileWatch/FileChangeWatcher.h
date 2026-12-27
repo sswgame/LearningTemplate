@@ -68,7 +68,7 @@ namespace sw
 
         /** @brief 이 플랫폼의 OS 감시자를 씁니다. 정책은 첫 감시를 걸 때 `FileWatchPolicy::kConfigFile` 에서 읽는다(호스트가 서기 전이라 프로젝트 뿌리를 아직 모른다). */
         FileChangeWatcher();
-        explicit FileChangeWatcher( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy );
+        explicit FileChangeWatcher( CreateWatcherDelegate createWatcher, const FileWatchPolicy& policy );
         ~FileChangeWatcher();
         FileChangeWatcher( const FileChangeWatcher& )            = delete;
         FileChangeWatcher& operator=( const FileChangeWatcher& ) = delete;

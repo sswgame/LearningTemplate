@@ -81,6 +81,10 @@ namespace sw
         template <typename T>
         class Storage<T, kRuntimeQueueCapacity>
         {
+        public:
+            Storage( const Storage& )            = delete;
+            Storage& operator=( const Storage& ) = delete;
+
         protected:
             explicit Storage( uint32 requestedCapacity )
                 : _pCells{ nullptr }
@@ -96,9 +100,6 @@ namespace sw
             }
 
             ~Storage() { Memory::destroyArray( _pCells, static_cast<size_t>( _mask ) + 1 ); }
-
-            Storage( const Storage& )            = delete;
-            Storage& operator=( const Storage& ) = delete;
 
             Cell<T>* getCells() { return _pCells; }
             uint32   getMask() const { return _mask; }

@@ -93,9 +93,11 @@ namespace sw
             : first{}
             , second{} {}
 
-        constexpr pair( const T1& a, const T2& b )
+        constexpr pair( const T1& a, const T2& b ) // NOLINT(modernize-pass-by-value): std::pair 의 서명이다
             : first{ a }
-            , second{ b } {}
+            , second{ b }
+        {
+        }
 
         template <typename... Args1, typename... Args2>
         constexpr pair( std::piecewise_construct_t, std::tuple<Args1...> firstArgs, std::tuple<Args2...> secondArgs )

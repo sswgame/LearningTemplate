@@ -48,12 +48,12 @@ namespace sw
 
     void HashedStringPoolStorage::clear() noexcept
     {
-        for ( uint32 shardIndex = 0; shardIndex < hashed_string::kNumShards; ++shardIndex )
+        for ( Shard& shard : _arrShard )
         {
-            _arrShard[shardIndex]._mutex.lock();
+            shard._mutex.lock();
             // `clear()` 는 버킷과 밀집 배열을 남긴다. 빈 맵을 대입해야 종료 뒤 남는 블록이 없다. `= {}` 는 쓰지 않는다(STL 구성에서 initializer_list 대입이 선택되어 버킷이 남는다).
-            _arrShard[shardIndex]._mapKeyToIndex      = Shard::NameIndexMap{};
-            _arrShard[shardIndex]._mapExactKeyToIndex = Shard::SpellingIndexMap{};
+            shard._mapKeyToIndex      = Shard::NameIndexMap{};
+            shard._mapExactKeyToIndex = Shard::SpellingIndexMap{};
         }
 
         {

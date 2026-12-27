@@ -18,9 +18,9 @@ namespace sw
         , _arrBlock{}
         , _mutex{}
     {
-        for ( size_t slotIndex = 0; slotIndex < kMaxBlockCount; ++slotIndex )
+        for ( atomic<Block*>& slot : _arrBlock )
         {
-            _arrBlock[slotIndex].store( nullptr, std::memory_order_relaxed );
+            slot.store( nullptr, std::memory_order_relaxed );
         }
 
         ScopedLock<mutex> lock{ _mutex };

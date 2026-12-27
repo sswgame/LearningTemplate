@@ -69,7 +69,7 @@ namespace sw
     template <typename T, SeqlockWriters TWriters>
     class SeqlockCell : private SeqlockWriterCheck<TWriters>
     {
-        static_assert( std::is_trivially_copyable<T>::value, "a SeqlockCell copies values as raw words" );
+        static_assert( std::is_trivially_copyable_v<T>, "a SeqlockCell copies values as raw words" );
 
         static constexpr uint32 kWordCount = static_cast<uint32>( ( sizeof( T ) + sizeof( uint64 ) - 1 ) / sizeof( uint64 ) );
 
