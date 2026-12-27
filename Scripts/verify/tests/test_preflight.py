@@ -33,7 +33,7 @@ from common.verify_config import read_verify_list, read_verify_list_table  # noq
 from verify import preflight_stages, verify_record  # noqa: E402
 from verify.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402
 from verify.stage_context import (  # noqa: E402
-    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest,
+    NINJA_DENIED_TEXT, SCRIPTS, PreflightParams, StageContext, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_pending_ctest,
 )
 from verify.preflight_stages import (  # noqa: E402
     COOKED_PACKS, AppStartup, AssetReferenceLint, BuildStage, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
@@ -42,7 +42,7 @@ from verify.preflight_stages import (  # noqa: E402
 from verify.changed_tests import FAILED_ROW_HEAD  # noqa: E402
 from verify.stage_scope import GpuPlan  # noqa: E402
 from verify.stage_scope import LoadPlan  # noqa: E402
-from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
+from common.project_constants import DIR_AUTOMATION, FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
 from verify.verify_record import VERIFY_FOLDER, LoadGroupRecord, read_failures, reset_failures  # noqa: E402
 
 def _wait_process_exit(pid: int, timeout_seconds: float) -> bool:
@@ -462,6 +462,45 @@ class StageTest(PreflightTest):
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^(load|soak)$"], "다른 칸의 진 기록은 gpu-release 범위를 바꾸지 않는다")
         self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call, "통과하면 칸을 지운다")
+
+    def test_gpu_release_records_passed_stages_of_failed_chains(self) -> None:
+        """통과가 유효한 체인 단계를 진 이름과 함께 적는다: 진 체인의 보고가 통과를 확인한 단계와, 앞선 통과가 덮어 이번에 뺀 단계다(적지 않으면 잇는 실행이 범위 밖이던 단계까지 돈다).
+        뺐어도 돌아서 진 단계는 적지 않는다."""
+        a, b, c, d = (f"game/{name}.scenario.xml" for name in "abcd")
+        shell = self.shell("ctest -j")
+        shell.gpu_plan = GpuPlan(("Scenario.hub",), (), "범위", (a, c))   # a 는 체인의 첫 단계라 뺐어도 돈다
+        with mock.patch("verify.stage_context.read_lines", return_value=["The following tests FAILED:", "\t 12 - Scenario.hub (Failed)"]), \
+                mock.patch("verify.stage_context.read_failed_chain_stages", return_value={a: False, b: True, d: False}) as read_stages:
+            with self.assertRaises(StageFailedError):
+                GpuReleaseStage().run(shell)
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.hub --passed-stages {b} {c}", shell.list_call)
+        folder = self.root / "build" / "Ninja-Release"
+        read_stages.assert_called_once_with(folder / "Bin" / DIR_AUTOMATION, (folder / "Testing/Logs/verify.ctest.all.log.start").stat().st_mtime)
+
+    def test_gpu_release_cut_by_time_limit_keeps_unfinished_items(self) -> None:
+        """단계 시한이 ctest 를 끊어 끝 요약이 없으면 범위에서 통과한 줄이 없는 항목을 모두 적는다. 칸을 지우면 다음 실행이 통과한 항목까지 범위 전체를 다시 돈다."""
+        cut = ["  1/3 Test  #1: UnitTests.0 .......................   Passed    4.74 sec", "  2/3 Test  #2: Scenario.a ......................***Failed   13.02 sec",
+               "    Start 3: Scenario.b"]
+        self.assertEqual(list_pending_ctest(cut, ["UnitTests.0", "Scenario.a", "Scenario.b", "Scenario.c"]), ["Scenario.a", "Scenario.b", "Scenario.c"], "진 것 · 돌던 것 · 시작하지 못한 것")
+        self.assertEqual(list_pending_ctest(cut, None), [], "범위를 모르는 전체 실행은 이름을 대지 못한다")
+        self.assertEqual(list_pending_ctest([*cut, "The following tests FAILED:", "\t 2 - Scenario.a (Failed)"], ["UnitTests.0", "Scenario.a", "Scenario.b"]), ["Scenario.a"],
+                         "끝 요약이 있으면 그 이름이다")
+        shell = self.shell("ctest -j")
+        shell.passed_tests.append("Pack.CookedContent")
+        shell.gpu_plan = GpuPlan(("Pack.CookedContent", "UnitTests.0", "Scenario.a", "Scenario.b"), (), "범위", ("game/x.scenario.xml",))
+        shell.output = cut
+        with mock.patch("verify.stage_context.read_lines", return_value=cut):
+            with self.assertRaises(StageFailedError):
+                GpuReleaseStage().run(shell)
+        stages = "--passed-stages game/x.scenario.xml"
+        list_order = ["ctest" if line.startswith("ctest") else "ingest" if "verify-history ingest" in line else line.partition(f"{SHA} ")[2]
+                      for line in shell.list_call if line.startswith("ctest") or "verify-history ingest" in line or "verify-history failed" in line]
+        self.assertEqual(list_order, [f"UnitTests.0 Scenario.a Scenario.b {stages}", "ctest", f"Scenario.a Scenario.b {stages}", "ingest", f"Scenario.a Scenario.b {stages}"],
+                         "못 끝낸 항목을 ctest 앞에서 적고 항목이 통과하는 대로 줄인다 - ctest 가 끝나기 전에 묶음 검증이 죽어도 남는다. 이 실행이 앞에서 통과시킨 항목은 처음부터 없다")
+        shell = self.shell()
+        GpuReleaseStage().run(shell)
+        self.assertEqual([line for line in shell.list_call if "verify-history failed" in line], [f"py -3 -m Scripts verify-history failed gpu-release {SHA}"],
+                         "범위를 모르는 전체 실행은 도는 동안 적지 않는다")
 
     def test_server_unit_records_failed_cases_and_resume_runs_only_failed(self) -> None:
         """server unit 은 보고의 진 케이스 이름을 cpu.server 칸에 적고, 앞 실행의 그 칸이 이어 돌 수 있으면 그 케이스만 --test-filter 로 돈다."""
@@ -928,6 +967,23 @@ class RunTest(PreflightTest):
             self.assertEqual(self.run_all(shell), 1)
         self.assertEqual(shell.skipped_records, ["build", "changed"], "기록이 덮은 cpu 는 옮기고 면제로 적지 않는다(뒤에서 도는 tidy 는 범위 안)")
         self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login", shell.list_call)
+
+    def test_resumed_gpu_release_pass_is_recorded_for_push(self) -> None:
+        """진 단계와 그 뒤 바뀐 것만 돈 gpu-release 가 통과하면 단계 기록과 build/Verify/ok 가 이 커밋으로 적힌다(push 게이트는 앞 실행의 통과와 이번 통과의 합을 받는다).
+        다시 지면 어느 것도 적지 않고, 돌지 않은 통과 단계는 기록에 남는다."""
+        stage = "game/a.scenario.xml"
+        for fails, code in ((lambda line: False, 0), ("ctest -j6 --output-on-failure -R", 1)):
+            with self.subTest(code=code):
+                shell = self.shell(fails, skipped=["build", "changed", "cpu"], no_linux=True)
+                shell.map_resume = {"gpu-release": ("b" * 40, ("Scenario.hub",))}
+                shell.gpu_plan = GpuPlan(("Scenario.hub",), (), "범위", (stage,))
+                self.assertEqual(self.run_all(shell), code)
+                self.assertIn(r"ctest -j6 --output-on-failure -R ^Scenario\.hub$ -LE ^(load|soak)$", shell.list_call)
+                self.assertEqual(shell.list_plan_pending, [("Scenario.hub",)])
+                self.assertEqual(f"py -3 -m Scripts verify-history pass gpu-release {SHA}" in shell.list_call, code == 0)
+                self.assertEqual(f"py -3 -m Scripts verify-history ok {SHA}" in shell.list_call, code == 0)
+                self.assertEqual([line for line in shell.list_call if "verify-history failed gpu-release" in line][-1].partition(SHA)[2],
+                                 f" Scenario.hub --passed-stages {stage}" if code else "", "통과하면 칸을 지우고, 지면 진 이름과 통과가 유효한 단계가 남는다")
 
     def test_dry_run_writes_no_record(self) -> None:
         shell = self.shell(dry_run=True)
