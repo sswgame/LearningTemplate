@@ -76,7 +76,7 @@ namespace sw
         pDemo->collectKioskRows( listRow );
         for ( const CommerceKioskRow& row : listRow )
         {
-            outListRow.push_back( PanelRow{ row._label, hashed_string{}, row._bEnabled ? 1 : 0 } );
+            outListRow.push_back( PanelRow{ row._label, hashed_string{}, row._bEnabled ? hashed_string( PanelRow::kIndexed ) : hashed_string{} } );
         }
     }
 

@@ -30,7 +30,6 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AchievementScreenComponent );
 
-        static constexpr int32   kClaim        = 1;
         static constexpr float64 kPercentScale = 100.0;
 
         explicit AchievementScreenComponent( GameObject& owner );
@@ -49,6 +48,11 @@ namespace sw
 
         FUNCTION( Watch = "AchievementScreen.Open", Tooltip = "Whether the achievement screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
+
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // @p id 는 업적 id 다. 규칙이 거절하면 false 다.
+        FUNCTION( Category = "Achievement Row", Tooltip = "Claim the reward of the achievement id" )
+        bool claimReward( const hashed_string& id, int32 argument );
 
     private:
         void handleRow( int32 row );

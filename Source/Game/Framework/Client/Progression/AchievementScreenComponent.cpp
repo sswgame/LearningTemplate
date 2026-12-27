@@ -107,7 +107,7 @@ namespace sw
                 continue;
             builder.clear();
             builder.appendFormat( "    Claim reward: %# x%#", achievement._rewardItem.c_str(), achievement._rewardCount );
-            outListRow.push_back( PanelRow{ string( builder.view() ), achievement._id, kClaim } );
+            outListRow.push_back( PanelRow{ string( builder.view() ), achievement._id, hashed_string( "claimReward" ) } );
         }
     }
 
@@ -120,7 +120,13 @@ namespace sw
         if ( pReward == nullptr || bInRange == false )
             return false;
         const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
-        return panelRow._command == kClaim && pReward->claimAchievementReward( panelRow._id );
+        return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
+    }
+
+    bool AchievementScreenComponent::claimReward( const hashed_string& id, int32 /*argument*/ )
+    {
+        AchievementRewardComponent* const pReward = getOwner().getComponent<AchievementRewardComponent>();
+        return pReward != nullptr && pReward->claimAchievementReward( id );
     }
 
     void AchievementScreenComponent::handleRow( int32 row )

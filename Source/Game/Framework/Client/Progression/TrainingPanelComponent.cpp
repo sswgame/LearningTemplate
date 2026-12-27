@@ -70,7 +70,7 @@ namespace sw
             builder.appendFormat( "%#   cost %#   fatigue %#   %#s", drill._id.c_str(), drill._cost, drill._fatigue, static_cast<int32>( drill._duration.toSecondsFloat32() ) );
             if ( result != TrainingResult::Started )
                 builder.appendFormat( "   [%#]", getEnumName( result ) );
-            outListRow.push_back( PanelRow{ string( builder.view() ), drill._id, kStart, 0, result == TrainingResult::Started } );
+            outListRow.push_back( PanelRow{ string( builder.view() ), drill._id, hashed_string( "startDrill" ), 0, result == TrainingResult::Started } );
 
             const GameObject* const             pDummyObject = pManager != nullptr && drill._trialDummy.empty() == false ? pManager->findGameObjectByName( drill._trialDummy ) : nullptr;
             const TrainingDummyComponent* const pDummy       = pDummyObject != nullptr ? pDummyObject->getComponent<TrainingDummyComponent>() : nullptr;
@@ -84,8 +84,8 @@ namespace sw
         }
         builder.clear();
         builder.appendFormat( "Repeat (idle training): %#", pTraining->isDrillRepeating() ? "on" : "off" );
-        outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kRepeat } );
-        outListRow.push_back( PanelRow{ string( "Cancel drill" ), hashed_string{}, kCancel, 0, pTraining->isTraining() } );
+        outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, hashed_string( "toggleRepeat" ) } );
+        outListRow.push_back( PanelRow{ string( "Cancel drill" ), hashed_string{}, hashed_string( "cancelDrill" ), 0, pTraining->isTraining() } );
     }
 
     bool TrainingPanelComponent::pickTrainingRow( int32 row )
@@ -99,16 +99,28 @@ namespace sw
         const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
         if ( panelRow._bEnabled == false )
             return false;
-        if ( panelRow._command == kStart )
-            return pTraining->start( panelRow._id ) == TrainingResult::Started;
-        if ( panelRow._command == kRepeat )
-        {
-            pTraining->setDrillRepeat( pTraining->isDrillRepeating() == false );
-            return true;
-        }
-        if ( panelRow._command == kCancel )
-            return pTraining->cancel();
-        return false;
+        return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
+    }
+
+    bool TrainingPanelComponent::startDrill( const hashed_string& id, int32 /*argument*/ )
+    {
+        TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
+        return pTraining != nullptr && pTraining->start( id ) == TrainingResult::Started;
+    }
+
+    bool TrainingPanelComponent::toggleRepeat( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
+        if ( pTraining == nullptr )
+            return false;
+        pTraining->setDrillRepeat( pTraining->isDrillRepeating() == false );
+        return true;
+    }
+
+    bool TrainingPanelComponent::cancelDrill( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
+        return pTraining != nullptr && pTraining->cancel();
     }
 
     void TrainingPanelComponent::handleRow( int32 row )

@@ -49,6 +49,33 @@ namespace sw
         FUNCTION( Watch = "EstateScreen.Open", Tooltip = "Whether the estate screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
 
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // @p id 는 거점 · 일꾼 · 물건 · 작업 · 사람 · 화제 id, @p argument 는 거점 · 고용 번호다. 규칙이 거절하면 false 다.
+        FUNCTION( Category = "Estate Row", Tooltip = "Connect the node id" )
+        bool connectNode( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Disconnect the node id" )
+        bool disconnectNode( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Hire the worker id at the node of index argument" )
+        bool hireWorker( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Feed the food id to the hired worker of index argument" )
+        bool feedWorker( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Dismiss the worker id" )
+        bool dismissWorker( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Sell one of the item id from the town of index argument" )
+        bool sellGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Take all of the item id from the town of index argument" )
+        bool withdrawGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Ship all of the item id between two towns (argument: from * 1000 + to)" )
+        bool shipGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Store the carried item id in the town of index argument" )
+        bool depositGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Run the job id" )
+        bool runJob( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Start talking to the person id" )
+        bool startTalk( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Pick the topic id in the talk" )
+        bool pickTopic( const hashed_string& id, int32 argument );
+
     private:
         EstateGameModeComponent* findDirector() const;
         void                     handleRow( int32 row );

@@ -24,31 +24,25 @@ namespace sw
 {
     namespace
     {
-        /** @brief 줄을 누르면 하는 일입니다. 0 은 머리 줄입니다. */
-        enum EstateRowVerb : int32
+        struct EstateKioskComponentInternal
         {
-            kRowConnect = 1,
-            kRowDisconnect,
-            kRowHire,
-            kRowFeed,
-            kRowDismiss,
-            kRowSell,
-            kRowWithdraw,
-            kRowShip,
-            kRowDeposit,
-            kRowJob,
-            kRowTalk,
-            kRowTopic
+            /** @brief 출발 마을과 도착 마을 번호를 줄 인자 하나에 싣는 자리수입니다. */
+            static constexpr int32 kTownStride = 1000;
+
+            /** @brief 가방 @p pBag 에서 창고에 맡길 수 있는 @p item 의 수입니다(가방이 없거나 열리기 전이면 0). 줄에 보이는 수와 줄을 눌러 맡기는 수가 이 값 하나다. */
+            static int32 countPlain( const InventoryComponent* pBag, const hashed_string& item )
+            {
+                return pBag != nullptr && pBag->isOpen() ? EstateState::countPlain( pBag->requireInventory(), item ) : 0;
+            }
+
+            /** @brief 카탈로그의 @p index 번째 거점 id 입니다. 없는 자리면 빈 이름입니다(디렉터가 모르는 거점으로 거절한다). */
+            static hashed_string findNode( const EstateGameModeComponent& director, int32 index )
+            {
+                const EstateCatalog* const pCatalog = director.findCatalog();
+                const bool                 bNode    = pCatalog != nullptr && VectorUtil::isValidIndex( pCatalog->getNodes(), index );
+                return bNode ? pCatalog->getNodes()[static_cast<size_t>( index )]._id : hashed_string{};
+            }
         };
-
-        /** @brief 출발 마을과 도착 마을 번호를 줄 인자 하나에 싣는 자리수입니다. */
-        constexpr int32 kTownStride = 1000;
-
-        /** @brief 가방 @p pBag 에서 창고에 맡길 수 있는 @p item 의 수입니다(가방이 없거나 열리기 전이면 0). 줄에 보이는 수와 줄을 눌러 맡기는 수가 이 값 하나다. */
-        int32 countPlain( const InventoryComponent* pBag, const hashed_string& item )
-        {
-            return pBag != nullptr && pBag->isOpen() ? EstateState::countPlain( pBag->requireInventory(), item ) : 0;
-        }
     } // namespace
 
     EstateKioskComponent::EstateKioskComponent( GameObject& owner )
@@ -111,16 +105,15 @@ namespace sw
         const vector<EstateNodeDef>& listNode = pCatalog->getNodes();
 
         StringBuilder<constant::buffer::kMax512> builder;
-        const auto                               addRow = [&]( int32 verb, const hashed_string& id, int32 argument )
+        // `pCommand` 는 누르면 부를 줄 명령 함수 이름이고, 없으면 머리 줄이다.
+        const auto addRow = [&]( const utf8* pCommand, const hashed_string& id, int32 argument )
         {
-            PanelRow row{ string( builder.view() ), id, verb };
-            row._argument = argument;
-            outListRow.push_back( std::move( row ) );
+            outListRow.push_back( PanelRow{ string( builder.view() ), id, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
             builder.clear();
         };
 
         builder.appendFormat( "Estate   contribution %#/%#", state.computeUsedContribution( *pCatalog ), pCatalog->getRoot()._contribution );
-        addRow( 0, hashed_string{}, 0 );
+        addRow( nullptr, hashed_string{}, 0 );
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
             const EstateNodeDef& node = listNode[static_cast<size_t>( index )];
@@ -128,7 +121,7 @@ namespace sw
                 continue;
             const bool bConnected = state.isConnected( *pCatalog, node._id );
             builder.appendFormat( "%# %#   (cost %#)", bConnected ? "Disconnect" : "Connect", node._id.c_str(), node._cost );
-            addRow( bConnected ? kRowDisconnect : kRowConnect, node._id, 0 );
+            addRow( bConnected ? "disconnectNode" : "connectNode", node._id, 0 );
             if ( bConnected == false || node._product.empty() )
                 continue;
             for ( const EstateWorkerDef& worker : pCatalog->getWorkers() )
@@ -136,20 +129,20 @@ namespace sw
                 if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( state._listHire, worker._id ) != nullptr )
                     continue;
                 builder.appendFormat( "    Hire %# for %#G", worker._id.c_str(), worker._hire );
-                addRow( kRowHire, worker._id, index );
+                addRow( "hireWorker", worker._id, index );
             }
         }
         for ( const EstateHiredWorker& hired : state._listHire )
         {
             builder.appendFormat( "%# at %#   stamina %#", hired._worker.c_str(), hired._node.c_str(), hired._stamina );
-            addRow( 0, hired._worker, 0 );
+            addRow( nullptr, hired._worker, 0 );
             for ( const EstateFoodDef& food : pCatalog->getFoods() )
             {
                 builder.appendFormat( "    Feed %#", food._item.c_str() );
-                addRow( kRowFeed, food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
+                addRow( "feedWorker", food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
             }
             builder.appendFormat( "    Dismiss %#", hired._worker.c_str() );
-            addRow( kRowDismiss, hired._worker, 0 );
+            addRow( "dismissWorker", hired._worker, 0 );
         }
 
         const GameObjectManager* const  pManager    = findManager();
@@ -166,22 +159,22 @@ namespace sw
                 if ( stock._town != town._id || stock._count <= 0 )
                     continue;
                 builder.appendFormat( "Warehouse %#   %# x%#", town._id.c_str(), stock._item.c_str(), stock._count );
-                addRow( 0, stock._item, 0 );
+                addRow( nullptr, stock._item, 0 );
                 const int32 price = state.computePrice( *pCatalog, town._id, stock._item, pLifeSkill );
                 if ( price > 0 )
                 {
                     builder.appendFormat( "    Sell one for %#G", price );
-                    addRow( kRowSell, stock._item, index );
+                    addRow( "sellGoods", stock._item, index );
                 }
                 builder.appendFormat( "    Take all" );
-                addRow( kRowWithdraw, stock._item, index );
+                addRow( "withdrawGoods", stock._item, index );
                 for ( int32 other = 0; other < static_cast<int32>( listNode.size() ); ++other )
                 {
                     const EstateNodeDef& target = listNode[static_cast<size_t>( other )];
                     if ( other == index || target._town != target._id )
                         continue;
                     builder.appendFormat( "    Ship all to %#", target._id.c_str() );
-                    addRow( kRowShip, stock._item, index * kTownStride + other );
+                    addRow( "shipGoods", stock._item, index * EstateKioskComponentInternal::kTownStride + other );
                 }
             }
         }
@@ -193,104 +186,124 @@ namespace sw
                 continue;
             for ( const EstateGoodDef& good : pCatalog->getGoods() )
             {
-                const int32 held = countPlain( pBag, good._item.key() ); // 창고가 받는 보통 묶음만 — 품질 묶음은 줄에 세지 않는다
+                const int32 held = EstateKioskComponentInternal::countPlain( pBag, good._item.key() ); // 창고가 받는 보통 묶음만 — 품질 묶음은 줄에 세지 않는다
                 if ( held <= 0 )
                     continue;
                 builder.appendFormat( "Store %# x%# in %#", good._item.c_str(), held, town._id.c_str() );
-                addRow( kRowDeposit, good._item.key(), index );
+                addRow( "depositGoods", good._item.key(), index );
             }
         }
 
         for ( const EstateJobDef& job : pCatalog->getJobs() )
         {
             builder.appendFormat( "Job %#   (energy %#)", job._params._id.c_str(), job._params._energy );
-            addRow( kRowJob, job._params._id, 0 );
+            addRow( "runJob", job._params._id, 0 );
         }
         for ( const EstatePersonDef& person : pCatalog->getPeople() )
         {
             builder.appendFormat( "Talk to %#   affinity %#", person._id.c_str(), state.getAffinity( person._id ) );
-            addRow( kRowTalk, person._id, 0 );
+            addRow( "startTalk", person._id, 0 );
         }
         if ( state._talkTurns <= 0 )
             return;
         for ( const hashed_string& topic : state._listKnowledge )
         {
             builder.appendFormat( "    Topic %#   (%# left, interest %#)", topic.c_str(), state._talkTurns, state._talkInterest );
-            addRow( kRowTopic, topic, 0 );
+            addRow( "pickTopic", topic, 0 );
         }
     }
 
     bool EstateKioskComponent::pickEstateRow( int32 row )
     {
-        EstateGameModeComponent* const pDirector = findDirector();
-        vector<PanelRow>               listRow;
+        vector<PanelRow> listRow;
         populateRows( listRow );
-        const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
-        if ( pDirector == nullptr || bInRange == false )
+        if ( VectorUtil::isValidIndex( listRow, row ) == false )
             return false;
-        const PanelRow&              panelRow = listRow[static_cast<size_t>( row )];
-        const EstateCatalog&         catalog  = *pDirector->findCatalog(); // 줄이 있으면 카탈로그가 있다
-        const EstateState&           state    = pDirector->getState();
-        const vector<EstateNodeDef>& listNode = catalog.getNodes();
-        const auto                   nodeAt   = [&listNode]( int32 index ) -> const hashed_string&
-        { return listNode[static_cast<size_t>( index )]._id; };
+        const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
+        return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
+    }
 
-        switch ( panelRow._command )
-        {
-            case kRowConnect:
-            {
-                return pDirector->connectNode( panelRow._id );
-            }
-            case kRowDisconnect:
-            {
-                return pDirector->disconnectNode( panelRow._id );
-            }
-            case kRowHire:
-            {
-                return pDirector->hireWorker( panelRow._id, nodeAt( panelRow._argument ) );
-            }
-            case kRowFeed:
-            {
-                return pDirector->feedWorker( state._listHire[static_cast<size_t>( panelRow._argument )]._worker, panelRow._id );
-            }
-            case kRowDismiss:
-            {
-                return pDirector->dismissWorker( panelRow._id );
-            }
-            case kRowSell:
-            {
-                return pDirector->sellGoods( nodeAt( panelRow._argument ), panelRow._id, 1 );
-            }
-            case kRowWithdraw:
-            {
-                return pDirector->withdrawGoods( nodeAt( panelRow._argument ), panelRow._id, state.getStock( nodeAt( panelRow._argument ), panelRow._id ) );
-            }
-            case kRowShip:
-            {
-                const hashed_string& from = nodeAt( panelRow._argument / kTownStride );
-                return pDirector->shipGoods( from, nodeAt( panelRow._argument % kTownStride ), panelRow._id, state.getStock( from, panelRow._id ) );
-            }
-            case kRowDeposit:
-            {
-                return pDirector->depositGoods( nodeAt( panelRow._argument ), panelRow._id, countPlain( InventoryComponent::findForUser( getOwner() ), panelRow._id ) );
-            }
-            case kRowJob:
-            {
-                return pDirector->runJob( panelRow._id );
-            }
-            case kRowTalk:
-            {
-                return pDirector->startTalk( panelRow._id );
-            }
-            case kRowTopic:
-            {
-                return pDirector->pickTopic( panelRow._id );
-            }
-            default:
-            {
-                return false;
-            }
-        }
+    bool EstateKioskComponent::connectNode( const hashed_string& id, int32 /*argument*/ )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->connectNode( id );
+    }
+
+    bool EstateKioskComponent::disconnectNode( const hashed_string& id, int32 /*argument*/ )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->disconnectNode( id );
+    }
+
+    bool EstateKioskComponent::hireWorker( const hashed_string& id, int32 argument )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->hireWorker( id, EstateKioskComponentInternal::findNode( *pDirector, argument ) );
+    }
+
+    bool EstateKioskComponent::feedWorker( const hashed_string& id, int32 argument )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        if ( pDirector == nullptr || VectorUtil::isValidIndex( pDirector->getState()._listHire, argument ) == false )
+            return false;
+        const hashed_string worker = pDirector->getState()._listHire[static_cast<size_t>( argument )]._worker; // 먹이면 고용 목록이 바뀔 수 있어 사본을 넘긴다
+        return pDirector->feedWorker( worker, id );
+    }
+
+    bool EstateKioskComponent::dismissWorker( const hashed_string& id, int32 /*argument*/ )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->dismissWorker( id );
+    }
+
+    bool EstateKioskComponent::sellGoods( const hashed_string& id, int32 argument )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->sellGoods( EstateKioskComponentInternal::findNode( *pDirector, argument ), id, 1 );
+    }
+
+    bool EstateKioskComponent::withdrawGoods( const hashed_string& id, int32 argument )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        if ( pDirector == nullptr )
+            return false;
+        const hashed_string town = EstateKioskComponentInternal::findNode( *pDirector, argument );
+        return pDirector->withdrawGoods( town, id, pDirector->getState().getStock( town, id ) );
+    }
+
+    bool EstateKioskComponent::shipGoods( const hashed_string& id, int32 argument )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        if ( pDirector == nullptr )
+            return false;
+        const hashed_string from = EstateKioskComponentInternal::findNode( *pDirector, argument / EstateKioskComponentInternal::kTownStride );
+        const hashed_string to   = EstateKioskComponentInternal::findNode( *pDirector, argument % EstateKioskComponentInternal::kTownStride );
+        return pDirector->shipGoods( from, to, id, pDirector->getState().getStock( from, id ) );
+    }
+
+    bool EstateKioskComponent::depositGoods( const hashed_string& id, int32 argument )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        const int32                    held      = EstateKioskComponentInternal::countPlain( InventoryComponent::findForUser( getOwner() ), id );
+        return pDirector != nullptr && pDirector->depositGoods( EstateKioskComponentInternal::findNode( *pDirector, argument ), id, held );
+    }
+
+    bool EstateKioskComponent::runJob( const hashed_string& id, int32 /*argument*/ )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->runJob( id );
+    }
+
+    bool EstateKioskComponent::startTalk( const hashed_string& id, int32 /*argument*/ )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->startTalk( id );
+    }
+
+    bool EstateKioskComponent::pickTopic( const hashed_string& id, int32 /*argument*/ )
+    {
+        EstateGameModeComponent* const pDirector = findDirector();
+        return pDirector != nullptr && pDirector->pickTopic( id );
     }
 
     EstateGameModeComponent* EstateKioskComponent::findDirector() const

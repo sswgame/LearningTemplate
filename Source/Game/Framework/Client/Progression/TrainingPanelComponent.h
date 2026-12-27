@@ -30,10 +30,6 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( TrainingPanelComponent );
 
-        static constexpr int32 kStart  = 1;
-        static constexpr int32 kRepeat = 2;
-        static constexpr int32 kCancel = 3;
-
         explicit TrainingPanelComponent( GameObject& owner );
         ~TrainingPanelComponent() override;
 
@@ -48,6 +44,15 @@ namespace sw
 
         FUNCTION( Watch = "Training.Open", Tooltip = "Whether the training screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
+
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // @p id 는 훈련 id 다. 규칙이 거절하면 false 다.
+        FUNCTION( Category = "Training Row", Tooltip = "Start the drill id" )
+        bool startDrill( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Training Row", Tooltip = "Turn the idle repeat of drills on or off" )
+        bool toggleRepeat( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Training Row", Tooltip = "Cancel the running drill" )
+        bool cancelDrill( const hashed_string& id, int32 argument );
 
     private:
         void handleRow( int32 row );

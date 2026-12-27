@@ -50,6 +50,34 @@ namespace sw
                 const AccountClient* const pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
                 return pAccount != nullptr && pAccount->isLoggedIn();
             }
+
+            /** @brief 로그인한 온라인 세션입니다. 없으면 nullptr 입니다. */
+            static OnlineSessionSubsystem* findSignedSession()
+            {
+                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                return isLoggedIn( pSession ) ? pSession : nullptr;
+            }
+
+            /** @brief 로그인한 세션으로 길드 요청 @p TMethod 를 냅니다. 세션이나 온라인 흐름이 없으면 false 입니다(결과는 서버 답이 알린다). */
+            template <typename TMethod>
+            static bool sendGuild( const typename TMethod::Request& request )
+            {
+                OnlineSessionSubsystem* const pSession = findSignedSession();
+                HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+                if ( pFlow == nullptr )
+                    return false;
+                pFlow->getGuildModel().send<TMethod>( *pSession, request );
+                return true;
+            }
+
+            /** @brief 글 칸의 @p text 가 길드 글(초대할 이름 · 공지)로 쓸 수 있는지입니다. 못 쓰면 까닭을 남깁니다. */
+            static bool isGuildTextUsable( const string& text )
+            {
+                const bool bUsable = text.empty() == false && text.size() <= static_cast<size_t>( GuildLimit::kMaxAnnouncementSize ); // 와이어 상한은 바이트다
+                if ( bUsable == false )
+                    SW_LOG_INFO_ID( "Hub.OnlineGuildTextRefused", "[Hub] type 1 to %# bytes of text first", GuildLimit::kMaxAnnouncementSize );
+                return bUsable;
+            }
         };
     } // namespace
 
@@ -141,12 +169,11 @@ namespace sw
 
     bool HubOnlineKioskComponent::pickAction( const string& action, int32 nth )
     {
-        const optional<Command> verb = tryParseEnum<Command>( action.c_str() );
-        if ( verb.has_value() == false || *verb == Command::None )
+        if ( action.empty() )
             return false;
         vector<PanelRow> listRow;
         populateRows( listRow );
-        const optional<int32> row = RowPanelScreen::findNthRow( listRow, static_cast<int32>( *verb ), nth );
+        const optional<int32> row = RowPanelScreen::findNthRow( listRow, hashed_string( action.c_str() ), nth );
         if ( row.has_value() == false )
             return false;
         handleRow( *row );
@@ -157,7 +184,7 @@ namespace sw
     {
         vector<PanelRow> listRow;
         populateRows( listRow );
-        if ( VectorUtil::isValidIndex( listRow, row ) == false || listRow[static_cast<size_t>( row )]._command == 0 )
+        if ( VectorUtil::isValidIndex( listRow, row ) == false || listRow[static_cast<size_t>( row )]._command.empty() )
             return false;
         handleRow( row );
         return true;
@@ -182,9 +209,19 @@ namespace sw
             SW_LOG_WARNING_ID( "HubOnlineCounter.OpenRefused", "Online counter '%#' could not open - no online session", getOwnerName().c_str() );
     }
 
-    void HubOnlineKioskComponent::addRow( string label, Command verb, int32 argument )
+    void HubOnlineKioskComponent::addRow( string label, const utf8* pCommand, int32 argument )
     {
-        _listRow.push_back( PanelRow{ std::move( label ), hashed_string{}, static_cast<int32>( verb ), argument } );
+        _listRow.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
+    }
+
+    uint64 HubOnlineKioskComponent::findShownID( int32 argument ) const
+    {
+        return VectorUtil::isValidIndex( _listShownID, argument ) ? _listShownID[static_cast<size_t>( argument )] : 0;
+    }
+
+    string HubOnlineKioskComponent::findShownName( int32 argument ) const
+    {
+        return VectorUtil::isValidIndex( _listShownName, argument ) ? _listShownName[static_cast<size_t>( argument )] : string{};
     }
 
     void HubOnlineKioskComponent::populateRows( vector<PanelRow>& outListRow )
@@ -197,7 +234,7 @@ namespace sw
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
         const HubOnlineFlow* const    pFlow    = game::findSubsystem<HubOnlineFlow>();
         if ( HubOnlineKioskComponentInternal::isLoggedIn( pSession ) == false || pFlow == nullptr )
-            addRow( "Not logged in", Command::None, 0 );
+            addRow( "Not logged in", nullptr, 0 );
         else if ( isPost() )
             populatePostRows( *pSession );
         else if ( isChannelKiosk() )
@@ -209,32 +246,32 @@ namespace sw
         outListRow = _listRow;
     }
 
-    void HubOnlineKioskComponent::addTargetRow( string label, Command verb, uint64 id, string name )
+    void HubOnlineKioskComponent::addTargetRow( string label, const utf8* pCommand, uint64 id, string name )
     {
-        addRow( std::move( label ), verb, static_cast<int32>( _listShownID.size() ) );
+        addRow( std::move( label ), pCommand, static_cast<int32>( _listShownID.size() ) );
         _listShownID.push_back( id );
         _listShownName.push_back( std::move( name ) );
     }
 
     void HubOnlineKioskComponent::populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model )
     {
-        addRow( "Refresh guild", Command::Refresh, 0 );
+        addRow( "Refresh guild", "refresh", 0 );
         StringBuilder<constant::buffer::kMax256> line;
         if ( model.getGuildID() == 0 )
         {
             line.appendFormat( "Create guild %#", _guildName.c_str() );
-            addRow( string( line.view() ), Command::GuildCreate, 0 );
+            addRow( string( line.view() ), "guildCreate", 0 );
             for ( const GuildListEntry& entry : model.getBrowse()._listInvite )
             {
                 line.clear();
                 line.appendFormat( "Join %# (invited, %# members)", entry._name.c_str(), entry._memberCount );
-                addTargetRow( string( line.view() ), Command::GuildAccept, entry._guildID );
+                addTargetRow( string( line.view() ), "guildAccept", entry._guildID );
             }
             for ( const GuildListEntry& entry : model.getBrowse()._listOpen )
             {
                 line.clear();
                 line.appendFormat( "Apply to %# (%# members)", entry._name.c_str(), entry._memberCount );
-                addTargetRow( string( line.view() ), Command::GuildApply, entry._guildID );
+                addTargetRow( string( line.view() ), "guildApply", entry._guildID );
             }
             return;
         }
@@ -244,29 +281,29 @@ namespace sw
         const bool               bRecruit = activity._bMayRecruit == SW_TRUE;
         line.appendFormat( "%#   level %#   funds %#   experience %#   donated %# / %#", guild._name.c_str(), activity._level, activity._funds, activity._experience,
                            activity._donatedToday, activity._dailyDonationLimit );
-        addRow( string( line.view() ), Command::None, 0 );
+        addRow( string( line.view() ), nullptr, 0 );
         if ( guild._announcement.empty() == false )
-            addRow( string( "Announcement: " ).append( guild._announcement ), Command::None, 0 ); // 공지(256 바이트)는 줄 버퍼보다 길다
+            addRow( string( "Announcement: " ).append( guild._announcement ), nullptr, 0 ); // 공지(256 바이트)는 줄 버퍼보다 길다
         if ( activity._bMayAnnounce == SW_TRUE )
-            addRow( "Set the typed text as the guild announcement", Command::GuildAnnounce, 0 );
+            addRow( "Set the typed text as the guild announcement", "guildAnnounce", 0 );
         if ( bRecruit )
-            addRow( "Invite the typed account name", Command::GuildInvite, 0 );
-        addRow( "Check in", Command::GuildCheckIn, 0 );
+            addRow( "Invite the typed account name", "guildInvite", 0 );
+        addRow( "Check in", "guildCheckIn", 0 );
         line.clear();
         line.appendFormat( "Donate %#", _amount );
-        addRow( string( line.view() ), Command::GuildDonate, 0 );
+        addRow( string( line.view() ), "guildDonate", 0 );
 
         for ( const GuildQuestView& quest : activity._listQuest )
         {
             line.clear();
             line.appendFormat( "Quest %#   %# / %#", quest._id.c_str(), quest._progress, quest._target );
-            addRow( string( line.view() ), Command::None, 0 );
+            addRow( string( line.view() ), nullptr, 0 );
         }
         for ( const GuildBuffView& buff : activity._listBuff )
         {
             line.clear();
             line.appendFormat( "Buff %#   +%#%%   cost %#   level %#%#", buff._id.c_str(), buff._percent, buff._cost, buff._minLevel, buff._activeUntil.count() != 0 ? "   active" : "" );
-            addTargetRow( string( line.view() ), Command::GuildBuff, 0, buff._id );
+            addTargetRow( string( line.view() ), "guildBuff", 0, buff._id );
         }
         for ( const GuildBaseView& base : activity._listBase )
         {
@@ -277,14 +314,14 @@ namespace sw
                 line.appendFormat( "   war %# (%#) vs %# (%#)", base._ownerGuildID, base._ownerScore, base._attackerGuildID, base._attackerScore );
             if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )
                 line.appendFormat( "   ended (refresh to settle)" );
-            addTargetRow( string( line.view() ), Command::GuildBase, 0, base._id );
+            addTargetRow( string( line.view() ), "guildBase", 0, base._id );
         }
 
         for ( const GuildMember& member : guild._listMember )
         {
             line.clear();
             line.appendFormat( "Member %#   %#", member._accountID, HubOnlineKioskComponentInternal::getRoleName( member._role ) );
-            addRow( string( line.view() ), Command::None, 0 );
+            addRow( string( line.view() ), nullptr, 0 );
             if ( member._role >= activity._role ) // 나와 나 이상의 역할에는 할 수 있는 일이 없다
                 continue;
             if ( activity._role == GuildRole::Master )
@@ -292,39 +329,39 @@ namespace sw
                 const bool bMember = member._role == GuildRole::Member;
                 line.clear();
                 line.appendFormat( "%# %#", bMember ? "Promote" : "Demote", member._accountID );
-                addTargetRow( string( line.view() ), bMember ? Command::GuildPromote : Command::GuildDemote, member._accountID );
+                addTargetRow( string( line.view() ), bMember ? "guildPromote" : "guildDemote", member._accountID );
             }
             line.clear();
             line.appendFormat( "Remove %#", member._accountID );
-            addTargetRow( string( line.view() ), Command::GuildKick, member._accountID );
+            addTargetRow( string( line.view() ), "guildKick", member._accountID );
         }
         for ( const GuildApplication& application : model.getApplications() )
         {
             line.clear();
             line.appendFormat( "Approve application %#", application._accountID );
-            addTargetRow( string( line.view() ), Command::GuildApprove, application._accountID );
+            addTargetRow( string( line.view() ), "guildApprove", application._accountID );
             line.clear();
             line.appendFormat( "Reject application %#", application._accountID );
-            addTargetRow( string( line.view() ), Command::GuildReject, application._accountID );
+            addTargetRow( string( line.view() ), "guildReject", application._accountID );
         }
         if ( bRecruit )
-            addRow( guild._bOpenToApply == SW_TRUE ? "Close applications" : "Open applications", Command::GuildOpen, guild._bOpenToApply == SW_TRUE ? 0 : 1 );
+            addRow( guild._bOpenToApply == SW_TRUE ? "Close applications" : "Open applications", "guildOpen", guild._bOpenToApply == SW_TRUE ? 0 : 1 );
 
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
         for ( const GuildStorageItem& item : model.getStorage() )
         {
             line.clear();
             line.appendFormat( "Take %# %# from the guild storage (holds %#)", _amount, item._assetID.getText().c_str(), item._amount );
-            addTargetRow( string( line.view() ), Command::GuildWithdraw, item._depositorID, item._assetID.getText() );
+            addTargetRow( string( line.view() ), "guildWithdraw", item._depositorID, item._assetID.getText() );
         }
         line.clear();
         line.appendFormat( "Put %# %# into the guild storage", _amount, currency.c_str() );
-        addTargetRow( string( line.view() ), Command::GuildDeposit, 0, currency );
+        addTargetRow( string( line.view() ), "guildDeposit", 0, currency );
         if ( _shareAsset.empty() == false )
         {
             line.clear();
             line.appendFormat( "Put %# %# into the guild storage", _amount, _shareAsset.c_str() );
-            addTargetRow( string( line.view() ), Command::GuildDeposit, 0, _shareAsset );
+            addTargetRow( string( line.view() ), "guildDeposit", 0, _shareAsset );
         }
         // 꺼내기 허용: 내 몫(맡긴 사람별 — 이전 불가 자산)마다 다른 멤버에게 준다. 준 것은 남은 한도와 함께 거둘 수 있다
         for ( const GuildStorageItem& item : model.getStorage() )
@@ -337,137 +374,123 @@ namespace sw
                     continue;
                 line.clear();
                 line.appendFormat( "Let %# take up to %# %#", member._accountID, _grantLimit, item._assetID.getText().c_str() );
-                addTargetRow( string( line.view() ), Command::GuildGrant, member._accountID, item._assetID.getText() );
+                addTargetRow( string( line.view() ), "guildGrant", member._accountID, item._assetID.getText() );
             }
         }
         for ( const GuildStorageGrant& grant : model.getGrants() )
         {
             line.clear();
             line.appendFormat( "Stop %# taking %# (%# left)", grant._otherID, grant._assetID.getText().c_str(), grant._remaining );
-            addTargetRow( string( line.view() ), Command::GuildRevoke, grant._otherID, grant._assetID.getText() );
+            addTargetRow( string( line.view() ), "guildRevoke", grant._otherID, grant._assetID.getText() );
         }
-        addRow( "Leave the guild", Command::GuildLeave, 0 );
+        addRow( "Leave the guild", "guildLeave", 0 );
     }
 
-    void HubOnlineKioskComponent::handleGuildRow( OnlineSessionSubsystem& session, HubGuildModel& model, Command verb, size_t argument )
+    bool HubOnlineKioskComponent::guildCreate( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        const uint64 id   = VectorUtil::isValidIndex( _listShownID, static_cast<int32>( argument ) ) ? _listShownID[argument] : 0;
-        const string name = VectorUtil::isValidIndex( _listShownName, static_cast<int32>( argument ) ) ? _listShownName[argument] : string{};
-        switch ( verb )
-        {
-            case Command::GuildCreate:
-            {
-                model.send<SocialMethod::GuildCreate>( session, SocialTextRequest{ _guildName } );
-                break;
-            }
-            case Command::GuildAccept:
-            {
-                model.send<SocialMethod::GuildAccept>( session, GuildIDRequest{ id } );
-                break;
-            }
-            case Command::GuildApply:
-            {
-                model.send<SocialMethod::GuildApply>( session, GuildIDRequest{ id } );
-                break;
-            }
-            case Command::GuildLeave:
-            {
-                model.send<SocialMethod::GuildLeave>( session, OnlineNoBody{} );
-                break;
-            }
-            case Command::GuildApprove:
-            {
-                model.send<SocialMethod::GuildApprove>( session, SocialAccountRequest{ id } );
-                break;
-            }
-            case Command::GuildReject:
-            {
-                model.send<SocialMethod::GuildReject>( session, SocialAccountRequest{ id } );
-                break;
-            }
-            case Command::GuildPromote:
-            {
-                model.send<SocialMethod::GuildSetRole>( session, GuildRoleRequest{ id, GuildRole::Officer } );
-                break;
-            }
-            case Command::GuildDemote:
-            {
-                model.send<SocialMethod::GuildSetRole>( session, GuildRoleRequest{ id, GuildRole::Member } );
-                break;
-            }
-            case Command::GuildKick:
-            {
-                model.send<SocialMethod::GuildKick>( session, SocialAccountRequest{ id } );
-                break;
-            }
-            case Command::GuildOpen:
-            {
-                model.send<SocialMethod::GuildSetJoinPolicy>( session, GuildJoinPolicyRequest{ static_cast<uint8>( argument != 0 ? SW_TRUE : SW_FALSE ) } );
-                break;
-            }
-            case Command::GuildDeposit:
-            {
-                model.send<SocialMethod::GuildDeposit>( session, GuildAssetRequest{ LedgerAssetID::parseOrEmpty( name ), _amount, kInvalidAccountID } );
-                break;
-            }
-            case Command::GuildWithdraw:
-            {
-                model.send<SocialMethod::GuildWithdraw>( session, GuildAssetRequest{ LedgerAssetID::parseOrEmpty( name ), _amount, id } );
-                break;
-            }
-            case Command::GuildCheckIn:
-            {
-                model.send<SocialMethod::GuildCheckIn>( session, OnlineNoBody{} );
-                break;
-            }
-            case Command::GuildDonate:
-            {
-                model.send<SocialMethod::GuildDonate>( session, GuildDonateRequest{ _amount } );
-                break;
-            }
-            case Command::GuildBuff:
-            {
-                model.send<SocialMethod::GuildActivateBuff>( session, GuildNamedRequest{ name } );
-                break;
-            }
-            case Command::GuildBase:
-            {
-                model.send<SocialMethod::GuildClaimBase>( session, GuildNamedRequest{ name } );
-                break;
-            }
-            case Command::GuildInvite:
-            case Command::GuildAnnounce:
-            {
-                const string text    = getTypedText();
-                const bool   bUsable = text.empty() == false && text.size() <= static_cast<size_t>( GuildLimit::kMaxAnnouncementSize ); // 와이어 상한은 바이트다
-                if ( bUsable == false )
-                    SW_LOG_INFO_ID( "Hub.OnlineGuildTextRefused", "[Hub] type 1 to %# bytes of text first", GuildLimit::kMaxAnnouncementSize );
-                else if ( verb == Command::GuildInvite )
-                    model.send<SocialMethod::GuildInviteByName>( session, SocialTextRequest{ text } );
-                else
-                    model.send<SocialMethod::GuildSetAnnouncement>( session, SocialTextRequest{ text } );
-                break;
-            }
-            case Command::GuildGrant:
-            {
-                model.send<SocialMethod::GuildGrantWithdrawal>( session, GuildWithdrawalGrantRequest{ id, LedgerAssetID::parseOrEmpty( name ), _grantLimit } );
-                break;
-            }
-            case Command::GuildRevoke:
-            {
-                model.send<SocialMethod::GuildRevokeWithdrawal>( session, GuildWithdrawalGrantRequest{ id, LedgerAssetID::parseOrEmpty( name ), 0 } );
-                break;
-            }
-            default: // 길드 줄이 아닌 요청은 `handleRow` 가 맡는다
-            {
-                break;
-            }
-        }
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildCreate>( SocialTextRequest{ _guildName } );
+    }
+
+    bool HubOnlineKioskComponent::guildAccept( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildAccept>( GuildIDRequest{ findShownID( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildApply( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildApply>( GuildIDRequest{ findShownID( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildLeave( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildLeave>( OnlineNoBody{} );
+    }
+
+    bool HubOnlineKioskComponent::guildApprove( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildApprove>( SocialAccountRequest{ findShownID( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildReject( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildReject>( SocialAccountRequest{ findShownID( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildPromote( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetRole>( GuildRoleRequest{ findShownID( argument ), GuildRole::Officer } );
+    }
+
+    bool HubOnlineKioskComponent::guildDemote( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetRole>( GuildRoleRequest{ findShownID( argument ), GuildRole::Member } );
+    }
+
+    bool HubOnlineKioskComponent::guildKick( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildKick>( SocialAccountRequest{ findShownID( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildOpen( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetJoinPolicy>( GuildJoinPolicyRequest{ static_cast<uint8>( argument != 0 ? SW_TRUE : SW_FALSE ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildDeposit( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildDeposit>( GuildAssetRequest{ LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _amount, kInvalidAccountID } );
+    }
+
+    bool HubOnlineKioskComponent::guildWithdraw( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildWithdraw>( GuildAssetRequest{ LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _amount, findShownID( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildCheckIn( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildCheckIn>( OnlineNoBody{} );
+    }
+
+    bool HubOnlineKioskComponent::guildDonate( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildDonate>( GuildDonateRequest{ _amount } );
+    }
+
+    bool HubOnlineKioskComponent::guildBuff( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildActivateBuff>( GuildNamedRequest{ findShownName( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildBase( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildClaimBase>( GuildNamedRequest{ findShownName( argument ) } );
+    }
+
+    bool HubOnlineKioskComponent::guildInvite( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        const string text = getTypedText();
+        return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildInviteByName>( SocialTextRequest{ text } );
+    }
+
+    bool HubOnlineKioskComponent::guildAnnounce( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        const string text = getTypedText();
+        return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildSetAnnouncement>( SocialTextRequest{ text } );
+    }
+
+    bool HubOnlineKioskComponent::guildGrant( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildGrantWithdrawal>( GuildWithdrawalGrantRequest{ findShownID( argument ), LedgerAssetID::parseOrEmpty( findShownName( argument ) ), _grantLimit } );
+    }
+
+    bool HubOnlineKioskComponent::guildRevoke( const hashed_string& /*id*/, int32 argument )
+    {
+        return HubOnlineKioskComponentInternal::sendGuild<SocialMethod::GuildRevokeWithdrawal>( GuildWithdrawalGrantRequest{ findShownID( argument ), LedgerAssetID::parseOrEmpty( findShownName( argument ) ), 0 } );
     }
 
     void HubOnlineKioskComponent::populatePostRows( OnlineSessionSubsystem& session )
     {
-        addRow( "Refresh mail", Command::Refresh, 0 );
+        addRow( "Refresh mail", "refresh", 0 );
         const MailboxClient* const pMailbox = session.find<MailboxClient>();
         if ( pMailbox == nullptr )
             return;
@@ -485,10 +508,10 @@ namespace sw
             }
             if ( mail._feeDue._amount > 0 )
                 line.appendFormat( "   pay %#", mail._feeDue._amount );
-            addRow( string( line.view() ), Command::ClaimParcel, parcel );
+            addRow( string( line.view() ), "claimParcel", parcel );
             line.clear();
             line.appendFormat( "Return parcel to %#", mail._senderName.c_str() );
-            addRow( string( line.view() ), Command::ReturnParcel, parcel );
+            addRow( string( line.view() ), "returnParcel", parcel );
         }
         // 받는 이: 주소록(데이터) · 우편을 보낸 사람. 친구 목록의 접속 상태에는 표시 이름이 없다
         _listShownRecipient = _listRecipient;
@@ -502,16 +525,16 @@ namespace sw
             const string&                            name = _listShownRecipient[static_cast<size_t>( index )];
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "Send %# to %#", _amount, name.c_str() );
-            addRow( string( line.view() ), Command::Send, index );
+            addRow( string( line.view() ), "send", index );
             line.clear();
             line.appendFormat( "Send %# to %#   collect on delivery", _amount, name.c_str() );
-            addRow( string( line.view() ), Command::SendCashOnDelivery, index );
+            addRow( string( line.view() ), "sendCashOnDelivery", index );
         }
     }
 
     void HubOnlineKioskComponent::populateChannelRows( OnlineSessionSubsystem& session )
     {
-        addRow( "Refresh channels", Command::Refresh, 0 );
+        addRow( "Refresh channels", "refresh", 0 );
         const ServerDirectoryClient* const pDirectory = session.find<ServerDirectoryClient>();
         if ( pDirectory == nullptr )
             return;
@@ -528,7 +551,7 @@ namespace sw
                 line.appendFormat( "   closed" );
             if ( entry._number == current )
                 line.appendFormat( "   (here)" );
-            addRow( string( line.view() ), entry.canEnterFrom( current ) ? Command::ChannelMove : Command::None, static_cast<int32>( entry._number ) );
+            addRow( string( line.view() ), entry.canEnterFrom( current ) ? "channelMove" : nullptr, static_cast<int32>( entry._number ) );
         }
     }
 
@@ -540,85 +563,114 @@ namespace sw
         const string&                            currency = session.getGameSettings()._onlineSoftCurrency;
         StringBuilder<constant::buffer::kMax256> line;
         line.appendFormat( "Wallet %#   shared stash %#   slots %#", pEconomy->getBalance( currency ), pEconomy->getStashAmount( currency ), pEconomy->getStashSlotCount() );
-        addRow( string( line.view() ), Command::None, 0 );
+        addRow( string( line.view() ), nullptr, 0 );
         line.clear();
         line.appendFormat( "Put %# into the stash", _amount );
-        addRow( string( line.view() ), Command::StashAdd, 0 );
+        addRow( string( line.view() ), "stashAdd", 0 );
         line.clear();
         line.appendFormat( "Take %# from the stash", _amount );
-        addRow( string( line.view() ), Command::StashTake, 0 );
-        addRow( "Expand the stash", Command::StashExpand, 0 );
-        addRow( "Refresh stash", Command::Refresh, 0 );
+        addRow( string( line.view() ), "stashTake", 0 );
+        addRow( "Expand the stash", "stashExpand", 0 );
+        addRow( "Refresh stash", "refresh", 0 );
     }
 
     void HubOnlineKioskComponent::handleRow( int32 row )
     {
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-        HubOnlineFlow* const          pFlow    = game::findSubsystem<HubOnlineFlow>();
-        const bool                    bUsable  = pFlow != nullptr && HubOnlineKioskComponentInternal::isLoggedIn( pSession ) && VectorUtil::isValidIndex( _listRow, row );
-        if ( bUsable == false )
+        if ( VectorUtil::isValidIndex( _listRow, row ) == false )
             return;
-        const PanelRow& pressed  = _listRow[static_cast<size_t>( row )];
-        const size_t    argument = static_cast<size_t>( pressed._argument );
-        switch ( static_cast<Command>( pressed._command ) )
-        {
-            case Command::Refresh:
-            {
-                requestRefresh( *pSession, *pFlow );
-                break;
-            }
-            case Command::ChannelMove:
-            {
-                ChannelRequest request;
-                request._number = static_cast<uint32>( argument );
-                (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
-                break;
-            }
-            case Command::ClaimParcel:
-            {
-                pFlow->requestClaimParcel( *pSession, _listShownParcel[argument]._mailKey, _listShownParcel[argument]._kind );
-                break;
-            }
-            case Command::ReturnParcel:
-            {
-                pFlow->requestReturnParcel( *pSession, _listShownParcel[argument]._mailKey, _listShownParcel[argument]._kind );
-                break;
-            }
-            case Command::Send:
-            {
-                pFlow->requestSendParcel( *pSession, _listShownRecipient[argument], _amount, false );
-                break;
-            }
-            case Command::SendCashOnDelivery:
-            {
-                pFlow->requestSendParcel( *pSession, _listShownRecipient[argument], _amount, true );
-                break;
-            }
-            case Command::StashAdd:
-            {
-                pFlow->requestStashMove( *pSession, _amount, true );
-                break;
-            }
-            case Command::StashTake:
-            {
-                pFlow->requestStashMove( *pSession, _amount, false );
-                break;
-            }
-            case Command::StashExpand:
-            {
-                pFlow->requestStashExpand( *pSession );
-                break;
-            }
-            case Command::None:
-            {
-                break;
-            }
-            default: // 나머지는 길드 줄이다(`handleGuildRow` 의 갈래)
-            {
-                // 여는 줄의 `_argument` 는 값(열기 1 · 닫기 0)이고, 나머지 길드 줄은 `_listShownID` 의 자리다
-                handleGuildRow( *pSession, pFlow->getGuildModel(), static_cast<Command>( pressed._command ), argument );
-                break;
-            }
-        }
+        const PanelRow pressed = _listRow[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
+        if ( pressed._command.empty() == false )
+            (void)RowPanelScreen::runCommand( *this, pressed._command, pressed._id, pressed._argument ); // 로그인한 세션 · 대상이 없으면 명령이 거절한다
+    }
+
+    bool HubOnlineKioskComponent::refresh( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        requestRefresh( *pSession, *pFlow );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::channelMove( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        if ( pSession == nullptr || argument < 0 )
+            return false;
+        ChannelRequest request;
+        request._number = static_cast<uint32>( argument );
+        (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::claimParcel( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
+            return false;
+        pFlow->requestClaimParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._kind );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::returnParcel( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
+            return false;
+        pFlow->requestReturnParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._kind );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::send( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
+            return false;
+        pFlow->requestSendParcel( *pSession, _listShownRecipient[static_cast<size_t>( argument )], _amount, false );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::sendCashOnDelivery( const hashed_string& /*id*/, int32 argument )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
+            return false;
+        pFlow->requestSendParcel( *pSession, _listShownRecipient[static_cast<size_t>( argument )], _amount, true );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::stashAdd( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestStashMove( *pSession, _amount, true );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::stashTake( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestStashMove( *pSession, _amount, false );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::stashExpand( const hashed_string& /*id*/, int32 /*argument*/ )
+    {
+        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
+        if ( pFlow == nullptr )
+            return false;
+        pFlow->requestStashExpand( *pSession );
+        return true;
     }
 } // namespace sw

@@ -25,6 +25,12 @@ namespace sw
     {
         struct SkillTreeComponentInternal
         {
+            /** @brief 줄 하나입니다. @p pCommand 는 누르면 부를 `SkillTreeComponent` 의 줄 명령 함수 이름입니다. */
+            static PanelRow makeRow( string_view label, const hashed_string& id, const utf8* pCommand, int32 argument = 0, bool bEnabled = true )
+            {
+                return PanelRow{ string( label ), id, hashed_string( pCommand ), argument, bEnabled };
+            }
+
             /** @brief 올릴 수 있는 랭크 하나의 미리보기(능력치 · 어빌리티 레벨)를 덧붙입니다. */
             static void appendPreview( StringBuilder<constant::buffer::kMax256>& inoutBuilder, const SkillDef& skill, const hashed_string& abilityID, int32 rank )
             {
@@ -136,26 +142,26 @@ namespace sw
                             builder.appendFormat( " %#:%#", requirement._skillID.c_str(), requirement._rank );
                     }
                 }
-                outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kRankUp, 0, result == SkillResult::Ok } );
+                outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "rankUp", 0, result == SkillResult::Ok ) );
                 if ( rank == 0 || tree._resetCost > 0 ) // 되돌리기에 값을 받는 트리는 한 랭크씩 거저 내리지 못한다
                     continue;
                 builder.clear();
                 builder.appendFormat( "    %#  -1", skill._id.c_str() );
-                outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kRankDown } );
+                outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "rankDown" ) );
             }
             builder.clear();
             builder.appendFormat( "Reset %#   cost %#", tree._id.c_str(), tree._resetCost );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kReset, treeIndex, state->getSpentPoints() > 0 } );
+            outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), hashed_string{}, "resetTree", treeIndex, state->getSpentPoints() > 0 ) );
         }
         for ( int32 slot = 0; slot < kPresetSlotCount; ++slot )
         {
             const bool bSaved = VectorUtil::containsBy<&GrowthSkillPreset::_slot>( pGrowth->getState()._listSkillPreset, slot );
             builder.clear();
             builder.appendFormat( "Save preset %#", slot + 1 );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kSavePreset, slot, pGrowth->getState()._listSkillRank.empty() == false } );
+            outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), hashed_string{}, "savePreset", slot, pGrowth->getState()._listSkillRank.empty() == false ) );
             builder.clear();
             builder.appendFormat( "Load preset %#", slot + 1 );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kLoadPreset, slot, bSaved } );
+            outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), hashed_string{}, "loadPreset", slot, bSaved ) );
         }
         vector<hashed_string> listMet;
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
@@ -171,7 +177,7 @@ namespace sw
                 {
                     builder.clear();
                     builder.appendFormat( "%#   revert %#", skill._id.c_str(), SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ).c_str() );
-                    outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kDevolve } );
+                    outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "devolve" ) );
                     continue;
                 }
                 if ( VectorUtil::containsBy<&SkillForm::_skillID>( pGrowth->getState()._listSkillForm, skill._id ) )
@@ -182,7 +188,7 @@ namespace sw
                     const hashed_string& targetID = skill._listEvolution[static_cast<size_t>( branch )]._targetID;
                     builder.clear();
                     builder.appendFormat( "%# > %#", skill._id.c_str(), targetID.c_str() );
-                    outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kEvolve, branch, VectorUtil::contains( listMet, targetID ) } );
+                    outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "evolve", branch, VectorUtil::contains( listMet, targetID ) ) );
                 }
             }
         }
@@ -199,24 +205,51 @@ namespace sw
         const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
         if ( panelRow._bEnabled == false )
             return false;
-        if ( panelRow._command == kRankUp )
-            return pGrowth->rankUpSkill( panelRow._id ) == SkillResult::Ok;
-        if ( panelRow._command == kRankDown )
-            return pGrowth->rankDownSkill( panelRow._id ) == SkillResult::Ok;
-        if ( panelRow._command == kReset )
-            return pGrowth->resetSkills( panelRow._argument );
-        if ( panelRow._command == kSavePreset )
-            return pGrowth->saveSkillPreset( panelRow._argument );
-        if ( panelRow._command == kLoadPreset )
-            return pGrowth->applySkillPreset( panelRow._argument );
-        if ( panelRow._command == kDevolve )
-            return pGrowth->devolveSkill( panelRow._id );
-        if ( panelRow._command == kEvolve )
-        {
-            const SkillDef* const pSkill = pGrowth->acquireSkillDef( panelRow._id );
-            return pSkill != nullptr && pGrowth->evolveSkill( panelRow._id, pSkill->_listEvolution[static_cast<size_t>( panelRow._argument )]._targetID );
-        }
-        return false;
+        return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
+    }
+
+    bool SkillTreeComponent::rankUp( const hashed_string& id, int32 /*argument*/ )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr && pGrowth->rankUpSkill( id ) == SkillResult::Ok;
+    }
+
+    bool SkillTreeComponent::rankDown( const hashed_string& id, int32 /*argument*/ )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr && pGrowth->rankDownSkill( id ) == SkillResult::Ok;
+    }
+
+    bool SkillTreeComponent::resetTree( const hashed_string& /*id*/, int32 argument )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr && pGrowth->resetSkills( argument );
+    }
+
+    bool SkillTreeComponent::savePreset( const hashed_string& /*id*/, int32 argument )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr && pGrowth->saveSkillPreset( argument );
+    }
+
+    bool SkillTreeComponent::loadPreset( const hashed_string& /*id*/, int32 argument )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr && pGrowth->applySkillPreset( argument );
+    }
+
+    bool SkillTreeComponent::evolve( const hashed_string& id, int32 argument )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        const SkillDef* const           pSkill  = pGrowth != nullptr ? pGrowth->acquireSkillDef( id ) : nullptr;
+        const bool                      bBranch = pSkill != nullptr && VectorUtil::isValidIndex( pSkill->_listEvolution, argument );
+        return bBranch && pGrowth->evolveSkill( id, pSkill->_listEvolution[static_cast<size_t>( argument )]._targetID );
+    }
+
+    bool SkillTreeComponent::devolve( const hashed_string& id, int32 /*argument*/ )
+    {
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        return pGrowth != nullptr && pGrowth->devolveSkill( id );
     }
 
     void SkillTreeComponent::handleRow( int32 row )
