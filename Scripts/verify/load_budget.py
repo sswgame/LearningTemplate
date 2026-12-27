@@ -4,7 +4,7 @@ Scripts/verify/load_budget.py
 부하 측정의 선언과 보고 읽기 — 시나리오 파일의 `<Load>`(프레임 수 · 규모 · 스코프)와, 실행이 `Bin/Saved/Automation/<이름>/<pid>/` 에 남긴 보고. 판정은 아래 예산 구획이 한다.
 
   profile.report.json   App 의 측정 창 하나(C++ `FrameProfileReport`). 폴더 이름은 `<Scenario name>` 이고 규모는 보고 안의 `_scale` 이다
-  <이름>.json           그 실행의 구간 기록(`<BeginFrameStats/>` ~ `<EndFrameStats file="…"/>`). `p50Ms` 칸이 있는 것만 구간으로 보고 가장 긴 프레임(`maxMs`)을 함께 읽는다
+  <이름>.json           그 실행의 구간 기록(`<BeginFrameStats/>` ~ `<EndFrameStats file="…"/>`). `p50Ms` 칸이 있는 것만 구간으로 보고 가장 긴 프레임(`maxMs`)과 그 프레임의 스코프 표(`worstFrameScopes`)를 함께 읽는다
   loadbot.report.json   온라인 부하 봇의 실행 하나(C++ `LoadBotReport`). 폴더 이름은 `online.<시나리오>` 이고 규모는 봇 수(`_botCount`)다
 
 보고의 칸 이름은 `Config/Dev/ScriptReadKeys.json`(`common/key_tables.py`)이다.
@@ -17,7 +17,7 @@ Scripts/verify/load_budget.py
   증가율      이웃한 두 규모의 지수 k = ln(값 비) / ln(규모 비). 모든 스코프의 시간 · 호출 수와 할당 수
   메모리      창 안에서 회차마다 늘어난 양(태그마다), 엔진 설정 예산(`_memoryBudget`)
   사양 층     층(최소 · 권장 · 기준)마다의 최소 fps · 끊김(비정상적으로 긴 프레임) · 프로세스 메모리 상한. 가장 작은 규모(실제 게임 규모)만 본다.
-              구간 기록을 둔 시나리오의 끊김은 구간 안의 프레임만 센다. 창 안에서 씬 · 문서를 여는 프레임은 로드 시간이라 판정하지 않고 표로 찍는다
+              구간 기록을 둔 시나리오의 끊김은 구간 안의 프레임만 세고, 진 줄에 그 프레임에서 창 중앙값보다 오래 걸린 스코프를 적는다. 창 안에서 씬 · 문서를 여는 프레임은 로드 시간이라 판정하지 않고 표로 찍는다
   온라인      `online.<시나리오>` 줄. 오류 · 버린 도착 0, 동작별 지연
 예산 줄은 이 기계의 앞 값과 견주는 퇴행이고, 층은 앞 값과 상관없는 절대 상한이다. check 는 잰 층(`_measuredDeviceProfile`)만 보고 나머지 층은 `profile` 이 돈다.
 시간은 흔들리므로 넘은 항목을 load 단계가 두 번 더 돌려 세 보고의 중앙값으로 다시 본다. 할당 수 · 호출 수 · 메모리는 다시 돌려도 같아 바로 진다.
@@ -67,6 +67,7 @@ ONLINE_PREFIX = "online."                       # 온라인 보고 폴더 · 예
 ONLINE_TEST_PREFIX = "OnlineLoadBot.load."      # 온라인 부하 ctest 항목의 앞머리(`OnlineLoadBot.load.<시나리오>.x<봇 수>`)
 SEGMENT_KEY = "p50Ms"                           # `AutomationFrameStats::toJSON` 의 중앙값 칸
 SEGMENT_MAX_KEY = "maxMs"                       # 같은 기록의 가장 긴 프레임
+SEGMENT_SCOPES_KEY = "worstFrameScopes"         # 그 프레임의 스코프 표. 줄은 보고의 스코프 줄(`ScopeField`)과 같은 칸이다
 ReportField = ScriptMember.FrameProfileReport   # 보고의 칸 이름
 TagField = ScriptMember.FrameProfileMemoryTag
 ScopeField = ScriptMember.FrameProfileScopeSummary
@@ -97,11 +98,12 @@ class SegmentSample:
 
     p50_ms: float
     max_ms: float
+    worst_frame_scopes: Mapping[str, ScopeSample] = field(default_factory=dict)   # 가장 긴 프레임에서 불린 스코프(그 프레임의 시간 · 호출 수). 그 프레임에 프로파일러가 꺼져 있었으면 빈다
 
 
 @dataclass(frozen=True)
 class ScopeSample:
-    p50_ms: float
+    p50_ms: float                # 창의 프레임 중앙값. 구간의 가장 긴 프레임 표에서는 그 프레임의 시간이다
     calls_per_frame: float
 
 
@@ -178,14 +180,14 @@ def _list_load_scenarios(project_root: Path) -> list[LoadScenario]:
 
 
 def _read_segments(folder: Path) -> dict[str, SegmentSample]:
-    """실행 폴더의 구간 기록(파일 줄기 → 값). 가장 긴 프레임 칸이 없으면 KeyError 다."""
+    """실행 폴더의 구간 기록(파일 줄기 → 값). 가장 긴 프레임이나 그 스코프 표의 칸이 없으면 KeyError 다."""
     segments: dict[str, SegmentSample] = {}
     for path in sorted(folder.glob("*.json")):
         if path.name == REPORT_NAME:
             continue
         document = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(document, dict) and SEGMENT_KEY in document:
-            segments[path.stem] = SegmentSample(float(document[SEGMENT_KEY]), float(document[SEGMENT_MAX_KEY]))
+            segments[path.stem] = SegmentSample(float(document[SEGMENT_KEY]), float(document[SEGMENT_MAX_KEY]), _read_scopes(document[SEGMENT_SCOPES_KEY]))
     return segments
 
 
@@ -249,9 +251,15 @@ def _median_by_name(list_table: Sequence[Mapping[str, float]]) -> dict[str, floa
 
 
 def _make_median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
-    """칸마다 중앙값. 조건은 첫 보고의 것이다(조건이 섞이면 부르는 쪽이 먼저 거른다). 기준선은 하나라도 없으면 없다."""
+    """
+    칸마다 중앙값. 조건은 첫 보고의 것이다(조건이 섞이면 부르는 쪽이 먼저 거른다). 기준선은 하나라도 없으면 없다.
+    구간의 스코프 표는 가장 긴 프레임이 중앙인 실행의 것을 그대로 쓴다(짝수면 긴 쪽) — 프레임 하나의 표라 칸마다 중앙값을 내면 어느 프레임의 것도 아니다.
+    """
     def median_rows(table: str, read: str) -> dict[str, float]:
         return _median_by_name([{name: getattr(row, read) for name, row in getattr(sample, table).items()} for sample in list_sample])
+
+    def pick_worst_frame(name: str) -> Mapping[str, ScopeSample]:
+        return sorted((sample.segments[name] for sample in list_sample), key=lambda segment: segment.max_ms)[len(list_sample) // 2].worst_frame_scopes
 
     p50, calls = median_rows("scopes", "p50_ms"), median_rows("scopes", "calls_per_frame")
     peak, budget, slope_bytes, slope_blocks = (median_rows("memory", read) for read in ("peak_megabytes", "budget_megabytes", "slope_bytes", "slope_blocks"))
@@ -266,7 +274,7 @@ def _make_median_sample(list_sample: Sequence[LoadSample]) -> LoadSample:
                       memory_baseline=all(sample.memory_baseline for sample in list_sample),
                       scopes={name: ScopeSample(p50[name], calls[name]) for name in p50},
                       memory={name: MemorySample(peak[name], budget[name], slope_bytes[name], slope_blocks[name]) for name in peak},
-                      segments={name: SegmentSample(segment_p50[name], segment_max[name]) for name in segment_p50})
+                      segments={name: SegmentSample(segment_p50[name], segment_max[name], pick_worst_frame(name)) for name in segment_p50})
 
 
 def _make_median_online_sample(list_sample: Sequence[OnlineSample]) -> OnlineSample:
@@ -413,25 +421,41 @@ def _find_memory_problems(subject: str, scenario: LoadScenario, sample: LoadSamp
     return list_problem
 
 
+def _describe_worst_frame(worst_frame_scopes: Mapping[str, ScopeSample], scopes: Mapping[str, ScopeSample]) -> str:
+    """
+    구간의 가장 긴 프레임에서 창 중앙값(@p scopes)보다 오래 걸린 스코프를 더 걸린 시간이 큰 것부터 적는다 — 늘 무거운 스코프는 빠지고 그 프레임에서 튄 스코프만 남는다.
+    바깥 스코프는 안쪽의 시간을 품으니 앞 줄에서 뒤로 가며 가장 안쪽을 찾는다. 창에서 한 번도 불리지 않은 스코프의 중앙값은 0 이다.
+    """
+    if not worst_frame_scopes:
+        return "그 프레임의 스코프 표가 비었다(프로파일러가 꺼진 프레임 - 측정 창 밖이거나 창이 열리는 프레임이다)"
+    rows = sorted(((scope.p50_ms - (scopes[name].p50_ms if name in scopes else 0.0), name, scope.p50_ms) for name, scope in worst_frame_scopes.items()), reverse=True)
+    list_text = [f"{name} {frame_ms:.1f}({frame_ms - added_ms:.1f})" for added_ms, name, frame_ms in rows[:MAX_SHOWN_ROWS] if added_ms > 0]
+    if not list_text:
+        return "그 프레임에 창 중앙값보다 긴 스코프가 없다(스코프 밖에서 걸린 시간이다)"
+    return f"그 프레임에서 창 중앙값(괄호)보다 긴 스코프: {' · '.join(list_text)} ms"
+
+
 def find_profile_problems(scenario: LoadScenario, sample: LoadSample, profile: DeviceProfile) -> list[Problem]:
     """
     가장 작은 규모의 보고를 층의 상한과 견준다. 평균 · 끊김은 다시 돌려 보고 메모리는 바로 진다. 끊김은 두 문턱을 모두 넘는 프레임이다 — 비율만 보면 짧은 프레임의 흔들림이, 절대 시간만 보면 고르게 느린 장면이 걸린다.
     구간 기록이 있으면 구간마다 그 구간의 중앙값으로 보고 구간 밖의 프레임은 세지 않는다. 창 안에서 씬 · 문서를 여는 프레임은 로드 시간이다(언리얼 CSV 프로파일러의 캡처 구간, 유니티 Performance Testing 의 측정 프레임과 같은 자리).
+    구간 안의 끊김에는 그 프레임의 스코프를 함께 적는다(`_describe_worst_frame`). 창 전체 보고의 스코프 표는 모든 구간의 프레임을 섞어 어느 구간의 끊김인지 가르지 못한다.
     shortcut: 구간 기록은 가장 긴 프레임 하나만 실어 `_maxHitchCount` 가 0 인 층만 본다, 끊김을 허용하는 층이 생기면 `AutomationFrameStats::toJSON` 이 긴 프레임 여럿을 싣게 한다
     """
     subject, tests = f"{scenario.name} x{scenario.scales[0]}", (scenario.test,)
     list_problem: list[Problem] = []
     if sample.frame_mean_ms > profile.max_mean_ms:
         list_problem.append(Problem(subject, f"평균 {MILLISECONDS_PER_SECOND / sample.frame_mean_ms:.1f} fps < {profile.name} 층의 최소 {MILLISECONDS_PER_SECOND / profile.max_mean_ms:.0f} fps", tests))
-    list_span = [(f"구간 {name}", segment.p50_ms, (segment.max_ms,)) for name, segment in sample.segments.items()] or [("측정 창", sample.frame_p50_ms, sample.worst_frame_ms)]
-    for span, p50_ms, worst_frame_ms in list_span:
+    list_span = [(f"구간 {name}", segment.p50_ms, (segment.max_ms,), f" · {_describe_worst_frame(segment.worst_frame_scopes, sample.scopes)}") for name, segment in sample.segments.items()] \
+        or [("측정 창", sample.frame_p50_ms, sample.worst_frame_ms, "")]
+    for span, p50_ms, worst_frame_ms, cause in list_span:
         if profile.max_hitch_count >= len(worst_frame_ms):
             raise ConfigError(BUDGETS_PATH, f"`_deviceProfiles.{profile.name}._maxHitchCount` {profile.max_hitch_count} 은 보고가 싣는 가장 긴 프레임 {len(worst_frame_ms)} 개({span})보다 작아야 한다")
         threshold = profile.compute_hitch_threshold(p50_ms)
         list_hitch = [frame for frame in worst_frame_ms if frame > threshold]
         if len(list_hitch) > profile.max_hitch_count:
             list_problem.append(Problem(subject, f"끊김 {len(list_hitch)} 번({' · '.join(f'{frame:.1f}' for frame in list_hitch)} ms) > {profile.name} 층의 허용 {profile.max_hitch_count} 번"
-                                                 f" - {threshold:.1f} ms 를 넘는 프레임({span}, 중앙값 {p50_ms:.2f} ms)", tests))
+                                                 f" - {threshold:.1f} ms 를 넘는 프레임({span}, 중앙값 {p50_ms:.2f} ms){cause}", tests))
     if sample.peak_resident_megabytes > profile.max_process_megabytes:
         list_problem.append(Problem(subject, f"프로세스 메모리 최고치 {sample.peak_resident_megabytes:.0f} MB > {profile.name} 층의 상한 {profile.max_process_megabytes:.0f} MB"))
     return list_problem

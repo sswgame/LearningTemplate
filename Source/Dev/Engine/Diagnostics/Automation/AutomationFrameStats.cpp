@@ -8,13 +8,25 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+
 #include <algorithm>
 
 namespace sw
 {
+    namespace
+    {
+        // 스코프 줄의 칸 이름(`FrameProfileScopeSummary`) — 프레임 하나의 값이라 시간 칸 다섯이 같은 값을 받는다.
+        constexpr const utf8* kArrScopeTimeKey[] = { "_avgMicro", "_p50Micro", "_p99Micro", "_minMicro", "_maxMicro" };
+        // `FrameProfileScopeSummary::_callsPerFrameX10` 의 배율
+        constexpr uint64 kCallsPerFrameScale = 10;
+    } // namespace
+
     AutomationFrameStats::AutomationFrameStats()
         : _listFrameMilliseconds{}
+        , _listWorstFrameScope{}
         , _lastFrameEnd{}
+        , _worstFrameIndex{ 0 }
         , _bRecording{ SW_FALSE }
     {
     }
@@ -22,27 +34,54 @@ namespace sw
     void AutomationFrameStats::begin()
     {
         _listFrameMilliseconds.clear();
-        _lastFrameEnd = MonotonicClock::now();
-        _bRecording   = SW_TRUE;
+        _listWorstFrameScope.clear();
+        _lastFrameEnd    = MonotonicClock::now();
+        _worstFrameIndex = 0;
+        _bRecording      = SW_TRUE;
     }
 
     bool AutomationFrameStats::end( FrameStatsSummary& outSummary )
     {
         if ( _bRecording == false )
             return false;
-        _bRecording = SW_FALSE;
-        outSummary  = summarize( std::move( _listFrameMilliseconds ) );
+        _bRecording                     = SW_FALSE;
+        outSummary                      = summarize( std::move( _listFrameMilliseconds ) );
+        outSummary._listWorstFrameScope = std::move( _listWorstFrameScope );
         _listFrameMilliseconds.clear();
+        _listWorstFrameScope.clear();
         return true;
     }
 
-    void AutomationFrameStats::onFrameEnd()
+    void AutomationFrameStats::onFrameEnd( const FrameProfilerSubsystem& profiler )
     {
         if ( _bRecording == false )
             return;
         const MonotonicNanoseconds now = MonotonicClock::now();
-        _listFrameMilliseconds.push_back( ( now - _lastFrameEnd ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        recordFrame( ( now - _lastFrameEnd ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ), profiler );
         _lastFrameEnd = now;
+    }
+
+    void AutomationFrameStats::recordFrame( float64 milliseconds, const FrameProfilerSubsystem& profiler )
+    {
+        const bool bWorst = _listFrameMilliseconds.empty() || milliseconds > _listFrameMilliseconds[_worstFrameIndex];
+        _listFrameMilliseconds.push_back( milliseconds );
+        if ( bWorst == false )
+            return;
+        _worstFrameIndex = _listFrameMilliseconds.size() - 1;
+        _listWorstFrameScope.clear();
+        if ( profiler.isEnabled() == false )
+            return;
+        // 자리는 구간마다 한 번만 잡고 이름은 프로파일러의 사본을 가리킨다 — 기록기의 할당이 측정 창의 프레임당 할당 수(예산 칸)에 들지 않게.
+        const uint32 scopeCount = profiler.getScopeCount();
+        _listWorstFrameScope.reserve( scopeCount );
+        for ( uint32 slot = 0; slot < scopeCount; ++slot )
+        {
+            const utf8* const pName = profiler.findScopeName( slot );
+            const uint64      calls = profiler.getLastFrameCount( slot );
+            if ( pName == nullptr || calls == 0 )
+                continue;
+            _listWorstFrameScope.push_back( FrameStatsScopeSample{ pName, profiler.getLastFrameNanos( slot ), calls } );
+        }
     }
 
     FrameStatsSummary AutomationFrameStats::summarize( vector<float64> listMillisecond )
@@ -94,6 +133,26 @@ namespace sw
         writer.valueFloat( summary._p99Milliseconds );
         writer.key( "averageFps" );
         writer.valueFloat( summary._averageFramesPerSecond );
+        // 리플렉션 쓰기(`JSONSerializer`)는 줄마다 트리 노드를 할당해 측정 창의 프레임당 할당 수를 흔든다 — 손으로 쓰고, 칸이 `FrameProfileScopeSummary` 와 같은지는
+        // 테스트(`AutomationFrameStatsTest.JSONScopeRowsMatchReportRows`)가 리플렉션이 쓴 줄과 견준다.
+        writer.key( "worstFrameScopes" );
+        writer.beginArray();
+        for ( const FrameStatsScopeSample& scope : summary._listWorstFrameScope )
+        {
+            const int64 micro = static_cast<int64>( scope._nanos / constant::time::kNanosecondsPerMicrosecond );
+            writer.beginObject();
+            writer.key( "_name" );
+            writer.valueString( scope._pName );
+            for ( const utf8* const pKey : kArrScopeTimeKey )
+            {
+                writer.key( pKey );
+                writer.valueInt( micro );
+            }
+            writer.key( "_callsPerFrameX10" );
+            writer.valueInt( static_cast<int64>( scope._calls * kCallsPerFrameScale ) );
+            writer.endObject();
+        }
+        writer.endArray();
         writer.endObject();
         return json;
     }

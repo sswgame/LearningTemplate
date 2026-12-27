@@ -34,6 +34,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
@@ -563,7 +564,7 @@ namespace sw
         endPlannedSteps();
         // 붙잡힌 프레임도 센다 — 시계를 붙잡는 동안에도 크래시 자리와 벽시계 감시가 갱신돼야 한다.
         ++_run._seenFrameCount;
-        _frameStats.onFrameEnd(); // 벤치마크 구간이면 이 프레임의 벽시계 시간을 쌓는다
+        _frameStats.onFrameEnd( engine::getSubsystem<FrameProfilerSubsystem>() ); // 벤치마크 구간이면 이 프레임의 벽시계 시간을 쌓는다. 프로파일러는 루프가 이 프레임을 접은 뒤다(`Engine::Frame::runEnd`)
         const size_t stepIndexBefore = _run._nextStepIndex;
         finishIfWallClockExceeded();
         const bool bRefreshCrashContext = _bStarted == SW_TRUE && isActive() && _run._seenFrameCount % AutomationRunTitleInput::kTitleRefreshFrames == 0;
