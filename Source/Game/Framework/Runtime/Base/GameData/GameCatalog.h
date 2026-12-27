@@ -30,6 +30,7 @@ namespace sw
      * @tparam TBase 이 목록 아래에 쌓을 기반입니다(XML 로더 `XMLCatalog<TCatalog>` 등). 두 기반을 나란히 상속(다중 상속)하지 않고 한 줄로 쌓는다.
      *         `class CropCatalog : public GameCatalog<CropDef, XMLCatalog<CropCatalog>>`. 기반이 필요 없으면 비운다.
      * @tparam TKeyMember 정의의 id 칸입니다. 기본은 `_id`(`hashed_string`)이고, 와이어 이름이라 글(`string`) id 를 쓰는 정의(`LeaderboardDef::_boardID`)는 그 칸을 넘긴다.
+     *         id 가 곧 다른 카탈로그의 항목 id 인 정의(아이템에 값을 덧붙이는 `ExtractionRaidAmmoDef`)는 `_id` 를 `CatalogKey<그 종류>` 로 선언한다 — 쿠커가 그 항목을 팩에 담는다.
      */
     struct GameCatalogNoBase
     {

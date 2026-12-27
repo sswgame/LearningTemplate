@@ -71,7 +71,7 @@ namespace sw
         for ( const ExtractionRaidBotDef& def : catalog.getBots() )
         {
             // 참조 표(`data_catalog_references.xml`)가 카탈로그를 읽을 때 본다. 그 줄이 빠져도 걸음이 널을 따라가지 않게 여기서도 멈춘다.
-            if ( catalog.findAmmo( def._ammo ) == nullptr )
+            if ( catalog.findAmmo( def._ammo.key() ) == nullptr )
             {
                 SW_LOG_ERROR_ID( "ExtractionRaid.UnknownBotAmmo", "[ExtractionRaid] 봇 '%#' 의 탄 '%#' 이 <Ammo> 에 없어 판을 열지 않습니다", def._id.c_str(), def._ammo.c_str() );
                 return nullopt;
@@ -90,7 +90,7 @@ namespace sw
         }
         for ( const ExtractionRaidSupplyDef& supply : catalog.getSupplies() )
         {
-            (void)run._stash.supply( supply._item, supply._count ); // 보관함이 차 있으면 덜 채운다
+            (void)run._stash.supply( supply._item.key(), supply._count ); // 보관함이 차 있으면 덜 채운다
         }
         run._random   = DeterministicRandom32( seed );
         run._position = float2{ catalog.getBase()._x, catalog.getBase()._z };
@@ -339,7 +339,7 @@ namespace sw
         // 보이지 않는 것은 겨눌 수 없다 — 등 뒤의 봇에는 탄을 쓰지 않는다.
         if ( bReady == false || target.has_value() == false )
             return false;
-        if ( _stash.consume( pAmmo->_id, 1 ) == false )
+        if ( _stash.consume( pAmmo->_id.key(), 1 ) == false )
             return false;
         const ExtractionRaidRules& rules = _pCatalog->getRules();
         _fire.start( rules._fireInterval );
@@ -363,7 +363,7 @@ namespace sw
             const bool                    bInReach = float2::getDistanceSquared( _position, float2{ crate._x, crate._z } ) <= reach * reach;
             if ( bInReach && _listCrateLeft[index] > 0 )
             {
-                const int32 taken = _stash.loot( crate._item, _listCrateLeft[index] );
+                const int32 taken = _stash.loot( crate._item.key(), _listCrateLeft[index] );
                 _listCrateLeft[index] -= taken;
                 return taken > 0;
             }
@@ -375,7 +375,7 @@ namespace sw
             const bool              bCorpse  = bot._body._health.isAlive() == false && bot._lootLeft > 0;
             if ( bInReach && bCorpse )
             {
-                const int32 taken = _stash.loot( _pCatalog->getBots()[index]._loot, bot._lootLeft );
+                const int32 taken = _stash.loot( _pCatalog->getBots()[index]._loot.key(), bot._lootLeft );
                 bot._lootLeft -= taken;
                 return taken > 0;
             }
@@ -399,7 +399,7 @@ namespace sw
     bool ExtractionRaidRun::tryHeal()
     {
         const ExtractionRaidHealDef* pHeal = findCarriedHeal();
-        if ( pHeal == nullptr || _stash.consume( pHeal->_id, 1 ) == false )
+        if ( pHeal == nullptr || _stash.consume( pHeal->_id.key(), 1 ) == false )
             return false;
         (void)_player._health.heal( pHeal->_amount );
         if ( pHeal->_bStopsBleed )
@@ -438,7 +438,7 @@ namespace sw
             bot._fire.start( def._fireInterval );
             if ( _random.nextChance( def._accuracy ) == false )
                 continue;
-            const ExtractionRaidAmmoDef& ammo = *_pCatalog->findAmmo( def._ammo ); // 있는지는 `make` 가 보았다
+            const ExtractionRaidAmmoDef& ammo = *_pCatalog->findAmmo( def._ammo.key() ); // 있는지는 `make` 가 보았다
             _player.takeHit( rules, ammo.computeHit( rules, computeArmorTier() ), _random.nextChance( ammo._bleedChance ) );
         }
     }

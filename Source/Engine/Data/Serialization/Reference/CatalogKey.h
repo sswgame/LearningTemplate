@@ -46,6 +46,8 @@ namespace sw
         [[nodiscard]] bool empty() const { return _key.empty(); }
         /** @brief id 글(끝에 0)입니다. 빈 키면 빈 글이다. */
         [[nodiscard]] const utf8* c_str() const { return _key.c_str(); }
+        /** @brief 해시 컨테이너 키로 쓸 때의 해시입니다(`DefaultHash` 가 부른다). 항목 id 가 곧 다른 카탈로그의 키인 정의 목록(`GameCatalog` 의 id 칸)이 쓴다. */
+        [[nodiscard]] size_t computeHash() const noexcept { return static_cast<size_t>( _key.getHash() ); }
 
         /**
          * @brief 저장 글(id 그대로)에서 키를 넣습니다. 앞뒤 공백 · 따옴표는 뺀다. 빈 글은 키를 비운다. 늘 true 다(글 처리기 `SerializeContext::registerTextValue` 의 읽기 꼴).

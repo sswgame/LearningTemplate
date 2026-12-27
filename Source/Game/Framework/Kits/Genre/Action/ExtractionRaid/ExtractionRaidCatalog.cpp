@@ -127,18 +127,18 @@ namespace sw
         bool bValid = true;
         for ( const ExtractionRaidAmmoDef& ammo : _ammoCatalog.getAll() )
         {
-            bValid = validateItem( items, "Ammo", ammo._id, ammo._id ) && bValid;
+            bValid = validateItem( items, "Ammo", ammo._id.key(), ammo._id.key() ) && bValid;
         }
         // 방어구는 장비 칸에 껴야 판정에 든다. 그 칸이 받지 않는 방어구는 주워도 쓸 수 없어 읽을 때 알린다(칸 판정은 판이 쓰는 `Equipment` 그대로다).
         const Equipment equipment{ items, _rules._armorSlot.view(), nullptr, nullptr };
         for ( const ExtractionRaidArmorDef& armor : _armorCatalog.getAll() )
         {
-            if ( validateItem( items, "Armor", armor._id, armor._id ) == false )
+            if ( validateItem( items, "Armor", armor._id.key(), armor._id.key() ) == false )
             {
                 bValid = false;
                 continue;
             }
-            if ( equipment.canEquip( _rules._armorSlot, armor._id ) == false )
+            if ( equipment.canEquip( _rules._armorSlot, armor._id.key() ) == false )
             {
                 SW_LOG_ERROR_ID( "ExtractionRaidCatalog.ArmorNotWearable", "ExtractionRaidCatalog: <Armor> '%#' 를 장비 칸 '%#'(<Rules armorSlot>)에 낄 수 없습니다 - 아이템의 slot 이 그 칸의 종류여야 합니다", armor._id.c_str(),
                                  _rules._armorSlot.c_str() );
@@ -147,20 +147,20 @@ namespace sw
         }
         for ( const ExtractionRaidHealDef& heal : _healCatalog.getAll() )
         {
-            bValid = validateItem( items, "Heal", heal._id, heal._id ) && bValid;
+            bValid = validateItem( items, "Heal", heal._id.key(), heal._id.key() ) && bValid;
         }
         for ( const ExtractionRaidSupplyDef& supply : _listSupply )
         {
-            bValid = validateItem( items, "Supply", supply._item, supply._item ) && bValid;
+            bValid = validateItem( items, "Supply", supply._item.key(), supply._item.key() ) && bValid;
         }
         for ( const ExtractionRaidCrateDef& crate : _crateCatalog.getAll() )
         {
-            bValid = validateItem( items, "Crate", crate._id, crate._item ) && bValid;
+            bValid = validateItem( items, "Crate", crate._id, crate._item.key() ) && bValid;
         }
         for ( const ExtractionRaidBotDef& bot : _botCatalog.getAll() )
         {
             if ( bot._loot.empty() == false )
-                bValid = validateItem( items, "Bot", bot._id, bot._loot ) && bValid;
+                bValid = validateItem( items, "Bot", bot._id, bot._loot.key() ) && bValid;
         }
         return bValid;
     }
