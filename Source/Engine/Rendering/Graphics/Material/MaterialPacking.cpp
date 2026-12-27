@@ -527,6 +527,17 @@ namespace sw
         return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[type]._size : 0u;
     }
 
+    uint32 MaterialPacking::getFloatComponentCount( MaterialPropertyKind type )
+    {
+        if ( type >= MaterialPropertyKind::Count )
+            return 0;
+        constexpr uint32                        kMaxVectorComponents = 4; // 벡터 한 줄 — `Float4x4` 는 실수여도 벡터 값으로 쓰지 않는다
+        const MaterialPackingInternal::KindRow& row                  = MaterialPackingInternal::kArrKindRow[type];
+        const uint32                            count                = row._size / static_cast<uint32>( sizeof( float32 ) );
+        const bool                              bFloatVector         = row._scalar == ShaderScalarKind::Float && count <= kMaxVectorComponents;
+        return bFloatVector ? count : 0u;
+    }
+
     bool MaterialPacking::isTextureType( MaterialPropertyKind type )
     {
         return type < MaterialPropertyKind::Count && MaterialPackingInternal::kArrKindRow[type]._pPack == &MaterialPackingInternal::packTexture; // 목록의 쓰기 칸이 `Texture`

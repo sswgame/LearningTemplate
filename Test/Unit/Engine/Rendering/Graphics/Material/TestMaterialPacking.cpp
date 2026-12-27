@@ -184,6 +184,26 @@ SW_TEST_CASE( MaterialPackingTest, PackedSizeAndTypeClasses )
 }
 
 /**
+ * @brief [MaterialPackingTest] 실수 벡터 한 줄로 쓰는 종류만 성분 수가 있다 — 실수 · Range 는 1, Float2 · Float3 은 2 · 3, Float4 · Color 는 4, 행렬 · 정수 · 불리언 · 텍스처 · 끝 표식은 0
+ * @details 변이: 크기만 보면 `Uint2` 가 2 가 되어 파라미터 묶음의 실수 값이 정수 칸에 쓰이고, 성분 종류만 보면 `Float4x4` 가 16 이 되어 넷뿐인 값 배열을 넘겨 읽는다.
+ */
+SW_TEST_CASE( MaterialPackingTest, FloatComponentCountComesFromTheKindList )
+{
+    SW_EXPECT_EQUAL( 1u, MaterialPacking::getFloatComponentCount( MaterialPropertyKind::Float ) );
+    SW_EXPECT_EQUAL( 1u, MaterialPacking::getFloatComponentCount( MaterialPropertyKind::Range ) );
+    SW_EXPECT_EQUAL( 2u, MaterialPacking::getFloatComponentCount( MaterialPropertyKind::Float2 ) );
+    SW_EXPECT_EQUAL( 3u, MaterialPacking::getFloatComponentCount( MaterialPropertyKind::Float3 ) );
+    SW_EXPECT_EQUAL( 4u, MaterialPacking::getFloatComponentCount( MaterialPropertyKind::Float4 ) );
+    SW_EXPECT_EQUAL( 4u, MaterialPacking::getFloatComponentCount( MaterialPropertyKind::Color ) );
+    uint32 floatVectorKindCount = 0;
+    for ( uint8 typeIndex = 0; typeIndex <= static_cast<uint8>( MaterialPropertyKind::Count ); ++typeIndex )
+    {
+        floatVectorKindCount += MaterialPacking::getFloatComponentCount( static_cast<MaterialPropertyKind>( typeIndex ) ) > 0 ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 6u, floatVectorKindCount ); // 위 여섯뿐이다(`Float4x4` · `Uint2` · `Bool` · `Texture2D` · `Count` …는 0)
+}
+
+/**
  * @brief [MaterialPackingTest] CPU 전용 타입의 기본 셰이더 타입: 불리언 · 열거 · 마스크 · 텍스처는 Uint, Range 는 Float, Color 는 Float4, 키워드는 없음, 나머지는 그대로
  */
 SW_TEST_CASE( MaterialPackingTest, DefaultShaderTypes )
