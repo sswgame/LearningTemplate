@@ -145,7 +145,10 @@ class ChildProcess:
         return max(0.0, min(timeout_seconds, self.deadline - time.monotonic()))
 
     def wait(self, timeout_seconds: float) -> bool:
-        """스스로 끝나기를 기다린다. 묶음의 다른 프로세스가 뜻밖에 끝나면 이쪽도 멈추고(`lost_peer`) 거짓, 시간(또는 묶음 마감)을 넘기면 죽이고 거짓."""
+        """스스로 끝나기를 기다린다. 묶음의 다른 프로세스가 뜻밖에 끝나면 이쪽도 멈추고(`lost_peer`) 거짓, 시간(또는 묶음 마감)을 넘기면 죽이고 거짓.
+        프레임 장벽에서는 이 프로세스가 끝난 시각에 나머지를 세운다(`FrameBarrier.hold_after`) — 다음 기다리기 · 띄우기 · 멈추기가 푼다. 결과가 이 스크립트가 종료를 알아채는 벽시계 시각에 달리지 않게."""
+        if self._barrier is not None and self.process.poll() is None:
+            self._barrier.hold_after(self.name)
         deadline = time.monotonic() + self.clamp_to_deadline(timeout_seconds)
         while time.monotonic() < deadline:
             try:
@@ -174,6 +177,8 @@ class ChildProcess:
                 self.send("quit")
             else:
                 self.process.terminate()
+            if self._barrier is not None:
+                self._barrier.clear_limit()   # 청을 읽을 프레임을 준다
             self.process.wait(timeout=timeout_seconds)
         except (subprocess.TimeoutExpired, OSError):
             kill_process_tree(self.process)

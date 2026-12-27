@@ -154,6 +154,37 @@ class FrameBarrierTest(unittest.TestCase):
         barrier.clear_limit()
         self.assertTrue(first.released() and second.released())
 
+    def test_others_hold_when_the_awaited_participant_leaves(self) -> None:
+        barrier, (server, client, other) = self._barrier("server", "client", "other")
+        barrier.hold_after("client")
+        other.socket.close()   # 기다리지 않는 참가자가 나가는 것은 아무도 세우지 않는다
+        for _ in range(2):
+            server.done()
+            client.done()
+            self.assertTrue(server.released() and client.released())
+        server.done()
+        client.socket.close()
+        self.assertFalse(server.released(_HELD_SECONDS))
+        barrier.hold_after("client")   # 이미 나갔다
+        self.assertFalse(server.released(_HELD_SECONDS))
+        barrier.clear_limit()
+        self.assertTrue(server.released())
+        for _ in range(3):
+            server.done()
+            self.assertTrue(server.released())
+
+    def test_a_new_participant_releases_the_held(self) -> None:
+        barrier, (server, client) = self._barrier("server", "client")
+        barrier.hold_after("client")
+        client.socket.close()
+        server.done()
+        self.assertFalse(server.released(_HELD_SECONDS))
+        barrier.expect("late")
+        late = _Peer(barrier, "late")
+        self.addCleanup(late.socket.close)
+        late.done(0)
+        self.assertTrue(late.released())
+
 
 if __name__ == "__main__":
     unittest.main()
