@@ -344,9 +344,7 @@ namespace sw
             if ( pOwned != nullptr )
                 (void)owned.emplace( ContentPackKindMatch{ &pack._packRoot, pOwned } );
         }
-        if ( shared.has_value() && owned.has_value() )
-            return makeError( ErrorKind::InvalidArgument, "the game's packs list the kind both for the whole pack and for the owner - keep one (game pack, kind, owner)" );
-        if ( owned.has_value() )
+        if ( owned.has_value() ) // 묶음 전용 줄이 공용 줄을 대신한다 — 미니게임 하나를 더할 때 공용 줄을 쓰던 다른 미니게임의 줄을 고치지 않는다
             return *owned;
         if ( shared.has_value() )
             return *shared;

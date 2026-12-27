@@ -15,7 +15,7 @@
 	<BeginLoadWindow/>
 	<DevCommand line="minigame.enter asymmetrichorror"/>
 	<WaitUntil watch="Minigame.Active" is="asymmetrichorror" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_asymmetrichorror.json"/>
@@ -25,7 +25,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter cardgame"/>
 	<WaitUntil watch="Minigame.Active" is="cardgame" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="240" render="true"/> <!-- 300 프레임이면 자동 플레이가 이겨 먼저 나간다 -->
 	<EndFrameStats file="kit_cardgame.json"/>
@@ -35,7 +35,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter cardrun"/>
 	<WaitUntil watch="Minigame.Active" is="cardrun" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_cardrun.json"/>
@@ -45,7 +45,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter classicjrpg"/>
 	<WaitUntil watch="Minigame.Active" is="classicjrpg" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="240" render="true"/> <!-- 300 프레임이면 자동 플레이가 이겨 먼저 나간다 -->
 	<EndFrameStats file="kit_classicjrpg.json"/>
@@ -55,7 +55,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter coopscavenger"/>
 	<WaitUntil watch="Minigame.Active" is="coopscavenger" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_coopscavenger.json"/>
@@ -65,7 +65,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter courtcase"/>
 	<WaitUntil watch="Minigame.Active" is="courtcase" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_courtcase.json"/>
@@ -75,7 +75,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter ghosthunt"/>
 	<WaitUntil watch="Minigame.Active" is="ghosthunt" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_ghosthunt.json"/>
@@ -85,7 +85,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter hiddenrole"/>
 	<WaitUntil watch="Minigame.Active" is="hiddenrole" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_hiddenrole.json"/>
@@ -95,7 +95,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter klondike"/>
 	<WaitUntil watch="Minigame.Active" is="klondike" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_klondike.json"/>
@@ -105,7 +105,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter monstercollector"/>
 	<WaitUntil watch="Minigame.Active" is="monstercollector" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_monstercollector.json"/>
@@ -115,7 +115,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter monsterhuntrpg"/>
 	<WaitUntil watch="Minigame.Active" is="monsterhuntrpg" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_monsterhuntrpg.json"/>
@@ -125,7 +125,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter rhythm"/>
 	<WaitUntil watch="Minigame.Active" is="rhythm" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_rhythm.json"/>
@@ -135,7 +135,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter survivalhorror"/>
 	<WaitUntil watch="Minigame.Active" is="survivalhorror" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_survivalhorror.json"/>

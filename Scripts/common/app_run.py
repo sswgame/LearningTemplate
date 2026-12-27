@@ -176,20 +176,32 @@ def read_dash(command: Sequence[str], name: str) -> str:
     return '--' if any(token.startswith(f'--{name}') and _read_name(token) == name for token in command) else '-'
 
 
+def expand_response_files(command: Sequence[str]) -> list[str]:
+    """`@파일` 인자를 그 파일의 줄(줄 하나가 인자 하나)로 펼친다 — ctest 의 체인 항목은 시나리오 목록을 파일로 준다(Windows 명령줄 한도). C++ 은 `CommandLine::parse` 가 같은 규칙으로 읽는다."""
+    list_argument: list[str] = []
+    for token in command:
+        if token.startswith('@'):
+            lines = Path(token[1:]).read_text(encoding='utf-8').splitlines()
+            list_argument.extend(line.strip() for line in lines if line.strip())
+        else:
+            list_argument.append(token)
+    return list_argument
+
+
 def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | None = None) -> list[str]:
     """`Scenario.<chain>` 의 ctest 명령(인자 목록). 없으면 멈춘다."""
     listing = run_process(['ctest', '-V', '-N', '-R', f'^Scenario\\.{re.escape(chain)}$'], cwd=build_dir, environment=env).stdout
     for line in listing.splitlines():
         if 'Test command:' in line:
-            command = shlex.split(re.sub(r'.*Test command: ', '', line).replace('\\', '/'))
+            command = expand_response_files(shlex.split(re.sub(r'.*Test command: ', '', line).replace('\\', '/')))
             if read_value(command, 'scenario') is not None:
                 return command
     raise AppArgumentError(f'Scenario.{chain} 이 {build_dir} 의 ctest 에 없다')
 
 
-#: 단계 묶음을 다시 돌 때 체인 명령에서 빼는 인자 — 나누기 · 백엔드 · 보고 · 로그는 묶음마다 새로 주고, 셰이더 요청 기록은 체인 전체의 것이라 단계 몇 개로 덮지 않는다.
+#: 단계 묶음을 다시 돌 때 체인 명령에서 빼는 인자 — 나누기 · 백엔드 · 보고 · 로그는 묶음마다 새로 준다.
 STAGE_RUN_DROPPED = ('scenario-backend-split', 'scenario-backend-split-offset', 'scenario-keep-going', 'scenario-backends',
-                     'log-file', 'scenario', 'scenario-report', 'shader-request-log')
+                     'log-file', 'scenario', 'scenario-report')
 
 
 def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str | None, *, report: object | None = None, log_file: object | None = None,

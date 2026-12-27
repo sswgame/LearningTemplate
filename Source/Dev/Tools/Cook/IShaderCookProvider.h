@@ -45,6 +45,8 @@ namespace sw
          * @details 요청은 한 번 모아 모든 형식이 함께 쓴다. 형식마다 따로 부르면 요청 열거(전체 콘텐츠 51 초)를 형식 수만큼 되풀이한다. 팩 쿠킹은 `cookShadersForPack` 이다.
          */
         [[nodiscard]] virtual bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) = 0;
+        /** @brief 개발 실행이 쓰는 셰이더 변형을 이 플랫폼의 모든 검증 백엔드로 셰이더 DDC 에 굽습니다. 쿠킹본은 쓰지 않습니다. 하나라도 지면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool bakeDevelopmentShaders() = 0;
         /** @brief @p cookedDir 의 @p listFormat 셰이더 바이너리가 소스와 맞는지 보고 문제를 오류로 남깁니다(요청은 한 번 모은다). 맞으면 true 입니다. */
         [[nodiscard]] virtual bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) = 0;
         /**

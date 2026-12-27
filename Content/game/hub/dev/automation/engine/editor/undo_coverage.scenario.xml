@@ -15,7 +15,7 @@
   모델 명령(UI 미리보기)으로 되돌리는 패널은 글 왕복이 없어 이 단계가 아니다.
   실행: App -EnableEditor -scenario=dev/game/automation/engine/editor/undo_coverage.scenario.xml -unattended
 -->
-<Scenario name="editor.undo_coverage" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="Immediately" input="exclusive">
+<Scenario name="editor.undo_coverage" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="Immediately" input="exclusive" compilesShaders="true">
 	<Scratch from="dev/editor/automation/engine/editor/material_preview" as="scratch/undocoveragematerial"/>
 	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/undocoveragesequencer"/>
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/undocoveragespriteclip"/>

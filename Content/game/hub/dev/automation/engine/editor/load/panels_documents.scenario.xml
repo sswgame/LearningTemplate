@@ -5,7 +5,7 @@
   tileset_edit 의 맵은 scratch/tilesetedit 의 타일셋을 가리켜 사본 폴더 이름이 정해져 있다.
   실행: ctest -L ^load$ -R editor.load.panels_documents · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_documents.scenario.xml -memory-tracking -unattended
 -->
-<Scenario name="editor.load.panels_documents" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_CameraPresets,Game_EditorPlugin_CharacterEditor">
+<Scenario name="editor.load.panels_documents" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_CameraPresets,Game_EditorPlugin_CharacterEditor" compilesShaders="true">
 	<Scratch from="dev/editor/automation/engine/editor/material_preview" as="scratch/panelsloadmaterial"/>
 	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/panelsloadsequencer"/>
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/panelsloadspriteclip"/>

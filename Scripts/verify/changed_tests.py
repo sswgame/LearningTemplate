@@ -39,7 +39,7 @@ from typing import AbstractSet, Callable, Iterable, Mapping, Sequence
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
 from common.content_layout import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
-from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, flag, make_stage_report_path, make_stage_run_command, option, read_dash, read_json_object,
+from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, expand_response_files, flag, make_stage_report_path, make_stage_run_command, option, read_dash, read_json_object,
                             read_last_result_line, read_result_value, read_stage_report, read_value, replace_value, to_stage_report, without)
 from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
@@ -289,7 +289,7 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
         timeout = int(float(properties.get("TIMEOUT", CTEST_DEFAULT_TIMEOUT_SECONDS)))
         labels = properties.get("LABELS") or ()
         evaluated_by_output = bool(properties.get("PASS_REGULAR_EXPRESSION")) or properties.get("WILL_FAIL") is True
-        list_item.append(CtestItem(test["name"], tuple(test["command"]), properties.get("WORKING_DIRECTORY", ""), timeout,
+        list_item.append(CtestItem(test["name"], tuple(expand_response_files(test["command"])), properties.get("WORKING_DIRECTORY", ""), timeout,
                                    tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output,
                                    int(properties.get("PROCESSORS", 1)), properties.get("RUN_SERIAL") is True))
     return list_item

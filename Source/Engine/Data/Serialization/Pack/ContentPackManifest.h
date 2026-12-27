@@ -3,7 +3,7 @@
  * @brief 콘텐츠 팩 하나의 선언 파일(`<팩 루트>/<팩 이름>.pack.xml`)입니다. 팩이 가진 데이터를 종류(kind)마다 에셋 GUID 로 적고, 읽어도 되는 다른 팩을 의존으로 적는다.
  * @details 런타임이 "이 팩의 아이템 카탈로그" 를 찾을 때 경로 규칙(`<팩>/definitions/<이름>.xml`)으로 자리를 짓지 않고 이 선언을 푼다. 파일을 옮겨도 GUID 는 그대로라 찾기가 바뀌지 않는다.
  *          언리얼 Game Feature 플러그인의 `.uplugin` 과 Primary Asset 규칙, 유니티 Addressables 그룹과 같은 자리다(기억에 의존한 비교). 선언이 없으면 오류이고 경로로 대신 찾지 않는다.
- *          - 항목 `<Data kind owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 한 묶음에서 같은 종류를 팩 공용과 묶음 전용 둘 다 적으면 어느 쪽인지 모호해 오류다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
+ *          - 항목 `<Data kind owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 팩 공용 줄이 있는 종류를 묶음 전용으로도 적으면 그 묶음에서만 전용 줄이 대신한다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
  *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
  *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩이 목록에 있어야 한다.
  *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
@@ -101,7 +101,7 @@ namespace sw
         /**
          * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList::load`)에서 종류 @p kind 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
          * @details 규칙은 `ContentPackList::findKind` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveType` 를 부른다.
-         * @return 목록의 매니페스트가 없거나, 그 종류의 줄이 없거나 모호하거나, GUID 가 색인에 없으면 그 이유입니다.
+         * @return 목록의 매니페스트가 없거나, 그 종류의 줄이 없거나 두 팩이 적었거나, GUID 가 색인에 없으면 그 이유입니다.
          */
         [[nodiscard]] static expected<string> resolveType( string_view packRoot, string_view kind, string_view owner );
 
@@ -183,7 +183,7 @@ namespace sw
 
         /**
          * @brief 목록 전체에서 종류 @p kind 의 줄을 고릅니다.
-         * @details @p owner 가 비지 않았으면 그 묶음 전용 줄을 먼저 보고, 없으면 팩 공용 줄이다. 공용 줄과 소유 줄이 둘 다 있으면 모호해 오류다.
+         * @details @p owner 가 비지 않았으면 그 묶음 전용 줄을 먼저 보고, 없으면 팩 공용 줄이다.
          *          같은 (종류, 소유) 줄을 두 팩이 적어도 오류다(어느 팩 것인지 정할 수 없다). GUID 를 다른 색인으로 푸는 쪽(쿠커)은 이 줄을 받아 `ContentPackManifest::makeEntryID` 를 부른다.
          */
         [[nodiscard]] expected<ContentPackKindMatch> findKind( string_view kind, string_view owner ) const;

@@ -83,6 +83,23 @@ class CookedPacks(Prerequisite):
 
 
 @dataclass(frozen=True)
+class WarmedShaders(Prerequisite):
+    """개발 실행이 쓰는 셰이더 변형을 콘텐츠에서 열거해 네 백엔드의 셰이더 DDC 를 채운다(`-cook-development-shaders`, 언리얼이 에디터 플랫폼의 셰이더를 쿠킹하는 자리).
+    시나리오는 라이브 컴파일하지 않으므로(사용자 결정 2026-12-27) changed 보다 먼저다. 지난 실행의 요청 기록은 굽지 않는다 — 기록에 기대면 캐시를 비운 첫 실행이 진다.
+    build 단계의 갈래(`ShaderWarmJob`)가 굽는다. build 를 건너뛰면 실행기가 changed 앞에서 굽는다."""
+
+    def prepare(self, shell: StageContext) -> None:
+        logs = f"build/{RELEASE.preset}/Testing/Logs"
+        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", flag("cook-shaders", "--"), flag("cook-development-shaders"), flag("unattended"),
+                          option("log-file", f"{logs}/ShaderWarm.log")],
+                         f"{logs}/verify.shaderwarm.log")
+        shell.show_matches(f"{logs}/ShaderWarm.log", r"ShaderCooker\.DevelopmentShader")
+        shell.write_line(f"shader warm exit={code}")
+        if code != 0:
+            raise StageFailedError(f"{RELEASE.preset} shader warm")
+
+
+@dataclass(frozen=True)
 class AppStartup(Prerequisite):
     """지은 Release App 이 모듈 형식 등록을 마치고 주 창을 여는지(`preflight startup-check`). 기동이 멈추면 ctest 의 긴 시한까지 기다리지 않고 여기서 멈춘다
     (ecb5684ab8 교착 · 0fec1ee2bf 등록 멈춤). 배포 확인은 정적 링크라 개발 DLL 의 모듈 적재 길을 보지 않는다."""
@@ -109,6 +126,7 @@ RELEASE = PresetBuild(RELEASE_PRESET)
 SERVER = PresetBuild(WINDOWS_RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
 COOKED_PACKS = CookedPacks()
+WARMED_SHADERS = WarmedShaders()
 APP_STARTUP = AppStartup()
 ASSET_REFERENCES = AssetReferenceLint()
 
@@ -187,6 +205,21 @@ class PackCookJob(Job):
         return True
 
 
+class ShaderWarmJob(Job):
+    """changed 가 쓸 셰이더를 빌드와 겹쳐 굽는다(`WarmedShaders`). 임포트한 머티리얼을 읽으므로 임포트 뒤에 띄운다."""
+
+    name = "shader warm"
+    record = "shaderwarm"
+    provides = (WARMED_SHADERS,)
+
+    def run(self, shell: StageContext) -> bool:
+        try:
+            WARMED_SHADERS.prepare(shell)
+        except StageFailedError:
+            return False
+        return True
+
+
 class CpuFailedTestsJob(Job):
     """진 테스트 이름을 `cpu.<기록>` 칸에 적는 cpu 갈래 — 앞 실행이 진 이름이 있으면 칸마다 그 이름만 제 거르개로 다시 돈다."""
 
@@ -250,36 +283,13 @@ class ExtensionTestsJob(Job):
         return code == 0
 
 
-class ShaderWarmJob(Job):
-    """지난 Release 체인의 셰이더 요청 기록(체인 자식마다 하나 — Test/Integration/Scenario/CMakeLists.txt 의 `-shader-request-log`)만 컴파일해 그 빌드 폴더의 셰이더 DDC 를 네 백엔드 모두 데운다
-    (언리얼 Shader Pipeline Cache 의 미리 컴파일 자리). 셰이더 · 공용 hlsli 를 고친 묶음도 GPU 단계가 캐시 미스 컴파일을 떠안지 않는다(2026-11-19: dx11 empty 체인 19 분 중
-    FXC 559 개 — 캐시가 차면 74 초). 전체 굽기는 5 만 개를 넘어 넣지 않는다."""
-
-    name = "shader warm"
-    record = "shaderwarm"
-    folder = f"build/{RELEASE.preset}/Testing/ShaderRequests"
-
-    def run(self, shell: StageContext) -> bool:
-        logs = f"build/{RELEASE.preset}/Testing/Logs"
-        shell.announce(self.name)
-        if not shell.options.dry_run and not any((shell.root / self.folder).glob("*.shaderrequests")):
-            shell.write_line(f"shader warm: {self.folder} 에 요청 기록이 없다(첫 실행) - 할 일이 없다")
-            return True
-        code = shell.run([f"build/{RELEASE.preset}/Bin/App.exe", flag("cook-shaders", "--"), option("shader-request-dir", self.folder), flag("unattended"),
-                          option("log-file", f"{logs}/ShaderWarm.log")],
-                         f"{logs}/verify.shaderwarm.log")
-        shell.show_matches(f"{logs}/ShaderWarm.log", r"ShaderRequestLog\.(Warmed|NothingToWarm|ReadFailed)")
-        shell.write_line(f"shader warm exit={code}")
-        return code == 0
-
-
 # ------------------------------------------------------------------------------
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ changed 의 팩 굽기 ‖ Debug 빌드(테스트 없음).
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 겹쳐서 셰이더 굽기 ‖ [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ changed 의 팩 굽기 ‖ Debug 빌드(테스트 없음).
     겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
-    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
+    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
@@ -287,7 +297,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShippingBuildJob(), PackCookJob(), DebugBuildJob())
+    steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShaderWarmJob(), ShippingBuildJob(), PackCookJob(), DebugBuildJob())
 
 
 class TidyStage(BackgroundStage):
@@ -321,7 +331,7 @@ class ChangedStage(Stage):
     time_limit = "_preflightChangedSeconds"
     last_start = name
     record = CHANGED_RECORD
-    inputs = (RELEASE, IMPORTED, COOKED_PACKS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다 — 팩도 이 커밋 App 이 구운 것이어야 한다
+    inputs = (RELEASE, IMPORTED, COOKED_PACKS, WARMED_SHADERS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다 — 팩도 이 커밋 App 이 구운 것이어야 한다
     log = f"{LOG_FOLDER}/changed.log"
 
     def run(self, shell: StageContext) -> None:
@@ -341,7 +351,7 @@ class ChangedStage(Stage):
 
 
 class CpuStage(Stage):
-    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.server` · `cpu.extensions` · `cpu.shaderwarm`)을 남기고,
+    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.server` · `cpu.extensions`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다. 하나가 져도 통과한 나머지는 다시 돌지 않는다."""
 
     name = "cpu"
@@ -349,7 +359,7 @@ class CpuStage(Stage):
     last_start = "cpu"
     record = "cpu"
     inputs = (RELEASE, SERVER, IMPORTED)
-    steps = (ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob())
+    steps = (ServerUnitJob(), ExtensionTestsJob())
 
 
 class GpuReleaseStage(Stage):

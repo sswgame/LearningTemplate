@@ -85,10 +85,10 @@ namespace sw::test
         /** @brief 지금까지 연 면 수입니다(같은 파일을 두 번 열지 않는지 본다). */
         uint32 getLoadCount() const { return _loadCount; }
 
-        FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName ) override
+        using IFontRasterizer::loadFace;
+        FontFaceID loadFace( FontFaceBytes source, string_view debugName ) override
         {
-            (void)faceIndex;
-            if ( fileBytes.empty() )
+            if ( source.getBytes().empty() )
                 return kInvalidFontFaceID;
             ++_loadCount;
             const auto       iter = _mapConfigByPath.find( string( debugName ) );

@@ -296,12 +296,12 @@ class VerifyHistoryTest(unittest.TestCase):
     def test_changed_scenario_batches(self) -> None:
         """같은 항목의 시나리오를 한 프로세스로 묶고, 표 · Crash 판정은 시나리오마다 나눈다. 중간에 죽은 자식의 남은 단계는 그 백엔드에서 다시 돈다."""
         item = CtestItem("Scenario.c", ("App.exe", "-scenario=p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", "-scenario-keep-going", "-scenario-backends=all",
-                                        "-scenario-backend-slots=1", "-unattended", "-log-file=L/c.log", "-shader-request-log=S/c.shaderrequests"), "B/Bin", 900)
+                                        "-scenario-backend-slots=1", "-unattended", "-log-file=L/c.log"), "B/Bin", 900)
         changed = [ChangedFile("A", "Content/p/x.scenario.xml")]
         map_scenario = {f"p/{name}.scenario.xml": changed for name in ("c", "a", "b")}
         _, list_pair, _ = make_scenario_runs([item], map_scenario, Path("B"), Path("O"), lambda path: "w", batch_size=2)
         assert [read_value(batch.command, "scenario") for batch in list_pair] == ["p/a.scenario.xml,p/b.scenario.xml", "p/c.scenario.xml"], "체인 순서로 묶는다"
-        assert read_value(list_pair[0].command, "scenario-backend-slots") == "1" and read_value(list_pair[0].command, "shader-request-log") is None, "슬롯은 항목 것 그대로"
+        assert read_value(list_pair[0].command, "scenario-backend-slots") == "1", "슬롯은 항목 것 그대로"
         assert list_pair[0].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS + 300 and list_pair[1].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS
         assert make_stage_report_path(Path("F/report.vk.json"), 1, 3) == Path("F/report.vk.2.json") and make_stage_report_path(Path("F/report.vk.json"), 0, 1) == Path("F/report.vk.json")
 

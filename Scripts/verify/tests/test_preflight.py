@@ -287,13 +287,11 @@ class StageTest(PreflightTest):
         self.assertEqual(shell.list_call, [])
 
     def test_jobs(self) -> None:
-        (self.root / ShaderWarmJob.folder).mkdir(parents=True)
-        (self.root / ShaderWarmJob.folder / "a.shaderrequests").touch()
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist"]),
-            (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
+            (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -cook-development-shaders -unattended "
                                 "-log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"]),
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
@@ -310,11 +308,6 @@ class StageTest(PreflightTest):
                 want_scope = [("cpu",)] if isinstance(job, ServerUnitJob) else []
                 self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을 본다")
                 self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
-
-    def test_shader_warm_without_requests_has_nothing_to_do(self) -> None:
-        shell = self.shell()
-        self.assertTrue(ShaderWarmJob().run(shell))
-        self.assertEqual(shell.list_call, [])
 
     def test_server_job_checks_shipping_only_when_build_record_is_skipped(self) -> None:
         """build 를 --from 이 건너뛰고 기록도 덮지 못했을 때(면제)만 배포를 짓고 띄운다. 기록이 덮었으면 --from 이어도 다시 하지 않는다."""
@@ -730,13 +723,13 @@ class StageTest(PreflightTest):
 class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
-    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "lint assets --all", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
+    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "lint assets --all", "startup-check", "-L import", "--cook-shaders", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "-R ^Pack", "--preset Ninja-Debug"]
     COOK, CHANGED = "-R ^Pack", "verify-history changed"
-    REST = [CHANGED, "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^(load|soak)$", "-L ^load$", "load-budget", "flaky", "tidy"]   # tidy 는 push 를 막는 단계가 모두 끝난 뒤
+    REST = [CHANGED, "Server.exe", "vscode-extension", "-LE ^(load|soak)$", "-L ^load$", "load-budget", "flaky", "tidy"]   # tidy 는 push 를 막는 단계가 모두 끝난 뒤
     AFTER = ["linux-verify all"]
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.packs", "build.debug"]
-    CPU_STEP_RECORDS = ["cpu.server", "cpu.extensions", "cpu.shaderwarm"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shaderwarm", "build.shipping", "build.packs", "build.debug"]
+    CPU_STEP_RECORDS = ["cpu.server", "cpu.extensions"]
 
     def order(self, **options: object) -> list[str]:
         """--dry-run 이 찍는 명령 차례 — 알아볼 낱말로 줄인다."""
@@ -754,14 +747,14 @@ class RunTest(PreflightTest):
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST])
         inputs = ["--preset Ninja-Release", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
         shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
-        self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, self.COOK, *shipping])
+        self.assertEqual(self.order(start="changed", no_linux=True), [*inputs[:2], "--cook-shaders", *inputs[2:], self.COOK, *shipping])   # changed 가 쓸 셰이더 · 팩
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]], "changed 를 건너뛰면 팩도 굽지 않는다")
         load = ["-L ^load$", "load-budget", "flaky"]
         self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "-LE ^(load|soak)$", *load, "tidy"])
         self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *load], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.COOK, self.CHANGED, "-LE ^(load|soak)$", *load])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "--cook-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", *load])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST])
 
     def test_passed_run_records_every_stage(self) -> None:
@@ -780,8 +773,6 @@ class RunTest(PreflightTest):
         root, old, budgets = get_project_root(), "b" * 40, "Scripts/verify/LoadBudgets.json"
         list_record = ["build", "changed", "cpu", "gpu-release", "load", "tidy", *self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]
         only_budget = ["changed", "Server.exe", "vscode-extension", "--cook-shaders", "shipping-check", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Debug"]
-        (self.root / ShaderWarmJob.folder).mkdir(parents=True)
-        (self.root / ShaderWarmJob.folder / "a.shaderrequests").touch()   # 요청 기록이 있어야 shader warm 이 명령을 띄운다
         for list_changed, skips in (((budgets,), True), ((budgets, "Source/a.cpp"), False)):
             with self.subTest(changed=list_changed), mock.patch.object(verify_record, "get_main_working_tree", return_value=root), \
                     mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(list_record, old)), \
@@ -837,7 +828,7 @@ class RunTest(PreflightTest):
         shell = self.shell("vscode-extension", start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 1)
         passed = [record for record in self.CPU_STEP_RECORDS if f"py -3 -m Scripts verify-history pass {record} {SHA}" in shell.list_call]
-        self.assertEqual(passed, ["cpu.server", "cpu.shaderwarm"], "진 하위 일만 기록을 남기지 않는다")
+        self.assertEqual(passed, ["cpu.server"], "진 하위 일만 기록을 남기지 않는다")
         self.assertFalse(any(f"verify-history pass cpu {SHA}" in line for line in shell.list_call))
         shell = self.shell(skipped=passed, start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)

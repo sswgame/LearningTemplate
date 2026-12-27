@@ -464,8 +464,7 @@ namespace sw
                                                              DevToolsArguments::kScenarioBackendSplitOffset._pSpelling,
                                                              DevToolsArguments::kScenarioBackendSlots._pSpelling,
                                                              DevToolsArguments::kScenarioReport._pSpelling,
-                                                             CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ),
-                                                             EngineDevArguments::kShaderRequestLog._pSpelling };
+                                                             CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ) };
         vector<string>               listArgument;
         for ( const string& argument : listOriginalArgument )
         {
@@ -716,8 +715,16 @@ namespace sw
             vector<uint8> listReportRemoved;
             (void)engine::PathRemovalUtil::removePaths( listStaleReport, engine::PathRemovalKind::File, listReportRemoved );
 
+            // 목록은 응답 파일로 준다. 명령줄에 두면 시나리오 수백 개의 목록이 Windows 한도(32,767 글자)를 넘어 자식이 뜨지 않는다. 못 쓰면 자식이 "읽지 못한 응답 파일" 로 끝난다.
+            const AbsolutePath scenarioListPath = Internal::makeChildPath( {}, defaultFolder, backend, ".args" );
+            StringBuilder<>    scenarioListLine;
+            scenarioListLine.appendFormat( "-%#=%#\n", EngineDevArguments::kScenario._pSpelling, scenarioList );
+            const expected<void> written = FileUtil::writeFile( scenarioListPath, scenarioListLine.view() );
+            if ( written.has_value() == false )
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.ScenarioListNotWritten", "[Scenario] per-backend: %#", toString( written.error() ) );
+
             vector<string> listArgument;
-            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioList );
+            StringBuilder<>::emplaceFormatTo( listArgument, "@%#", scenarioListPath.str() );
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#", backend );
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ), pChild->_logPath.str() );
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", DevToolsArguments::kScenarioReport._pSpelling, pChild->_reportPath.str() );
@@ -726,8 +733,6 @@ namespace sw
                 StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
                 StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
             }
-            if ( params._shaderRequestLogPath.empty() == false )
-                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kShaderRequestLog._pSpelling, insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
             for ( string& launchArgument : makeLaunchArguments( scenarioList, scenarioTable, params._listPassThroughArgument ) )
             {

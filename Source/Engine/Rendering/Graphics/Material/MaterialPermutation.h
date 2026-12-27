@@ -109,7 +109,7 @@ namespace sw
 
         /** @brief 거르지 않는 조건(모든 배치를 그린다)이면 true 입니다. */
         [[nodiscard]] bool isEmpty() const { return _requiredDefine.empty() && _excludedDefine.empty(); }
-        /** @brief 이 조건의 패스가 define 목록 @p pListMaterialDefine 의 배치를 그리면 true 입니다. nullptr 은 머티리얼이 없는 배치다(필수 define 이 있으면 빠진다). */
+        /** @brief 이 조건의 패스가 define 목록 @p pListMaterialDefine 의 배치를 그리면 true 입니다. nullptr 은 머티리얼이 없는 배치다(필수 define 이 있으면 빠진다). 후처리 영역 머티리얼은 조건과 상관없이 false 입니다. */
         [[nodiscard]] SW_API bool shouldDraw( const vector<string>* pListMaterialDefine ) const;
         [[nodiscard]] bool        operator==( const MaterialPassFilter& other ) const { return _requiredDefine == other._requiredDefine && _excludedDefine == other._excludedDefine; }
         [[nodiscard]] bool        operator!=( const MaterialPassFilter& other ) const { return ( *this == other ) == false; }

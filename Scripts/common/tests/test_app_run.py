@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.app_run import (MAX_REQUEST_BODY_BYTES, AppArgumentError, flag, make_stage_run_command, option, parse_argument_lines,  # noqa: E402
+from common.app_run import (MAX_REQUEST_BODY_BYTES, AppArgumentError, expand_response_files, flag, make_stage_run_command, option, parse_argument_lines,  # noqa: E402
                             read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_json_object, read_request_body,
                             read_shipping_rejected_arguments, read_stage_report, read_value, replace_value, variable, without)
 from common.key_tables import CookContractConfig  # noqa: E402
@@ -43,6 +43,15 @@ class AppArgumentsTest(unittest.TestCase):
         assert read_dash(unit, 'test') == '--' and read_dash(['Bot', '-test'], 'test') == '-' and read_dash(['App', '--test-source=A/'], 'test') == '-'
         assert read_value(unit, 'test-source') == 'A/' and read_value(unit, 'test-report') is None
         assert replace_value(unit, 'test-source', 'B/', '--') == ['App', '--test', '-log-file=x', '--test-source=B/'], '두 대시 인자도 빼고 끝에 둔다'
+
+    def test_response_file_has_one_argument_per_line(self) -> None:
+        """ctest 의 체인 항목은 시나리오 목록을 `@파일` 로 준다. 펼치지 않으면 체인의 시나리오가 하나도 없는 것으로 읽힌다."""
+        with tempfile.TemporaryDirectory() as folder:
+            args = Path(folder) / 'Scenario.hub.args'
+            args.write_text('-scenario=a,b\r\n\n', encoding='utf-8')
+            command = expand_response_files(['App', '-EnableEditor', f'@{args}', '-unattended'])
+        assert command == ['App', '-EnableEditor', '-scenario=a,b', '-unattended'], command
+        assert read_chain_stages(command) == ['a', 'b']
 
     def test_rhi_backend_arguments_are_read(self) -> None:
         """RHI 백엔드 인자는 `SW_RHI_BACKEND_TABLE` 이 펼친다. 쓰는 구성 · 기본값은 그 #define 에서, 철자는 쿠킹 표에서 온다."""
@@ -72,9 +81,9 @@ class AppArgumentsTest(unittest.TestCase):
         assert read_argument_table()['server-config'] is True and read_argument_table()['check-config'] is False
 
     def test_stage_run_command_is_the_one_drop_list(self) -> None:
-        """체인 명령을 단계 묶음으로 바꾸는 곳은 하나다. 나누기 · 나누기 위치 · 셰이더 요청 기록 · 보고 · 로그를 모두 빼고 새로 준다."""
+        """체인 명령을 단계 묶음으로 바꾸는 곳은 하나다. 나누기 · 나누기 위치 · 보고 · 로그를 모두 빼고 새로 준다."""
         chain = ['App', '-EnableEditor', '-scenario=a,b,c', '-scenario-keep-going', '-scenario-backends=all', '-scenario-backend-split=all', '-scenario-backend-split-offset=1',
-                 '-shader-request-log=S/c.shaderrequests', '-log-file=L/c.log', '-scenario-report=R/old.json', '-unattended']
+                 '-log-file=L/c.log', '-scenario-report=R/old.json', '-unattended']
         command = make_stage_run_command(chain, ['b'], 'vk', report='R/r.json', log_file='L/b.log')
         assert command == ['App', '-EnableEditor', '-unattended', '-scenario=b', '-scenario-keep-going', '-scenario-backends=vk', '-scenario-report=R/r.json', '-log-file=L/b.log'], command
         split = make_stage_run_command(chain, ['a'], None, keep_split=True)
@@ -83,7 +92,7 @@ class AppArgumentsTest(unittest.TestCase):
             make_stage_run_command(chain, ['a'], 'vk', keep_split=True)
         every_backend = make_stage_run_command(chain, ['a', 'c'], None)
         assert read_value(every_backend, 'scenario-backends') == 'all' and every_backend.count('-scenario-backends=all') == 1, '백엔드를 주지 않으면 체인의 백엔드 목록 그대로'
-        assert read_value(every_backend, 'scenario-backend-split-offset') is None and read_value(every_backend, 'shader-request-log') is None, every_backend
+        assert read_value(every_backend, 'scenario-backend-split-offset') is None, every_backend
         assert read_value(every_backend, 'log-file') is None and read_value(every_backend, 'scenario') == 'a,c', every_backend
 
 

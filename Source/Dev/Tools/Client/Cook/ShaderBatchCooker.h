@@ -123,6 +123,13 @@ namespace sw
         [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
                                                       PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem );
 
+        /**
+         * @brief 개발 실행이 쓰는 셰이더(`ShaderRequestUse::Development`)를 이 플랫폼의 모든 검증 백엔드로 셰이더 DDC 에 굽습니다. 하나라도 지면 오류를 남기고 false 입니다.
+         * @details 팩 쿠킹은 배포 형식 하나만 구워 나머지 백엔드는 굽는 곳이 없다. 실행은 캐시 미스를 컴파일하지 않고 엔진 패스가 없으면 멈추므로 시나리오 앞에서 굽는다.
+         *          요청마다의 기록에 적는다. 소스마다의 기록은 팩 쿠킹이 통째로 쓰는 것이라 함께 돌 때 덮지 않게 한다.
+         */
+        [[nodiscard]] static bool bakeDevelopmentShaders();
+
         /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
         static void collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain );
         /**

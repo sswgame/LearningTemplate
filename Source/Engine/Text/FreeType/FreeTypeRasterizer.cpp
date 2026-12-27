@@ -158,14 +158,14 @@ namespace sw
             }
         }
 
-        FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName ) override
+        FontFaceID loadFace( FontFaceBytes source, string_view debugName ) override
         {
             FaceEntry entry{};
-            entry._source._bytes       = std::move( fileBytes );
-            entry._source._faceIndex   = faceIndex;
-            const vector<uint8>& bytes = entry._source._bytes;
-            FT_Face              pFace = nullptr;
-            const FT_Error       error = FT_New_Memory_Face( _pLibrary, bytes.data(), static_cast<FT_Long>( bytes.size() ), static_cast<FT_Long>( faceIndex ), &pFace );
+            entry._source                     = std::move( source );
+            const uint32            faceIndex = entry._source._faceIndex;
+            const span<const uint8> bytes     = entry._source.getBytes();
+            FT_Face                 pFace     = nullptr;
+            const FT_Error          error     = FT_New_Memory_Face( _pLibrary, bytes.data(), static_cast<FT_Long>( bytes.size() ), static_cast<FT_Long>( faceIndex ), &pFace );
             if ( error != 0 || pFace == nullptr )
             {
                 SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedOpenFontFace", "[Text] Failed to open font face '%#' (index %#, FreeType error %#)", debugName, faceIndex, static_cast<int32>( error ) );

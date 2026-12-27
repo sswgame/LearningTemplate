@@ -17,7 +17,7 @@
 	<BeginLoadWindow/>
 	<DevCommand line="minigame.enter areasurvival"/>
 	<WaitUntil watch="Minigame.Active" is="areasurvival" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_areasurvival.json"/>
@@ -27,7 +27,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter beasthunt"/>
 	<WaitUntil watch="Minigame.Active" is="beasthunt" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_beasthunt.json"/>
@@ -37,7 +37,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter emberkeep"/>
 	<WaitUntil watch="Minigame.Active" is="emberkeep" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_emberkeep.json"/>
@@ -47,7 +47,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter kitdemo_actioncombat"/>
 	<WaitUntil watch="Minigame.Active" is="kitdemo_actioncombat" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_kitdemo_actioncombat.json"/>
@@ -57,7 +57,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter kitdemo_actionplatformer"/>
 	<WaitUntil watch="Minigame.Active" is="kitdemo_actionplatformer" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_kitdemo_actionplatformer.json"/>
@@ -67,7 +67,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter metroidvania"/>
 	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_metroidvania.json"/>
@@ -77,7 +77,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter nightswarm"/>
 	<WaitUntil watch="Minigame.Active" is="nightswarm" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_nightswarm.json"/>
@@ -87,7 +87,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter ruintrial"/>
 	<WaitUntil watch="Minigame.Active" is="ruintrial" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_ruintrial.json"/>
@@ -97,7 +97,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter seavoyage"/>
 	<WaitUntil watch="Minigame.Active" is="seavoyage" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_seavoyage.json"/>
@@ -107,7 +107,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter velmora"/>
 	<WaitUntil watch="Minigame.Active" is="velmora" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_velmora.json"/>

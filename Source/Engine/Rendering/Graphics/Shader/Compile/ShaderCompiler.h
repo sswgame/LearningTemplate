@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 #include "Core/Math/BitUtil.h"
@@ -262,7 +263,8 @@ namespace sw
          *          데우기가 이 키를 기록 때의 키와 견줘 의존 입력이 바뀌었는지 본다(`ShaderRequestLog::isStale`). 입력을 풀기 전에 진 결과는 비어 있다.
          */
         CookRecord _record;
-        bool       _bSuccess{ false }; ///< 컴파일 성공 여부
+        bool       _bSuccess{ false };  ///< 컴파일 성공 여부
+        bool       _bNotBaked{ false }; ///< 구워 둔 것이 없어 진 결과다(컴파일러를 부르지 않았다 — `ShaderCompiler::loadCompiled`)
     };
 
     /** @struct ShaderAllowedWarning @brief 컴파일이 받아 주는 경고 하나입니다. */
@@ -314,6 +316,22 @@ namespace sw
         Source,  ///< 소스 · 형식마다 파일 하나(`ShaderSourceRecord`) — 쿠킹이 같은 묶음으로 다시 온다
     };
 
+    /**
+     * @class ShaderCompileKey
+     * @brief 셰이더를 컴파일해도 된다는 증표입니다. 컴파일하는 함수는 모두 이것을 받는다 — 없는 쪽은 `ShaderCompiler::loadCompiled`(구운 것만)밖에 부르지 못한다.
+     * @details 실행 중 캐시 미스가 조용히 컴파일로 이어지지 않게 한다(사용자 결정 2026-12-27). 컴파일하는 자리는 아래 친구뿐이다: 명시한 굽기(`ShaderRequestLog` · 쿠커)와
+     *          사용자가 에디터에서 고친 셰이더(`ShaderCacheSubsystem::findEditCompileKey`). 언리얼 쿠킹 빌드가 컴파일러 없이 라이브러리만 읽는 것을 개발 실행에도 건다.
+     */
+    class ShaderCompileKey final : public PassKey
+    {
+    private:
+        friend class ShaderCacheSubsystem;            // 에디터에서 고친 셰이더
+        friend class ShaderRequestLog;                // 요청 기록 굽기(`--cook-shaders -shader-request-dir`)
+        friend class PassKeyAccess<ShaderCompileKey>; // 쿠커 · 컴파일을 보는 단위 테스트
+
+        explicit ShaderCompileKey() = default;
+    };
+
     /** @brief 묶음 컴파일의 결과 하나를 부른 쪽 값 하나로 바꿉니다 — 요청 번호(목록의 자리)와 결과를 받는다(`ShaderCompiler::compileBatch`). */
     template <typename TValue>
     using ShaderCompileTransform = Delegate<TValue( uint32 requestIndex, const ShaderCompileResult& result )>;
@@ -326,6 +344,12 @@ namespace sw
     {
     public:
         /**
+         * @brief 구워 둔 바이트코드를 셰이더 DDC 에서 읽습니다. 컴파일도 전처리도 하지 않습니다. 없거나 낡았으면 `_bNotBaked` 인 실패이고 오류 글이 굽는 방법을 적습니다.
+         * @details 요청마다의 기록(실행 중 읽기 · 데우기가 쓴 것)을 먼저 보고, 없으면 소스마다의 기록(쿠킹이 쓴 것)을 본 뒤 요청 기록으로 적어 둔다 — 다음 실행은 큰 소스 기록을 읽지 않는다.
+         * @param session 한동안 같은 파일을 보는 요청들의 표(공급자가 든다)
+         */
+        [[nodiscard]] static ShaderCompileResult loadCompiled( const ShaderCompileDesc& desc, ShaderCompileSession& session );
+        /**
          * @brief HLSL 셰이더를 컴파일합니다. 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷 — 구성이 함께 쓰는 셰이더 디스크 캐시는 이것 하나다)에 맞으면 컴파일하지 않습니다.
          * @param desc 컴파일 디스크립터. `_enginePolicy` 가 없으면 컴파일하지 않고 실패를 돌려준다(엔진 설정을 이 스레드에서 읽지 않는다).
          * @return 컴파일 결과(성공 여부와 바이트코드)
@@ -335,7 +359,7 @@ namespace sw
          * @param pSession 한동안 같은 파일을 보는 요청들의 표(실행 중 컴파일 공급자가 든다). 있으면 DDC 적중을 그 표로 먼저 보고(소스 풀기 · 입력 해시를 요청마다 되풀이하지 않는다),
          *        빗나가면 표 없이 디스크를 새로 보고 컴파일한다. nullptr 이면 늘 디스크를 본다
          */
-        static ShaderCompileResult compileHLSL( const ShaderCompileDesc& desc, ShaderCompileClaims* pClaims = nullptr, ShaderCompileSession* pSession = nullptr );
+        static ShaderCompileResult compileHLSL( const ShaderCompileKey& key, const ShaderCompileDesc& desc, ShaderCompileClaims* pClaims = nullptr, ShaderCompileSession* pSession = nullptr );
         /**
          * @brief 요청 묶음을 병렬로 컴파일하고 결과를 요청 차례대로 돌려줍니다(핫 리로드 · 테스트).
          * @details 요청마다 DDC 를 보고, 없는 것만 한 번 전처리해 닿는 글이 서로 다른 것만 하나씩 컴파일한다 — 글이 같은 변형은 그 결과를 함께 받는다(지면 같은 오류를 받는다).
@@ -344,7 +368,7 @@ namespace sw
          *          언리얼 `FShaderCompilingManager` 의 작업 묶음 · 중복 작업 합치기(`FShaderJobCache`) 자리다.
          * @param recordScope 기록을 요청마다 쓸지 소스마다 한 번 쓸지
          */
-        [[nodiscard]] static vector<ShaderCompileResult> compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope );
+        [[nodiscard]] static vector<ShaderCompileResult> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope );
 
         /**
          * @brief 위와 같이 컴파일하되 결과마다 @p transform 이 돌려준 값만 요청 차례의 칸에 남깁니다 — 바이트코드를 모두 쥐지 않고 결과마다 일을 하는 묶음(쿠킹 · 데우기)이 쓴다.
@@ -352,7 +376,7 @@ namespace sw
          *          쿠킹 묶음은 변형이 만 단위라(엔진 DX12 약 2 만) 결과를 모두 모으면 바이트코드가 묶음 끝까지 메모리에 남는다.
          */
         template <typename TValue>
-        [[nodiscard]] static vector<TValue> compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform );
+        [[nodiscard]] static vector<TValue> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform );
 
         /**
          * @brief 엔진이 모든 컴파일에 넣는 define(구조 버퍼 번호 칸 `SW_ENGINE_BUFFER_INDEX_<선언 이름>=<선언 이름>Index`, 머티리얼 채움 칸 앞말 `SW_MATERIAL_PADDING_FIELD`, 렌더 정책 `SW_TAA_*` · `SW_PROBE_*` · `SW_AUTO_EXPOSURE_*`)을 @p inoutList 뒤에 더합니다.
@@ -421,7 +445,7 @@ namespace sw
     };
 
     template <typename TValue>
-    vector<TValue> ShaderCompiler::compileBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform )
+    vector<TValue> ShaderCompiler::compileBatch( const ShaderCompileKey& /*key*/, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform )
     {
         static_assert( std::is_same_v<TValue, bool> == false, "vector<bool> packs bits - workers would write the same byte; return uint8" );
         vector<TValue>         listValue( listDesc.size() );
