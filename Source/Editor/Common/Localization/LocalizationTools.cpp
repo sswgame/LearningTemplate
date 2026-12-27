@@ -155,7 +155,7 @@ namespace sw
             }
 
             /**
-             * @brief @p root 가 카탈로그 루트(쿠킹 루트 표 `data_catalog_references.xml` 의 `<Cooked root>` — `XMLCatalog` 의 새 루트는 그 줄이 없으면 첫 읽기가 알린다)면 규칙 없는 글 후보를 경고로 남깁니다.
+             * @brief @p root 가 카탈로그 루트(쿠킹 루트 `DataCatalogReferenceRules::isCookedRoot` — `XMLCatalog` 의 루트는 선언에서 저절로 든다)면 규칙 없는 글 후보를 경고로 남깁니다.
              * @details 경고는 확인 모드(`--check-text`)를 지게 한다 — 새 카탈로그의 화면 글에 규칙 줄을 더하거나 `NotText` 로 적어야 통과한다. 후보가 없는 파일은 표를 읽지 않는다.
              */
             static void reportMissingRuleText( const LocalizationProject& project, const XMLNode& root, TextGatherer& gatherer, string_view origin )

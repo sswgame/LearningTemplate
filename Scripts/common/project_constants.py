@@ -128,6 +128,9 @@ REFLECTION_MACRO_LINE_PATTERN = "^[ \t]*(REFLECT\\(|ENUM\\(|REFLECT_CONTAINER\\(
 FLAG_ENUM_LINE_PATTERN = "ENUM[ \t]*\\([^)\n]*Flags"
 # X11 헤더를 끌어오는 소스 — Linux 유니티 묶음에서 뺀다(X11 매크로가 묶인 다른 파일을 깨뜨린다).
 X11_INCLUDE_LINE_PATTERN = "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Base/X11Headers\\.h)"
+# `XMLCatalog` 프레임의 루트 선언(`static constexpr const utf8* kXMLRootName = "…";`) — configure 가 이 줄의 루트 이름을 팩 쿠커의 이진 쿠킹 루트 표
+# (sw/config/XMLCatalogRoots.gen.h, `generators/source_scan.py`)로 굽는다. 카탈로그를 더할 때 표에 줄을 적지 않는다. 이름은 `common.cpp_text.read_xml_catalog_roots` 가 읽는다.
+XML_CATALOG_ROOT_LINE_PATTERN = "^[ \t]*static constexpr const utf8[*][ \t]+kXMLRootName[ \t]*="
 
 TARGET_GAME_MODULE = "SWGame"
 TARGET_EDITOR_MODULE = "EditorModule"

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
+from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN, XML_CATALOG_ROOT_LINE_PATTERN
 from common.project_paths import CODE_ROOTS
 
 
@@ -108,6 +108,16 @@ REFLECTION_MACRO_LINE = re.compile(REFLECTION_MACRO_LINE_PATTERN, re.M)
 def is_reflection_input(relative: str, text: str) -> bool:
     """리플렉션 생성 단계의 입력(헤더 · .cpp)이면 True — CMake 훑기(`sw_filter_files_with_line`)와 같은 판정이다(`project_constants` 의 확장자 · 줄 머리 매크로)."""
     return relative.endswith(REFLECTION_INPUT_EXTENSIONS) and REFLECTION_MACRO_LINE.search(text) is not None
+
+
+XML_CATALOG_ROOT_LINE = re.compile(XML_CATALOG_ROOT_LINE_PATTERN, re.M)
+XML_CATALOG_ROOT_NAME = re.compile(XML_CATALOG_ROOT_LINE_PATTERN + r'[ \t]*"(\w+)"[ \t]*;', re.M)
+
+
+def read_xml_catalog_roots(text: str) -> list[str] | None:
+    """C++ 글이 선언한 `XMLCatalog` 루트 이름들(선언 순). 선언 줄이 있는데 이름을 읽지 못한 줄이 있으면 None 이다 — 읽은 것만 돌려주면 그 카탈로그만 조용히 빠진다."""
+    list_name = XML_CATALOG_ROOT_NAME.findall(text)
+    return list_name if len(list_name) == len(XML_CATALOG_ROOT_LINE.findall(text)) else None
 
 
 #: 개발 등록 줄의 종류(`DevRegistration.kind`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.

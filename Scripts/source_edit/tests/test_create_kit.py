@@ -68,6 +68,8 @@ class NewKitTest(unittest.TestCase):
         added = add_reference_rows(table, "ZzFishing")
         self.assertIn('<CatalogKey tag="ZzFishingDef" catalog="ZzFishingCatalog" entry="Entry"/>', added)
         self.assertIn('<Field owner="ZzFishingComponent" field="_entry" tag="ZzFishingDef"/>', added)
+        self.assertNotIn('<Cooked root="ZzFishingCatalog"', added)   # 프레임 루트는 선언에서 구워진다 — 표에 다시 적으면 겹친 줄이라 표가 읽히지 않는다
+        self.assertIn('static constexpr const utf8* kXMLRootName = "ZzFishingCatalog";', self._files["ZzFishingCatalog.h"])
         self.assertEqual(add_reference_rows(added, "ZzFishing"), added)
         with self.assertRaises(RuntimeError):
             add_reference_rows("<Other/>", "ZzFishing")

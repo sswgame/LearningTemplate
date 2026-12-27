@@ -26,7 +26,7 @@ from assets.asset_guid import (
     read_output_ids, read_worktree_texts,
 )
 from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts, ContentLayout, find_layout_of, list_content_layouts, load_content_layout
-from common.cpp_text import get_line_of
+from common.cpp_text import get_line_of, read_xml_catalog_roots
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, GAME_NAME
 from assets.pack_manifest import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
@@ -257,11 +257,26 @@ AUTOMATION_FOLDER = "automation"   # 시나리오 접미사의 형식 폴더 —
 CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
 
 
+DEFAULT_FORMAT_FOLDER_KEY = "_defaultFormatFolder"   # 표에 줄이 없는 이중 접미사의 자리(`definitions`)
+
+
+def _collect_format_folders(table: Mapping[str, Any]) -> set[str]:
+    """형식 폴더 이름 — 접미사 줄의 폴더, 줄이 없는 이중 접미사의 기본 자리, 접미사 줄이 없는 폴더, 임포트 폴더."""
+    return {*table["_formatFolders"].values(), table[DEFAULT_FORMAT_FOLDER_KEY], *table["_folders"], *table["_importFolders"]}
+
+
+def _find_default_row_problems(table: Mapping[str, Any]) -> list[str]:
+    """기본 자리를 다시 적은 접미사 줄 — 새 데이터 종류마다 표에 줄을 더하던 꼴로 돌아가지 않게 막는다."""
+    return [f"{CONTENT_FOLDERS_FILE}: _formatFolders 의 '{suffix}' 줄은 기본 자리({folder}, {DEFAULT_FORMAT_FOLDER_KEY})와 같다 — 줄을 지운다"
+            for suffix, folder in table["_formatFolders"].items() if folder == table[DEFAULT_FORMAT_FOLDER_KEY]]
+
+
 def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tuple[ContentLayout, ...] = (LAYOUT,)) -> str | None:
     """
     콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인 폴더>/<종류 폴더>/<형식 폴더>/…`. 도메인 폴더의 첫 층은 종류 폴더뿐이다(도메인 폴더 하나가 서브모듈이 될 수 있게).
     미니게임 이름은 형식 폴더 뒤 상대 경로에 든다. 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
-    이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다. 게임 폴더는 @p list_layout 의 게임마다 하나이고 모든 게임 · DLC 뿌리가 같은 표를 따른다.
+    이중 접미사가 표에 없으면 기본 자리(`_defaultFormatFolder`)다 — 새 접미사가 여러 폴더에 흩어지지 않고, 데이터 종류를 더할 때 표를 고치지 않는다
+    (종류는 팩 매니페스트의 `<Data kind>` 가 선언하고 `packManifest` 갈래가 접미사와 맞춘다). 게임 폴더는 @p list_layout 의 게임마다 하나이고 모든 게임 · DLC 뿌리가 같은 표를 따른다.
     """
     if path.endswith(META_EXTENSION):
         return None
@@ -276,7 +291,7 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     if len(rest) < 2:
         return None   # 도메인 뿌리 파일(credits.md · *.pack.xml)은 형식 폴더 밖이다
     map_format: Mapping[str, str] = table["_formatFolders"]
-    set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
+    set_folder = set(table["_rawFolders"]) if is_raw else {*_collect_format_folders(table), *table["_exemptFolders"]}
     folder = rest[0]
     if folder not in set_folder:
         return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {parts.domain} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
@@ -291,8 +306,10 @@ def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tu
     if suffix:
         return None if map_format[suffix] == folder else f"{path}: '{suffix}' 는 {map_format[suffix]}/ 에 둔다(지금 {folder}/)"
     parts = name.split(".")
-    if len(parts) >= 3 and name.endswith(CHECKED_DOUBLE_EXTENSIONS):
-        return f"{path}: 접미사 '.{'.'.join(parts[-2:])}' 가 {CONTENT_FOLDERS_FILE} 의 _formatFolders 에 없다 — 형식 폴더와 함께 한 줄 더한다"
+    default_folder = table[DEFAULT_FORMAT_FOLDER_KEY]
+    if len(parts) >= 3 and name.endswith(CHECKED_DOUBLE_EXTENSIONS) and folder != default_folder:
+        return (f"{path}: 접미사 '.{'.'.join(parts[-2:])}' 는 {CONTENT_FOLDERS_FILE} 의 _formatFolders 에 줄이 없어 {default_folder}/ 에 둔다(지금 {folder}/) — "
+                f"다른 형식 폴더에 둘 형식이면 그 폴더와 함께 한 줄 더한다")
     return None
 
 
@@ -328,22 +345,26 @@ class PlacementPart(RulePart):
         # 기준선 밖의 새 자리는 자리 문제를, 옮겨서 규칙 안에 든 옛 자리는 기준선 낮추기를 낸다.
         list_problem = [map_problem[path] if count > limit else Baseline.describe_lowered(path, kind, limit, count, self.id)
                         for path, kind, limit, count in list_change]
+        if scope.whole_repo or scope.touches((CONTENT_FOLDERS_FILE,)):
+            list_problem += _find_default_row_problems(read_table(self.root, CONTENT_FOLDERS_FILE))
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file)) + _find_game_list_problems(scope.list_file)
         return list_problem
 
     def self_check(self) -> None:
-        table = {"_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
-                 "_folders": {"definitions": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""},
+        table = {"_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"}, DEFAULT_FORMAT_FOLDER_KEY: "definitions",
+                 "_folders": {"sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""},
                  "_rawFolders": {"textures": "", "models": ""}}
+        assert _find_default_row_problems(table) == [] and len(_find_default_row_problems(table | {"_formatFolders": {".raid.xml": "definitions"}})) == 1
         list_pass = ["Content/game/hub/raw/textures/p/a.png", "Content/game/hub/raw/models/p/a.glb", "Content/common/raw/textures/ui/a.png", "Content/engine/resource/input/a.input.xml", "Content/common/resource/credits.md",
                      "Content/game/hub/resource/maps/p/a.scene.xml", "Content/game/hub/resource/definitions/p/a.xml", "Content/game/hub/resource/game.pack.xml", "Content/game/hub/resource/models/p/a.mirrortable.xml",
+                     "Content/common/resource/definitions/a.unknown.xml",   # 줄이 없는 이중 접미사의 기본 자리
                      "Content/game/hub/dev/automation/p/x/a.scene.xml", "Content/engine/dev/automation/engine/a.scenario.xml", "Content/common/dev/maps/a.scene.xml", "Content/engine/dev/engine.pack.xml",
                      "Content/engine/raw/dev/textures/a.png", "Content/game/hub/dlc/winter/resource/maps/a.scene.xml", "Content/game/hub/resource/input/p/a.input.xml", "Content/common/resource/sounds/a.ogg",
                      "Content/game/hub/resource/maps/p/a.scene.xml.meta"]
         assert [path for path in list_pass if _find_placement_problem(path, table)] == [], [_find_placement_problem(path, table) for path in list_pass]
         list_fail = ["Content/common/resource/definitions/a.input.xml", "Content/engine/dev/textures/test/a.sprite.xml", "Content/engine/resource/character/a.xml", "Content/game/hub/resource/p/maps/a.scene.xml", "Content/game/hub/resource/stuff/p/a.xml",
-                     "Content/common/resource/definitions/a.unknown.xml", "Content/game/hub/resource/input/p/a.scene.xml", "Content/game/hub/resource/definitions/dlc_w/a.input.xml", "Content/game/hub/resource/definitions/p/a.settings.xml",
+                     "Content/common/resource/input/a.unknown.xml", "Content/game/hub/resource/input/p/a.scene.xml", "Content/game/hub/resource/definitions/dlc_w/a.input.xml", "Content/game/hub/resource/definitions/p/a.settings.xml",
                      "Content/common/raw/definitions/a.png", "Content/game/hub/raw/maps/p/a.png", "Content/game/hub/resource/textures_raw/p/a.png",
                      "Content/game/hub/resource/automation/p/x/a.scene.xml", "Content/engine/dev/maps/a.input.xml", "Content/engine/dev/stuff/a.xml",
                      "Content/engine/maps/a.scene.xml", "Content/engine/readme.md", "Content/dev/maps/a.scene.xml", "Content/game/resource/maps/a.scene.xml", "Content/game/other/resource/maps/a.scene.xml", "Content/game/hub/dlc/resource/a.xml"]
@@ -496,30 +517,32 @@ class LayerPart(RulePart):
 
 
 CATALOG_TABLE_FILE = "Content/engine/resource/settings/data_catalog_references.xml"
-CATALOG_ROOT = re.compile(r'kXMLRootName\s*=\s*"(\w+)"')
 
 
-def _find_missing_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[str]:
+def _find_repeated_cooked_rows(map_root: Mapping[str, list[str]], table_text: str) -> list[str]:
     set_cooked = set(re.findall(r'<Cooked root="(\w+)"', table_text))
-    return [f"{path}: 카탈로그 루트 <{root}> 에 `<Cooked root>` 줄이 {CATALOG_TABLE_FILE} 에 없다 — 첫 읽기가 XMLCatalog.RootNotCooked 로 실패한다"
-            for path, list_root in map_root.items() for root in list_root if root not in set_cooked]
+    return [f"{CATALOG_TABLE_FILE}: `<Cooked root=\"{root}\"/>` 줄을 지운다 — {path} 의 kXMLRootName 선언을 configure 가 쿠킹 루트로 굽는다(다시 적으면 겹친 줄이라 표가 읽히지 않는다)"
+            for path, list_root in map_root.items() for root in list_root if root in set_cooked]
 
 
 class CookedRootPart(RulePart):
-    """`XMLCatalog` 루트마다 쿠킹 줄이 있는가. 런타임은 그 카탈로그를 처음 읽을 때야 알려서, 읽는 테스트가 없으면 배포까지 남는다."""
+    """`XMLCatalog` 프레임의 루트를 쿠킹 줄로 다시 적었는가. 프레임 루트는 선언(`kXMLRootName`)을 configure 가 엔진에 굽고(`generators/source_scan.py`), 표에 겹쳐 적은 줄은
+    실행해야(표 읽기 오류) 드러난다. shortcut: 헤더의 선언만 본다(.cpp 안에 선언한 프레임은 지금 없다). 생기면 `suffixes` 에 더한다."""
 
     key = "cookedRoot"
     roots = ("Source/",)
     suffixes = (".h",)
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return CATALOG_ROOT.findall(file.text) if "XMLCatalog<" in file.text else []
+        return read_xml_catalog_roots(file.text) or []   # 읽지 못한 선언은 configure 가 멈춘다
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        return _find_missing_cooked_rows(found,read_text(self.root / CATALOG_TABLE_FILE) or "") if found else []
+        return _find_repeated_cooked_rows(found, read_text(self.root / CATALOG_TABLE_FILE) or "") if found else []
 
     def self_check(self) -> None:
-        assert len(_find_missing_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/>')) == 1
+        assert len(_find_repeated_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/><Cooked root="Chart"/>')) == 1
+        assert read_xml_catalog_roots('    static constexpr const utf8* kXMLRootName = "A";\n * static constexpr const utf8* kXMLRootName = "Doc";\n') == ["A"]
+        assert read_xml_catalog_roots("    static constexpr const utf8* kXMLRootName = kOther;\n") is None
 
 
 class StructurePart(RulePart):
@@ -541,7 +564,7 @@ class StructurePart(RulePart):
                                   for problem in _find_structure_problems(map_key.keys(), _collect_minigame_folders(facts.summary.keys(), layout), table, layout)))
 
     def self_check(self) -> None:
-        table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation"}, "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
+        table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation"}, DEFAULT_FORMAT_FOLDER_KEY: "definitions", "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
                  "_layout": {"_mixedFolders": {"automation": ""}, "_packFolders": ["sounds"], "_vendors": ["kenney"], "_testFolders": ["test"], "_retiredFolders": {"imported": "모델마다 둔다"}, "_topics": ["rendering"], "_gameFolders": {"vfx_sheets": ""},
                              "_scenarioGroups": {"engine": "", "testbed": ""}}}
         resource, dev = "Content/game/hub/resource/", "Content/game/hub/dev/"
@@ -610,7 +633,7 @@ def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: A
     게임 · DLC 의 배포 · 원본 뿌리는 형식 폴더 아래 같은 묶음 이름을 쓴다(DLC 는 자기 이름의 묶음도).
     """
     layout = table["_layout"]
-    set_format = {*table["_formatFolders"].values(), *table["_folders"], *table["_importFolders"]}
+    set_format = _collect_format_folders(table)
     list_entry = [(path, parts, parts.relative.split("/")) for path in set_index
                   if not path.endswith(META_EXTENSION) and path.startswith(f"{CONTENT_FOLDER}/") and path + META_EXTENSION in set_index
                   and (asset_id := game_layout.find_asset_id(path)) is not None and (parts := game_layout.split_asset_id(asset_id)) is not None]
