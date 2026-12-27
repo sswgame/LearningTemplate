@@ -19,6 +19,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
@@ -198,7 +199,7 @@ namespace sw
         float32 _modelScale{ 2.0f };
         PROPERTY( Category = "Ride Camera", DisplayName = "Eye Height", Min = 0.0, Units = m )
         float32 _rideEyeHeight{ 1.6f };
-        PROPERTY( Category = "Ride Camera", DisplayName = "Field Of View", Min = 5.7 )
+        PROPERTY( Category = "Ride Camera", DisplayName = "Field Of View", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _rideFieldOfView{ Radians::fromDegrees( 85.0f ) };
         PROPERTY( Category = "Ride Camera", DisplayName = "Far Plane", Min = 1.0, Units = m )
         float32 _rideFarPlane{ 600.0f };
