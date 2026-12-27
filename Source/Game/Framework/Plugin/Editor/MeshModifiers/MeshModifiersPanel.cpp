@@ -546,18 +546,18 @@ namespace sw::editor
     {
         const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
         MeshModifierParamUtil::makeGroupOrder( listDef, _listParamGroup );
-        for ( const string_view group : _listParamGroup )
+        for ( const utf8* const pGroup : _listParamGroup )
         {
             // 구역 없는 매개변수는 머리 없이 맨 위에 둔다(구역을 하나도 선언하지 않은 모디파이어는 예전 모양 그대로다)
-            if ( group.empty() == false )
+            if ( pGroup[0] != '\0' )
             {
-                const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, group.data(), EditorTreeNodeFlags::DefaultOpen } ); // NOLINT(bugprone-suspicious-stringview-data-usage): 구역 이름은 매개변수 정의의 정적 글을 통째로 가리켜 끝이 '\0' 이다
+                const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, pGroup, EditorTreeNodeFlags::DefaultOpen } );
                 if ( section.isOpen() == false )
                     continue;
             }
             for ( uint32 paramIndex = 0; paramIndex < modifier.getParamCount(); ++paramIndex )
             {
-                if ( MeshModifierParamUtil::isInGroup( listDef[paramIndex], group ) )
+                if ( MeshModifierParamUtil::isInGroup( listDef[paramIndex], pGroup ) )
                     drawParam( session, modifier, paramIndex );
             }
         }
