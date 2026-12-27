@@ -186,9 +186,9 @@ namespace sw
                 };
                 VariantReader reader{ part, inoutVariant, source, visualID };
                 if ( part._kind == AppearancePartKind::Skinned )
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ).relayTo( context );
                 else
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
             }
 
             /** @brief 변형 @p variant 가 적은 구간 이름(`<Section>` · `<Material section>`)이 부품 @p part 의 구간인지 봅니다. 없는 구간이면 오류입니다(조용히 아무것도 바꾸지 않게). */
@@ -317,11 +317,11 @@ namespace sw
                 };
                 PartReader reader{ inoutPart, source, visualID };
                 if ( inoutPart._kind == AppearancePartKind::BodyModification )
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrModificationElement, source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrModificationElement, source ).relayTo( context );
                 else if ( inoutPart._kind == AppearancePartKind::Skinned )
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ).relayTo( context );
                 else
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
             }
 
             /** @brief 상태 하나의 자식(`<Place>` · `<HidePart>`)을 읽는 쪽입니다. 부품은 먼저 다 읽었다(`readVisual`). */
@@ -491,7 +491,7 @@ namespace sw
                         Element::of<&StateReader::readHidePart>( "HidePart" ),
                     };
                     StateReader reader{ _visual, state, _source };
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ).relayTo( context );
                     _visual._listState.push_back( state );
                     return true;
                 }
@@ -515,7 +515,7 @@ namespace sw
                         Element::of<&DamageStageReader::readMaterial>( "Material" ),
                     };
                     DamageStageReader reader{ _visual, stage, _source };
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ); // 오류는 모두 context 에 있다
+                    XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ).relayTo( context );
                     _visual._listDamageStage.push_back( stage );
                     return true;
                 }
@@ -552,7 +552,7 @@ namespace sw
                     Element::of<&VisualReader::readBodyVariant>( "ForBody" ),
                 };
                 VisualReader reader{ inoutVisual, source };
-                (void)XMLElementReadResult::readChildrenInTableOrder( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                XMLElementReadResult::readChildrenInTableOrder( reader, node, context, kArrElement, source ).relayTo( context );
                 if ( inoutVisual._defaultState.empty() == false && inoutVisual.findState( inoutVisual._defaultState ) == nullptr )
                     context.addError( "Appearance.DefaultStateUnknown", "%#: visual '%#' default state '%#' is not one of its states", source._path, inoutVisual._id.c_str(), inoutVisual._defaultState.c_str() );
                 if ( inoutVisual._defaultState.empty() && inoutVisual._listState.empty() == false )

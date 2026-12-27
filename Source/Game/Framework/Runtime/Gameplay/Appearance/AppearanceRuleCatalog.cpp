@@ -252,7 +252,7 @@ namespace sw
                     Element::of<&RuleReader::readAction<&readOverrideSocket>>( "OverrideSocket" ),
                 };
                 RuleReader ruleReader{ rule, reader._source };
-                (void)XMLElementReadResult::readChildren( ruleReader, node, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
+                XMLElementReadResult::readChildren( ruleReader, node, context, kArrElement, reader._source ).relayTo( context );
                 if ( rule._listAction.empty() )
                     context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", reader._source._path, rule._id.c_str() );
                 (void)GameDataXML::addUnique( rule, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다

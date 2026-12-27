@@ -6,8 +6,16 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
+    void XMLElementReadResult::relayTo( ValidationContext& context ) const
+    {
+        if ( isClean() == false && context.hasError() == false )
+            context.addError( "Xml.ElementReadFailed", "원소 %# 개를 읽지 못했는데 까닭이 적히지 않았다", _failedCount );
+    }
+
     void XMLElementReadResult::reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node )
     {
         (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "<%#> has unknown element <%#>", parent.getName(), node.getName() );

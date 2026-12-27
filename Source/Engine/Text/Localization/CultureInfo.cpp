@@ -596,7 +596,7 @@ namespace sw
         // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 모르는 이름만 알린다(오류는 context 에 있다).
         static constexpr const utf8* kArrRootAttribute[] = { AssetXMLFormat::kXMLAttributeName };
         (void)root.reportUnknownAttributes( kArrRootAttribute, context );
-        (void)XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
+        XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kArrElement, reader._source ).relayTo( context );
         expected<void> read = context.toExpected();
         if ( read.has_value() == false )
             return read;

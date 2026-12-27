@@ -371,7 +371,7 @@ namespace sw
             Element::of<&Internal::ParseContext::readRule>( Internal::kRuleElement ),
             Element::of<&Internal::ParseContext::expandTypeVariation>( Internal::kVariationElement ),
         };
-        (void)XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement, context._source ); // 오류는 모두 issues 에 있다
+        XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement, context._source ).relayTo( issues );
         if ( issues.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );

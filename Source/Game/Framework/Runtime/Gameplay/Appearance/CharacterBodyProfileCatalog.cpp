@@ -51,7 +51,7 @@ namespace sw
                     Element::of<&WrinkleReader::readSource>( "Source" ),
                 };
                 WrinkleReader reader{ region, source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );                                                         // 오류는 모두 context 에 있다
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
                 (void)GameDataXML::addUnique<&WrinkleRegionDef::_region>( region, node, source, context, inoutProfile._listWrinkle, inoutProfile._id.c_str() ); // 겹친 영역은 오류로 남는다
             }
 
@@ -68,7 +68,7 @@ namespace sw
                     Element::of<&ProfileReader::readFluid>( "Fluid" ),
                 };
                 ProfileReader reader{ inoutProfile, source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
             }
 
             /** @brief 주름 영역의 `<Source>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */

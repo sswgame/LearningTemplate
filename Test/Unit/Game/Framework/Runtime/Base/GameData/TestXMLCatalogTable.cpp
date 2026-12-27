@@ -321,8 +321,9 @@ SW_TEST_CASE( XMLCatalogTableTest, NameErrorsCarryTheElementLine )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext context;
-    (void)XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", kText } ); // 오류는 모두 context 에 있다 — 아래가 그 글을 본다
-    (void)XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", {} } ); // 위와 같다
+    // 이름 오류가 이미 문맥에 있으므로 `relayTo` 는 오류를 더하지 않는다 — 아래가 넷뿐임을 본다
+    XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", kText } ).relayTo( context );
+    XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", {} } ).relayTo( context );
     const vector<ValidationIssue>& listIssue = context.getIssues();
     SW_REQUIRE_EQUAL( size_t( 4 ), listIssue.size() );
     SW_EXPECT_EQUAL( string( "a.xml:4: <Root> has unknown element <Mystery>" ), listIssue[0]._message );
@@ -341,11 +342,29 @@ SW_TEST_CASE( XMLCatalogTableTest, RootReadCarriesTheDocumentLine )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext context( "a.xml" );
-    (void)XMLCatalogLoader::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement ); // 오류는 모두 context 에 있다 — 아래가 그 글을 본다
+    XMLCatalogLoader::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement ).relayTo( context );
     const vector<ValidationIssue>& listIssue = context.getIssues();
     SW_REQUIRE_EQUAL( size_t( 1 ), listIssue.size() );
     SW_EXPECT_EQUAL( 3u, listIssue[0]._line );
     SW_EXPECT_EQUAL( string( "<Root> has unknown element <Mystery>" ), listIssue[0]._message );
+}
+
+/**
+ * @brief [XMLCatalogTableTest] 문맥의 오류로 판정하는 읽기는, 줄 읽기가 까닭 없이 false 를 돌려줘 문맥에 오류가 없으면 `relayTo` 가 오류를 하나 적는다. 틀린 원소가 없으면 적지 않는다
+ */
+SW_TEST_CASE( XMLCatalogTableTest, RelayReportsAFailureTheRowLeftUnreported )
+{
+    XMLDocument                document;
+    const XMLNode              root = XMLCatalogTableTestUtil::parse( document, R"(<Root><Clean><Second/></Clean><Silent><Second bad="1"/></Silent></Root>)" );
+    XMLCatalogTableTestCatalog catalog;
+
+    sw::ValidationContext context( "test" );
+    XMLElementReadResult::readChildren( catalog, root.findChild( "Clean" ), context, XMLCatalogTableTestUtil::kArrElement, XMLSourceText{} ).relayTo( context );
+    SW_EXPECT_FALSE( context.hasError() );
+
+    XMLElementReadResult::readChildren( catalog, root.findChild( "Silent" ), context, XMLCatalogTableTestUtil::kArrElement, XMLSourceText{} ).relayTo( context );
+    SW_EXPECT_TRUE( context.hasError() );
+    SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.ElementReadFailed" ) );
 }
 
 SW_TEST_FILE_END()
