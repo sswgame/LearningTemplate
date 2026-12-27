@@ -126,6 +126,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint32 _number{ 0 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bAutoAssign{ SW_FALSE }; ///< 로그인 뒤 자동 배정이다. 그 사이 플레이어가 고른 채널이 있으면 옮기지 않는다
     };
 
     /** @brief `ListChannels` 의 응답입니다. */

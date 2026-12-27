@@ -385,6 +385,23 @@ namespace sw::editor
             }
         }
 
+        // 이 컴포넌트에 붙은 다른 오브젝트는 컴포넌트가 사라질 때 떨어진다 — 그 부착은 자식 쪽 상태라 자식의 편집으로 먼저 기록한다. 되돌리기는 거꾸로 돌므로
+        // 컴포넌트가 원래 id 로 돌아온 뒤에 자식이 그 id 로 다시 붙는다. 기록하지 않으면 되돌려도 자식이 루트에 남는다.
+        if ( pComp->isSceneComponent() )
+        {
+            const vector<SceneComponent*> listChild = static_cast<SceneComponent*>( pComp )->getChildren(); // 떼면 원래 목록이 줄어든다
+            for ( SceneComponent* const pChild : listChild )
+            {
+                if ( pChild == nullptr || &pChild->getOwner() == pObject )
+                    continue; // 같은 오브젝트의 컴포넌트는 아래 스냅샷이 담는다
+                transaction.modify( &pChild->getOwner(), "Remove Component", [pChild]()
+                {
+                    pChild->detachFromComponent( AttachRule::KeepWorld );
+                    return true;
+                } );
+            }
+        }
+
         // 기록을 남긴다. 기록도 dirty 도 없으면 되돌릴 수 없고, 그대로 다른 씬을 열면 묻지도 않고 사라진다. 삭제 대기 컴포넌트는
         // 스냅샷에 들어가지 않으므로 지우기 전과 후의 스냅샷이 다르다. 그래서 되돌리면 그 컴포넌트가 원래 id 로 돌아온다.
         transaction.modify( pObject, "Remove Component", [pManager, pComp]()

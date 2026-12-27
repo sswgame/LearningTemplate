@@ -111,8 +111,11 @@ namespace sw
                 const bool bPosition = StringUtil::parseFloat( listArgument[3], position._x ) && StringUtil::parseFloat( listArgument[4], position._y ) && StringUtil::parseFloat( listArgument[5], position._z );
                 if ( bCount == false || bPosition == false )
                     return DevCommandFailure::invalidArguments();
+                const expected<string, DevCommandFailure> prefabPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+                if ( prefabPath.has_value() == false )
+                    return DevCommandFailure::make( prefabPath.error() );
                 GameObjectManager* const pManager = game::getSubsystem<SceneSubsystem>().findActiveObjectManager();
-                if ( pManager == nullptr || PickupComponent::spawn( *pManager, listArgument[0], item, position ) == nullptr )
+                if ( pManager == nullptr || PickupComponent::spawn( *pManager, *prefabPath, item, position ) == nullptr )
                     return DevCommandFailure::makeFormat( "could not spawn a pickup of '%#' from '%#'", listArgument[1], listArgument[0] );
                 return DevCommandReply::okFormat( "spawned %# x%#", listArgument[1], item._count );
             }

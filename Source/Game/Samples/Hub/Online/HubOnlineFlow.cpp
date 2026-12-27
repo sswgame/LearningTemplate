@@ -107,7 +107,8 @@ namespace sw
                     if ( entry._bOpen == SW_FALSE || bRoomy == false )
                         continue;
                     ChannelRequest request;
-                    request._number = entry._number;
+                    request._number      = entry._number;
+                    request._bAutoAssign = SW_TRUE; // 목록을 기다리는 사이 플레이어가 고른 채널을 서버가 지킨다
                     (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
                     return;
                 }
