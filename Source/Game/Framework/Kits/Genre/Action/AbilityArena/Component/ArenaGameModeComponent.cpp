@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaProjectileQuery.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/AutoHuntComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -33,7 +34,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
-#include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"

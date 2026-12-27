@@ -14,8 +14,8 @@
 #include "Game/Framework/Client/View/PrefabViewPoolSet.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomVisualSettings.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/Component/ActionCombatGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Action/ActionCombat/Component/RuleHealthViewComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Combat/Health/RuleHealthViewComponent.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

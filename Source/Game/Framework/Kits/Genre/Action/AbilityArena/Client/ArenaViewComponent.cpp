@@ -17,11 +17,11 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitSnapshot.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaProjectileComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
-#include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

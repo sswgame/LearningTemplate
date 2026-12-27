@@ -11,11 +11,11 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaEnemyAIComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 

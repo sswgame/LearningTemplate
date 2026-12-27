@@ -19,7 +19,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
-#include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/GridReachability.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"

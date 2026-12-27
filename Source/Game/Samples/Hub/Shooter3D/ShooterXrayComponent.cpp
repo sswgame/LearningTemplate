@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
+#include "Game/Samples/Hub/Shooter3D/KillcamComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
 namespace sw

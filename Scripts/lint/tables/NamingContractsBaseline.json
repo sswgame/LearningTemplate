@@ -267,7 +267,7 @@
     "Source/Game/Framework/Runtime/Base/GameData/GameCatalog.h": {"failing-require": 1},
     "Source/Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h": {"try-out": 1},
-    "Source/Game/Framework/Runtime/Character/Combat/HitDecalComponent.h": {"try-out": 1},
+    "Source/Game/Samples/Hub/Shooter3D/HitDecalComponent.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h": {"try-out": 2},
     "Source/Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Character/Control/Controller/AIControllerGameActions.cpp": {"try-out": 1},

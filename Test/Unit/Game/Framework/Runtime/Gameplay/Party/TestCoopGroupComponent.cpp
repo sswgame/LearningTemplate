@@ -1,4 +1,4 @@
-// CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 세이브 · 연계 판정 · 편성 메시지(nogpu).
+// CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 세이브 · 편성 메시지(nogpu).
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
@@ -29,7 +29,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Party/LinkAttackTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
@@ -743,21 +742,6 @@ SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
     SW_EXPECT_TRUE( rig._pGroup->join( 3, 300 ) == optional<uint32>( 2u ) );
     SW_EXPECT_TRUE( rig._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
     SW_EXPECT_TRUE( rig._pGroup->join( 5, 100 ) == optional<uint32>( 0u ) );
-}
-
-/** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */
-SW_TEST_CASE( CoopGroupComponentTest, LinkNeedsAnotherAttackerInTime )
-{
-    constexpr uint32  first  = 1;
-    constexpr uint32  second = 2;
-    constexpr uint32  target = 3;
-    LinkAttackTracker tracker;
-    SW_EXPECT_FALSE( tracker.record( target, first ) );
-    SW_EXPECT_FALSE( tracker.record( target, first ) );
-    SW_EXPECT_TRUE( tracker.record( target, second ) );
-    SW_EXPECT_FALSE( tracker.record( target, first ) );
-    tracker.advance( 2.0f, 1.5f );
-    SW_EXPECT_FALSE( tracker.record( target, second ) );
 }
 
 /** @brief [CoopGroupComponentTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 모르는 종류의 요청도 거절한다 */
