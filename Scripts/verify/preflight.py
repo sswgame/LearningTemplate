@@ -50,7 +50,7 @@ from common.git import list_tree_changes, read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import BackgroundStage, PreflightRun, list_start_names
-from verify.stage_context import PreflightParams, StageContext, make_windows_failure
+from verify.stage_context import SHOW_WINDOWS_VARIABLE, PreflightParams, StageContext, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages
 from verify.verify_record import VERIFY_FOLDER, VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
@@ -103,7 +103,7 @@ class PreflightCommand(Command):
         parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · load · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
-        parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
+        parser.add_argument("--show", action="store_true", help="테스트를 하나씩 돌리며 창을 화면에 띄운다(창만 띄우는 것은 Verify.json `_showWindows` — 판정 · 골든은 같다)")
         parser.add_argument("--dry-run", action="store_true", help="돌릴 명령만 차례대로 찍는다")
         list_background = _list_background_stages()
         sub = parser.add_subparsers(dest="mode", metavar=" | ".join(["startup-check", "shipping-check", *(stage.name for stage in list_background)]))
@@ -150,8 +150,9 @@ class PreflightCommand(Command):
         if lock_file is False:
             print(f"다른 묶음 검증이 이 작업 폴더에서 돌고 있다({VERIFY_FOLDER.as_posix()}/lock) — 그것이 끝난 뒤 돌린다")
             return ExitCode.USAGE_ERROR
+        if args.show or read_verify_number("_showWindows", root) != 0:
+            os.environ[SHOW_WINDOWS_VARIABLE] = "1"   # 무인 실행의 창 숨김만 끈다(App 의 `MainWindowSubsystem::shouldRenderOffScreen`)
         if args.show:
-            os.environ["SW_SHOW_WINDOWS"] = "1"   # 무인 실행의 창 숨김만 끈다(App 이 본다)
             ctest_jobs = 1
         sha = read_head_commit(root)
         list_change = list_tree_changes(root)

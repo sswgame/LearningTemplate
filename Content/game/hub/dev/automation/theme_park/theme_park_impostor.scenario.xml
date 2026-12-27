@@ -8,7 +8,8 @@
 	<Launch variable="gv_firstScene" value="guid:d23c8112e4cd8e4e73bdbb3575df4281"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeout="30"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 읽는 동안 게임 시간을 세운다 — `Assets.Pending` 으로 기다리면 읽은 프레임 수만큼 손님이 걸어가 실행마다 사진이 다르다 -->
+	<WaitRenderStable/>
 	<WaitUntil watch="Impostor.ShownCount" atLeast="1" timeoutFrames="300"/>
 	<Expect watch="Impostor.ShownCount" atLeast="1"/>
 	<!-- 소품 흩뿌리기: 공원 둘레(1100 m)에 9 m 간격으로 세운 나무가 플레이 시작에 서 있다 -->
