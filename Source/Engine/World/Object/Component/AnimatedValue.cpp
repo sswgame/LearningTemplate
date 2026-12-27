@@ -183,9 +183,7 @@ namespace sw
                 const uint32 count = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
                 return count <= AnimatedValue::kMaxChannelCount ? count : 0;
             }
-            case ReflectBuiltinLayout::None:
-            case ReflectBuiltinLayout::Int32:
-            case ReflectBuiltinLayout::Ticks:
+            default: // 나머지 모양(성분 규칙 없음 · int32 성분 · 틱)은 섞지 않는다
             {
                 break;
             }
@@ -218,9 +216,7 @@ namespace sw
                 }
                 return;
             }
-            case ReflectBuiltinLayout::None:
-            case ReflectBuiltinLayout::Int32:
-            case ReflectBuiltinLayout::Ticks:
+            default: // 섞지 않는 모양(`findInterpolatedCount` 가 0 을 답한다)
             {
                 return;
             }
@@ -258,9 +254,7 @@ namespace sw
                 }
                 return true;
             }
-            case ReflectBuiltinLayout::None:
-            case ReflectBuiltinLayout::Int32:
-            case ReflectBuiltinLayout::Ticks:
+            default: // 섞지 않는 모양(`findInterpolatedCount` 가 0 을 답한다)
             {
                 break;
             }
