@@ -24,6 +24,7 @@ namespace sw
 
 namespace sw::editor
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-virtual-class-destructor): 정의는 final 이다 — 앞 선언에는 final 이 실리지 않아 검사가 이 줄을 따로 짚는다
     class PairedAnimationEditModel;
 
     /** @brief 역할 하나의 미리보기 오브젝트입니다(역할 인덱스와 같은 순서). */
