@@ -106,12 +106,9 @@ namespace sw
     {
         if ( hasEditor() == false )
             return true;
-        if ( _editorAPI.isPaused != nullptr && _editorAPI.isPaused( _editor ) )
-        {
-            if ( _editorAPI.isPlaying == nullptr || _editorAPI.isPlaying( _editor ) == false )
-                return false;
-        }
-        return true;
+        const bool bPaused            = _editorAPI.isPaused != nullptr && _editorAPI.isPaused( _editor );
+        const bool bPausedOutsidePlay = bPaused && ( _editorAPI.isPlaying == nullptr || _editorAPI.isPlaying( _editor ) == false );
+        return bPausedOutsidePlay == false;
     }
 
     void EditorHostModule::sampleViewTargets()

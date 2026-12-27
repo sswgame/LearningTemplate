@@ -437,10 +437,10 @@ namespace sw
         return true;
     }
 
-    hashed_string SplineRoadBuilder::makeBakedSectionName( uint64 fileID )
+    hashed_string SplineRoadBuilder::makeBakedSectionName( uint64 key )
     {
         StringBuilder<constant::buffer::kMax64> builder;
-        builder.appendFormat( "road%#", fileID );
+        builder.appendFormat( "road%#", key );
         return hashed_string( builder.view() );
     }
 

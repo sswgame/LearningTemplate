@@ -277,9 +277,9 @@ namespace sw
         /** @brief 원소 개수를 반환합니다. */
         size_t getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
         /** @brief 인덱스 위치의 원소 포인터를 반환합니다. */
-        void* getElement( void* pContainer, size_t index ) const override { return &( ( *static_cast<TContainer*>( pContainer ) )[index] ); }
+        void* getElement( void* pContainer, size_t index ) const override { return &( *static_cast<TContainer*>( pContainer ) )[index]; }
         /** @brief 인덱스 위치의 원소 const 포인터를 반환합니다. */
-        const void* getElementConst( const void* pContainer, size_t index ) const override { return &( ( *static_cast<const TContainer*>( pContainer ) )[index] ); }
+        const void* getElementConst( const void* pContainer, size_t index ) const override { return &( *static_cast<const TContainer*>( pContainer ) )[index]; }
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
@@ -326,8 +326,8 @@ namespace sw
     struct RingBufferWrapper final : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<RingBufferWrapper<TContainer>>>
     {
         size_t      getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
-        void*       getElement( void* pContainer, size_t index ) const override { return &( ( *static_cast<TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
-        const void* getElementConst( const void* pContainer, size_t index ) const override { return &( ( *static_cast<const TContainer*>( pContainer ) )[static_cast<uint32>( index )] ); }
+        void*       getElement( void* pContainer, size_t index ) const override { return &( *static_cast<TContainer*>( pContainer ) )[static_cast<uint32>( index )]; }
+        const void* getElementConst( const void* pContainer, size_t index ) const override { return &( *static_cast<const TContainer*>( pContainer ) )[static_cast<uint32>( index )]; }
         void        clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
         /** @brief 기본 원소를 새것 쪽에 넣습니다. 가득 찬 링이면 가장 오래된 값을 덮습니다(인스펙터의 추가 버튼). 용량 0 인 링은 아무 일도 하지 않습니다. */
         void addDefaultElement( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->push( typename TContainer::value_type{} ); }
@@ -452,14 +452,14 @@ namespace sw
         void* getElement( void* pContainer, size_t index ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
-            return &( ( *pContainerTyped )[index] );
+            return &( *pContainerTyped )[index];
         }
 
         /** @brief 인덱스 위치의 원소 const 포인터를 반환합니다. */
         const void* getElementConst( const void* pContainer, size_t index ) const override
         {
             const TContainer* pContainerTyped = static_cast<const TContainer*>( pContainer );
-            return &( ( *pContainerTyped )[index] );
+            return &( *pContainerTyped )[index];
         }
 
         /** @brief 비웁니다. 고정 배열은 크기가 줄지 않으므로 할 일이 없습니다. */

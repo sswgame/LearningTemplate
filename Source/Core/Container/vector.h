@@ -448,7 +448,7 @@ namespace sw
     // ------------------------------------------------------------------------------
 
     template <typename T, typename Allocator>
-    inline constexpr bool vector<T, Allocator>::has_inline_buffer() const
+    constexpr bool vector<T, Allocator>::has_inline_buffer() const
     {
         return has_inline_allocator<Allocator>::value;
     }

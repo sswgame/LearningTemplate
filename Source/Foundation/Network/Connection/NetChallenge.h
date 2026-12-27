@@ -47,7 +47,7 @@ namespace sw
         static int64 computeTimeStep( MonotonicNanoseconds now );
 
     private:
-        uint64 makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 window ) const;
+        uint64 makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 timeStep ) const;
 
     private:
         SipHashKey _saltKey;   ///< 솔트 PRF 의 비밀 키. 솔트는 (키, 순번) 의 SipHash 라 받은 솔트에서 다음 솔트를 맞힐 수 없다

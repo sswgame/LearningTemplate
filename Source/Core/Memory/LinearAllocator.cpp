@@ -54,11 +54,9 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _mutex };
                 const size_t      recheckIndex = _currentBlockIndex.load( std::memory_order_relaxed );
-                if ( recheckIndex >= kMaxBlockCount || _arrBlock[recheckIndex].load( std::memory_order_relaxed ) == nullptr )
-                {
-                    if ( allocateNewBlock( size + alignment ) == false )
-                        return nullptr;
-                }
+                const bool        bNeedsBlock  = recheckIndex >= kMaxBlockCount || _arrBlock[recheckIndex].load( std::memory_order_relaxed ) == nullptr;
+                if ( bNeedsBlock && allocateNewBlock( size + alignment ) == false )
+                    return nullptr;
                 continue;
             }
 
@@ -84,14 +82,10 @@ namespace sw
             // 채로 남아 있다. 여기서 곧바로 새 블록을 잡으면 그 빈 블록들은 다음 clear() 까지 놀고, reset 할 때마다 표가 한 칸씩
             // 늘면서 블록 용량은 두 배로 커진다(EventDispatcherSubsystem 는 프레임마다 reset 하므로, 거기서 프레임마다 메모리가 불어난다).
             ScopedLock<mutex> lock{ _mutex };
-            if ( _currentBlockIndex.load( std::memory_order_acquire ) == blockIndex )
-            {
-                if ( advanceToHeldBlock( blockIndex, size + alignment ) == false )
-                {
-                    if ( allocateNewBlock( size + alignment ) == false )
-                        return nullptr;
-                }
-            }
+            const bool        bStillCurrent  = _currentBlockIndex.load( std::memory_order_acquire ) == blockIndex;
+            const bool        bNeedsNewBlock = bStillCurrent && advanceToHeldBlock( blockIndex, size + alignment ) == false;
+            if ( bNeedsNewBlock && allocateNewBlock( size + alignment ) == false )
+                return nullptr;
         }
     }
 

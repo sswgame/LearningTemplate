@@ -41,7 +41,7 @@ namespace sw
                     if ( ( _listHeld[index]._key == key ) == false )
                         continue;
                     outRequest = std::move( _listHeld[index] );
-                    VectorUtil::removeAt( _listHeld, static_cast<size_t>( index ) );
+                    VectorUtil::removeAt( _listHeld, index );
                     return true;
                 }
                 return false;

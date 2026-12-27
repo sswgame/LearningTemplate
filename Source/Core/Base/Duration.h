@@ -67,21 +67,21 @@ namespace sw
         }
 
         /**
-         * @brief 한 단위가 @p unitNanoseconds 나노초인 수 @p value 의 길이입니다. 바깥 데이터(설정 · 글 · 와이어 · 명령줄)의 수를 길이로 바꾸는 경계는 모두 이것을 쓴다.
+         * @brief 한 단위가 @p nanosecondsPerUnit 나노초인 수 @p value 의 길이입니다. 바깥 데이터(설정 · 글 · 와이어 · 명령줄)의 수를 길이로 바꾸는 경계는 모두 이것을 쓴다.
          * @details `fromSeconds` 같은 단위 생성은 코드 안 상수용이라 값을 거절하지 않는다(정수 곱은 int64 를 넘으면 감기고, 실수는 끝값으로 묶인다). 정수는 나눗셈으로 정확히 보고, 실수는 곱을 견준다.
          *          단위는 부르는 쪽이 적는다. 리플렉션 칸은 `PROPERTY( Units = … )` 로 선언한 단위다(`PropertyInfo::getDurationKeyUnit`). 키 이름에서 단위를 짐작하지 않는다.
          * @return 단위가 0 이하이거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 부르는 쪽이 오류로 멈춘다.
          */
         template <typename TNumber>
-        [[nodiscard]] static constexpr bool fromKeyUnit( TNumber value, int64 unitNanoseconds, Duration& outDuration ) noexcept
+        [[nodiscard]] static constexpr bool fromKeyUnit( TNumber value, int64 nanosecondsPerUnit, Duration& outDuration ) noexcept
         {
-            if ( unitNanoseconds <= 0 )
+            if ( nanosecondsPerUnit <= 0 )
                 return false;
             bool bInRange = false;
             if constexpr ( std::is_integral_v<TNumber> )
             {
                 constexpr int64 kMaxNanoseconds = static_cast<int64>( ~uint64{ 0 } >> 1 );
-                const int64     maxUnits        = kMaxNanoseconds / unitNanoseconds;
+                const int64     maxUnits        = kMaxNanoseconds / nanosecondsPerUnit;
                 if constexpr ( std::is_signed_v<TNumber> )
                     bInRange = static_cast<int64>( value ) <= maxUnits && static_cast<int64>( value ) >= -maxUnits;
                 else
@@ -89,16 +89,16 @@ namespace sw
             }
             else
             {
-                bInRange = isFloatNanosecondsInRange( static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds ) );
+                bInRange = isFloatNanosecondsInRange( static_cast<float64>( value ) * static_cast<float64>( nanosecondsPerUnit ) );
             }
             if ( bInRange == false )
                 return false;
-            outDuration = fromUnits( value, unitNanoseconds );
+            outDuration = fromUnits( value, nanosecondsPerUnit );
             return true;
         }
 
-        /** @brief 이 길이를 한 단위가 @p unitNanoseconds 나노초인 수로 셉니다. `fromKeyUnit` 의 짝이고 단위는 0 보다 커야 한다. */
-        [[nodiscard]] constexpr float64 toKeyUnit( int64 unitNanoseconds ) const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( unitNanoseconds ); }
+        /** @brief 이 길이를 한 단위가 @p nanosecondsPerUnit 나노초인 수로 셉니다. `fromKeyUnit` 의 짝이고 단위는 0 보다 커야 한다. */
+        [[nodiscard]] constexpr float64 toKeyUnit( int64 nanosecondsPerUnit ) const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( nanosecondsPerUnit ); }
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
@@ -178,23 +178,23 @@ namespace sw
         }
 
         /**
-         * @brief @p value 단위(한 단위가 @p unitNanoseconds 나노초)의 길이입니다. 정수는 곱하기만 하고 실수는 반올림한다.
+         * @brief @p value 단위(한 단위가 @p nanosecondsPerUnit 나노초)의 길이입니다. 정수는 곱하기만 하고 실수는 반올림한다.
          * @details 버리면 0.3 초가 299999999 ns 가 되고(0.3 * 1e9 의 float64 값이 그 아래다) 0.5 ms 를 정수로 받으면 0 이 된다.
          *          범위 밖 실수는 int64 끝값 가까이로 묶고 NaN 은 0 이다. 그대로 바꾸면 미정의 변환인데, 콘솔 변수(`gv_uiTooltipDelay` …)를 이 길로 바꾸는 자리가 여럿이었다.
          *          값을 거절해야 하는 바깥 글은 `fromKeyUnit` 을 쓴다.
          */
         template <typename TNumber>
-        static constexpr Duration fromUnits( TNumber value, int64 unitNanoseconds ) noexcept
+        static constexpr Duration fromUnits( TNumber value, int64 nanosecondsPerUnit ) noexcept
         {
             static_assert( std::is_arithmetic_v<TNumber> && std::is_same_v<TNumber, bool> == false, "a duration is made from a number" );
             if constexpr ( std::is_integral_v<TNumber> )
             {
-                return Duration{ static_cast<int64>( value ) * unitNanoseconds };
+                return Duration{ static_cast<int64>( value ) * nanosecondsPerUnit };
             }
             else
             {
                 constexpr int64 kLimit      = static_cast<int64>( kFloatNanosecondLimit );
-                const float64   nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                const float64   nanoseconds = static_cast<float64>( value ) * static_cast<float64>( nanosecondsPerUnit );
                 if ( isFloatNanosecondsInRange( nanoseconds ) == false ) // NaN 은 0 이다
                     return Duration{ nanoseconds >= kFloatNanosecondLimit ? kLimit : ( nanoseconds <= -kFloatNanosecondLimit ? -kLimit : 0 ) };
                 return Duration{ static_cast<int64>( nanoseconds >= 0.0 ? nanoseconds + 0.5 : nanoseconds - 0.5 ) };

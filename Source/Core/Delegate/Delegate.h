@@ -213,7 +213,7 @@ namespace sw
             newDelegate._stubFunc = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
             {
                 const Lambda* pInstance = static_cast<const Lambda*>( pPointer );
-                return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );
+                return const_cast<Lambda*>( pInstance )->operator()( std::forward<Args>( args )... );
             } );
             sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
             newDelegate._pInstance = &newDelegate._inlineBuffer;

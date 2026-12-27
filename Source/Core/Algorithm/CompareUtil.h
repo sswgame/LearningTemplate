@@ -38,6 +38,7 @@ namespace sw
             const auto& right = readKey<First>( rhs );
             if ( isKeyLess( left, right ) )
                 return true;
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 반대쪽이 앞인지 보려고 일부러 뒤집어 견준다
             if ( isKeyLess( right, left ) )
                 return false;
             if constexpr ( sizeof...( Rest ) > 0 )
@@ -61,6 +62,7 @@ namespace sw
             if constexpr ( isElement<Key, T>() )
                 return std::invoke( Key, value );
             else
+                // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — `decltype( auto )` 는 괄호가 있어야 참조(`const T&`)를 돌려준다. 빼면 키를 복사한다
                 return ( value );
         }
 
@@ -109,6 +111,7 @@ namespace sw
         template <typename TLeft, typename TRight>
         [[nodiscard]] bool operator()( const TLeft& lhs, const TRight& rhs ) const
         {
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 내림차순은 오름차순 비교를 뒤집어 부른다
             return CompareUtil::isLessByMember<Member...>( rhs, lhs );
         }
     };
@@ -138,6 +141,7 @@ namespace sw
             const TFirst compare{};
             if ( compare( lhs, rhs ) )
                 return true;
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 반대쪽이 앞인지 보려고 일부러 뒤집어 견준다
             if ( compare( rhs, lhs ) )
                 return false;
             if constexpr ( sizeof...( TRest ) > 0 )

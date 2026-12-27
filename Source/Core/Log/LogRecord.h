@@ -71,6 +71,7 @@ namespace sw
      * @enum LogLevel
      * @brief 로그의 심각도 수준입니다.
      */
+    // NOLINTNEXTLINE(readability-enum-initial-value): 수준 값은 `SW_LOG_VERBOSITY_*` 와 같고 `Count` 는 마지막 다음 값으로 따라온다
     enum class LogLevel
     {
         Error   = SW_LOG_VERBOSITY_ERROR,   /**< 심각한 오류. 프로그램 흐름에 영향을 준다 */

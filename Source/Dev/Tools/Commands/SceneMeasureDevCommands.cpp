@@ -80,7 +80,7 @@ namespace sw
                 const bool                          bMissingService = pInput == nullptr || pTimeScale == nullptr;
                 if ( pCamera == nullptr || bMissingService )
                     return;
-                const float32 seconds = static_cast<float32>( pTimeScale->getUnscaledDeltaTime().count() );
+                const float32 seconds = pTimeScale->getUnscaledDeltaTime().count();
                 const float32 turn    = readAxis( *pInput, Key::Numpad1, Key::Numpad7 );
                 if ( turn != 0.0f )
                 {

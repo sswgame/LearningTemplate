@@ -102,11 +102,8 @@ namespace sw
                 }
                 return true;
             }
-            else
-            {
-                _bottom.store( bottom + 1, std::memory_order_relaxed );
-                return false;
-            }
+            _bottom.store( bottom + 1, std::memory_order_relaxed );
+            return false;
         }
 
         /**

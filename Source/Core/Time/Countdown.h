@@ -64,8 +64,7 @@ namespace sw
         constexpr void extendTo( Duration duration )
         {
             const float32 seconds = toRemaining( duration );
-            if ( _remaining < seconds )
-                _remaining = seconds;
+            _remaining            = MathUtil::max( _remaining, seconds );
         }
 
         /** @brief 끕니다. 남은 시간과 늦음이 모두 0 이 됩니다. */
@@ -103,8 +102,7 @@ namespace sw
                 _remaining += seconds;
                 ++count;
             }
-            if ( _remaining < 0.0f )
-                _remaining = 0.0f;
+            _remaining = MathUtil::max( _remaining, 0.0f );
             return count;
         }
 

@@ -209,6 +209,7 @@ namespace sw
         return ( lhs < rhs ) == false;
     }
 
+    // NOLINTBEGIN(readability-redundant-parentheses): 오탐 — `decltype( auto )` 는 괄호가 있어야 칸의 참조를 돌려준다. 빼면 값을 복사한다
     template <size_t Index, typename T1, typename T2>
     constexpr decltype( auto ) get( pair<T1, T2>& p ) noexcept
     {
@@ -226,6 +227,7 @@ namespace sw
         else
             return ( p.second );
     }
+    // NOLINTEND(readability-redundant-parentheses)
 
     template <size_t Index, typename T1, typename T2>
     constexpr decltype( auto ) get( pair<T1, T2>&& p ) noexcept

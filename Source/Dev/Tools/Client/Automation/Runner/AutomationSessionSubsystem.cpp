@@ -840,14 +840,16 @@ namespace sw
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", listBackend.error() );
             else
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", split.error() );
-            return failLoad();
+            failLoad();
+            return;
         }
         // 부모의 뿌리(기동 단계 `AutomationUserDataSubsystem` 이 이미 정했으면 같은 값) — 자식마다 그 아래 제 폴더를 건다. 자동화 폴더 밖이면 자식을 띄우지 않는다.
         expected<string> userDataRoot = AutomationUserDataRoot::resolve( AutomationUserDataRoot::isOutsideAllowed() );
         if ( userDataRoot.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#", userDataRoot.error() );
-            return failLoad();
+            failLoad();
+            return;
         }
         // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
         const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._listPassThroughArgument );
@@ -855,14 +857,16 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "AutomationUserData.SharedStateArgument", "[Scenario] -scenario-backends would hand '%#' to every backend child - they would share one state folder; drop it",
                              shared->c_str() );
-            return failLoad();
+            failLoad();
+            return;
         }
         // 이미 통과한 단계는 부모가 빼야 부모 보고의 단계 목록 · 시한 · 나누기가 자식과 같다(자식이 다시 걸러도 그대로다).
         const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( params._scenarioPath );
         if ( scenarioList.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.SkipFileUnreadable", "[Scenario] %#", scenarioList.error() );
-            return failLoad();
+            failLoad();
+            return;
         }
         params._scenarioPath = *scenarioList;
         params._userDataRoot = std::move( *userDataRoot );

@@ -108,10 +108,10 @@ namespace sw
              *          커널이 스레드 컨텍스트를 잠깐 저장하고 주소 공간을 복제한 것이라, 덤프는 복제본을 읽고 살아 있는 스레드는 정지시키지 않는다.
              *          로더를 쥔 스레드는 제 일을 마치고 놓는다. 마이크로소프트가 자기 프로세스를 덤프할 때 권하는 방법이다.
              */
-            static constexpr PSS_CAPTURE_FLAGS kSnapshotFlags = static_cast<PSS_CAPTURE_FLAGS>(
+            static constexpr PSS_CAPTURE_FLAGS kSnapshotFlags =
                 PSS_CAPTURE_VA_CLONE | PSS_CAPTURE_HANDLES | PSS_CAPTURE_HANDLE_NAME_INFORMATION | PSS_CAPTURE_HANDLE_BASIC_INFORMATION |
                 PSS_CAPTURE_HANDLE_TYPE_SPECIFIC_INFORMATION | PSS_CAPTURE_THREADS | PSS_CAPTURE_THREAD_CONTEXT | PSS_CAPTURE_THREAD_CONTEXT_EXTENDED |
-                PSS_CREATE_BREAKAWAY | PSS_CREATE_BREAKAWAY_OPTIONAL | PSS_CREATE_USE_VM_ALLOCATIONS | PSS_CREATE_RELEASE_SECTION );
+                PSS_CREATE_BREAKAWAY | PSS_CREATE_BREAKAWAY_OPTIONAL | PSS_CREATE_USE_VM_ALLOCATIONS | PSS_CREATE_RELEASE_SECTION;
 
             /**
              * @brief 넘긴 핸들이 스냅샷이라고 덤프에 알립니다(`IsProcessSnapshotCallback` 에 S_FALSE). 나머지 질문은 기본값 그대로 둡니다.
@@ -388,8 +388,8 @@ namespace sw
                     (void)WideCharToMultiByte( CP_UTF8, 0, pWideName, -1, arrThreadName, static_cast<int32>( sizeof( arrThreadName ) - 1 ), nullptr, nullptr );
                     LocalFree( pWideName );
                 }
-                formatTruncated( s_arrReason, sizeof( s_arrReason ), "%# - %# of 0x%#, in %#+0x%#, thread %# '%#'", pBaseReason, pAccess, Fmt( static_cast<uint64>( dataAddr ), Format().hex() ), pName,
-                                 Fmt( static_cast<uint64>( offset ), Format().hex() ), static_cast<uint64>( threadID ), arrThreadName );
+                formatTruncated( s_arrReason, sizeof( s_arrReason ), "%# - %# of 0x%#, in %#+0x%#, thread %# '%#'", pBaseReason, pAccess, Fmt( dataAddr, Format().hex() ), pName,
+                                 Fmt( offset, Format().hex() ), static_cast<uint64>( threadID ), arrThreadName );
                 return s_arrReason;
             }
 

@@ -70,15 +70,10 @@ namespace sw
 
             static void applyRow( TypeEditorMetadata& outMetadata, const EditorMetadataRow& row )
             {
-                switch ( row._field )
-                {
-                    case EditorMetadataField::HideInMenu:
-                        outMetadata._bHideInMenu = SW_TRUE;
-                        break;
-                    default:
-                        if ( applyDisplayRow( outMetadata, row ) == false )
-                            failUnknownField( row );
-                }
+                if ( row._field == EditorMetadataField::HideInMenu )
+                    outMetadata._bHideInMenu = SW_TRUE;
+                else if ( applyDisplayRow( outMetadata, row ) == false )
+                    failUnknownField( row );
             }
 
             static void applyRow( PropertyEditorMetadata& outMetadata, const EditorMetadataRow& row )

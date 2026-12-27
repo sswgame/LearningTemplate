@@ -613,6 +613,7 @@ namespace sw
         template <typename Self, typename F>
         static auto chainValue( Self&& self, F&& f )
         {
+            // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — `decltype( ( 식 ) )` 의 괄호가 값 범주(참조)를 고른다. 빼면 칸의 선언 형식이 된다
             using Result = std::remove_cv_t<std::remove_reference_t<std::invoke_result_t<F, decltype( ( std::forward<Self>( self )._storage._value ) )>>>;
             static_assert( internal::ExpectedTraits<Result>::value, "and_then: the function must return an expected" );
             static_assert( std::is_same_v<typename Result::error_type, E>, "and_then: the function must return the same error type" );
@@ -624,6 +625,7 @@ namespace sw
         template <typename Self, typename F>
         static auto transformImpl( Self&& self, F&& f )
         {
+            // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — 위 `chainValue` 와 같다
             using U      = std::remove_cv_t<std::remove_reference_t<std::invoke_result_t<F, decltype( ( std::forward<Self>( self )._storage._value ) )>>>;
             using Result = expected<U, E>;
             if ( self._bHasValue == false )

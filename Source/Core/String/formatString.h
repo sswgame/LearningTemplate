@@ -1014,8 +1014,8 @@ namespace sw
 
             // 숫자 열은 StringBuilder::append( 수 ) 와 같은 StringUtil::formatNumber 가 쓴다(to_chars 는 2 진수도 받는다). 64 자리 2 진수와 널 문자가 들어가게 한 칸 더 준다.
             const Format::Base base         = format.getBase();
-            const int32        baseValue    = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
-            const uint32       digitLength  = StringUtil::formatNumber( pPointer, static_cast<uint32>( kIntegerBufferSize + 1 ), absoluteValue, baseValue );
+            const int32        numberBase   = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
+            const uint32       digitLength  = StringUtil::formatNumber( pPointer, static_cast<uint32>( kIntegerBufferSize + 1 ), absoluteValue, numberBase );
             const uint32       prefixLength = static_cast<uint32>( pPointer - pOutput );
             if ( base == Format::Base::HexUpper )
             {

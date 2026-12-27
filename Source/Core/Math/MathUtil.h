@@ -253,8 +253,8 @@ namespace sw
          * @brief 무한대도 NaN 도 아닌 수이면 true 입니다. 읽은 실수 · 시간 길이처럼 상태로 번지기 전에 거르는 곳이 모두 이것을 쓴다.
          * @details 상수 평가(`TimeSeconds` 생성자)에서도 부르도록 `std::isfinite` 대신 `x - x == 0` 으로 잰다. NaN · 무한대에서만 차가 NaN 이다.
          */
-        [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float32 value ) noexcept { return ( value - value ) == 0.0f; }
-        [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float64 value ) noexcept { return ( value - value ) == 0.0; }
+        [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float32 value ) noexcept { return ( value - value ) == 0.0f; } // NOLINT(misc-redundant-expression): 무한 · NaN 이면 `x - x` 가 NaN 이라 0 과 같지 않다
+        [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float64 value ) noexcept { return ( value - value ) == 0.0; }  // NOLINT(misc-redundant-expression): 위와 같다
 
         /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). 엄격한 `<` 라 꼭 @p epsilon 이면 false, NaN 도 false 입니다. */
         [[nodiscard]] static SW_INLINE bool isNearlyZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
@@ -535,12 +535,12 @@ namespace sw
             return x + ( y - x ) * a;
         }
 
-        /** @brief `position` 가 두 값 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */
+        /** @brief @p value 가 @p from 과 @p to 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */
         template <typename T>
-        static SW_INLINE constexpr T inverseLerp( T value1, T value2, T position, const float32 epsilon = kEpsilon )
+        static SW_INLINE constexpr T inverseLerp( T from, T to, T value, const float32 epsilon = kEpsilon )
         {
             static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            return ( MathUtil::abs( value2 - value1 ) < epsilon ) ? T( 0 ) : ( ( position - value1 ) / ( value2 - value1 ) );
+            return ( MathUtil::abs( to - from ) < epsilon ) ? T( 0 ) : ( ( value - from ) / ( to - from ) );
         }
 
         /**

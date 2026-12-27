@@ -283,7 +283,7 @@ namespace sw
             return;
         utf8 arrPath[constant::buffer::kMax1024]{};
         makeReportPath( arrPath, constant::buffer::kMax1024, "stack.txt" );
-        (void)FileUtil::writeCrashFile( arrPath, pStackText, static_cast<uint32>( StringUtil::strlen( pStackText ) ) ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        (void)FileUtil::writeCrashFile( arrPath, pStackText, StringUtil::strlen( pStackText ) ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
     }
 
     void CrashHandler::writeReport( const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, bool bMiniDumpWritten, void* pPlatformThread )

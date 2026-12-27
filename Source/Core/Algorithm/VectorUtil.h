@@ -624,6 +624,7 @@ namespace sw
         {
             std::sort( list.begin(), list.end(), compare );
             const auto isEquivalent = [&compare]( const auto& lhs, const auto& rhs )
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): 어느 쪽도 앞이 아니면 같다 — 일부러 두 차례로 견준다
             { return compare( lhs, rhs ) == false && compare( rhs, lhs ) == false; };
             list.erase( std::unique( list.begin(), list.end(), isEquivalent ), list.end() );
         }

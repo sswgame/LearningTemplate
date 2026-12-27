@@ -28,11 +28,11 @@ namespace sw
             LogEvent _event{};
             utf8     _arrMessage[constant::buffer::kMax512]{ 0 };
         };
-        static constexpr uint32 kMaxBacklogLine = 64;
-        BacklogLine             s_arrBacklog[kMaxBacklogLine]{};
-        uint32                  s_backlogCount{ 0 };
-        uint32                  s_droppedBacklogCount{ 0 }; ///< 칸이 차서 쌓지 못한 줄 수(넘길 때 한 줄로 알린다)
-        mutex                   s_backlogMutex{};           ///< 쌓기 · 등록 · 넘기기를 한 줄로 세운다 — 등록 직후의 줄이 쌓인 채 남지 않는다
+        constexpr uint32 kMaxBacklogLine = 64;
+        BacklogLine      s_arrBacklog[kMaxBacklogLine]{};
+        uint32           s_backlogCount{ 0 };
+        uint32           s_droppedBacklogCount{ 0 }; ///< 칸이 차서 쌓지 못한 줄 수(넘길 때 한 줄로 알린다)
+        mutex            s_backlogMutex{};           ///< 쌓기 · 등록 · 넘기기를 한 줄로 세운다 — 등록 직후의 줄이 쌓인 채 남지 않는다
 
         /** @brief @p pText 를 @p arrOut 에 담기는 만큼 복사합니다(잘린다). */
         template <size_t N>
