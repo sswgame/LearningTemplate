@@ -22,7 +22,7 @@
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"

@@ -11,7 +11,7 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

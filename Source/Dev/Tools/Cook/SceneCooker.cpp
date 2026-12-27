@@ -32,7 +32,7 @@
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 #include "Engine/Rendering/Visual/LightShadowSettings.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"

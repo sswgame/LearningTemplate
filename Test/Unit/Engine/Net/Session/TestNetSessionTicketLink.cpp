@@ -4,7 +4,7 @@
 #include "Core/Concurrency/thread.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"

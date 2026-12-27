@@ -125,7 +125,7 @@
                 ]
             }
         },
-        "Engine/System/Config/ServerConfig.h": {
+        "Engine/System/Config/Net/ServerConfig.h": {
             "source": "Engine/System/Config/ServerConfig.cpp",
             "types": {
                 "ServerConfig": [

@@ -15,7 +15,7 @@
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStyleResolver.h"

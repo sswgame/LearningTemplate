@@ -35,7 +35,7 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

@@ -26,7 +26,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

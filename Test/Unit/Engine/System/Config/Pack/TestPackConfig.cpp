@@ -5,8 +5,8 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/PackStorageSettings.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Pack/PackStorageSettings.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

@@ -18,7 +18,7 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 

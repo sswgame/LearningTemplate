@@ -13,7 +13,7 @@
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"

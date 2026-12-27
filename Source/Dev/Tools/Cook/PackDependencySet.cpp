@@ -30,8 +30,8 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

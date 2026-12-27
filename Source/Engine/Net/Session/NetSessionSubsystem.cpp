@@ -23,7 +23,7 @@
 #include "Engine/Net/Session/NetConnectSecurity.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
 

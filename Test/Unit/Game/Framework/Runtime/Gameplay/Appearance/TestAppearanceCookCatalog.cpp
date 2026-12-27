@@ -5,7 +5,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"

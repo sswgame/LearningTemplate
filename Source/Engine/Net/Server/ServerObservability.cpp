@@ -18,7 +18,7 @@
 #include "Engine/Net/Server/ServerFrameHistory.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 #include "Engine/Net/Session/NetSessionSubsystem.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

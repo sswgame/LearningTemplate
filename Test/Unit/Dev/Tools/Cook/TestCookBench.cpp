@@ -21,7 +21,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"

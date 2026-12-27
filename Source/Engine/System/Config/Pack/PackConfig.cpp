@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"

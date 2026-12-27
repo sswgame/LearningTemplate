@@ -12,7 +12,7 @@
 
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/CookJob.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"

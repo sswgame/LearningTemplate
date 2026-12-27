@@ -19,7 +19,7 @@
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "sw/config/ConfigConstants.h"
 

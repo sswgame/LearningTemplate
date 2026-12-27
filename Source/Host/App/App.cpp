@@ -47,7 +47,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleLoaderSubsystem.h"

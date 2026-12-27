@@ -62,7 +62,7 @@
 #include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameSelection.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/System/Console/StandardInputCommands.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"

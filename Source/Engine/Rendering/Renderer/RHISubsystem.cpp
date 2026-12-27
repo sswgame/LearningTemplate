@@ -20,7 +20,7 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 namespace sw
 {

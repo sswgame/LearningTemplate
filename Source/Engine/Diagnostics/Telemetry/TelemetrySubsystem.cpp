@@ -25,7 +25,7 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

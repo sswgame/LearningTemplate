@@ -39,8 +39,8 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/PackStorageSettings.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Pack/PackStorageSettings.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Core/Base/Constants.h"
 

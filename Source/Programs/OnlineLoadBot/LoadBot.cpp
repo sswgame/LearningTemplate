@@ -11,7 +11,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Net/Session/NetSessionSubsystem.h"
-#include "Engine/System/Config/NetSendThrottleSettings.h"
+#include "Engine/System/Config/Net/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 

@@ -53,7 +53,7 @@
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Object/Component/CameraComponent.h"

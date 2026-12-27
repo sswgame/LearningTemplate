@@ -6,7 +6,7 @@
 
 #include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 

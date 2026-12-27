@@ -10,8 +10,8 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 

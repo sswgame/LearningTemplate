@@ -60,8 +60,8 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Config/RHIBackend.h"
 
 #include "sw/config/ConfigConstants.h"

@@ -29,7 +29,7 @@
 #include "Editor/Panels/ProjectSettings/ProjectSettingsTableView.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

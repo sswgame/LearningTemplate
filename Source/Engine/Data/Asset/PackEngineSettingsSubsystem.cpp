@@ -10,7 +10,7 @@
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 namespace sw
 {

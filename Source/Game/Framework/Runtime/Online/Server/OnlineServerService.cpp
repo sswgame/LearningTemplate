@@ -11,8 +11,8 @@
 #include "Engine/Net/Server/IServerService.h"
 #include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
-#include "Engine/System/Config/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"

@@ -11,7 +11,7 @@
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 #include "Engine/Net/Server/ServerAdminChannel.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

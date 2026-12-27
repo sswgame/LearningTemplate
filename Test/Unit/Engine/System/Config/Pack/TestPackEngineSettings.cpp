@@ -8,7 +8,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/Data/Serialization/Compose/AssetRemap.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 
