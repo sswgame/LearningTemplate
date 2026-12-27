@@ -136,15 +136,50 @@ def read_schema(map_source: Mapping[str, str]) -> Schema:
             kind, name, bases = head.group(1), head.group(2), head.group(3) or ""
             body = (head.end() - 1, match_brace(code, head.end() - 1))
             if kind.startswith("enum"):
-                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(code[body[0] + 1:body[1]]), body))
+                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(_expand_list_macros(code[body[0] + 1:body[1]], code)), body))
                 continue
             list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
             schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body), body))
     return schema
 
 
+def _find_macro(code: str, name: str) -> tuple[list[str], str] | None:
+    """`#define <name>( 매개변수 … ) 몸통`(줄 이음 포함)의 매개변수 이름들과 몸통. 그 파일에 없으면 None."""
+    match = re.search(r"^[ \t]*#[ \t]*define[ \t]+" + re.escape(name) + r"[ \t]*\(([^()]*)\)((?:\\\r?\n|[^\r\n])*)", code, re.M)
+    return None if match is None else ([parameter.strip() for parameter in match.group(1).split(",")], match.group(2))
+
+
+def _expand_list_macros(body: str, code: str) -> str:
+    """열거 몸통의 목록 매크로 호출 `<목록>( <줄 매크로> )` 를 열거자 이름으로 편다.
+
+    열거 옆 목록 매크로 하나에서 열거자와 표를 함께 내는 꼴(목록 `#define <목록>( X ) X( 이름, … ) …` 과 줄 매크로 `#define <줄 매크로>( id, … ) id,`)은
+    몸통에 열거자 글자가 없다. 펴지 않으면 데이터가 적은 값이 모두 "그 열거형의 값이 아니다" 로 걸린다. 두 매크로가 같은 파일에 있을 때만 편다.
+    """
+    def expand(use: re.Match[str]) -> str:
+        rows, entry = _find_macro(code, use.group(1)), _find_macro(code, use.group(2))
+        emitted = re.match(r"\s*([A-Za-z_]\w*)", entry[1]) if entry else None
+        if rows is None or entry is None or emitted is None or emitted.group(1) not in entry[0] or len(rows[0]) != 1:
+            return use.group()
+        index = entry[0].index(emitted.group(1))   # 줄 매크로가 열거자로 내는 칸
+        list_name = []
+        for row in re.finditer(r"\b" + re.escape(rows[0][0]) + r"\s*\(", rows[1]):
+            arguments = rows[1][row.end():match_paren(rows[1], row.end() - 1)]
+            depth, parts = 0, [""]
+            for char in arguments:   # 칸 안의 괄호(값 식) 속 쉼표는 칸을 가르지 않는다
+                depth += (char == "(") - (char == ")")
+                if char == "," and depth == 0:
+                    parts.append("")
+                else:
+                    parts[-1] += char
+            if index < len(parts):
+                list_name.append(parts[index].strip())
+        return ", ".join(list_name) + ","
+    return re.sub(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*([A-Z][A-Z0-9_]*)\s*\)", expand, body)
+
+
 def _read_values(body: str) -> list[str]:
-    """열거자 이름. `ENUMERATOR( … )` 같은 괄호 안(쉼표 · `=` 가 든다)을 먼저 지운다."""
+    """열거자 이름. 전처리 줄을 지우고, `ENUMERATOR( … )` 같은 괄호 안(쉼표 · `=` 가 든다)을 먼저 지운다."""
+    body = re.sub(r"^[ \t]*#(?:\\\r?\n|[^\r\n])*", " ", body, flags=re.M)
     count = 1
     while count:
         body, count = PAREN_GROUP.subn(" ", body)
