@@ -3833,6 +3833,11 @@
 				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rank" source="Rank" context="TextWidget._text">
+			<origins>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Raw Meat" source="Raw Meat" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>

@@ -733,6 +733,7 @@
 		<entry source="Rail" text="선로" />
 		<entry source="Rail Cart" text="광차" />
 		<entry source="Random item boxes" text="확률형 아이템 상자" />
+		<entry source="Rank" text="랭크" />
 		<entry source="Rank {rank}/{max}   reputation {reputation}   shop discount {discount} percent"
 		       text="등급 {rank}/{max}   평판 {reputation}   상점 할인 {discount}%" />
 		<entry source="Raw Meat" text="생고기" />

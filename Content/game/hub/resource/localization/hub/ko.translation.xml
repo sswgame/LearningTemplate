@@ -926,6 +926,7 @@
 		<entry key="Rail" text="선로" sourceHash="984b002bd363c899" />
 		<entry key="Rail Cart" text="광차" sourceHash="bf65a1722f26fc3d" />
 		<entry key="Random item boxes" text="확률형 아이템 상자" sourceHash="041333793bd32644" />
+		<entry key="Rank" text="랭크" sourceHash="9841212bd35bac27" />
 		<entry key="Raw Meat" text="생고기" sourceHash="99f47bf35ad2f820" />
 		<entry key="Reach wave 3" text="웨이브 3 에 이른다" sourceHash="78b2a4d673590b48" />
 		<entry key="Reach wave 3 with 25 enemies defeated"

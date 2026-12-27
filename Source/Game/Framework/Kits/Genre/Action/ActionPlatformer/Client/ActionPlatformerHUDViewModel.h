@@ -52,6 +52,14 @@ namespace sw
         string _maskWorn{}; ///< 쓴 가면의 이름(가면 없는 판은 빈 글)
         PROPERTY( DisplayName = "Spare Mask" )
         string _maskSpare{}; ///< 남는 가면의 이름
+        PROPERTY( DisplayName = "Worn Mask Rank" )
+        int32 _maskWornRank{ 0 }; ///< 쓴 가면의 랭크(가면이 없으면 0 이고 `_maskWornRankVisibility` 가 감춘다)
+        PROPERTY( DisplayName = "Spare Mask Rank" )
+        int32 _maskSpareRank{ 0 }; ///< 남는 가면의 랭크(버린 가면이 올린다)
+        PROPERTY( DisplayName = "Worn Mask Rank Visibility" )
+        WidgetVisibility _maskWornRankVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Spare Mask Rank Visibility" )
+        WidgetVisibility _maskSpareRankVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Swap Ready Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _swapReadyRatio{ 1.0f }; ///< 가면을 다시 바꿔 쓸 수 있기까지 찬 비율
         PROPERTY( DisplayName = "Win Visibility" )

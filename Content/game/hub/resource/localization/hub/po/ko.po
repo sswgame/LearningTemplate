@@ -4300,6 +4300,12 @@ msgctxt "Random item boxes"
 msgid "Random item boxes"
 msgstr "확률형 아이템 상자"
 
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Rank"
+msgid "Rank"
+msgstr "랭크"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Raw Meat"
