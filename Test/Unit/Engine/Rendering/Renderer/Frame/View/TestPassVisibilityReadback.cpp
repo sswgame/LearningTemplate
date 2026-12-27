@@ -58,6 +58,33 @@ SW_TEST_CASE( PassVisibilityReadbackTest, ReadbackStatsUseTheRequestMeta )
 }
 
 /**
+ * @brief [PassVisibilityReadbackTest] 그린 삼각형 수는 배치마다 (인덱스 수 / 3) × 그린 인스턴스 수의 합이다
+ * @details 성능 보고의 `RT.Cull.visibleTriangles` 가 이 값이다. 변이: 3 으로 나누지 않거나 그린 수 대신 후보 수를 곱하면 진다.
+ */
+SW_TEST_CASE( PassVisibilityReadbackTest, VisibleTrianglesFollowTheDrawnInstances )
+{
+    using Access = PassVisibilityReadbackTestAccess;
+    RHIDrawIndexedIndirectCommand arrCommand[2]{};
+    arrCommand[0]._indexCountPerInstance = 36; // 큐브 — 삼각형 12
+    arrCommand[0]._instanceCount         = 5;
+    arrCommand[1]._indexCountPerInstance = 6;
+    arrCommand[1]._instanceCount         = 3;
+    vector<uint8> bytes( sizeof( arrCommand ) );
+    Memory::copy( bytes.data(), arrCommand, sizeof( arrCommand ) );
+
+    PassVisibilityReadback::ReadbackMeta meta{};
+    meta._frameNumber        = 40;
+    meta._batchCount         = 2;
+    meta._candidateInstances = 20;
+
+    PassVisibilityReadback readback;
+    Access::apply( readback, bytes, meta );
+    const RenderCullStats stats = readback.getCullStats();
+    SW_EXPECT_EQUAL( 8u, stats._visibleInstances );
+    SW_EXPECT_EQUAL( uint64{ 66 }, stats._visibleTriangles );
+}
+
+/**
  * @brief [PassVisibilityReadbackTest] 빠진 수를 요청한 동안 시점마다 자기 슬롯 구간의 그린 수 · 빠진 수가 나오고, 주 시점의 통계는 슬롯 0 의 값이다
  * @details 슬롯마다 배치 둘 + 통계 원소 하나. 변이: 슬롯 밑수를 곱하지 않으면 캐스케이드 줄이 주 시점 값이 되어 진다.
  */

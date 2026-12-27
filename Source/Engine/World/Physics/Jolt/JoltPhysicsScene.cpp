@@ -3259,6 +3259,8 @@ namespace sw
         const vector<CharacterMoveJob>&              listJob       = _listCharacterMoveJob;
         const vector<unique_ptr<JoltTempAllocator>>& listAllocator = _listCharacterChunkAllocator;
         const size_t                                 count         = listJob.size();
+        // 워커마다 연 구간의 합(스레드 합)이다 — 벽시계 `GT.Physics.moveCharacters.sweep` 로 나누면 병렬로 얻은 배수가 나오고, 워커 수보다 한참 작으면 합류 대기 · 나누기 비용이 크다.
+        SW_PROFILE_SCOPE( "Task.Physics.moveCharacters.chunks" );
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
         {
             // 청크 수만큼 건너뛰며 고른다 — 이어진 구간이면 모여 선 캐릭터(목록에서 이웃)가 한 청크에 몰려 그 청크가 벽시계 시간을 정한다.
