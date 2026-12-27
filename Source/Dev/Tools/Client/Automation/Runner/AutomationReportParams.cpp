@@ -231,7 +231,7 @@ namespace sw
         // 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario) — 행 감시 보고(`AutomationHangPayload::format`)와 같은 모양이고 항목은 이 시나리오 하나다.
         string           json;
         JSONWriter       writer{ json, 2 };
-        TestReportWriter report{ writer, TestReportKind::Scenario };
+        TestReportWriter report{ writer, &TestReportKinds::_pScenario };
         AutomationReportRun{ _backendName, _gameName, _startedAt, _reproduce, _startedUnixMs, _exitCode, _wallLimitMilliseconds, false }.write( writer );
         report.beginItems();
         SW_ASSERT( _pRunResult != nullptr );
@@ -258,7 +258,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
         vector<string> listIgnoredKey;
         auto [file, bRead]      = JSONFields::readExternal<AutomationReportFile>( document.getRoot(), reportPath.str(), listIgnoredKey );
-        const bool bScenarioRun = bRead && file._kind == TestReportWriter::getKindName( TestReportKind::Scenario ) && file._listItem.size() == 1;
+        const bool bScenarioRun = bRead && file._kind == TestReportWriter::getKindName( &TestReportKinds::_pScenario ) && file._listItem.size() == 1;
         if ( bScenarioRun == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
         AutomationReportFileItem& item = file._listItem.front();

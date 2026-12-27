@@ -2,7 +2,6 @@
 
 #include "Framework/TestReportWriter.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Serialization/JSONWriter.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
@@ -23,12 +22,7 @@ namespace sw
 
     const utf8* TestReportWriter::getKindName( TestReportKind kind )
     {
-        static constexpr auto kArrName = EnumArray<TestReportKind, const utf8*>::makeKeyed( {
-            {      TestReportKind::UnitTest,       "UnitTest"},
-            {      TestReportKind::Scenario,       "Scenario"},
-            {TestReportKind::ScenarioParent, "ScenarioParent"},
-        } );
-        return kArrName[kind];
+        return TestReportKinds{}.*kind; // 멤버 기본값은 글 상수라 임시 값에서 읽어도 주소가 산다
     }
 
     void TestReportWriter::beginItems()

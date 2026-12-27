@@ -17,7 +17,7 @@ SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
     JSONWriter           writer{ text };
     const vector<string> listFailure{ "a.cpp(3): error: broke" };
     {
-        TestReportWriter report{ writer, TestReportKind::UnitTest };
+        TestReportWriter report{ writer, &TestReportKinds::_pUnitTest };
         writer.key( "seed" );
         writer.valueUint( 7 );
         report.beginItems();
@@ -38,7 +38,7 @@ SW_TEST_CASE( TestReportWriterTest, FixedBufferReportHasTheSameShape )
     utf8       arrBuffer[512]{};
     JSONWriter writer{ arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ) };
     {
-        TestReportWriter report{ writer, TestReportKind::Scenario };
+        TestReportWriter report{ writer, &TestReportKinds::_pScenario };
         report.beginItems();
         report.beginItem( TestReportItem{ "hang", "TimedOut", "Hang", "stopped", 0, nullptr } );
         report.endItem();

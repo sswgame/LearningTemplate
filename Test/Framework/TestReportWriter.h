@@ -18,14 +18,17 @@ namespace sw
 {
     class JSONWriter;
 
-    /** @brief 보고의 종류(`kind`)입니다. 읽는 도구가 이것으로 `run` · 항목의 덧붙임 칸을 가른다. */
-    enum class TestReportKind : uint8
+    /**
+     * @brief 보고의 종류(`kind`)입니다. 멤버마다 보고에 적는 이름을 든다. 읽는 도구가 이것으로 `run` · 항목의 덧붙임 칸을 가른다.
+     * @details 종류는 이 이름을 고르는 데만 쓰여 서수 열거를 두지 않는다 — 종류를 더할 때 고치는 곳은 멤버 한 줄이고, 쓰는 쪽은 멤버를 가리킨다(`&TestReportKinds::_pScenario`).
+     */
+    struct TestReportKinds
     {
-        UnitTest,       ///< `App --test` 실행 하나(항목 = 케이스)
-        Scenario,       ///< 시나리오 단계 하나(항목 하나 = 그 시나리오). 행 감시 보고도 이 종류다
-        ScenarioParent, ///< 백엔드마다 자식을 띄운 부모(항목 = 백엔드 자식)
-        Count,
+        const utf8* _pUnitTest{ "UnitTest" };             ///< `App --test` 실행 하나(항목 = 케이스)
+        const utf8* _pScenario{ "Scenario" };             ///< 시나리오 단계 하나(항목 하나 = 그 시나리오). 행 감시 보고도 이 종류다
+        const utf8* _pScenarioParent{ "ScenarioParent" }; ///< 백엔드마다 자식을 띄운 부모(항목 = 백엔드 자식)
     };
+    using TestReportKind = const utf8* TestReportKinds::*;
 
     /**
      * @struct TestReportItem
@@ -56,6 +59,7 @@ namespace sw
         TestReportWriter( const TestReportWriter& )            = delete;
         TestReportWriter& operator=( const TestReportWriter& ) = delete;
 
+        /** @brief 종류 @p kind 가 보고에 적는 이름입니다. */
         static const utf8* getKindName( TestReportKind kind );
 
         JSONWriter& getWriter() { return _writer; }
