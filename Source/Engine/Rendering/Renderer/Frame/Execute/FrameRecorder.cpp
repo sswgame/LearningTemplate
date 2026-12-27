@@ -4446,6 +4446,10 @@ namespace sw
     void FrameRecorder::drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
     {
         // 순서가 계약이다: 사진 캡처(캡처 텍스처에 그리기 · 출력에서 복사)가 끝난 뒤, 화면에 나가는 대상에만 그린다 — 사진 · 골든에 개발 겹치기가 들지 않는다.
+        // 백버퍼 사진(`_bScreenshotFromBackBuffer`)은 겹치기까지 그린 뒤의 스왑체인 이미지를 떠 순서로는 뺄 수 없다 — 켠 동안에는 그리지 않는다
+        // (창이 보이는 실행의 Scenario HUD 는 단계 · 프레임 글이 장마다 달라, 들면 회전 시나리오의 같은 그림 판정이 진다).
+        if ( _state._settings._bScreenshotFromBackBuffer != SW_FALSE )
+            return;
         const CanvasDrawList& list = _state._canvasFrame.getDevOverlay();
         // 화면 대상은 장치에 묻는다(`getTargetTransform` · `getUITargetFormat`). 겹칠 것이 없는 프레임(배포 · 대부분)은 묻지 않도록 값싼 조건을 먼저 본다.
         const bool bCanOverlay = list.isEmpty() == false && isLastSwapchainWriter( passDesc ) && _pActiveView == _pMainOutputCanvasView && target._bOwnOutput == SW_FALSE &&
