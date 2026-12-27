@@ -632,7 +632,7 @@ class StageTest(PreflightTest):
             with mock.patch.object(shell, "plan_load", side_effect=RuntimeError("빌드 폴더가 없다")):
                 if dry_run:
                     LoadStage().run(shell)
-                    self.assertIn("[dry] ctest -j6 --output-on-failure -L ^load$ > Testing/Logs/verify.ctest.load.log", shell.list_line, "--dry-run 은 전부로 찍는다")
+                    self.assertIn("[dry] SW_SHOW_WINDOWS=0 ctest -j6 --output-on-failure -L ^load$ > Testing/Logs/verify.ctest.load.log", shell.list_line, "--dry-run 은 전부로 찍는다")
                 else:
                     with self.assertRaisesRegex(StageFailedError, "load 범위를 정하지 못했다"):
                         LoadStage().run(shell)

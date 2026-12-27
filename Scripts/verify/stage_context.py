@@ -43,6 +43,7 @@ CTEST_FAILED_LINE = re.compile(r"^\s*\d+\s+-\s+(\S+)\s+\(")
 # 체인에서 뺄 단계 표(빌드 폴더 기준)와 App 이 읽는 환경 변수(`kScenarioSkipFileVariable`, AutomationScenarioChain.h 와 같은 철자)
 SKIP_SCENARIOS_FILE = Path("Testing") / "verify.skip_scenarios.txt"
 SKIP_SCENARIOS_VARIABLE = "SW_SCENARIO_SKIP_FILE"
+SHOW_WINDOWS_VARIABLE = "SW_SHOW_WINDOWS"   # "1" 이면 무인 실행도 창을 띄운다(App 의 `MainWindowSubsystem::shouldRenderOffScreen`)
 
 
 class StageFailedError(Exception):
@@ -365,18 +366,19 @@ class StageContext:
             self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
 
     def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = (),
-                  on_failed: Callable[[str], None] | None = None) -> bool:
+                  on_failed: Callable[[str], None] | None = None, hides_windows: bool = False) -> bool:
         """
         ctest 를 돌리고 이력에 쌓는다(진 실행도 — 흔들림 · p95 추세는 여러 묶음을 모아야 보인다, verify-history report). 갈래도 부르므로 여기서 끝내지 않는다.
         @p exclude 는 격리 표와 함께 `-E` 로 뺄 ctest 이름이다(ctest 는 `-E` 를 하나만 받는다).
         @p skip_scenarios 는 체인 안에서 뺄 단계다. 파일(`SKIP_SCENARIOS_FILE`)에 적어 환경 변수 SW_SCENARIO_SKIP_FILE 로 App 에 건다.
         @p on_failed 는 진 항목의 이름을 그 줄이 온 때 받는다(남은 항목이 도는 동안 실행이 끊겨도 진 것이 남게).
+        @p hides_windows 면 창을 보이는 검증에서도 이 실행의 창은 숨긴다.
         """
         log = f"Testing/Logs/verify.ctest.{name}.log"
         folder = f"build/{preset}"
         marker = f"{folder}/{log}.start"   # 이번 실행이 쓴 로그 · 보고를 가르는 시각 표지 — 앞에 시작한 보고는 손 실행이라 sha 없이 manual 로 들어간다(흔들림 판정은 verify 만 본다)
         skip_file = self.root / folder / SKIP_SCENARIOS_FILE
-        extra_environment = {SKIP_SCENARIOS_VARIABLE: str(skip_file)} if skip_scenarios else None
+        extra_environment = {**({SKIP_SCENARIOS_VARIABLE: str(skip_file)} if skip_scenarios else {}), **({SHOW_WINDOWS_VARIABLE: "0"} if hides_windows else {})}
         self.announce(f"{preset} ctest {name}")
         if not self.options.dry_run:
             (self.root / marker).parent.mkdir(parents=True, exist_ok=True)
@@ -512,8 +514,8 @@ class StageContext:
             raise StageFailedError(f"{record} 통과 기록 지우기")
 
     def run_load_tests(self, record: str, preset: str, name: str, *filters: str) -> bool:
-        """부하 항목의 `run_tests`. 통과한 항목의 초와, 진 항목(단계 시한이 끊은 항목도)을 부하 묶음의 기록에 적는다."""
-        passed = self.run_tests(preset, name, *filters, on_failed=lambda test: self.record_failed_load(record, [test]))
+        """부하 항목의 `run_tests`. 창은 숨긴다 — 화면에 내보내는 시간이 예산을 흔든다. 통과한 항목의 초와, 진 항목(단계 시한이 끊은 항목도)을 부하 묶음의 기록에 적는다."""
+        passed = self.run_tests(preset, name, *filters, on_failed=lambda test: self.record_failed_load(record, [test]), hides_windows=True)
         if not self.options.dry_run:
             list_line = read_lines(self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log")
             self.update_load_groups(lambda map_record: add_seconds(map_record, read_ctest_seconds(list_line)))
