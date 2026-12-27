@@ -18,6 +18,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
@@ -46,6 +47,8 @@ namespace sw
         explicit ConveyorComponent( GameObject& owner );
         ~ConveyorComponent() override = default;
 
+        /** @brief 실어 나를 것을 세는 트리거와 감지체가 같은 오브젝트에 있는지 봅니다(없으면 오류 — 컨트롤러 · 잠든 상자가 실리지 않는다). */
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         SW_DECLARE_STATE_IO_OR_REVERT();
 
@@ -112,6 +115,12 @@ namespace sw
         , _pendingSeconds{ 0.0f }
         , _bSolidBelt{ SW_FALSE }
     {
+    }
+
+    void ConveyorComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        OccupantIndex::requireOverlapSensor( getOwner(), "ConveyorComponent" );
     }
 
     void ConveyorComponent::onTick( TickContext& context )
