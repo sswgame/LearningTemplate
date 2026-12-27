@@ -60,7 +60,7 @@ namespace sw
      */
     struct StreamMessageEndpoint::Connection
     {
-        mutex                               _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션을 보호한다.
+        mutex                               _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션, 핑 몫, 읽기 멈춤 · 닫는 중 · 뗌 깃발을 보호한다.
         StreamFrameDecoder _decoder         SW_GUARDED_BY( _mutex );
         SecretBuffer _frameScratch          SW_GUARDED_BY( _mutex ); ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
         unique_ptr<ITLSSession> _tlsSession SW_GUARDED_BY( _mutex ); ///< 있으면 오가는 모든 바이트가 이 세션을 지난다. 만들 때 받는다
@@ -76,18 +76,21 @@ namespace sw
         /// 쓰기는 연결 잠금 안이고, 닫힘 콜백(`onStreamClosed`)은 잠금 없이 읽는다 — 그 콜백은 연결 잠금을 쥔 채 전송을 닫는 길에서도 불려 잠금을 잡을 수 없다.
         atomic<StreamCloseReason> _errorReason{ StreamCloseReason::None };
         StreamOpenOrigin          _origin{ StreamOpenOrigin::Connected };
-        atomic<bool>              _bOpenAnnounced{ false };    ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
-        MonotonicNanoseconds      _streamOpenedTime{};         ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
-        TokenBucket               _pingBucket{};               ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼(I/O 스레드, 연결 잠금 안)
-        atomic<int32>             _outstandingPingCount{ 0 };  ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
-        uint8                     _bReceivePaused{ SW_FALSE }; ///< 읽기를 멈췄다. 디코더에 자르지 않은 프레임이 남아 있을 수 있다(`poll` 이 이어 자른다)
-        uint8                     _bLocalClosing{ SW_FALSE };  ///< 이쪽이 우아하게 닫는 중이다. 전송은 상대의 FIN 까지 계속 읽으므로 읽기를 멈출 수 없다
-        uint8                     _bDetached{ SW_FALSE };      ///< `shutdown` 이 표에서 뗐다(연결 잠금 안에서 쓴다). 켜진 뒤로는 설정 · 전송을 짚지 않는다
-        uint8                     _bClosedQueued{ SW_FALSE };  ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 `_inboxMutex` 안에서만 읽고 쓴다
+        atomic<bool>              _bOpenAnnounced{ false };            ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
+        MonotonicNanoseconds      _streamOpenedTime{};                 ///< 전송이 연 시각 — 이때부터 `_handshakeTimeout` 안에 열림이 알려져야 한다
+        TokenBucket _pingBucket   SW_GUARDED_BY( _mutex ){};           ///< 답할 핑의 몫 — 몰아서 `_maxPingsPerSecond` 번, 그 뒤로 초당 그만큼. 만들 때 채운다
+        atomic<int32>             _outstandingPingCount{ 0 };          ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
+        uint8 _bReceivePaused     SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 읽기를 멈췄다. 디코더에 자르지 않은 프레임이 남아 있을 수 있다(`poll` 이 이어 자른다)
+        uint8 _bLocalClosing      SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 이쪽이 우아하게 닫는 중이다. 전송은 상대의 FIN 까지 계속 읽으므로 읽기를 멈출 수 없다
+        uint8 _bDetached          SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `shutdown` 이 표에서 뗐다. 켜진 뒤로는 설정 · 전송을 짚지 않는다
+        uint8                     _bClosedQueued{ SW_FALSE };          ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 `_inboxMutex` 안에서만 읽고 쓴다
 
-        /** @brief 세션 @p tlsSession(평문 연결이면 비었다)은 여기서 받는다 — 만든 뒤에 넣으면 잠금 없는 쓰기이고, 표에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보낼 틈이 생긴다. */
-        Connection( int32 maxBodySize, unique_ptr<ITLSSession> tlsSession )
-            : _decoder{ maxBodySize }
+        /**
+         * @brief 세션 @p tlsSession(평문 연결이면 비었다)과 핑 몫은 여기서 받는다 — 만든 뒤에 넣으면 잠금 없는 쓰기이고, 표에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보낼 틈이 생긴다.
+         * @param openedTime 전송이 연 시각입니다(핑 몫이 이때부터 찬다).
+         */
+        Connection( const StreamEndpointDesc& settings, unique_ptr<ITLSSession> tlsSession, MonotonicNanoseconds openedTime )
+            : _decoder{ settings._maxFrameBodySize }
             , _frameScratch{}
             , _tlsSession{ std::move( tlsSession ) }
             , _plainScratch{}
@@ -95,6 +98,7 @@ namespace sw
             , _compressScratch{}
             , _decompressScratch{}
         {
+            _pingBucket.initialize( settings._maxPingsPerSecond, Duration::fromSeconds( 1 ) / settings._maxPingsPerSecond, openedTime );
         }
 
         /** @brief 받은 바이트를 (TLS 면 복호해서) 디코더에 넣고 프레임을 큐에 쌓습니다(I/O 스레드). */
@@ -251,13 +255,13 @@ namespace sw
 
     void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        ITLSContext* const     pTLSContext = _settings->_security._pTLSContext;
-        shared_ptr<Connection> connection  = make_shared<Connection>( _settings->_maxFrameBodySize, pTLSContext != nullptr ? pTLSContext->createSession() : unique_ptr<ITLSSession>{} );
-        connection->_streamOpenedTime      = MonotonicClock::now();
-        connection->_pingBucket.initialize( _settings->_maxPingsPerSecond, Duration::fromSeconds( 1 ) / _settings->_maxPingsPerSecond, connection->_streamOpenedTime );
-        connection->_handle = handle;
-        connection->_remote = remote;
-        connection->_origin = origin;
+        ITLSContext* const         pTLSContext = _settings->_security._pTLSContext;
+        const MonotonicNanoseconds openedTime  = MonotonicClock::now();
+        shared_ptr<Connection>     connection  = make_shared<Connection>( _settings.get(), pTLSContext != nullptr ? pTLSContext->createSession() : unique_ptr<ITLSSession>{}, openedTime );
+        connection->_streamOpenedTime          = openedTime;
+        connection->_handle                    = handle;
+        connection->_remote                    = remote;
+        connection->_origin                    = origin;
         {
             ScopedLock<mutex> lock{ _tableMutex };
             _mapConnection.insert( handle, connection );
