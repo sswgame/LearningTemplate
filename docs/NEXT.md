@@ -10,7 +10,8 @@
 ## 00. 진행 중인 물결
 
 - 이 세션 한정: 작업자는 모두 fable, 상한 16. 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
-- 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(결함 · 성능 몫은 `w-left5`, `w-left7` 의 코드 17 건 · 같은 결함 27 곳 · 성능 9 건은 `w-left9`, `w-left8` 이 남긴 31 건은 `w-left10` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
+- 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(`w-left7` 의 코드 17 건 · 같은 결함 27 곳 · 성능 9 건은 `w-left9`, `w-left8` 이 남긴 31 건은 `w-left10` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
+- `w-left5` 가 실행 없이 결함 아님으로 판정한 6 건(10 · 25 · 30 · 32 · 33 · 43 — `reports/w-left5.md`)을 실행으로 확인한다.
 - 커밋 남긴 일 가운데 `w-left6` 이 하지 못한 17 건(4 · 27 · 28 · 33 · 39 · 40 · 45 · 47 · 54 · 55 · 58 · 61 · 73 · 74 · 76 · 79 · 88)과 장비 · 실행이 필요한 4 건(49 · 50 · 59 · 80)을 고친다(`reports/w-left6.md`, push 뒤 새 작업자).
 
 ## 00-1. 병합 대기 갈래
@@ -35,6 +36,7 @@
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록은 `reports/w-extpoints4.md`): 같은 모듈이 열거와 표를 따로 적은 54 곳(줄 구조체 · 반사 이름 · 열거자 런타임 메타) · 외부 API 대응이 아닌 손 표 27 곳(위층이 아래층 결과를 옮기는 표 9 · 다른 모듈의 열거에 제 값 · 위젯 · 철자를 주는 표 13 · 셰이더 컴파일러의 백엔드 줄 2 · 서드파티 대응 3 — ImGui 커서 1 · `PhysicsBodyType` 2) · `XMLCatalog` 원소 줄 492(리플렉션 생성기가 읽기 썽크를 낸다) · `Test/` 의 손 표 5 곳. RHI 백엔드 41 · 플랫폼 OS 6 곳은 예외다(CommonStructures).
 - "없음" 을 `X::Count` 로 돌려주는 15 곳(`UIPreviewLogic.cpp:545` · `ActionBinding.cpp:67` · `VulkanRHIBarrier.h:121` · `ShaderCooker.cpp:163 · 169` · `GBufferLayout.cpp:36` · `RenderPipelineAsset.cpp:188 · 194` · `SceneFrameAccess.h:77` · `NetEndpoint.cpp:285 · 288` · `AdminProtocol.cpp:64` · `AdminStoreLogic.h:66 · 68` · `AnnotationLookup.cpp:38`)을 줄마다 읽어 `optional` 로 바꾼다(`w-tools` 에서 도는 중).
 - 주석만 있고 잠금 계약이 없는 칸 4 곳(`Connection::_bClosedQueued` · `PrimitiveRegistry` 의 `_liveSlotCount` · `WebGPURHIDevice` 의 `_resourceDestroySerial` · `CacheStats` 의 `_windowHitBase`)에 계약을 붙인다.
+- 쿠킹본 셀 색인에 파일 id 목록을 싣고 스마트 오브젝트 예약이 그 참조를 지니게 한다(쿠커 · 런타임 색인 · 예약 세이브 세 형식을 함께 바꾼다. 지금은 안 올라온 셀의 지운 오브젝트가 `ObjectNotLoaded` 로 답하고 그 셀의 예약이 복원 때 빠진다).
 - 진행 초기화 명령 여섯 자리가 `discardRefusedProgress` 를 손으로 부르는 것을 형식으로 막고, `discardRefusedStats` 를 부르는 배포 화면을 둔다.
 - 글로 `PROPERTY` 를 읽는 도구 넷(`cpp_statements.py` 의 기본값 자리 검사 · `asset_reference_scan.py` · `serialization_compat_check.py` · `hot_reload_debug_check.py`)이 목록 매크로가 낸 칸을 읽게 한다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
@@ -64,6 +66,7 @@
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).
 - 세력 영역 · 여러 지점 순찰을 런타임에 둔다(항구 심부름꾼이 쓸 때).
 - 유령 사냥 · 서바이벌 호러 · 메트로배니아의 플래그 선언을 `Run` 수명으로 맞춘다.
+- 기믹 Spawner 에 살아 있는 수 상한을 다시 둔다(스폰된 오브젝트 쪽 표지 컴포넌트로 세고 리플레이 되감기 테스트를 만든다. 지금은 Reset 사이 총수 상한이 막는다).
 - 가면 랭크 HUD 를 한 줄 메시지로 묶는다(엔진 현지화 표에 키 하나).
 - 벨모라의 그릇 바꾸기를 패드로도 하게 `<chord>` 가 패드 버튼을 받게 한다.
 - 협동 세션 시작의 `captureSceneObjects` 가 이름이 겹치는 오브젝트를 오류로 남기는지 확인한다.
@@ -169,6 +172,7 @@
 - 하나씩 도는 체인을 본다: 새 열거 값 · `needsDrawnFrame` · 단위 케이스 셋의 컴파일, CMake 구성(`.onebackend` 항목), 범위 실행에서 건너뜀(13)으로 끝나는 체인 항목의 단계 표시, 백엔드 교체 시나리오가 다른 항목과 겹쳐 도는 첫 실행, `scenario-bisect --chain` · `golden-review` 를 `.onebackend` 이름으로 돌려 본다.
 - 장부 고침(`w-left6`)을 본다: `PhysicsQueryFilter::kAllLayers` 로 바꾼 15 곳, `constant::texture::kMaxDimension3D`, 해시 키로 쓰는 `PathKey`, `Process.h` include 를 뺀 `DedicatedWorker.h`, `TestImportConfigRead` 의 표본율 3000 거절.
 - 장부 고침(`w-left7` · `w-left8`)을 본다: `Source/Core/Base/expected.h` 를 먼저(모든 TU 가 include 한다 — `ExpectedStorage` 의 using 선언 · protected 접근 · `= default`), `ModelImportAnimation` · `ClipTrackEditModel` · `ScenePreloadList` 의 컴파일, `ClipTrackEditModelTest` 의 왕복, 씬 프리로드 목록을 쓰고 읽는 쿠킹 · 로드. 시나리오 단계 보고에 산출물 폴더 칸이 늘어 옛 보고로는 결정성 판정 · `golden-review` 가 진다(다시 돌린다). 빌드 · 장비가 필요한 9 건은 `reports/w-left7.md`.
+- 장부 고침(`w-left5`)을 본다: 리플렉션 파서가 `REFLECT( DevOnly )`(`TextLayoutEngine`)를 받는지, 셰이핑 언어가 바뀐 ja · zh 골든, 새 로그 id(`Text.FontFallbackOverflow` · `Wallet.NoCurrency`), 이벤트 채널 사이의 차례.
 - 동적 메시 탄젠트를 본다: `MeshDynamicTangentsTest.*` · `ClothLODTest.*` · `GPUMeshVertexPoolCopyTest.*`, `Hash::compute<HashAlgorithm::Local>( uint64, uint32 )` 의 오버로드 해석, 부하 보고의 `GT.Mesh.dynamicWeldSorts`.
 - 줄 구조체를 본다: `ComputeShaderParametersTest.*` · `StructRowsTest.*` · `ShaderBindingValidatorTest` · `WaterRippleRendererTest`, `AudioGraph*` · `Rig*` 단위 테스트, GPU 컬링 · VFX · 머리카락 · 물결 · 프로브 시나리오와 4 백엔드 골든, 농장 자동 플레이 시나리오, GCC · emcc · NDK 의 `StructRows` 단언, 선언 줄에서 읽는 CMake 명단(`sw_read_declared_libraries`).
 - UI 글 배치를 본다: `ctest -L ^load$ -R testbed.load.ui_widgets` 의 `Job.UI.Paint.TextLayout.Shape` 와 카운터 셋, `TextLayoutEngine::openFaces` 를 바꾼 13 파일의 컴파일.
