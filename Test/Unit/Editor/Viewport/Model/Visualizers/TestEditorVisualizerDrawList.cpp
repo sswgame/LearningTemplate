@@ -1,11 +1,17 @@
-// 시각화 도형 값 목록 — 상자 12 모서리 · 닫힌 꺾은선 · 물리 선 출구의 통계 칸 · 비우기(그리는 쪽이 값만 받는다).
+// 시각화 도형 값 목록 — 상자 12 모서리 · 닫힌 꺾은선 · 물리 선 출구의 통계 칸 · 비우기(그리는 쪽이 값만 받는다) · 한 박자 늦어도 되는 시각화의 도형 다시 쓰기.
 #include "pch.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/AABB.h"
+#include "Core/Time/IClock.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestEditorVisualizerDrawList )
 
@@ -67,6 +73,112 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, LineSinkTagsStatSlotAndClearResets )
     drawList.clear();
     SW_EXPECT_TRUE( drawList._listLine.empty() );
     SW_EXPECT_FALSE( drawList._bDebugDrawGathered );
+}
+
+namespace
+{
+    struct EditorVisualizerDrawListTestInternal
+    {
+        static constexpr float32 kMarkThickness = 3.0f;
+        /** @brief 예산 1 us 는 모으기 천 번 안에 반드시 찬다(한 번이 1 ns 이상을 쓴다 — 보통 몇 번에 찬다). */
+        static constexpr uint32 kMaxGatherCountUntilSpent = 1001;
+
+        /**
+         * @brief 다시 쓰기를 청하는 모으기입니다. 새로 모을 때마다 선 하나 · 글자 하나를 내고 인자의 통계 칸(`_debugDraw._segmentCount`)을 하나 올립니다(테스트가 호출 수로 읽는다).
+         *        입력 요약은 `_debugDraw._textCount` 다(테스트가 바꿔 입력이 바뀐 것을 흉내 낸다).
+         */
+        static void gatherRetained( const sw::editor::EditorViewportVisualizerArgs& args, sw::editor::EditorVisualizerDrawList& outDrawList )
+        {
+            if ( outDrawList.tryReuseGathered( args._pStats->_debugDraw._textCount ) )
+                return;
+            ++args._pStats->_debugDraw._segmentCount;
+            sw::editor::EditorVisualizerLine line{};
+            line._thickness = kMarkThickness;
+            outDrawList.addLine( line );
+            outDrawList._listText.push_back( sw::editor::EditorVisualizerText{} );
+        }
+
+        /** @brief 뷰포트의 한 프레임처럼 비우고 0 번 칸의 모으기를 한 번 돌린 뒤, 지금까지 새로 모은 횟수를 돌려줍니다. */
+        static uint32 gatherFrame( sw::editor::EditorVisualizerDrawList& drawList, const sw::editor::EditorViewportVisualizerArgs& args )
+        {
+            drawList.clear();
+            drawList.gatherOne( 0, &gatherRetained, args );
+            return args._pStats->_debugDraw._segmentCount;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [EditorVisualizerDrawListTest] 다시 쓰기를 청한 시각화는 창 예산이 찬 동안 지난 도형을 그대로 싣고, 입력이 바뀌거나 창이 지나면 다시 모은다 — 예산 안에서 결국 전부 처리한다
+ */
+SW_TEST_CASE( EditorVisualizerDrawListTest, RetainedGatherReusesShapesUntilInputChangesOrWindowRolls )
+{
+    using Internal = EditorVisualizerDrawListTestInternal;
+    const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
+    sw::GlobalVariableManager&                   variables = sw::editor::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "gv_editorRefreshWindowMilliseconds" );
+    sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "gv_editorRefreshBudgetMicroseconds" );
+    SW_REQUIRE_NOT_NULL( pWindow );
+    SW_REQUIRE_NOT_NULL( pBudget );
+    const sw::test::ScopedGlobalVariableValue window{ *pWindow, "100" };
+    const sw::test::ScopedGlobalVariableValue budget{ *pBudget, "1" };
+    SW_REQUIRE_TRUE( window.isApplied() );
+    SW_REQUIRE_TRUE( budget.isApplied() );
+
+    sw::ManualClock                      clock{ sw::MonotonicMilliseconds{ 0 } };
+    sw::editor::EditorVisualizerDrawList drawList;
+    drawList._clock = clock;
+    sw::editor::EditorVisualizerStats        stats{};
+    sw::editor::EditorViewportVisualizerArgs args{};
+    args._pStats = &stats;
+
+    // 예산이 남은 동안은 매번 새로 모으고, 차면 지난 도형을 다시 쓴다
+    uint32 gatherCount = 0;
+    bool   bReused     = false;
+    for ( uint32 frame = 0; frame < Internal::kMaxGatherCountUntilSpent && bReused == false; ++frame )
+    {
+        const uint32 countAfter = Internal::gatherFrame( drawList, args );
+        bReused                 = countAfter == gatherCount;
+        gatherCount             = countAfter;
+    }
+    SW_REQUIRE_TRUE( bReused );
+    SW_REQUIRE_TRUE( gatherCount >= 1u );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listLine.size() ); // 다시 쓴 프레임에도 도형은 그대로 실린다
+    SW_EXPECT_EQUAL( Internal::kMarkThickness, drawList._listLine[0]._thickness );
+    SW_EXPECT_EQUAL( size_t{ 1 }, drawList._listText.size() );
+
+    // 입력이 바뀌면 찬 예산이어도 그 프레임에 다시 모으고, 그 뒤는 다시 쓴다
+    stats._debugDraw._textCount = 7;
+    SW_EXPECT_EQUAL( gatherCount + 1u, Internal::gatherFrame( drawList, args ) );
+    SW_EXPECT_EQUAL( gatherCount + 1u, Internal::gatherFrame( drawList, args ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, drawList._listLine.size() );
+
+    // 창이 지나면 예산이 다시 차 다시 모은다 — 낡은 도형이 창 길이보다 오래 남지 않는다
+    clock.advance( sw::Duration::fromMilliseconds( 100 ) );
+    SW_EXPECT_EQUAL( gatherCount + 2u, Internal::gatherFrame( drawList, args ) );
+}
+
+/**
+ * @brief [EditorVisualizerDrawListTest] 결정적 실행은 다시 쓰기를 청한 시각화도 매 프레임 새로 모으고 사본을 간직하지 않는다
+ */
+SW_TEST_CASE( EditorVisualizerDrawListTest, DeterministicRunGathersRetainedVisualizerEveryFrame )
+{
+    using Internal = EditorVisualizerDrawListTestInternal;
+    const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
+    sw::ManualClock                              clock{ sw::MonotonicMilliseconds{ 0 } };
+    sw::editor::EditorVisualizerDrawList         drawList;
+    drawList._clock = clock;
+    sw::editor::EditorVisualizerStats        stats{};
+    sw::editor::EditorViewportVisualizerArgs args{};
+    args._pStats = &stats;
+
+    for ( uint32 frame = 1; frame <= 3u; ++frame )
+    {
+        SW_EXPECT_EQUAL( frame, Internal::gatherFrame( drawList, args ) );
+        SW_EXPECT_EQUAL( size_t{ 1 }, drawList._listLine.size() );
+    }
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listRetained.size() );
+    SW_EXPECT_TRUE( drawList._listRetained[0]._listLine.empty() );
 }
 
 SW_TEST_FILE_END()
