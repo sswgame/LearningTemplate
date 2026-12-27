@@ -295,6 +295,10 @@
     <Modifier attribute="MaxHealth" op="Add" magnitude="20"/>
     <GrantAbility id="GA_Heal"/>
   </AbilityEffect>
+  <!-- 파수 각인 둘(appearance.equipmentsets.xml 의 TagSet Engraving.Vigil). -->
+  <AbilityEffect id="GE_VigilEngraving" durationPolicy="Infinite">
+    <Modifier attribute="AttackPower" op="Add" magnitude="5"/>
+  </AbilityEffect>
   <AbilityEffect id="GE_GemNova" durationPolicy="Infinite">
     <GrantAbility id="GA_ZoneNova"/>
   </AbilityEffect>
