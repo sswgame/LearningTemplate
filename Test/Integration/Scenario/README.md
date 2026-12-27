@@ -61,7 +61,7 @@
 
 ### 부하 시나리오
 
-`load/` 폴더의 파일 하나가 부하 주제 하나다. 같은 파일을 두 가지로 돈다: 시간 · 할당 · 메모리를 재는 항목(라벨 `load`, 규모마다 프로세스 하나)과 검증 층 · 교착 탐지를 켜고 결함만 보는 체인(`Scenario.load_check`). 쓰는 규칙은 [Testing](../../../docs/agents/Testing.md) "시나리오".
+`load/` 폴더의 파일 하나가 부하 주제 하나다. 같은 파일을 두 가지로 돈다: 시간 · 할당 · 메모리를 재는 항목(라벨 `load`, 시나리오마다 프로세스 하나가 규모를 작은 값부터 차례로)과 검증 층 · 교착 탐지를 켜고 결함만 보는 체인(`Scenario.load_check`). 쓰는 규칙은 [Testing](../../../docs/agents/Testing.md) "시나리오".
 
 | `<Load>` 속성 | 뜻 |
 |---|---|
@@ -70,9 +70,9 @@
 | `scope`(필수) | 재려는 프로파일 스코프, 쉼표로 여럿. 보고에 없으면 측정 경로를 타지 않은 것이라 진다 |
 | `steadyMemory`(기본 `true`) | `false` 면 창 안의 메모리 기울기를 판정하지 않는다 |
 
-- 값 안의 `{scale}` 은 이번 규모로, `{scale*K}` 는 K(양의 정수) 배로 바뀐다(`<Launch>` 값 · 개발 명령 · `<Expect>`). 규모는 `-scenario-scale=` 로 받고 없으면 `scales` 의 첫 값이다. 목록에 없는 규모와 틀린 모양은 읽기 오류다.
+- 값 안의 `{scale}` 은 이번 규모로, `{scale*K}` 는 K(양의 정수) 배로 바뀐다(`<Launch>` 값 · 개발 명령 · `<Expect>`). `-scenario-scale=` 로 규모 하나를 고르고, 없으면 `scales` 를 한 프로세스에서 차례로 잰다(규모마다 체인 단계 하나 — 게임을 새로 세우고 보고를 따로 쓴다). 목록에 없는 규모와 틀린 모양은 읽기 오류다.
 - `<BeginLoadWindow/>` 가 하나 있어야 한다. 준비가 끝난 자리에 두면 그 프레임에 측정 창이 열린다.
-- 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
+- 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. `-scenario-scale` 을 빼면 규모 전부다. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json`(둘째 규모부터 폴더 이름에 번호가 붙는다)이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 배속으로 돈다(체인용). 창의 남은 프레임을 채우지 않고 마지막 단계에서 끝난다. `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
 - 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
@@ -114,17 +114,18 @@
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
 | `Net.<세션>.<하위 명령>` | `net_pair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
-| `Scenario.<게임>.showcase` | 묶음의 `showcase/`(골든 `Fixtures/golden/dev/<도메인>/automation/<묶음>/showcase/`) |
+| `Scenario.<게임>.showcase` | Windows 밖의 묶음 `showcase/`. Windows 는 `Scenario.<게임>` 에 든다(골든 `Fixtures/golden/dev/<도메인>/automation/<묶음>/showcase/`) |
 | `Scenario.<게임>.desktop.<이름>` | 팩의 `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다, 하나씩 혼자. `desktop/editor/` 는 편집기로 빌드 트리 · 모듈 · `Config/Editor` 를 바꾼다(`…desktop.editor.<이름>`) |
 | `Scenario.<게임>.sequence.<묶음>` | 팩의 `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
-| `Scenario.<게임>.editor` · `Scenario.editor` | 팩의 `editor/` 체인 · `automation/engine/editor/` 바로 아래 체인 |
+| `Scenario.editor` | `automation/engine/editor/` 바로 아래와 팩의 `editor/` 를 도는 편집기 체인. 첫 씬을 적지 않으면 editor_test 에서 시작하므로 팩의 시나리오는 `<Launch gv_firstScene>` 이나 `gv_firstMinigame` 을 적는다 |
 | `Scenario.editor.statedir.<묶음>` | `dev/editor/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
-| `Scenario.<팩>.load.<이름>.x<규모>` · `Scenario.engine.[editor.]load.<이름>.x<규모>` | 팩의 `load/` · `automation/engine/[editor/]load/` 의 부하 시나리오를 `<Load scales>` 의 규모마다 하나씩. 라벨 `load` 하나라 `ctest -L ^load$` |
+| `Scenario.<팩>.load.<이름>` · `Scenario.engine.[editor.]load.<이름>` | 팩의 `load/` · `automation/engine/[editor/]load/` 의 부하 시나리오마다 하나. 한 프로세스가 `<Load scales>` 의 규모를 차례로 잰다. 라벨 `load` 하나라 `ctest -L ^load$` |
 | `Scenario.load_check` · `Scenario.editor.load_check` | 같은 부하 시나리오를 재지 않고(`-scenario-load-check`) 첫 규모로 도는 체인. 검증 층 · 교착 탐지 · bindless 검사가 켜진다(라벨 `hostgpu`) |
 | `Scenario.<팩>.load.<이름>.soak` | `Config/Verify/ScenarioChains.json` 의 `_soak` 에 적은 부하 시나리오를 `_soakFrames` 프레임 돈다. 라벨 `soak`, 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다 |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Verify/ManualScenarios.json` 에 적는다.
 - 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
+- 항목은 프로세스 인자가 다를 때만 나눈다. 단계마다 다시 걸 수 있는 값(전역 변수 · 첫 씬 · 부하 규모)은 `<Launch>` · `<Load>` 에 적고 같은 체인에 둔다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain_internal( … SLOTS 1 )`)로 차례로 돈다.
 - 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/app_run.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.

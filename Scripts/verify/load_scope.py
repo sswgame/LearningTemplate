@@ -1,11 +1,11 @@
 """
 Scripts/verify/load_scope.py
 
-묶음 검증의 load 단계가 이번에 돌 부하 항목(ctest 라벨 load). 규모마다 항목이 하나라 모두 돌면 단계 시한을 넘을 수 있다. 규모는 줄이지 않고 첫 측정 몫
+묶음 검증의 load 단계가 이번에 돌 부하 항목(ctest 라벨 load). 모두 돌면 단계 시한을 넘을 수 있다. 규모는 줄이지 않고 첫 측정 몫
 (`Config/Dev/TimeLimits.json` 의 `_preflightLoadFirstPassSeconds`)에 드는 묶음만 돌고, 나머지는 다음 실행으로 미룬다. gpu-release 가 바뀐 것만 도는 것과 같은
 자리다(gpu_scope.py — 언리얼 Horde 가 제출마다 영향 범위만 돌고 전체 실행을 따로 두는 것). `--full` 은 몫 대신 단계 시한을 주어 전부 돈다.
 
-  묶음      한 시나리오의 규모는 함께 돌거나 함께 미룬다(증가율이 이웃한 두 규모를 견준다). 기록(`LoadGroupRecord`, build/Verify/load_groups.json)도 묶음마다 하나다
+  묶음      한 시나리오의 규모는 함께 돌거나 함께 미룬다(증가율이 이웃한 두 규모를 견준다). 게임 부하는 항목 하나가 규모를 모두 재고, 온라인 부하는 봇 수마다 항목이다. 기록(`LoadGroupRecord`, build/Verify/load_groups.json)도 묶음마다 하나다
   차례      진 묶음 → `_loadMaxDeferred`(Verify.json) 번 넘게 미룬 묶음 → 바뀐 것이 닿는 묶음 → 많이 미룬 차례(같으면 이름 차례)
   진 묶음   ctest 나 예산 판정에 지면 표시가 남고, 판정까지 통과할 때까지 맨 앞에서 돈다. 커밋 · `--full` 과 무관하다. 진 묶음이 몫에 다 들지 않으면 남은 것이 있는 동안 load 가 진다(통과한
             만큼은 표시가 지워져 다음 실행이 나머지를 돈다. 몫을 넘겨 한 번에 돌리면 단계 시한이 끊을 때마다 처음부터다)
@@ -34,7 +34,7 @@ from verify.gpu_scope import ContentReach, find_content_reach, read_ctest_items,
 from verify.verify_record import LoadGroupRecord
 
 CTEST_COST_FILE = Path("Testing") / "Temporary" / "CTestCostData.txt"   # ctest 가 차례를 정하려고 쌓는 `<항목> <돈 횟수> <평균 초>` 줄. `---` 뒤는 진 항목 이름이다
-SCALE_SUFFIX = re.compile(r"\.x\d+$")   # 부하 항목 이름 끝의 규모(`Scenario.testbed.load.townsfolk.x50` · `OnlineLoadBot.load.chat_send_p99.x100`)
+SCALE_SUFFIX = re.compile(r"\.x\d+$")   # 온라인 부하 항목 이름 끝의 봇 수(`OnlineLoadBot.load.chat_send_p99.x100`)
 
 
 @dataclass(frozen=True)

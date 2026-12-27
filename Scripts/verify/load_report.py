@@ -46,13 +46,10 @@ class LoadScenario:
     """시나리오 파일이 선언한 부하 하나(C++ `AutomationLoad` 와 같은 칸)."""
 
     name: str                  # `<Scenario name>` — 보고 폴더와 예산 표의 키
-    test: str                  # ctest 항목 이름에서 `.x<규모>` 를 뺀 앞(`Scenario.testbed.load.townsfolk`)
+    test: str                  # ctest 항목 이름(`Scenario.testbed.load.townsfolk`). 항목 하나가 규모를 모두 잰다
     scales: tuple[int, ...]    # 오름차순. 하나면 증가율을 보지 않는다
     scopes: tuple[str, ...]    # 재려는 스코프 — 보고에 없으면 측정 경로를 타지 않은 것이다
     steady_memory: bool = True
-
-    def make_test_name(self, scale: int) -> str:
-        return f"{self.test}.x{scale}"
 
 
 @dataclass(frozen=True)

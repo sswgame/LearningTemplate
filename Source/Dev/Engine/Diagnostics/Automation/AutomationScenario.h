@@ -205,14 +205,14 @@ namespace sw
      */
     struct AutomationLoadRequest
     {
-        uint32 _scale{ 0 };          ///< 잴 규모. 0 이면 `<Load scales>` 의 첫 값
+        uint32 _scale{ 0 };          ///< 잴 규모. 0 이면 `<Load scales>` 전부를 차례로 잰다(재지 않는 실행은 첫 값만)
         uint32 _frames{ 0 };         ///< `<Load frames>` 를 대신할 프레임 수(긴 실행). 0 이면 선언 그대로
         bool   _bCheckOnly{ false }; ///< 재지 않고 단계 · 판정만 본다 — 측정 세션을 열지 않아 여러 부하 시나리오가 한 체인에 든다
     };
 
     /**
      * @struct AutomationLoad
-     * @brief 부하 시나리오의 부하 선언(루트 아래 `<Load>` 한 줄)입니다. 실행 하나가 규모 하나를 재고, 규모별 보고는 예산 대조(`Scripts/verify/load_budget.py`)가 견준다.
+     * @brief 부하 시나리오의 부하 선언(루트 아래 `<Load>` 한 줄)입니다. 체인의 단계 하나가 규모 하나를 재고, 규모별 보고는 예산 대조(`Scripts/verify/load_budget.py`)가 견준다.
      * @details 창 길이는 프레임 수다 — 시간으로 적으면 빠른 기계가 더 많은 프레임 · 할당을 재어 기계마다 다른 것을 잰다. 창은 `<BeginLoadWindow/>` 가 연다(필수).
      *          `scope` · `steadyMemory` 는 예산 대조가 시나리오 파일에서 읽는다. 형식을 한 곳에서 검사하려고 엔진도 읽는다.
      *          받는 속성 · 필수 · 범위는 `PROPERTY` 가 정한다(단계 인자 `AutomationStepParams` 와 같은 읽기). 한 줄에 적는다(CMake 가 그 줄에서 `frames` · `scales` 를 읽는다).
@@ -236,6 +236,8 @@ namespace sw
          * @details 목록이 비었거나 오름차순 양의 정수가 아니거나, @p requestedScale 이 목록에 없으면 오류입니다 — 예산 표에 없는 규모를 재지 않는다.
          */
         [[nodiscard]] expected<uint32> selectScale( uint32 requestedScale ) const;
+        /** @brief 첫 규모를 잰 뒤 같은 프로세스에서 이어 잴 규모(작은 값부터)입니다. @p request 가 규모를 골랐거나 재지 않는 실행이면 비어 있습니다. */
+        [[nodiscard]] vector<uint32> findLaterScales( const AutomationLoadRequest& request ) const;
     };
 
     /**

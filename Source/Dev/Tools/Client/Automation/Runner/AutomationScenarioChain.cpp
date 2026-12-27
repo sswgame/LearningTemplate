@@ -111,6 +111,14 @@ namespace sw
         _finalResult          = _listPath.empty() ? AutomationResult::Passed : AutomationResult::Running;
     }
 
+    void AutomationScenarioChain::repeatCurrentStage( size_t count )
+    {
+        if ( isActive() == false )
+            return;
+        const string path = _listPath[_stageIndex]; // 끼우는 동안 목록이 옮겨질 수 있어 사본을 쓴다
+        _listPath.insert( _listPath.begin() + static_cast<ptrdiff_t>( _stageIndex + 1 ), count, path );
+    }
+
     const string& AutomationScenarioChain::getCurrentPath() const
     {
         return _stageIndex < _listPath.size() && _bFinished == false ? _listPath[_stageIndex] : AutomationScenarioChainInternal::s_emptyPath;

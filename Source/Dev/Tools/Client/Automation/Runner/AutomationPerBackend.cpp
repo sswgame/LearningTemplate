@@ -688,8 +688,18 @@ namespace sw
             assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._listBackend.size() ) ) );
         if ( params._split != AutomationBackendSplit::None )
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
-        const AutomationScenarioTable       scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
-        const vector<string>                listScenario  = assignScenarios( assignParams, scenarioTable );
+        const AutomationScenarioTable scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
+        for ( const auto& [path, pScenario] : scenarioTable )
+        {
+            const bool bMeasuresManyScales = pScenario != nullptr && pScenario->getTestParams()._load.has_value() && pScenario->getTestParams()._load->findLaterScales( params._loadRequest ).empty() == false;
+            if ( bMeasuresManyScales )
+            {
+                // 자식이 단계를 규모 수만큼 늘리면 부모가 센 단계 번호 · 보고 · 시한과 어긋난다. 재는 실행은 백엔드 하나다.
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.LoadNeedsOneScale", "[Scenario] per-backend: %# 은 규모를 여럿 잰다 - -scenario-scale=<규모> 나 -scenario-load-check 를 준다", path );
+                return AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError );
+            }
+        }
+        const vector<string>                listScenario = assignScenarios( assignParams, scenarioTable );
         vector<unique_ptr<Internal::Child>> listChild;
         for ( const string& backend : params._listBackend )
         {

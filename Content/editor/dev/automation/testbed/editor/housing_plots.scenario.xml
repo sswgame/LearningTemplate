@@ -5,6 +5,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/testbed/editor/housing_plots.scenario.xml -unattended
 -->
 <Scenario name="editor.housing_plots" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>

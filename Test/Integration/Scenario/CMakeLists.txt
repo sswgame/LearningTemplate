@@ -12,8 +12,9 @@
 #          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<게임>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
 #          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhi_swap/` — 네 백엔드가 있는 Windows, `net_pair/` — 여러 프로세스, Test/Integration/Net).
 #          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Verify/ManualScenarios.json` 에 둔다.
-#          게임의 하위 폴더 다섯은 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<게임>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
-#          `sequence/`(두 번 기동 쌍), `editor/`(그 게임의 편집기 체인 `Scenario.<게임>.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
+#          게임의 하위 폴더 다섯은 자리가 따로다: `showcase/`(Windows 는 게임 체인에 들고, 골든이 없는 Linux 는 `Scenario.<게임>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
+#          `sequence/`(두 번 기동 쌍), `editor/`(편집기 체인 `Scenario.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
+#          항목은 프로세스 인자가 다를 때만 나눈다 — 전역 변수 · 첫 씬 · 부하 규모처럼 단계마다 다시 걸 수 있는 값은 시나리오의 `<Launch>` · `<Load>` 에 적어 한 프로세스에서 잇는다(사용자 결정 2026-12-27).
 #          항목이 GPU 자식을 백엔드 수만큼 띄우므로 그 수를 슬롯으로 선언한다(`PROCESSORS`) — `ctest -j` 의 다른 항목(단위 테스트)과 겹쳐도 GPU 자식이 늘지 않는다.
 # ==============================================================================
 
@@ -159,12 +160,13 @@ if(soak_count GREATER 0)
 	endforeach()
 endif()
 
-# 부하 시나리오 하나 — `<Load frames="N" scales="a,b" scope="…"/>` 의 규모마다 항목 `Scenario.<묶음>.[editor.]load.<이름>.x<규모>` 하나(라벨 load). 규모를 한 프로세스에서
-# 바꾸면 앞 규모의 캐시 · 풀 · 메모리 최고치가 뒤 규모에 섞이므로 프로세스를 따로 띄운다(언리얼 Gauntlet 이 구성마다 새 프로세스를 띄우는 것과 같다).
+# 부하 시나리오 하나 — 항목 `Scenario.<묶음>.[editor.]load.<이름>` 하나(라벨 load)가 `<Load frames="N" scales="a,b" scope="…"/>` 의 규모를 한 프로세스에서 작은 값부터 잰다
+# (`AutomationLoad::findLaterScales` — 규모 사이에 게임을 처음부터 다시 세우고 최고치를 다시 센다). 큰 규모가 작은 규모를 품어 앞 규모가 데운 풀 · 캐시가 뒤 규모의 최고치를 넘지 않고,
+# 프로세스 메모리는 예산이 가장 작은 규모(첫 창)만 본다. 다른 부하 시나리오와는 프로세스를 나누지 않는다 — 앞 시나리오의 잔재가 예산 값에 섞이고, 몫이 돌지 않는 날에 값이 달라진다.
 # 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨이 `load` 하나라
 # 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고 `ctest -L ^load$` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를
 # 예산(Scripts/verify/LoadBudgets.json)과 견준다. `-memory-tracking` 은 할당 추적을 기동부터 켠다(측정 창에서야 켜면 그 앞에 잡힌 블록을 세지 않는다).
-# `<Launch>` 값의 `{scale}` · `{scale*K}` 는 여기서 그 규모로 바꿔 명령줄로 준다. 시한은 `300 + frames / 10` 초다(큰 규모에서 평균 100 ms 프레임까지 담는다).
+# `<Launch>` 값의 `{scale}` · `{scale*K}` 는 여기서 첫 규모로 바꿔 명령줄로 준다(뒤 규모의 값은 세션이 건다). 시한은 규모마다 `300 + frames / 10` 초다(큰 규모에서 평균 100 ms 프레임까지 담는다).
 # 선언 표 `_soak` 의 시나리오는 첫 규모로 `_soakFrames` 프레임을 도는 `….soak`(라벨 soak)이 더 선다. 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다.
 # 같은 파일의 결함 판정(검증 층 · 교착 탐지)은 아래 체인 `Scenario.load_check` 몫이다. ARGN 은 App 에 더 줄 인자(`-EnableEditor`)다.
 function(sw_add_load_scenario_internal load_path)
@@ -178,17 +180,16 @@ function(sw_add_load_scenario_internal load_path)
 		sw_log(Test FATAL_ERROR "${load_path}: a load scenario needs <Load frames=\"N\" scales=\"a,b\" scope=\"…\"/> on one line (scales: whole numbers from 1, ascending)")
 	endif()
 	string(REPLACE "," ";" list_load_scale "${CMAKE_MATCH_1}")
-	math(EXPR load_timeout "300 + ${load_frames} / 10")
+	list(LENGTH list_load_scale load_scale_count)
+	list(GET list_load_scale 0 first_scale)
+	math(EXPR load_timeout "${load_scale_count} * (300 + ${load_frames} / 10)")
 	# `dev/<도메인>/automation/<묶음>/[editor/]load/<이름>` → `<묶음>.[editor.]load.<이름>`(편집기 부하는 `engine/editor/load/` — ARGN 에 -EnableEditor)
 	string(REGEX REPLACE "^.+/automation/(.+)\\.scenario\\.xml$" "\\1" load_name "${load_path}")
 	string(REPLACE "/" "." load_name "${load_name}")
-	foreach(load_scale IN LISTS list_load_scale)
-		sw_add_serial_scenario_internal(Scenario.${load_name}.x${load_scale} load ${load_timeout} "${load_path}" SCALE ${load_scale} ${ARGN} -memory-tracking -scenario-scale=${load_scale})
-	endforeach()
+	sw_add_serial_scenario_internal(Scenario.${load_name} load ${load_timeout} "${load_path}" SCALE ${first_scale} ${ARGN} -memory-tracking -scenario-keep-going)
 	if(load_path IN_LIST list_soak_scenario)
-		list(GET list_load_scale 0 soak_scale)
 		math(EXPR soak_timeout "300 + ${soak_frames} / 10")
-		sw_add_serial_scenario_internal(Scenario.${load_name}.soak soak ${soak_timeout} "${load_path}" SCALE ${soak_scale} ${ARGN} -memory-tracking -scenario-scale=${soak_scale} -scenario-load-frames=${soak_frames})
+		sw_add_serial_scenario_internal(Scenario.${load_name}.soak soak ${soak_timeout} "${load_path}" SCALE ${first_scale} ${ARGN} -memory-tracking -scenario-scale=${first_scale} -scenario-load-frames=${soak_frames})
 	endif()
 endfunction()
 
@@ -244,9 +245,10 @@ foreach(load_path IN LISTS list_engine_load_scenario)
 	sw_add_load_scenario_internal("${load_path}")
 endforeach()
 
-# 편집기 부하(패널 · Hierarchy). 편집기 체인(`Scenario.editor`)은 바로 아래만 줍고 이 하위 폴더는 규모마다 혼자 돈다.
+# 편집기 부하(패널 · Hierarchy). 편집기 체인(`Scenario.editor`)은 바로 아래만 줍고 이 하위 폴더는 시나리오마다 혼자 돈다.
 set(list_editor_load_scenario "")
 set(list_game_load_scenario "")
+set(list_game_editor_scenario "") # 게임의 편집기 시나리오 — 아래 게임 갈래가 모으고 편집기 체인이 엔진 것과 함께 돈다
 if(TARGET EditorModule)
 	sw_glob_scenarios_internal(list_editor_load_scenario "automation/engine/editor/load/*.scenario.xml")
 	foreach(load_path IN LISTS list_editor_load_scenario)
@@ -300,12 +302,15 @@ if(active_game_target)
 			sw_add_scenario_chain_internal(Scenario.${pack}.${sequential_name} 300 LINUX SLOTS 1 SPLIT independent SCENARIOS ${list_sequential_scenario})
 		endforeach()
 	endif()
-	sw_add_scenario_chain_internal(Scenario.${pack} 300 LINUX SPLIT independent SCENARIOS ${list_scenario})
-
-	# 쇼케이스 — 쇼케이스 씬 하나를 정해진 시각에 찍는 시나리오. 게임 체인과 같은 길(백엔드 넷)이되 제 씬 · 제 골든(`Fixtures/golden/<시나리오 id>`)을 두는 묶음이라 따로 항목이 된다.
+	# 쇼케이스 — 쇼케이스 씬 하나를 정해진 시각에 찍는 시나리오. 제 씬을 `<Launch>` 로 열어 게임 체인에 든다. Linux 골든은 없으므로 그 플랫폼의 게임 체인(라벨 linux-chain)에는 넣지 않고 따로 둔다.
 	list(TRANSFORM list_automation_dir APPEND "/showcase/*.scenario.xml" OUTPUT_VARIABLE list_showcase_glob)
 	sw_glob_scenarios_internal(list_showcase_scenario ${list_showcase_glob})
-	sw_add_scenario_chain_internal(Scenario.${pack}.showcase 300 SCENARIOS ${list_showcase_scenario})
+	if(WIN32)
+		list(APPEND list_scenario ${list_showcase_scenario})
+	else()
+		sw_add_scenario_chain_internal(Scenario.${pack}.showcase 300 SCENARIOS ${list_showcase_scenario})
+	endif()
+	sw_add_scenario_chain_internal(Scenario.${pack} 300 LINUX SPLIT independent SCENARIOS ${list_scenario})
 
 	# 데스크톱 시나리오 — OS 전역 상태(커서 클립 · 전경)를 쓰거나, 프로세스를 끝내거나, 다시 시작해야 반영되는 설정을 보므로 체인에 넣지 못하고(백엔드 넷이 동시에 돈다)
 	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목의 창이 전경을 빼앗지 않게). 언리얼 Gauntlet 이 데스크톱 테스트를 따로 도는 것과 같다.
@@ -333,32 +338,30 @@ if(active_game_target)
 	sw_add_state_dir_pairs_internal(Scenario.${pack}.sequence STATE_PREFIX "${pack}." USER_DATA_PREFIX "sequence.${pack}."
 		STATE_ARG "-gv_userSettingsFile={state}/usersettings.json" FIRST_PATHS ${list_sequence_first})
 
-	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름이라 그 게임을 싣는 편집기 체인(`Scenario.<게임>.editor`)으로 돈다. 플래그는 엔진 편집기 체인(아래)과 같다.
+	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름. 프로세스 인자가 엔진 편집기 체인(아래 `Scenario.editor`)과 같아 그 체인에 든다.
 	if(TARGET EditorModule)
 		list(TRANSFORM list_automation_dir APPEND "/editor/*.scenario.xml" OUTPUT_VARIABLE list_editor_glob)
 		sw_glob_scenarios_internal(list_game_editor_scenario ${list_editor_glob})
-		sw_add_scenario_chain_internal(Scenario.${pack}.editor 120 LINUX SPLIT independent SCENARIOS ${list_game_editor_scenario} ARGS -EnableEditor)
 	endif()
 endif()
 
 # 부하 시나리오의 결함 판정 — 위의 측정 항목은 검증 층 없이 재기만 한다. 같은 파일을 체인 하나로 묶어 그래픽 API 검증 층 · 교착 탐지 · bindless 죽은 번호 검사
 # (`sw_add_scenario_chain_internal` 이 늘 켠다)와 함께 돈다. 언리얼도 `-d3ddebug` · `-vulkandebug` 를 성능 테스트와 따로 준다.
-# `-scenario-load-check` 면 실행기가 측정 창과 보고를 열지 않고 단계만 배속으로 돈다(측정 세션은 프로세스에 창 하나뿐이라 체인에서 쓸 수 없다. 창의 남은 프레임도 채우지
-# 않는다). 규모는 `<Load scales>` 의 첫 값이다. 프레임 시간을 재지 않으므로 백엔드 넷을 함께 돌리고, 그림을 판정하지 않으므로 시나리오마다 백엔드 하나에서만 돈다
+# `-scenario-load-check` 면 실행기가 측정 창과 보고를 열지 않고 단계만 배속으로 돈다(창의 남은 프레임도 채우지 않는다). 규모는 `<Load scales>` 의 첫 값이다. 프레임 시간을 재지 않으므로 백엔드 넷을 함께 돌리고, 그림을 판정하지 않으므로 시나리오마다 백엔드 하나에서만 돈다
 # (SPLIT all — 배정이 날마다 돌아 나흘이면 넷을 다 지난다). `-memory-tracking` 은 단계가 `Memory.LiveBytes` 를 단언해서다(추적이 없으면 값이 없다). 라벨이 hostgpu 라 묶음 검증의 gpu-release · changed 가 줍는다.
 sw_add_scenario_chain_internal(Scenario.load_check 300 SPLIT all SCENARIOS ${list_engine_load_scenario} ${list_game_load_scenario} ARGS -scenario-load-check -memory-tracking)
 sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SPLIT all SCENARIOS ${list_editor_load_scenario} ARGS -EnableEditor -scenario-load-check -memory-tracking)
 
-# 엔진 편집기 시나리오 — `automation/engine/editor/` 바로 아래 `*.scenario.xml` 을 편집기를 켠 체인 하나(`Scenario.editor`, 활성 게임)로 돌린다. 하위 폴더 `statedir/`
+# 편집기 시나리오 — `automation/engine/editor/` 바로 아래와 게임 묶음의 `editor/` 를 편집기를 켠 체인 하나(`Scenario.editor`, 활성 게임)로 돌린다. 하위 폴더 `statedir/`
 # (두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍)는 아래에서 쌍마다 항목 하나로 돈다. 게임 체인처럼 백엔드마다 자식 App 하나가
 # 동시에 돌고(`-scenario-backends=all`) 저마다 제 백엔드 골든(씬 · 게임 뷰)과 견준다 — 편집기 상태 폴더가 프로세스마다라 자식끼리 겹치지 않는다.
 # 그린 화소를 판정하지 않는 시나리오(UI 로직 · 문턱 없는 캡처)는 백엔드를 돌아가며 하나에서만 돈다(`-scenario-backend-split=independent`, Debug 는 `all`) — 전부 네 번 돌면 백엔드당 약 1000 초였다.
 if(TARGET EditorModule)
 	sw_glob_scenarios_internal(list_editor_scenario "automation/engine/editor/*.scenario.xml")
-	# 편집기 시나리오는 모두 editortest 를 작업 씬으로 가정한다(골든 · 선택 · 게임 뷰) — 그 가정을 여기 한 곳에 적는다. 게임의 첫 씬(gv_firstScene)으로 준다:
+	# 첫 씬을 적지 않은 편집기 시나리오는 editortest 를 작업 씬으로 가정한다(골든 · 선택 · 게임 뷰) — 그 가정을 여기 한 곳에 적는다. 게임의 편집기 시나리오는 제 첫 씬(`<Launch gv_firstScene>` · `gv_firstMinigame`)을 적는다. 게임의 첫 씬(gv_firstScene)으로 준다:
 	# 편집기 시작 씬이 비면 게임의 첫 씬을 열고, 단계 사이 초기화도 게임의 첫 씬을 다시 연다 — 편집기 시작 씬(gv_editorStartupScene)만 주면 둘째 단계부터
 	# 팩 시작 맵(지금은 마을 maps/hub)으로 돌아갔다. 시작 맵을 바꾸자 체인 전체가 다른 씬을 봤다(2026-11-21).
-	sw_add_scenario_chain_internal(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ARGS -EnableEditor -gv_firstScene=dev/engine/maps/world/editor_test.scene.xml)
+	sw_add_scenario_chain_internal(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ${list_game_editor_scenario} ARGS -EnableEditor -gv_firstScene=dev/engine/maps/world/editor_test.scene.xml)
 	# 저장된 상태 쌍(`statedir/<묶음>.1` · `.2`) — 끄고 다시 켜면 상태가 돌아오는지가 검사 대상이라 프로세스를 다시 띄우는 것 자체가 필요하다.
 	# 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 잇는다(언리얼이 설정 저장을 에디터 재시작으로 보는 것과 같다). 상태 폴더를 같이 쓰므로 기본 백엔드 하나다.
 	sw_glob_scenarios_internal(list_state_dir_first "automation/engine/editor/state_dir/*.1.scenario.xml")
