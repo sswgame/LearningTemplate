@@ -104,7 +104,10 @@
       { "_field": "_weaponItem", "_kind": "item" },
       { "_field": "_saveItem", "_kind": "item" },
       { "_field": "_listOutfit", "_kind": "item" },
-      { "_field": "_listCheckInReward", "_kind": "item" }
+      { "_field": "_listCheckInReward", "_kind": "item" },
+      { "_field": "ammo", "_kind": "item" },
+      { "_field": "loot", "_kind": "item" },
+      { "_field": "produce", "_kind": "item" }
     ]
   }
 }
