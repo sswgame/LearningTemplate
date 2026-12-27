@@ -456,7 +456,7 @@ namespace sw
         PROPERTY( Transient )
         BattleRoyaleSceneTerrain _terrain; ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
         PROPERTY( CustomState )
-        optional<BattleRoyaleMatch> _match; ///< 열린 판만 있다. 읽을 때는 카탈로그로 다시 연 판에 읽는다(`valueMade`)
+        optional<BattleRoyaleMatch> _match; ///< 열린 판만 있다. 읽을 때는 카탈로그로 다시 연 판에 읽는다(`optionalValue`)
         PROPERTY( Transient )
         BattleRoyaleFlightPath _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
         PROPERTY( RuntimeState )

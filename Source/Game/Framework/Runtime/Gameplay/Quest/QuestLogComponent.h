@@ -122,7 +122,7 @@ namespace sw
     private:
         SharedAssetBinding<QuestCatalog> _catalog; ///< 연 카탈로그와 일지가 가리키는 판. 카탈로그 없이 열었으면 비었다
         PROPERTY( CustomState )
-        optional<QuestLog> _questLog; ///< 열린 뒤에만 있다(`initialize` · `onBeginPlay`). 상태는 `serializeState` 가 `valueMade` 로 싣는다
+        optional<QuestLog> _questLog; ///< 열린 뒤에만 있다(`initialize` · `onBeginPlay`). 상태는 `serializeState` 가 `DeferredStateRestore::serializeSlot` 으로 싣는다
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
         Subscription         _ownerDiedSubscription;            ///< "game" 채널 쓰러짐 구독(`onRegister` 가 걸고 `onUnregister` 가 푼다)

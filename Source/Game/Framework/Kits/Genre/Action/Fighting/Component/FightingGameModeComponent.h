@@ -247,7 +247,7 @@ namespace sw
 
         BoundAssetRef<FighterCatalog> _pCatalog;
         PROPERTY( CustomState )
-        optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`valueMade`)
+        optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`optionalValue`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
         PROPERTY( RuntimeState )
