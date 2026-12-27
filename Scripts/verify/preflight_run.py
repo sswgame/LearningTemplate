@@ -18,7 +18,7 @@ import time
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 
 from common.run_process import ExitCode, wait_until
 from verify.verify_record import DEFAULT_DATABASE, compute_stage_p50, open_database
@@ -26,6 +26,7 @@ from verify.stage_context import StageContext, StageFailedError, TimeLimit, make
 from verify.verify_record import FAILURES_TABLE, format_duration, read_failures, reset_failures
 
 STOP_POLL_SECONDS = 1.0   # 물러나라는 표지와 그 뒤 잠금이 풀렸는지를 다시 보는 간격
+STALE_RESULT = "stale"    # 떼어 낸 단계가 도는 동안 읽는 것이 바뀌어 버린 결과(결과 줄에는 대문자로)
 
 
 class RunStop(Exception):
@@ -99,6 +100,8 @@ class BackgroundStage(Stage):
     먼저 띄우면 빌드 · 시나리오 · 부하 측정과 CPU · 컴파일 토큰을 다툰다. 진 실행은 곧 다시 돌리므로 띄우지 않는다(2026-12-27: 진 실행의 tidy 가 다음 실행과 2 시간 겹쳤다. 2026-12-27: tidy 1012 초가 build 단계 1135 초와 거의 다 겹쳤다). 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
     결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
     언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
+    도는 동안 메인 작업 폴더는 다음 묶음으로 옮겨 간다. 단계는 읽는 것을 이 커밋에 고정하거나(`StageContext.hold_pinned_tree`), 끝에서 읽은 것이 바뀌었는지 보고(`watch_inputs`)
+    바뀌었으면 결과를 버린다(STALE). 섞인 트리의 결과를 이 커밋의 실패로 알리면 이미 고친 것을 다시 고치게 된다(2026-12-28 tidy).
     """
 
     title: str
@@ -129,13 +132,20 @@ class BackgroundStage(Stage):
         """떼어 낸 프로세스가 하는 일. (종료 코드, 결과 줄의 꼬리)를 돌려준다."""
 
     def list_failed_lines(self, root: Path) -> list[str]:
-        """앞 실행의 로그에서 다음 실행이 시작에 결과 줄과 함께 찍을 진 줄."""
+        """앞 실행의 로그에서 다음 실행이 시작에 결과 줄과 함께 찍을 진 줄. 버린 결과(STALE)의 것은 찍지 않는다(`preflight.report_last_background`)."""
         return []
+
+    def watch_inputs(self, shell: StageContext) -> Callable[[], str]:
+        """
+        돌기 전에 부른다. 돌려준 함수를 끝난 뒤 부르면 도는 동안 이 단계가 읽는 것이 바뀐 까닭을 준다(그대로면 빈 글).
+        기본은 메인 작업 폴더를 그대로 읽는 단계의 것이다 — HEAD 가 옮겨 가 이 단계의 입력이 바뀌었나. 읽는 것을 고정한 단계는 고정하지 못한 나머지를 보게 덮어쓴다.
+        """
+        return lambda: shell.find_head_drift(self.record)
 
     def run_detached(self, shell: StageContext) -> int:
         """
         떼어 낸 프로세스의 몸통 — 로그 끝에 결과 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다.
-        물러난 실행(`stop_request`)은 결과 줄만 INTERRUPTED 로 남긴다. 통과도 실패도 아니라 기록 · 단계 시간에 넣지 않는다.
+        물러난 실행(`stop_request`)은 결과 줄만 INTERRUPTED 로, 도는 동안 읽는 것이 바뀐 실행(`watch_inputs`)은 STALE 로 남긴다. 둘 다 통과도 실패도 아니라 기록 · 단계 시간에 넣지 않는다.
         """
         started = time.monotonic()
         limit = TimeLimit.start(self.time_limit)
@@ -147,17 +157,25 @@ class BackgroundStage(Stage):
 
         if self.stop_time_limit is not None:
             threading.Thread(target=watch_stop_request, daemon=True).start()
+        find_moved = self.watch_inputs(shell)
         code, detail = self.run_body(shell)
         result = "interrupted" if code != 0 and shell.is_interrupted else "passed" if code == 0 else "failed"
+        moved = "" if result == "interrupted" else find_moved()
+        if moved:
+            result, detail = STALE_RESULT, f"{moved} - 결과를 버린다 · {detail}"
         path = shell.root / self.log
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8", newline="\n") as stream:
             stream.write(f"{self.result_prefix}{result.upper()} sha={shell.sha} {detail}\n")
-        if code == 0:
+        if result == "passed":
             shell.run_record_command("verify-history", "pass", self.record, shell.sha)
-        if result != "interrupted":
+        if result in ("passed", "failed"):
             shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
-        return code
+        return ExitCode.FAILURE if moved and code == 0 else code
+
+    def is_stale(self, result_line: str) -> bool:
+        """@p result_line(`read_last_result`)이 버린 결과인가."""
+        return result_line.startswith(f"{self.result_prefix}{STALE_RESULT.upper()} ")
 
     def read_last_result(self, root: Path) -> str:
         """앞 실행이 남긴 마지막 결과 줄(없으면 빈 글)."""

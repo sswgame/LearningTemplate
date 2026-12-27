@@ -11,6 +11,8 @@
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 push 를 막는 단계를 끝낸 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다). 떼어 띄우는 단계(`BackgroundStage`)마다 이 꼴의 하위 명령이 단계 표에서 생긴다.
+  떼어 띄운 단계가 도는 동안 메인 작업 폴더는 다음 묶음으로 옮겨 간다. tidy 는 그 sha 에 고정한 트리(임시 폴더의 떼어 낸 워크트리)를 읽고, 진단은 build/Verify/tidy.diagnostics.json 에 남겨
+  다음 실행이 그 sha 뒤 바뀐 파일의 것을 가리고 찍는다. 도는 동안 읽는 것이 바뀐 실행의 결과 줄은 STALE 이다(tidy 는 빌드 폴더의 생성 헤더, 주기 검증은 HEAD — 버린 결과라 통과도 실패도 아니다).
 - 하위 명령 `periodic --sha <sha>`: 주기 검증(시나리오 전부 × 모든 백엔드 · 결정성 전부 · 부하 전부). 묶음 검증이 Linux 까지 끝낸 뒤 떼어 띄우고 기다리지 않는다. 결과 줄은 PERIODIC_RESULT= 이고
   다음 실행이 시작에서 그 줄과 진 줄을 찍는다. App 을 띄우는 단계라 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(build/Verify/periodic.lock.stop, 결과 INTERRUPTED). 통과한 항목은 남아 다시 띄운 실행이 잇는다.
 - 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
@@ -111,14 +113,16 @@ def stop_interruptible_stages(root: Path) -> list[str]:
     return list_stuck
 
 
-def _report_last_background(shell: StageContext) -> None:
+def report_last_background(shell: StageContext) -> None:
     """앞 실행이 떼어 띄운 단계의 결과와 진 줄을 찍기만 한다 — 판정 · 끝 줄 · build/Verify/ok 에 넣지 않는다."""
     for stage in _list_background_stages():
         if not _is_unlocked(shell.root / stage.lock):
             shell.write_line(f"[{stage.name}] 앞 실행의 것이 아직 돈다({stage.lock}) - 기다리지 않는다. 이번 것은 잠금을 못 잡고 물러난다")
             continue
-        shell.write_line(f"[{stage.name}] 지난 결과: {stage.read_last_result(shell.root) or f'없음({stage.log})'}")
-        for line in stage.list_failed_lines(shell.root):
+        last = stage.read_last_result(shell.root)
+        shell.write_line(f"[{stage.name}] 지난 결과: {last or f'없음({stage.log})'}")
+        # 버린 결과(STALE)의 진 줄은 두 커밋이 섞인 트리의 것이라 찍지 않는다 — 이번 실행이 그 단계를 다시 띄운다.
+        for line in () if stage.is_stale(last) else stage.list_failed_lines(shell.root):
             shell.write_line(f"[{stage.name}] {line}")
 
 
@@ -203,7 +207,7 @@ class PreflightCommand(Command):
                 return ExitCode.USAGE_ERROR
 
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full), "")
-        _report_last_background(shell)
+        report_last_background(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("check-next-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR

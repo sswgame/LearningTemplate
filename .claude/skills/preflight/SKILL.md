@@ -20,7 +20,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - Debug 는 build 단계 끝에서 짓기만 하고 테스트는 돌리지 않는다(사용자 결정 2026-12-18). 컴파일 · 링크 오류와 경고가 나면 고친다.
    - git 밖 입력(드라이버 · 도구)을 바꿨으면 `build/Verify/stages.json` 을 지우고 돌린다. `_nonInputPaths` 에는 확실한 것만 더한다. 참조 표에 없이 이름으로 고르는 에셋 · 빌드 밖 입력을 바꿨으면 `--full`.
    - `lint --all` 이 지면(낡은 예외 · 기준선 줄은 여기서 처음 걸린다) 표를 고쳐 커밋하고 다시 돌린다.
-   - tidy 는 기다리지 않는다. 시작 줄 `[tidy] 지난 결과:` 에 진단이 있으면 그 줄의 명령으로 보고 이번 묶음에서 고친다.
+   - tidy 는 기다리지 않는다. 시작 줄 `[tidy] 지난 결과:` 아래 `[tidy] 진단 N 건 가운데 … 남은 M 건` 줄과 그 밑의 `경로:줄 검사 - 글` 줄(20 줄까지, 전부는 `build/Verify/tidy.diagnostics.json`)이 이번 묶음에서 고칠 것이다. 그 sha 뒤 바뀐 파일의 진단은 낡은 것이라 가려져 있으니 로그의 `진단 N` 을 그대로 고칠 양으로 읽지 않는다. `TIDY_RESULT=STALE` · `PERIODIC_RESULT=STALE` 은 도는 동안 읽는 것(tidy 는 빌드 폴더의 생성 헤더, 주기 검증은 HEAD)이 바뀌어 버린 결과라 결함이 아니다(이번 실행이 다시 띄운다).
    - 주기 검증(`periodic`: 시나리오 전부 × 모든 백엔드 · 결정성 · 부하 전부)도 기다리지 않는다. 시작 줄 `[periodic] 지난 결과:` 가 `PERIODIC_RESULT=FAILED` 면 그 아래 `[periodic] [Changed] 졌다: …` 줄(20 줄까지, 나머지는 `build/Verify/periodic.log`)과 결과 줄 꼬리의 `부하(…)` 를 이번 묶음에서 고친다. `INTERRUPTED` 는 다음 묶음 검증 · `merge-branch` 에 물러난 것이라 결함이 아니다(통과한 항목은 남아 다음에 잇는다). `--from cpu` 뒤로 시작한 실행은 주기 검증을 띄우지 않는다.
    - `changed` 표의 줄마다 실패 종류 · 까닭 · 갈래가 있으니 그 갈래 몫으로 고친다(`전제` 는 시나리오의 가정, `백엔드 <이름>` 은 그 백엔드). 골든 · 스냅숏(`MissingBaseline` · 골든 불일치 · `golden-review` · `regen-goldens`)은 `scenario-debug` 5 절이 정본이다. 맞으면 커밋하고 `--from changed` 로 잇는다.
    - 격리 표(`Scripts/verify/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
