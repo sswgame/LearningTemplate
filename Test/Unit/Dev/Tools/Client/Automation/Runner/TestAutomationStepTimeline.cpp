@@ -92,17 +92,17 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
         {
             AutomationStepTimeline run;
             run._frameIndex                  = kFirstFrame;
-            run._simulationOnlyAdvanceFrames = spanFrames;
+            run._packedAdvanceFrames = spanFrames;
             uint32 hostFrameCount            = 0;
             uint32 plannedStepCount          = 1; // 구간의 첫 프레임은 그 프레임의 `onFrameBegin` 이 구간을 열어 계획이 없다
-            while ( run._simulationOnlyAdvanceFrames > 0 )
+            while ( run._packedAdvanceFrames > 0 )
             {
                 for ( uint32 step = 1; step < plannedStepCount; ++step )
                 {
                     SW_EXPECT_TRUE( run.recordGameStep( false ) == GameStepFlow::Continue ); // 계획은 구간을 넘지 않아 걸음 처리기가 끊을 일이 없다
                 }
                 ++run._frameIndex; // 마지막 걸음은 프레임 끝이 센다(`AutomationRunner::onFrameEnd`)
-                --run._simulationOnlyAdvanceFrames;
+                --run._packedAdvanceFrames;
                 ++hostFrameCount;
                 plannedStepCount = run.planGameSteps( timeScale );
             }
@@ -115,11 +115,11 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
     }
 
     AutomationStepTimeline overrun;
-    overrun._simulationOnlyAdvanceFrames = 2;
+    overrun._packedAdvanceFrames = 2;
     SW_EXPECT_TRUE( overrun.recordGameStep( false ) == GameStepFlow::Continue );
     SW_EXPECT_TRUE( overrun.recordGameStep( false ) == GameStepFlow::EndFrame ); // 구간의 마지막 프레임이다 — 세지 않고 닫는다
     SW_EXPECT_EQUAL( 1u, overrun._frameIndex );
-    SW_EXPECT_EQUAL( 1u, overrun._simulationOnlyAdvanceFrames );
+    SW_EXPECT_EQUAL( 1u, overrun._packedAdvanceFrames );
 }
 
 /**

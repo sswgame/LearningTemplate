@@ -411,6 +411,22 @@ namespace sw
         return lineIndex.has_value() ? _policy._listChannel[*lineIndex]._number : 0u;
     }
 
+    optional<ChannelReply> ChannelLogic::findSeat( AccountID accountID ) const
+    {
+        if ( const optional<size_t> lineIndex = _waitingLines.findLine( accountID ) )
+        {
+            const vector<Waiting>& listGroup = _waitingLines.getGroups( *lineIndex );
+            int32                  position  = 1;
+            while ( VectorUtil::contains( listGroup[position - 1]._listMember, accountID ) == false )
+            {
+                ++position;
+            }
+            return ChannelReply{ _policy._listChannel[*lineIndex]._number, position, ChannelResult::Queued };
+        }
+        const uint32 number = getChannelOf( accountID );
+        return number == 0 ? optional<ChannelReply>{} : ChannelReply{ number, 0, ChannelResult::Ok };
+    }
+
     bool ChannelLogic::isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const
     {
         const auto kickIt = _mapAccountToKick.find( accountID );

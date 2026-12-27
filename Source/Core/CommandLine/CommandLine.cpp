@@ -197,24 +197,24 @@ namespace sw
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
-        const size_t firstIndex = _listOriginalArgument.size();
-        CommandLineInternal::appendOriginalArguments( _listOriginalArgument, argc, pPpArgv );
+        vector<string> listGivenArgument;
+        CommandLineInternal::appendOriginalArguments( listGivenArgument, argc, pPpArgv );
 
         // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
-        vector<string> listArgument;
-        for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
+        // 원본 인자도 펼친 것이다. 그 목록을 자식 프로세스에 넘기거나 이름으로 거르는 쪽이 `@파일` 안의 인자를 놓치지 않는다.
+        const size_t firstIndex = _listOriginalArgument.size();
+        for ( string& argument : listGivenArgument )
         {
-            const string& argument = _listOriginalArgument[index];
             if ( argument.front() == '@' )
-                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, listArgument );
+                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, _listOriginalArgument );
             else
-                listArgument.push_back( argument );
+                _listOriginalArgument.push_back( std::move( argument ) );
         }
 
-        for ( size_t index = 0; index < listArgument.size(); ++index )
+        for ( size_t index = firstIndex; index < _listOriginalArgument.size(); ++index )
         {
-            const string* pNextArgument = index + 1 < listArgument.size() ? &listArgument[index + 1] : nullptr;
-            if ( parseArgumentLine( listArgument[index], pNextArgument, baseFolder ) )
+            const string* pNextArgument = index + 1 < _listOriginalArgument.size() ? &_listOriginalArgument[index + 1] : nullptr;
+            if ( parseArgumentLine( _listOriginalArgument[index], pNextArgument, baseFolder ) )
                 ++index;
         }
     }

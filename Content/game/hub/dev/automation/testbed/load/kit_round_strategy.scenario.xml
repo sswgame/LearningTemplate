@@ -15,7 +15,7 @@
 	<BeginLoadWindow/>
 	<DevCommand line="minigame.enter battlefield"/>
 	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_battlefield.json"/>
@@ -25,7 +25,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter kitdemo_tactics"/>
 	<WaitUntil watch="Minigame.Active" is="kitdemo_tactics" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_kitdemo_tactics.json"/>
@@ -35,7 +35,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter lanebattle"/>
 	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_lanebattle.json"/>
@@ -45,7 +45,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter meadowvillage"/>
 	<WaitUntil watch="Minigame.Active" is="meadowvillage" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_meadowvillage.json"/>
@@ -55,7 +55,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter parallelworld"/>
 	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_parallelworld.json"/>
@@ -65,7 +65,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter pixeltown"/>
 	<WaitUntil watch="Minigame.Active" is="pixeltown" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_pixeltown.json"/>
@@ -75,7 +75,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter sidescrollconquest"/>
 	<WaitUntil watch="Minigame.Active" is="sidescrollconquest" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_sidescrollconquest.json"/>
@@ -85,7 +85,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter survivalhorde"/>
 	<WaitUntil watch="Minigame.Active" is="survivalhorde" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_survivalhorde.json"/>

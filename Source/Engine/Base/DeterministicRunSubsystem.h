@@ -34,10 +34,10 @@ namespace sw
     {
         DeterministicRunPolicy();
 
-        /** @brief 걸린 비동기 일(에셋 로드 · IO · 업로드 · 셀 읽기 · 굽기 · PSO)을 이번 프레임 경계에서 기다려 끝내야 하면 true 입니다(언리얼 자동화의 `FlushAsyncLoading`). */
-        [[nodiscard]] bool shouldFinishAssetJobsEachFrame() const noexcept { return _bFinishAssetJobsEachFrame == SW_TRUE; }
-        /** @brief 애니메이터가 시작 때 읽는 클립을 `onBeginPlay` 에서 기다려야 하면 true 입니다. */
-        [[nodiscard]] bool shouldWaitForAnimationClips() const noexcept { return _bWaitForAnimationClips == SW_TRUE; }
+        /** @brief 걸린 비동기 일(에셋 로드 · IO · 업로드 · 셀 읽기 · 굽기 · PSO)을 이번 프레임 경계에서 기다려 끝내야 하면 true 입니다(언리얼 자동화의 `FlushAsyncLoading`). 프레임 장벽이 있으면 늘 true 다 — 시뮬레이션 시각이 벽시계보다 빨라, 기다리지 않으면 로드 하나 사이에 몇십 초가 지난다. */
+        [[nodiscard]] bool shouldFinishAssetJobsEachFrame() const noexcept { return _bFinishAssetJobsEachFrame == SW_TRUE || _pFrameBarrier != nullptr; }
+        /** @brief 애니메이터가 시작 때 읽는 클립을 `onBeginPlay` 에서 기다려야 하면 true 입니다. 프레임 장벽이 있으면 늘 true 다(같은 까닭). */
+        [[nodiscard]] bool shouldWaitForAnimationClips() const noexcept { return _bWaitForAnimationClips == SW_TRUE || _pFrameBarrier != nullptr; }
         /** @brief 바람 · 파도 시간을 0 에 멈춰야 하면 true 입니다. */
         [[nodiscard]] bool shouldFreezeEnvironmentTime() const noexcept { return _bFreezeEnvironmentTime == SW_TRUE; }
         /** @brief 로딩 화면의 최소 표시 시간을 건너뛰고 로드가 끝나면 바로 닫아야 하면 true 입니다. */

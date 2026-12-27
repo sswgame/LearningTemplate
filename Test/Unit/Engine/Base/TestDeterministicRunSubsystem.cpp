@@ -69,6 +69,20 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     SW_EXPECT_EQUAL( int64( 5 ), deterministicRun.getClock().nowMilliseconds().count() );
 }
 
+// 장벽이 있으면 로드 도착도 프레임에 묶인다. 벽시계로 도착하면 전속 실행에서 레벨이 서기 전에 시뮬레이션 시간이 다 지난다.
+SW_TEST_CASE( DeterministicRunSubsystemTest, FrameBarrierBindsLoadsToFrames )
+{
+    ManualFrameBarrier     barrier;
+    DeterministicRunPolicy policy;
+    SW_EXPECT_FALSE( policy.shouldFinishAssetJobsEachFrame() );
+    SW_EXPECT_FALSE( policy.shouldWaitForAnimationClips() );
+    policy.setFrameBarrier( &barrier );
+    SW_EXPECT_TRUE( policy.shouldFinishAssetJobsEachFrame() );
+    SW_EXPECT_TRUE( policy.shouldWaitForAnimationClips() );
+    policy.setFrameBarrier( nullptr );
+    SW_EXPECT_FALSE( policy.shouldFinishAssetJobsEachFrame() );
+}
+
 // 장벽이 풀기 전에는 시계가 서고 보고는 한 번이다. 첫 보고는 참가(0)이고 다음 보고가 앞 프레임의 길이다.
 SW_TEST_CASE( DeterministicRunSubsystemTest, FrameBarrierHoldsTheClockUntilReleased )
 {

@@ -335,9 +335,11 @@ namespace sw
         // 비동기로 읽혀 나타나는 메시는 등장 디더 변형으로 먼저 그려지므로 그 변형도 만든다. 거울 배치(컬 반전)는 드물어 그 프레임에 만든다.
         for ( const MaterialPSOWarmEntry& entry : listEntry )
         {
-            const bool bTransparentMaterial = entry._bTransparent;
+            const bool bTransparentMaterial = entry._blendMode == BlendMode::Transparent;
             for ( const bool bAppearanceDither : { false, true } )
             {
+                if ( bAppearanceDither && supportsFadeDither( entry._blendMode ) == false )
+                    continue; // 그 배치는 디더하지 않고 쿠커도 굽지 않는다
                 const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
                 forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
                 {

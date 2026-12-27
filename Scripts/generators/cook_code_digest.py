@@ -38,6 +38,9 @@ SOURCE_EXTENSIONS = (".h", ".hpp", ".cpp", ".inl", ".xxx")
 # 언리얼은 셰이더 형식마다 컴파일러 판(IShaderFormat::GetVersion)을 셰이더 맵 키에 넣는다. FXC(d3dcompiler_47)는 OS 의 것이라 vcpkg 기록에 없다 —
 # DXBC 캐시 키가 실린 d3dcompiler 의 내용 해시를 따로 넣는다(ShaderCompilerBackend.cpp getFxcLibraryHash).
 LIST_SHADER_TOOL_PACKAGE = ("directx-dxc", "dawn")
+#: 출력 바이트를 외부 컴파일러가 내는 쿠커 — 우리 빌드 설정(툴체인 CMake · vcpkg.json)은 키에 넣지 않는다. 도구 판은 `kShaderCompilerVersion`, 인자는 입력 목록의 소스가 든다.
+#: (2026-12-27: Vcpkg.cmake 잠금 한 줄을 고쳐 셰이더 캐시가 통째로 낡았다)
+SET_EXTERNAL_TOOL_COOKER = frozenset({"ShaderCompiler"})
 
 
 def _collect_files(repository_root: Path, list_input: Sequence[str]) -> list[str]:
@@ -60,15 +63,17 @@ def _collect_files(repository_root: Path, list_input: Sequence[str]) -> list[str
 
 def _collect_build_files(repository_root: Path) -> list[str]:
     """모든 쿠커가 함께 보는 파일 — 툴체인 CMake(컴파일 플래그)와 `vcpkg.json`(의존 판). 없으면 오류입니다."""
-    list_path = [path.relative_to(repository_root).as_posix() for path in (repository_root / "cmake" / "Toolchain").rglob("*.cmake")]
+    # `Toolchain/Vcpkg` 는 의존을 푸는 방법(잠금 · 캐시)이지 출력 바이트가 아니다 — 의존 판은 `vcpkg.json` 이 든다.
+    list_path = [path.relative_to(repository_root).as_posix() for path in (repository_root / "cmake" / "Toolchain").rglob("*.cmake")
+                 if "Vcpkg" not in path.relative_to(repository_root / "cmake" / "Toolchain").parts]
     if not list_path or not (repository_root / "vcpkg.json").is_file():
         raise ValueError(f"cook code build inputs do not exist under {repository_root}")
     return sorted(list_path) + ["vcpkg.json"]
 
 
-def compute_digest(repository_root: Path, list_input: Sequence[str], cache: FileDigestCache) -> int:
+def compute_digest(repository_root: Path, name: str, list_input: Sequence[str], cache: FileDigestCache) -> int:
     """경로와 내용 지문(줄 끝은 LF)을 차례로 넣은 SHA-1 의 앞 64 비트입니다. 0 은 "없음" 이라 쓰지 않습니다."""
-    list_path = _collect_files(repository_root, list_input) + _collect_build_files(repository_root)
+    list_path = _collect_files(repository_root, list_input) + ([] if name in SET_EXTERNAL_TOOL_COOKER else _collect_build_files(repository_root))
     return int.from_bytes(cache.tree_digest(repository_root, list_path)[:8], "big") or 1
 
 
@@ -123,7 +128,7 @@ class CookCodeDigestCommand(Command):
         try:
             map_input: dict[str, list[str]] = read_json(Path(args.inputs))
             cache = FileDigestCache(Path(args.cache))
-            map_digest = {name: compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
+            map_digest = {name: compute_digest(repository_root, name, list_input, cache) for name, list_input in map_input.items()}
             cache.save()
             compiler_version = make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet, repository_root / "vcpkg.json")
         except (OSError, ValueError, TypeError, AttributeError) as error:

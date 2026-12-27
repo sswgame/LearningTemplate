@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
@@ -215,6 +216,57 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
         SW_EXPECT_TRUE_MSG( bVertexTessellated, materialFile.str().c_str() );
     }
     SW_EXPECT_TRUE( displacementLayoutCount > 0u );
+}
+
+/**
+ * @brief [ShaderCookCoverageTest] 개발 실행의 요청은 배포와 같은 열거에서 축만 다르다 — 메시지 변형과 코드만 아는 셰이더가 더 있고, 보기 모드는 엔진 기본 머티리얼이 아니면 곱하지 않는다.
+ * @details 실행은 캐시 미스를 컴파일하지 않으므로 이 목록에 없는 변형은 시나리오가 진다(`ShaderCacheSubsystem.ShaderNotBaked`). 캐시를 비운 첫 실행이 메시지 변형 · 편집기 UI · RHI 계약 검사에서 졌다.
+ *          변이: 메시지 패스를 더하지 않으면 머티리얼 메시지 단언이, 코드 전용 단계를 빼면 imgui 단언이, 패스의 보기 모드를 끄지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentRuns )
+{
+    // 기본 셰이더(`forward_lit`)를 쓰지만 기본 머티리얼은 아닌 폴더다.
+    const AbsolutePath prototypeRoot    = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "engine/materials/prototype" );
+    const auto         isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
+    { return ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };
+    struct UseCount
+    {
+        uint32 _messageMaterial{ 0 };  ///< 머티리얼이 출처인 메시지 변형
+        uint32 _viewModeMaterial{ 0 }; ///< 머티리얼이 출처인 보기 모드 변형
+        uint32 _viewModeEngine{ 0 };   ///< 머티리얼 없는 보기 모드 변형
+        uint32 _editorUI{ 0 };
+        uint32 _contractCheck{ 0 };
+    };
+    const auto countUses = [&]( ShaderRequestUse use )
+    {
+        vector<ShaderCookRequest> listRequest;
+        SW_EXPECT_TRUE( ShaderCookRequestCollector::collectAllRequests( prototypeRoot, listRequest, use ) );
+        UseCount count;
+        for ( const ShaderCookRequest& request : listRequest )
+        {
+            const bool bMaterial = ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin );
+            const bool bViewMode = ContainerUtil::containsIf( request._listPermutation, []( const string& define ) { return StringUtil::startsWith( define, "SW_VIEWMODE_" ); } );
+            count._messageMaterial += bMaterial && MaterialPermutation::hasDefineName( request._listPermutation, kGPUMessagesDefine ) ? 1u : 0u;
+            count._viewModeMaterial += bMaterial && bViewMode ? 1u : 0u;
+            count._viewModeEngine += bMaterial == false && bViewMode ? 1u : 0u;
+            count._editorUI += request._shaderPath == "editor/shaders/imgui.hlsl" ? 1u : 0u;
+            count._contractCheck += request._shaderPath == "engine/shaders/common/rhi_contract.hlsl" ? 1u : 0u;
+        }
+        return count;
+    };
+
+    const UseCount shipping = countUses( ShaderRequestUse::Shipping );
+    SW_EXPECT_EQUAL( 0u, shipping._messageMaterial );
+    SW_EXPECT_TRUE( shipping._viewModeMaterial > 0u );
+    SW_EXPECT_EQUAL( 0u, shipping._editorUI );
+    SW_EXPECT_EQUAL( 0u, shipping._contractCheck );
+
+    const UseCount development = countUses( ShaderRequestUse::Development );
+    SW_EXPECT_TRUE( development._messageMaterial > 0u );
+    SW_EXPECT_EQUAL( 0u, development._viewModeMaterial );
+    SW_EXPECT_EQUAL( shipping._viewModeEngine, development._viewModeEngine );
+    SW_EXPECT_EQUAL( 2u, development._editorUI ); // VS · PS
+    SW_EXPECT_EQUAL( 2u, development._contractCheck );
 }
 
 SW_TEST_FILE_END()

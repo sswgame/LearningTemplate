@@ -27,8 +27,9 @@ using namespace sw;
 
 namespace
 {
-    struct ShaderEngineDefinesTestUtil
+    struct ShaderEngineDefinesTestUtil : private PassKeyAccess<ShaderCompileKey>
     {
+        using PassKeyAccess<ShaderCompileKey>::makeKey; // 컴파일 자체를 보는 테스트다
         /** @brief @p listDefine 에서 이름이 @p pName 인 define 의 수를 세고, 하나라도 있으면 마지막 값을 @p outValue 에 둡니다. */
         static uint32 countDefine( const vector<ShaderMacroDefine>& listDefine, const utf8* pName, string& outValue )
         {
@@ -53,7 +54,7 @@ namespace
             desc._enginePolicy = ShaderEnginePolicy::capture();
             desc._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_SURFACE_MODEL_LIT=1" ) );
             desc._listDefine.push_back( ShaderMacroDefine::parse( pTextureCount ) );
-            return ShaderCompiler::compileHLSL( desc );
+            return ShaderCompiler::compileHLSL( makeKey(), desc );
         }
         /** @brief 이름이 @p prefix 로 시작하는 텍스처의 수입니다(짝 샘플러는 뺀다). */
         static uint32 countTexture( const ShaderReflectionData& reflection, string_view prefix )
@@ -291,7 +292,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, CompileWithoutEnginePolicyFails )
     desc._entryPoint = "PSMain";
     desc._stage      = ShaderStage::Pixel;
     SW_EXPECT_LOG( "ShaderCompiler.EnginePolicyMissing" );
-    const ShaderCompileResult result = ShaderCompiler::compileHLSL( desc );
+    const ShaderCompileResult result = ShaderCompiler::compileHLSL( ShaderEngineDefinesTestUtil::makeKey(), desc );
     SW_EXPECT_FALSE( result._bSuccess );
     SW_EXPECT_TRUE( StringUtil::contains( result._errorMessage, "engine policy" ) );
 }
@@ -304,7 +305,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BatchReportsEveryRequestOnce )
     desc._stage      = ShaderStage::Pixel;
     const vector<ShaderCompileDesc> listDesc( 3, desc );
     SW_EXPECT_LOG( "ShaderCompiler.EnginePolicyMissing" );
-    const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Source );
+    const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( ShaderEngineDefinesTestUtil::makeKey(), listDesc, ShaderRecordScope::Source );
     SW_REQUIRE_EQUAL( listDesc.size(), listResult.size() );
     for ( const ShaderCompileResult& result : listResult )
     {
@@ -312,7 +313,8 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BatchReportsEveryRequestOnce )
     }
     const auto requestNumber = []( uint32 requestIndex, const ShaderCompileResult& /*result*/ )
     { return requestIndex + 1; };
-    const vector<uint32> listNumber = ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Source, SW_DELEGATE_LAMBDA( ShaderCompileTransform<uint32>, requestNumber ) );
+    const vector<uint32> listNumber =
+        ShaderCompiler::compileBatch( ShaderEngineDefinesTestUtil::makeKey(), listDesc, ShaderRecordScope::Source, SW_DELEGATE_LAMBDA( ShaderCompileTransform<uint32>, requestNumber ) );
     SW_REQUIRE_EQUAL( listDesc.size(), listNumber.size() );
     for ( uint32 index = 0; index < static_cast<uint32>( listNumber.size() ); ++index )
     {

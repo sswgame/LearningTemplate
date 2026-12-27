@@ -15,7 +15,7 @@
   `Test/Integration/Scenario/Fixtures/golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
   통과는 실행이 끝나는 대로 항목마다 입력의 해시와 함께 남긴다(`item_inputs.PassedItems`). 입력이 같은 항목은 어느 커밋 · 끊긴 실행에서 통과했든 건너뛴다. 못 끝낸 몫도 그때마다
   다시 적으므로, 끊긴 실행을 잇는 실행은 진 실행을 이을 때처럼 못 끝낸 몫과 그 뒤 바뀐 것만 본다. `--full` 은 두 기록을 보지 않고 모두 돈다.
-  체인 항목은 ctest 와 같은 슬롯 규칙(PROCESSORS · RUN_SERIAL · `_ctestJobs`)으로 겹쳐 돈다(`run_batches_in_slots`).
+  체인 묶음과 ctest 항목은 CMake 의 선언(PROCESSORS · RUN_SERIAL · RESOURCE_LOCK · DEPENDS)을 읽어 `_changedSlots` 슬롯 안에서 겹쳐 돈다(`run_in_slots`).
   실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
   끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
@@ -34,12 +34,12 @@ import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import AbstractSet, Callable, Iterable, Mapping, Sequence
+from typing import AbstractSet, Callable, Iterable, Mapping, Sequence, TypeVar
 
 from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
 from common.content_layout import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
-from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, flag, make_stage_report_path, make_stage_run_command, option, read_dash, read_json_object,
+from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, expand_response_files, flag, make_stage_report_path, make_stage_run_command, option, read_dash, read_json_object,
                             read_last_result_line, read_result_value, read_stage_report, read_value, replace_value, to_stage_report, without)
 from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
@@ -89,6 +89,7 @@ UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
 # 단위 케이스 선언의 인자(본문 `{` 앞까지): `SW_TEST_CASE` · `_STEPPED` · `_F` · `_EACH`. 인자에 `{` 가 들면 꺼짐을 못 보고 그 TU 를 고른다(도는 쪽으로 틀린다).
 TEST_CASE_HEAD = re.compile(r"\bSW_TEST_CASE\w*\s*\(([^{;]*)")
 ROW_BACKEND = re.compile(r"^\[(?:백엔드 )?([^\]]+)\]")   # 시나리오 줄 까닭의 머리 — `[백엔드 vk]` · `[전제]` · `[dx11,vk]`
+_Job = TypeVar("_Job")
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,8 @@ class CtestItem:
     evaluated_by_output: bool = False                      # ctest 가 PASS_REGULAR_EXPRESSION · WILL_FAIL 로 판정한다(음성 시나리오는 보고의 실패가 통과다)
     slots: int = 1                                         # ctest PROCESSORS 속성(체인은 함께 도는 백엔드 수)
     is_serial: bool = False                                # ctest RUN_SERIAL 속성
+    locks: tuple[str, ...] = ()                            # ctest RESOURCE_LOCK 속성
+    depends: tuple[str, ...] = ()                          # ctest DEPENDS 속성(CPU 를 다 쓰는 항목 뒤에 돌 것)
 
 
 @dataclass
@@ -289,9 +292,10 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
         timeout = int(float(properties.get("TIMEOUT", CTEST_DEFAULT_TIMEOUT_SECONDS)))
         labels = properties.get("LABELS") or ()
         evaluated_by_output = bool(properties.get("PASS_REGULAR_EXPRESSION")) or properties.get("WILL_FAIL") is True
-        list_item.append(CtestItem(test["name"], tuple(test["command"]), properties.get("WORKING_DIRECTORY", ""), timeout,
+        list_item.append(CtestItem(test["name"], tuple(expand_response_files(test["command"])), properties.get("WORKING_DIRECTORY", ""), timeout,
                                    tuple(labels) if isinstance(labels, list) else (str(labels),), evaluated_by_output,
-                                   int(properties.get("PROCESSORS", 1)), properties.get("RUN_SERIAL") is True))
+                                   int(properties.get("PROCESSORS", 1)), properties.get("RUN_SERIAL") is True,
+                                   tuple(properties.get("RESOURCE_LOCK") or ()), tuple(properties.get("DEPENDS") or ())))
     return list_item
 
 
@@ -457,9 +461,12 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
                        map_manual: dict[str, str] | None = None, batch_size: int = 1, every_backend: bool = False) -> tuple[list[ChangedRun], list[ScenarioBatch], list[ChangedRow]]:
     """
     체인 항목의 시나리오는 항목마다 @p batch_size 개씩 한 프로세스로 묶는다(`_make_scenario_batches`, @p every_backend 면 바뀐 시나리오도 모든 백엔드). 두 번 기동 쌍 · 여러 프로세스 시나리오(@p map_net — 시나리오 → ctest 이름) ·
-    출력으로 판정하는 항목(`CtestItem.evaluated_by_output`, 음성 시나리오)은 ctest 항목 그대로(기록 없이) 돈다. 항목이 띄울 수 없는 시나리오(@p map_manual — 시나리오 → 까닭과 명령)는 표에 그렇다고 적고, 어느 쪽도 아니면 실패다(아무도 돌리지 않는 시나리오다).
+    출력으로 판정하는 항목(`CtestItem.evaluated_by_output`, 음성 시나리오)은 ctest 항목 그대로(기록 없이) 돈다. 한 항목이 여러 시나리오를 띄워도 한 번만 돈다.
+    ctest 실행은 고정 단계를 뺀다(`-FA`) — 겹쳐 도는 ctest 마다 임포트가 뜨면 같은 산출물을 함께 쓴다. 묶음처럼 임포트는 앞 build 단계가 했다.
+    항목이 띄울 수 없는 시나리오(@p map_manual — 시나리오 → 까닭과 명령)는 표에 그렇다고 적고, 어느 쪽도 아니면 실패다(아무도 돌리지 않는 시나리오다).
     """
     list_run: list[ChangedRun] = []
+    map_item_run: dict[str, ChangedRun] = {}
     list_row: list[ChangedRow] = []
     map_item_scenario: dict[str, tuple[CtestItem, list[tuple[str, list[ChangedFile]]]]] = {}
     for scenario, list_changed in sorted(map_scenario.items()):
@@ -471,24 +478,19 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
             list_row.append(ChangedRow(scenario, _describe_change(list_changed), "", f"격리 `{item.name}` — {quarantine.reason} (만료 {quarantine.expires.isoformat()})",
                                        find_branch(list_changed[0].path)))
             continue
-        if item is not None and item.evaluated_by_output:
-            # 묶음은 보고의 통과로 판정해 일부러 지는 시나리오를 실패로 적는다. 판정 규칙(PASS_REGULAR_EXPRESSION · WILL_FAIL)은 ctest 에만 있다
-            list_run.append(ChangedRun(scenario, list_changed, ["ctest", "-R", f"^{re.escape(item.name)}$", "--output-on-failure"], str(build_dir),
-                                       folder, item.timeout_seconds, whole_test=item.name))
-            continue
-        if item is not None:
+        if item is not None and not item.evaluated_by_output:
             map_item_scenario.setdefault(item.name, (item, []))[1].append((scenario, list_changed))
             continue
-        pair_item = next((item for item in list_item if scenario in read_pair_scenarios(item)), None)
-        if pair_item is not None:
-            list_run.append(ChangedRun(scenario, list_changed, ["ctest", "-R", f"^{re.escape(pair_item.name)}$", "--output-on-failure"], str(build_dir),
-                                       folder, pair_item.timeout_seconds, whole_test=pair_item.name))
-            continue
-        net_item = next((item for item in list_item if item.name == (map_net or {}).get(scenario)), None)
-        if net_item is not None:
-            if all(run.item != net_item.name for run in list_run):   # 한 항목이 여러 시나리오를 띄운다 — 한 번만 돈다
-                list_run.append(ChangedRun(net_item.name, list_changed, ["ctest", "-R", f"^{re.escape(net_item.name)}$", "--output-on-failure"], str(build_dir),
-                                           folder, net_item.timeout_seconds, whole_test=net_item.name))
+        # 묶음은 보고의 통과로 판정해 일부러 지는 시나리오를 실패로 적는다. 판정 규칙(PASS_REGULAR_EXPRESSION · WILL_FAIL)은 ctest 에만 있다
+        item = (item or next((other for other in list_item if scenario in read_pair_scenarios(other)), None)
+                or next((other for other in list_item if other.name == (map_net or {}).get(scenario)), None))
+        if item is not None:
+            run = map_item_run.get(item.name)
+            if run is None:
+                run = map_item_run[item.name] = ChangedRun(item.name, [], ["ctest", "-R", f"^{re.escape(item.name)}$", "-FA", ".*", "--output-on-failure"], str(build_dir),
+                                                           folder, item.timeout_seconds, whole_test=item.name)
+                list_run.append(run)
+            run.files.extend(list_changed)   # 지면 이 항목을 고른 파일이 모두 못 끝낸 몫으로 남는다
             continue
         manual = (map_manual or {}).get(scenario)
         list_row.append(ChangedRow(scenario, _describe_change(list_changed), "" if manual else "NotRun", manual or "어느 ctest 항목도 띄우지 않는다 — 항목을 만들거나 Config/Verify/ManualScenarios.json 에 까닭을 적는다",
@@ -802,31 +804,32 @@ def decide_changed(list_row: Sequence[ChangedRow], list_recorded: Sequence[str],
     return "CHANGED_FAILED" if list_recorded or any(row.kind for row in list_row) else f"CHANGED_OK={sha}"
 
 
-def _can_start_batch(batch: ScenarioBatch, list_running: Sequence[ScenarioBatch], slot_count: int) -> bool:
+def _is_exclusive(item: CtestItem, running: CtestItem) -> bool:
     """
-    도는 묶음 옆에서 @p batch 를 띄울 수 있나. 도는 것이 없으면 슬롯이 모자라도 띄운다(ctest 와 같다).
-    같은 항목의 두 묶음은 겹치지 않는다. ctest 는 항목 하나를 한 번만 띄우므로 그 겹침은 어디서도 돈 적이 없다.
+    두 실행이 겹치면 안 되나 — CMake 의 선언(RUN_SERIAL · RESOURCE_LOCK · DEPENDS)을 읽는다.
+    같은 항목의 두 실행은 백엔드마다 실행하는 체인만 겹친다. 그 부모는 실행 뿌리(`Runs/<pid>-<시각>`)와 산출물 폴더를 새로 잡고 자식의 사용자 데이터 · 에디터 상태가 그 아래라
+    같은 파일을 쓰지 않는다. 백엔드를 차례로 돌라고 선언한 체인(`-scenario-backend-slots`, GPU 가 무겁다)은 겹치지 않는다.
     """
-    if not list_running:
+    if item.is_serial or running.is_serial or running.name in item.depends or item.name in running.depends or set(item.locks) & set(running.locks):
         return True
-    if batch.item.is_serial or any(running.item.is_serial or running.item.name == batch.item.name for running in list_running):
-        return False
-    return batch.item.slots + sum(running.item.slots for running in list_running) <= slot_count
+    return item.name == running.name and (read_value(item.command, "scenario-backends") is None or read_value(item.command, "scenario-backend-slots") is not None)
 
 
-def run_batches_in_slots(list_batch: Sequence[ScenarioBatch], slot_count: int, execute: Callable[[ScenarioBatch], None]) -> None:
+def run_in_slots(list_job: Sequence[_Job], find_item: Callable[[_Job], CtestItem], slot_count: int, execute: Callable[[_Job], None]) -> None:
     """
-    묶음을 ctest -j@p slot_count 처럼 겹쳐 돈다 — gpu-release 가 같은 항목들을 겹쳐 돌리는 규칙 그대로다. 백엔드를 하나씩 도는 체인(슬롯 1 — 사격장 · load_check)이
-    네 백엔드 체인 옆에서 돈다. 하나씩 돌리면 그 체인 하나가 GPU 를 놀린 채 십여 분을 잡았다(2026-12-27). 예외는 도는 것이 끝난 뒤 올라온다.
+    실행(@p list_job, 그 ctest 항목은 @p find_item)을 ctest -j@p slot_count 처럼 겹쳐 돈다. 앞에서부터 띄울 수 있는 것을 띄우고, 도는 것이 없으면 슬롯이 모자라도 하나는 띄운다.
+    하나씩 돌리면 백엔드를 차례로 도는 체인 하나가 GPU 를 놀린 채 십여 분을 잡았다(2026-12-27). 예외는 도는 것이 끝난 뒤 올라온다.
     """
-    list_pending = list(list_batch)
-    map_running: dict[Future[None], ScenarioBatch] = {}
+    list_pending = list(list_job)
+    map_running: dict[Future[None], CtestItem] = {}
     with ThreadPoolExecutor(max_workers=max(1, slot_count)) as executor:
         while list_pending or map_running:
-            for batch in list(list_pending):
-                if _can_start_batch(batch, list(map_running.values()), slot_count):
-                    list_pending.remove(batch)
-                    map_running[executor.submit(execute, batch)] = batch
+            for job in list(list_pending):
+                item = find_item(job)
+                if not map_running or (item.slots + sum(running.slots for running in map_running.values()) <= slot_count
+                                       and not any(_is_exclusive(item, running) for running in map_running.values())):
+                    list_pending.remove(job)
+                    map_running[executor.submit(execute, job)] = item
             for future in wait(map_running, return_when=FIRST_COMPLETED).done:
                 del map_running[future]
                 future.result()
@@ -879,7 +882,8 @@ def _run_new_scenario_determinism(item: CtestItem, scenario: str, list_changed: 
 
 def _make_scenario_input(kind: str, item: CtestItem, scenario: str) -> ItemInput:
     """체인 항목 @p item 의 시나리오 하나. @p kind 는 무엇으로 돌았는지다(`scenario` 는 모든 백엔드, `determinism` 은 결정성 실행)."""
-    return ItemInput(f"{kind}:{scenario}", (item.working_directory, *item.command), (scenario,))
+    # 체인의 시나리오 목록은 뺀다 — 목록에 하나를 더하면 그 체인 모두가 바뀐 것이 된다
+    return ItemInput(f"{kind}:{scenario}", (item.working_directory, *without(item.command, "scenario")), (scenario,))
 
 
 def _make_run_input(run: ChangedRun, map_item: Mapping[str, CtestItem], map_session: Mapping[str, Sequence[str]]) -> ItemInput:
@@ -961,12 +965,23 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     rerun_changed = f"py -3 -m Scripts verify-history changed --preset {preset}"
     map_quarantine = {entry.test: entry for entry in list_quarantine}
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
-    passed_items = PassedItems(project_root, build_dir / "Bin", full=full)
+    def is_in_chain(passed_sha: str) -> bool:
+        """통과한 커밋이 이번 범위 기준의 자손이고 HEAD 의 조상인가."""
+        return all(run_git(["merge-base", "--is-ancestor", older, newer], cwd=project_root).return_code == 0 for older, newer in ((base, passed_sha), (passed_sha, sha)))
+
+    passed_items = PassedItems(project_root, build_dir / "Bin", full=full, sha=sha, is_in_chain=is_in_chain)
+    set_since = set(list_since or ())
+    set_recent = {scenario for scenario, list_file in map_scenario.items() if any(changed.path in set_since for changed in list_file)}
+
+    def is_passed(item_input: ItemInput) -> bool:
+        """앞에서 통과해 다시 돌지 않나. 진 실행을 이을 때는 앞 실행 뒤 바뀐 것이 닿지 않는 시나리오를 빌드가 바뀌어도 잇는다(`item_inputs` 의 carry)."""
+        carry = resume is not None and item_input.scenarios is not None and set_recent.isdisjoint(item_input.scenarios)
+        return passed_items.is_passed(item_input, carry=carry)
     map_item = {item.name: item for item in list_item}
     map_session = list_session_scenarios(list_item, map_net)
     list_same_scenario = [scenario for scenario in map_scenario
                           if (item := _find_chain_item(list_item, scenario)) is not None and not item.evaluated_by_output and item.name not in map_quarantine
-                          and passed_items.is_passed(_make_scenario_input("scenario", item, scenario))]
+                          and is_passed(_make_scenario_input("scenario", item, scenario))]
     map_left_scenario = {scenario: list_file for scenario, list_file in map_scenario.items() if scenario not in set(list_same_scenario)}
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_left_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                                  _read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)), full)
@@ -976,11 +991,11 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
     set_selected_test = {run.whole_test for run in [*list_unit_run, *list_scenario_run] if run.whole_test}
-    list_same_run = [run for run in [*list_unit_run, *list_scenario_run] if passed_items.is_passed(_make_run_input(run, map_item, map_session))]
+    list_same_run = [run for run in [*list_unit_run, *list_scenario_run] if is_passed(_make_run_input(run, map_item, map_session))]
     list_unit_run = [run for run in list_unit_run if run not in list_same_run]
     list_scenario_run = [run for run in list_scenario_run if run not in list_same_run]
     list_new_scenario = _select_new_scenario_runs(list_item, map_scenario, project_root, map_quarantine)
-    list_left_new = [(scenario, item) for scenario, item in list_new_scenario if not passed_items.is_passed(_make_scenario_input("determinism", item, scenario))]
+    list_left_new = [(scenario, item) for scenario, item in list_new_scenario if not is_passed(_make_scenario_input("determinism", item, scenario))]
     if list_same_scenario or list_same_run or len(list_left_new) < len(list_new_scenario):
         print(f"[Changed] 입력이 같은 앞 실행에서 통과해 건너뛴다: 시나리오 {len(list_same_scenario)} · 단위와 ctest 항목 {len(list_same_run)} · "
               f"결정성 {len(list_new_scenario) - len(list_left_new)} (모두 돌려면 --full)")
@@ -1006,7 +1021,21 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             _write_passed(build_dir, document)
             return list_pending, document
 
+    passed_items.remove_records([*(_make_run_input(run, map_item, map_session) for run in [*list_unit_run, *list_scenario_run]),
+                         *(_make_scenario_input("scenario", batch.item, scenario) for batch in list_batch for scenario, _ in batch.list_stage),
+                         *(_make_scenario_input("determinism", item, scenario) for scenario, item in list_left_new)])
     save_progress()   # 도중에 끊겨도 앞 실행 몫이 이 커밋의 기록으로 남는다
+    failure_stop = int(read_verify_number("_changedFailureStop", project_root))
+    list_failed_run: list[str] = []
+    list_unstarted_name: list[str] = []
+
+    def is_stopped(name: str) -> bool:
+        """진 실행이 문턱에 닿았으면 @p name 을 띄우지 않는다 — 안 띄운 몫은 못 끝낸 몫으로 남아 다음 실행이 이어 돈다."""
+        with progress_lock:
+            if len(list_failed_run) < failure_stop:
+                return False
+            list_unstarted_name.append(name)
+            return True
     total, counter, started_at = len(list_unit_run) + len(list_batch) + len(list_scenario_run), itertools.count(1), time.monotonic()
 
     def print_run_line(name: str, command: Sequence[str]) -> None:
@@ -1024,10 +1053,14 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             passed_items.record(before, {_make_run_input(key, map_item, map_session): not any(row.kind for row in list_run_row)})
         with progress_lock:
             map_run_row[id(key)] = list_run_row
+            if any(row.kind for row in list_run_row):
+                list_failed_run.append(str(log))
         save_progress()
         append_failures(project_root, make_row_failures(list_run_row, str(log), subprocess.list2cmdline([str(part) for part in command])))
 
     def execute(run: ChangedRun) -> None:
+        if is_stopped(run.item):
+            return
         print_run_line(run.item, run.command)
         before = passed_items.snapshot
         working = Path(run.working_directory) if run.working_directory else build_dir
@@ -1046,17 +1079,22 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             run_batch(retry)
 
     def execute_batch(batch: ScenarioBatch) -> None:
+        if is_stopped(batch.folder.name):
+            return
         print_run_line(f"{batch.folder.name} ({len(batch.list_stage)} 시나리오)", batch.command)
         before = passed_items.snapshot
         run_batch(batch)
         record_rows(batch, before, read_batch_rows(batch, find_branch), batch.folder / "parent.log", batch.command)
 
-    # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 그 뒤에 gpu-release 의 ctest 와 같은 슬롯 안에서.
+    # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 그 뒤에 슬롯 안에서.
     list(map_in_threads(execute, list_unit_run, len(list_unit_run)))
-    run_batches_in_slots(list_batch, count_memory_jobs(preset, int(read_verify_number("_ctestJobs", project_root)), project_root), execute_batch)
-    for run in list_scenario_run:
-        execute(run)
+    slot_count = count_memory_jobs(preset, int(read_verify_number("_changedSlots", project_root)), project_root)
+    print(f"[Changed] 동시 슬롯 {slot_count}(_changedSlots 와 남은 커밋 메모리 가운데 작은 쪽)")
+    run_in_slots([*list_batch, *list_scenario_run], lambda job: job.item if isinstance(job, ScenarioBatch) else map_item[job.whole_test], slot_count,
+                 lambda job: execute_batch(job) if isinstance(job, ScenarioBatch) else execute(job))
     for scenario, item in list_left_new:
+        if is_stopped(f"{scenario} (결정성)"):
+            continue
         before = passed_items.snapshot
         row = _run_new_scenario_determinism(item, scenario, map_scenario[scenario], build_dir, find_branch)
         passed_items.record(before, {_make_scenario_input("determinism", item, scenario): not row.kind})
@@ -1066,7 +1104,9 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
             set_undetermined.remove(scenario)
         save_progress()
     for key in [*list_unit_run, *list_batch, *list_scenario_run]:
-        list_row += map_run_row[id(key)]
+        list_row += map_run_row.get(id(key), [])
+    if list_unstarted_name:
+        print(f"[Changed] 진 실행이 {len(list_failed_run)} 개라 남은 {len(list_unstarted_name)} 개는 띄우지 않았다 — 고친 뒤 다시 돌면 이어 돈다")
     for line in format_changed_summary(list_row):
         print(line)
     list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Test"], cwd=project_root))

@@ -82,7 +82,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
     }
 }
 
-/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류 */
+/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 공용 줄을 대신하고(다른 소유는 공용 줄 그대로), 두 팩이 같은 줄이면 오류 */
 SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 {
     vector<pair<string, string>> listManifest;
@@ -97,8 +97,13 @@ SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
     SW_REQUIRE_TRUE( shared.has_value() );
     SW_EXPECT_EQUAL( string{ "game/hub" }, *shared->_pPackRoot );
 
-    SW_EXPECT_TRUE( list->findKind( "items", "a" ).error().kind() == ErrorKind::InvalidArgument ); // 공용과 소유 둘 다
-    SW_EXPECT_TRUE( list->findKind( "crops", "a" ).error().kind() == ErrorKind::AlreadyExists );   // 두 팩이 같은 (종류, 소유)
+    const expected<ContentPackKindMatch> replaced = list->findKind( "items", "a" ); // 공용과 소유 둘 다 — 소유 줄이다
+    SW_REQUIRE_TRUE( replaced.has_value() );
+    SW_EXPECT_EQUAL( string{ "game/a" }, *replaced->_pPackRoot );
+    const expected<ContentPackKindMatch> kept = list->findKind( "items", "b" ); // 소유 줄이 없는 묶음은 공용 줄 그대로다
+    SW_REQUIRE_TRUE( kept.has_value() );
+    SW_EXPECT_EQUAL( string{ "game/hub" }, *kept->_pPackRoot );
+    SW_EXPECT_TRUE( list->findKind( "crops", "a" ).error().kind() == ErrorKind::AlreadyExists ); // 두 팩이 같은 (종류, 소유)
     SW_EXPECT_TRUE( list->findKind( "dialogues", {} ).error().kind() == ErrorKind::NotFound );
 
     const expected<ContentPackKindMatch> owned = list->findKind( "quests", "b" );

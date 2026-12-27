@@ -5,7 +5,7 @@
   파일을 고치고 Ctrl+F8 을 누르면 상자가 나타난다(진 요청도 리로드 목록에 든다 — ShaderCacheSubsystem::collectCompiledDescs).
   실행: App -EnableEditor -scenario=dev/game/automation/testbed/desktop/editor/shader_broken_first_load.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.shader_broken_first_load" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
+<Scenario name="game.testbed.shader_broken_first_load" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive" compilesShaders="true">
 	<Launch variable="gv_shaderHotReload" value="1"/>
 	<Scratch from="dev/game/automation/testbed/desktop/editor/shader_reload" as="scratch/shaderbroken"/>
 	<AllowLog id="ShaderCacheSubsystem.RuntimeShaderReflectionFailed" reason="깨진 셰이더의 리플렉션 요청이 컴파일 실패를 경고로 남긴다"/>

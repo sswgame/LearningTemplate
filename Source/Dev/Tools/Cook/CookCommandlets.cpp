@@ -299,10 +299,16 @@ namespace sw
             {
                 const CommandLine& commandLine = context._commandLine;
                 const AbsolutePath cookedDir   = readCookedDir( commandLine );
-                // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 지난 실행의 요청 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
+                // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 실행이 굽지 않아 진 요청의 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
                 AbsolutePath requestDir;
                 if ( commandLine.getArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
                     return ShaderRequestLog::warmFromFolder( requestDir );
+                // `-cook-development-shaders` 는 개발 실행이 쓰는 변형을 열거해 같은 DDC 를 채운다. 실행은 캐시 미스를 컴파일하지 않으므로 검증이 시작에 한 번 돌린다.
+                if ( commandLine.isFlagGiven( DevToolsArguments::kCookDevelopmentShaders ) )
+                {
+                    IShaderCookProvider* const pDevelopmentService = requireShaderCookProvider( "--cook-shaders -cook-development-shaders" );
+                    return pDevelopmentService != nullptr && pDevelopmentService->bakeDevelopmentShaders();
+                }
                 // `-shader-plan` 은 컴파일 계획만 쓴다 — 워크트리가 이 계획으로 셰이더를 dxc · fxc 에 넣어 본다(`py -3 -m Scripts shader-syntax-check`).
                 AbsolutePath planFile;
                 if ( commandLine.getArgument( DevToolsArguments::kShaderPlan, planFile ) )

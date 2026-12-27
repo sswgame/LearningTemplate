@@ -6,7 +6,9 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -20,13 +22,6 @@ namespace sw
         {
             /// 한 번 읽을 때 구별해 모으는 id 수의 상한입니다(넘는 id 의 기록은 버려진 수로 센다).
             static constexpr uint32 kMaxDistinctPerPoll = 64;
-        };
-
-        /// @brief 한 번의 읽기에서 메시지 id 하나로 묶은 기록입니다.
-        struct GPUMessageGroup
-        {
-            GPUMessageRecord _first;
-            uint32           _count;
         };
     } // namespace
 
@@ -92,6 +87,7 @@ namespace sw
         , _processedCounter{ 0 }
         , _droppedCount{ 0 }
         , _mapText{}
+        , _listPending{}
         , _pfnRingBarrier{ nullptr }
     {
     }
@@ -206,6 +202,12 @@ namespace sw
     {
         if ( isActive() == false )
             return;
+        collectArrived();
+        reportPending(); // 새 사본이 없는 프레임에도 앞서 맡긴 글이 와 있을 수 있다
+    }
+
+    void GPUMessageChannel::collectArrived()
+    {
         vector<uint8>& bytes = _listPollByte;
         uint64         frame = 0;
         if ( _readback.takeLatest( bytes, frame ) == false )
@@ -222,10 +224,10 @@ namespace sw
         _processedCounter             = ring._counter;
         uint64 dropped                = ring._dropped;
 
-        vector<GPUMessageGroup> listGroup;
+        vector<Group> listGroup;
         for ( const GPUMessageRecord& record : ring._listRecord )
         {
-            GPUMessageGroup* pGroup = VectorUtil::findIf( listGroup, [&record]( const GPUMessageGroup& group )
+            Group* pGroup = VectorUtil::findIf( listGroup, [&record]( const Group& group )
             { return group._first._id == record._id; } );
             if ( pGroup == nullptr )
             {
@@ -234,54 +236,84 @@ namespace sw
                     ++dropped;
                     continue;
                 }
-                listGroup.push_back( GPUMessageGroup{ record, 0 } );
+                listGroup.push_back( Group{ record, frame, 0 } );
                 pGroup = &listGroup.back();
             }
             ++pGroup->_count;
         }
-
-        for ( const GPUMessageGroup& group : listGroup )
+        for ( const Group& group : listGroup )
         {
-            const uint32 id           = group._first._id;
-            const auto [iter, bFirst] = _mapText.try_emplace( id );
+            const auto [iter, bFirst] = _mapText.try_emplace( group._first._id );
             if ( bFirst )
-                iter->second = ShaderCompiler::findMessageText( id );
-            const optional<ShaderMessageText>& text = iter->second;
-            if ( text.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "GPUMessage.UnknownID", "셰이더 메시지 번호 %# (x%#, 프레임 %#)의 글이 셰이더 DDC 에 없다 - 셰이더 DDC 를 비우면 다시 컴파일하며 적는다", id, group._count, frame );
-                continue;
-            }
-            utf8 arrText[constant::buffer::kMax256];
-            text->format( group._first._arrArgument, arrText, sizeof( arrText ) );
-            utf8 arrWhere[constant::buffer::kMax64];
-            group._first.formatWhere( arrWhere, sizeof( arrWhere ) );
-            switch ( ShaderMessageText::getSeverity( id ) )
-            {
-                case LogLevel::Info:
-                case LogLevel::Trace:
-                case LogLevel::Count:
-                {
-                    SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", id, text->_source, group._count, frame, arrWhere, arrText );
-                    break;
-                }
-                case LogLevel::Warning:
-                {
-                    SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text->_source, group._count, frame, arrWhere, arrText );
-                    break;
-                }
-                case LogLevel::Error:
-                {
-                    SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text->_source, group._count, frame, arrWhere, arrText );
-                    break;
-                }
-            }
+                iter->second = launchTextRead( group._first._id );
+            _listPending.push_back( group );
         }
         if ( dropped > 0 )
         {
             _droppedCount += dropped;
             SW_LOG_WARNING_ID( "GPUMessage.RingDropped", "GPU message ring dropped %# records (frame %#) - the ring holds %# records between reads", dropped, frame,
                                static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ) );
+        }
+    }
+
+    shared_ptr<GPUMessageChannel::TextRead> GPUMessageChannel::launchTextRead( uint32 id )
+    {
+        shared_ptr<TextRead> pRead = sw::make_shared<TextRead>();
+        TaskHandle           task  = engine::getSubsystem<TaskSubsystem>().emplaceTask( "GPUMessageText", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, id]()
+        {
+            optional<ShaderMessageText> text = ShaderCompiler::findMessageText( id );
+            if ( text.has_value() )
+                pRead->getValueToFill() = std::move( *text );
+            pRead->publish( text.has_value() ? AsyncLoadState::Ready : AsyncLoadState::Failed );
+        } ) );
+        task.submit(); // 종료 중이라 태스크를 받지 않으면 글은 오지 않고 묶음도 내지 않는다
+        return pRead;
+    }
+
+    void GPUMessageChannel::reportPending()
+    {
+        VectorUtil::removeIf( _listPending, [this]( const Group& group )
+        {
+            const TextRead& text = *_mapText.find( group._first._id )->second; // 묶음을 넣을 때 함께 넣었다
+            if ( text.getState() == AsyncLoadState::Pending )
+                return false;
+            reportGroup( group, text );
+            return true;
+        } );
+    }
+
+    void GPUMessageChannel::reportGroup( const Group& group, const TextRead& textRead )
+    {
+        const uint32 id = group._first._id;
+        if ( textRead.getState() == AsyncLoadState::Failed )
+        {
+            SW_LOG_ERROR_ID( "GPUMessage.UnknownID", "셰이더 메시지 번호 %# (x%#, 프레임 %#)의 글이 셰이더 DDC 에 없다 - 셰이더 DDC 를 비우면 다시 컴파일하며 적는다", id, group._count, group._frame );
+            return;
+        }
+        const ShaderMessageText& text = textRead.getValue();
+        utf8                     arrText[constant::buffer::kMax256];
+        text.format( group._first._arrArgument, arrText, sizeof( arrText ) );
+        utf8 arrWhere[constant::buffer::kMax64];
+        group._first.formatWhere( arrWhere, sizeof( arrWhere ) );
+        switch ( ShaderMessageText::getSeverity( id ) )
+        {
+            case LogLevel::Info:
+            case LogLevel::Trace:
+            case LogLevel::Count:
+            {
+                SW_LOG_INFO_ID( "GPUMessage.Print", "GPU message %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                break;
+            }
+            case LogLevel::Warning:
+            {
+                SW_LOG_WARNING_ID( "GPUMessage.Warning", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                break;
+            }
+            case LogLevel::Error:
+            {
+                SW_LOG_ERROR_ID( "GPUMessage.Error", "GPU assert %# in %# (x%#, frame %#, first at %#): %#", id, text._source, group._count, group._frame, arrWhere, arrText );
+                break;
+            }
         }
     }
 } // namespace sw

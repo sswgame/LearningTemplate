@@ -15,6 +15,15 @@ SW_TEST_FILE_BEGIN( TestShaderCookDomains )
 
 using namespace sw;
 
+namespace
+{
+    /** @brief 웹 셰이더를 컴파일할 수 있는 빌드인지 먼저 컴파일해 보는 증표입니다. */
+    struct ShaderCookTestKey : private PassKeyAccess<ShaderCompileKey>
+    {
+        using PassKeyAccess<ShaderCompileKey>::makeKey;
+    };
+} // namespace
+
 /** @brief [ShaderCookDomainsTest] 요청이 있는 도메인만 처음 나온 순서로 모은다. 요청이 없는 폴더(editor)는 판정 대상이 아니다. shaders 칸이 없는 요청은 건너뛴다 */
 SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
 {
@@ -56,8 +65,9 @@ SW_TEST_CASE( ShaderCookWebLossTest, WebCookNamesTheDroppedReads, ._timeout = Du
 {
     if constexpr ( build::kWithClientCode == false )
         SW_TEST_SKIP( "전용 서버는 DXC 를 싣지 않는다(sw_deploy_runtime_dependencies 는 App 만 부른다)" );
-    const ShaderCompileResult probed = ShaderCompiler::compileHLSL( ShaderCooker::makeCompileDesc( ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" }, "PSMain", ShaderStage::Pixel, RHIBackend::WebGPU,
-                                                                                                   ShaderEnginePolicy::capture(), { "MATERIAL_SURFACE_MODEL_LIT=1", "MATERIAL_TEXTURE_COUNT=2" } ) );
+    const ShaderCompileDesc   probeDesc = ShaderCooker::makeCompileDesc( ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" }, "PSMain", ShaderStage::Pixel, RHIBackend::WebGPU,
+                                                                         ShaderEnginePolicy::capture(), { "MATERIAL_SURFACE_MODEL_LIT=1", "MATERIAL_TEXTURE_COUNT=2" } );
+    const ShaderCompileResult probed    = ShaderCompiler::compileHLSL( ShaderCookTestKey::makeKey(), probeDesc );
     if ( probed._bSuccess == false && StringUtil::contains( probed._errorMessage, "is not in Bin/ThirdParty" ) )
         SW_TEST_SKIP( "Tint 가 없는 빌드는 웹 셰이더를 굽지 않는다" );
 

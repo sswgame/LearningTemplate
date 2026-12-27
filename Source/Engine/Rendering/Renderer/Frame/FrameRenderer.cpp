@@ -87,6 +87,7 @@ namespace sw
         , _status{ FrameRendererStatus::Uninitialized }
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
+        , _bPassResourcesNanCheck{ SW_FALSE }
         , _viewMode{ RenderViewMode::Lit }
         , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
@@ -1115,12 +1116,18 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
+        const uint8 bNanCheck        = RenderPassKindInfo::isDiagnosticRequested( RenderPassKind::NanCheck ) ? SW_TRUE : SW_FALSE;
+        const bool  bNanCheckChanged = bNanCheck != _bPassResourcesNanCheck;
+        _bPassResourcesNanCheck      = bNanCheck;
         if ( _bPassResourcesReady != SW_FALSE )
         {
+            // 실행 중에 NaN 감시를 켜고 끌 수 있다(콘솔 · 시나리오 체인의 다음 단계). 켜면 카운터를 만들고 아래에서 빠진 진단 PSO 를 더한다.
+            if ( bNanCheckChanged )
+                _passExecutor.ensureNanCheck();
             // 스왑체인을 다시 만들며 백버퍼 형식이 바뀔 수 있다(Vulkan 표면이 다른 형식만 줄 때 · HDR 출력 전환). 그린 프레임의 셋업과 화면 쓰기 앞(`prepareScreenOutput`)이 모두 여기를 지나므로
             // 그리지 않은 프레임에 바뀐 형식도 화면 쓰기 전에 잡힌다. 출력 패스 PSO 는 셋업에서만 만드므로 여기서 빠진 형식 변형을 더한다 —
             // 없으면 `findOutputPSO` 가 멈춘다. `createPassPSOs` 는 이미 있는 PSO 를 다시 만들지 않는다(빠진 것만).
-            if ( _pDevice->getBackBufferFormat() != _passResourcesBackBufferFormat )
+            if ( bNanCheckChanged || _pDevice->getBackBufferFormat() != _passResourcesBackBufferFormat )
             {
                 _psoManager.createPassPSOs();
                 createFeaturePSOs();

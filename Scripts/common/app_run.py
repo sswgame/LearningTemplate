@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import random
 import re
 import shlex
 import socket
@@ -176,20 +177,32 @@ def read_dash(command: Sequence[str], name: str) -> str:
     return '--' if any(token.startswith(f'--{name}') and _read_name(token) == name for token in command) else '-'
 
 
+def expand_response_files(command: Sequence[str]) -> list[str]:
+    """`@파일` 인자를 그 파일의 줄(줄 하나가 인자 하나)로 펼친다 — ctest 의 체인 항목은 시나리오 목록을 파일로 준다(Windows 명령줄 한도). C++ 은 `CommandLine::parse` 가 같은 규칙으로 읽는다."""
+    list_argument: list[str] = []
+    for token in command:
+        if token.startswith('@'):
+            lines = Path(token[1:]).read_text(encoding='utf-8').splitlines()
+            list_argument.extend(line.strip() for line in lines if line.strip())
+        else:
+            list_argument.append(token)
+    return list_argument
+
+
 def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | None = None) -> list[str]:
     """`Scenario.<chain>` 의 ctest 명령(인자 목록). 없으면 멈춘다."""
     listing = run_process(['ctest', '-V', '-N', '-R', f'^Scenario\\.{re.escape(chain)}$'], cwd=build_dir, environment=env).stdout
     for line in listing.splitlines():
         if 'Test command:' in line:
-            command = shlex.split(re.sub(r'.*Test command: ', '', line).replace('\\', '/'))
+            command = expand_response_files(shlex.split(re.sub(r'.*Test command: ', '', line).replace('\\', '/')))
             if read_value(command, 'scenario') is not None:
                 return command
     raise AppArgumentError(f'Scenario.{chain} 이 {build_dir} 의 ctest 에 없다')
 
 
-#: 단계 묶음을 다시 돌 때 체인 명령에서 빼는 인자 — 나누기 · 백엔드 · 보고 · 로그는 묶음마다 새로 주고, 셰이더 요청 기록은 체인 전체의 것이라 단계 몇 개로 덮지 않는다.
+#: 단계 묶음을 다시 돌 때 체인 명령에서 빼는 인자 — 나누기 · 백엔드 · 보고 · 로그는 묶음마다 새로 준다.
 STAGE_RUN_DROPPED = ('scenario-backend-split', 'scenario-backend-split-offset', 'scenario-keep-going', 'scenario-backends',
-                     'log-file', 'scenario', 'scenario-report', 'shader-request-log')
+                     'log-file', 'scenario', 'scenario-report')
 
 
 def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str | None, *, report: object | None = None, log_file: object | None = None,
@@ -416,11 +429,31 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
 # ------------------------------------------------------------------------------
 # 로컬 서버를 띄우는 스크립트(`pack-file-server` · `telemetry-session` · `web-package-check` · `shipping-check` · 세션 실행기)가 함께 쓰는 자리 — 빈 포트 받기, 요청 처리기의 접근 로그 · 본문 읽기와 서버 만들기 · 띄우기.
 # ------------------------------------------------------------------------------
+#: `free_port` 가 고르는 번호의 범위. Windows(49152~65535)와 리눅스(32768~60999)의 임시 포트 밖이라, 포트 0 으로 묶거나 나가는 연결을 만든 다른 프로세스가 OS 에게서 이 번호를 받지 않는다.
+_LAUNCH_PORTS = range(20000, 32768)
+#: 이 프로세스가 내준 번호의 표지. 프로세스가 끝나면 OS 가 닫는다.
+_list_port_marker: list[socket.socket] = []
+
+
 def free_port(kind: int) -> int:
-    """지금 비어 있는 루프백 포트(@p kind 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`)."""
-    with socket.socket(socket.AF_INET, kind) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+    """
+    띄울 서버가 묶을 루프백 포트(@p kind 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`). 이 프로세스가 끝날 때까지 다른 `free_port` 호출(다른 프로세스 포함)은 같은 번호를 받지 않는다.
+    서버 설정의 0 은 "끔" 이라 서버에게 0 을 주어 OS 가 고르게 할 수 없다. 번호만 알아내고 놓으면 서버가 묶기 전에 나란히 도는 세션이 같은 번호를 받는다 —
+    그래서 같은 번호의 다른 프로토콜 소켓(TCP 를 청하면 UDP)을 표지로 쥔다. 서버가 묶을 프로토콜은 비어 있어 표지가 서버를 막지 않는다.
+    """
+    marker_kind = socket.SOCK_DGRAM if kind == socket.SOCK_STREAM else socket.SOCK_STREAM
+    for port in random.sample(_LAUNCH_PORTS, len(_LAUNCH_PORTS)):
+        marker = socket.socket(socket.AF_INET, marker_kind)
+        try:
+            marker.bind(("127.0.0.1", port))
+            with socket.socket(socket.AF_INET, kind) as probe:
+                probe.bind(("127.0.0.1", port))
+        except OSError:
+            marker.close()   # 남이 쥔 번호이거나 OS 가 떼어 둔 번호
+            continue
+        _list_port_marker.append(marker)
+        return port
+    raise OSError(f"루프백 포트 {_LAUNCH_PORTS.start}~{_LAUNCH_PORTS.stop - 1} 에 빈 번호가 없다")
 
 
 class QuietRequestHandler(http.server.BaseHTTPRequestHandler):

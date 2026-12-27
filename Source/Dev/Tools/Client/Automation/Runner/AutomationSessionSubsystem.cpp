@@ -39,6 +39,7 @@
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/GameSelection.h"
@@ -388,6 +389,7 @@ namespace sw
         if ( _runPolicyError.empty() == false && _pRunner->isActive() )
             _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, _runPolicyError, {} ) );
         _screenshotBaseline = completedScreenshotCount;
+        engine::getSubsystem<ShaderCacheSubsystem>().setEditCompileAllowed( _pRunner->getScenario().getTestParams()._bAllowsShaderCompile );
         applyPresentPolicy();
         if ( _pRunner->isActive() )
         {
@@ -787,7 +789,6 @@ namespace sw
         commandLine.overrideIfGiven( EngineDevArguments::kScenario, params._scenarioPath );
         commandLine.overrideIfGiven( CommandLineArgument::LOG_FILE, params._logFilePath );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioReport, params._reportPath );
-        commandLine.overrideIfGiven( EngineDevArguments::kShaderRequestLog, params._shaderRequestLogPath );
         params._executablePath          = FileUtil::getExecutablePath();
         params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSplitOffset, params._splitOffset );

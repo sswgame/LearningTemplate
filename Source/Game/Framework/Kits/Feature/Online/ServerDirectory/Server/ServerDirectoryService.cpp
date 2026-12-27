@@ -162,7 +162,7 @@ namespace sw
             (void)respond( call, ServerDirectoryServiceInternal::makeReply( ChannelResult::UnknownChannel, _channels.getChannelOf( context._accountID ) ) );
             return;
         }
-        const PendingEnter pending{ call, context._accountID, request._number };
+        const PendingEnter pending{ call, context._accountID, request._number, request._bAutoAssign };
         if ( _channelDependencies._pParty == nullptr )
         {
             submitEnter( pending, { context._accountID } );
@@ -226,6 +226,13 @@ namespace sw
             if ( pHost != nullptr && pHost->tryGetConnection( accountID, connection ) == false )
             {
                 (void)fail( pending._call, OnlineError::kUnavailable );
+                return;
+            }
+            // 앉히는 지금 고른다. 클라이언트가 목록을 읽은 뒤 · 저장소를 다녀오는 사이에 플레이어가 고른 채널이 자동 배정을 이긴다
+            const optional<ChannelReply> chosen = pending._bAutoAssign == SW_TRUE ? _channels.findSeat( accountID ) : nullopt;
+            if ( chosen.has_value() )
+            {
+                (void)respond( pending._call, *chosen );
                 return;
             }
             ChannelResult result = ChannelResult::Ok;

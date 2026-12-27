@@ -222,6 +222,15 @@ SW_TEST_CASE( RHIPipelineFrontTest, ConsumedMaskComesFromTheReflection )
 }
 
 #if defined( SW_PLATFORM_WINDOWS ) // DXIL 리플렉션은 Windows 에만 있다. DX 는 선언한 정점 입력이 모두 남아 셰이더의 입력 구조를 그대로 본다
+namespace
+{
+    /** @brief 셰이더 변형을 직접 컴파일해 리플렉션을 보는 증표입니다. */
+    struct DepthShaderTestKey : private PassKeyAccess<ShaderCompileKey>
+    {
+        using PassKeyAccess<ShaderCompileKey>::makeKey;
+    };
+} // namespace
+
 /**
  * @brief [RHIPipelineFrontTest] 깊이 · 그림자 셰이더 변형이 속성 스트림을 읽는지는 읽을 훅이 있는지로 갈린다 — 머티리얼 없는 셰이더는 위치 스트림만 읽는다
  * @details 변이: material_shader.hlsli 가 SW_MATERIAL_POSITION_ONLY 를 정의하지 않으면 앞의 두 줄이, 정점 변형 · 컷오프 머티리얼 셰이더까지 위치만 받게 하면 잎 줄이 진다.
@@ -255,7 +264,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, DepthShaderVariantsReadOnlyThePositionStream
         {
             desc._listDefine.push_back( ShaderMacroDefine::parse( pDefine ) );
         }
-        const ShaderCompileResult result = ShaderCompiler::compileHLSL( desc );
+        const ShaderCompileResult result = ShaderCompiler::compileHLSL( DepthShaderTestKey::makeKey(), desc );
         SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
         const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
         SW_REQUIRE_TRUE( reflected.has_value() );

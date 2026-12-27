@@ -8,6 +8,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderRequestLog.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
@@ -115,6 +116,25 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
 }
 
 /**
+ * @brief [ShaderRequestLogTest] 요청을 만난 자리에서 하나씩 덧붙인 파일도 한 번에 쓴 파일과 같은 기록으로 읽힌다
+ * @details 덧붙일 때마다 머리 줄이 다시 나온다. 실행이 크래시로 끝나도 앞서 만난 요청이 다음 굽기에 남는다.
+ */
+SW_TEST_CASE( ShaderRequestLogTest, AppendedRequestsReadAsOneLog )
+{
+    const ShaderCompileDesc first  = makeRequestDesc( "engine/shaders/surface/decal.hlsl", RHIBackend::OpenGL );
+    const ShaderCompileDesc second = makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::Vulkan );
+    ShaderRequestLog        atOnce;
+    (void)atOnce.add( first, kDependencyKey );
+    (void)atOnce.add( second, kDependencyKey );
+
+    string appended = ShaderRequestLog::makeAppendText( first, kDependencyKey );
+    appended += ShaderRequestLog::makeAppendText( second, kDependencyKey );
+    ShaderRequestLog reread;
+    SW_REQUIRE_TRUE( reread.mergeText( appended ).has_value() );
+    SW_EXPECT_EQUAL( atOnce.makeText(), reread.makeText() );
+}
+
+/**
  * @brief [ShaderRequestLogTest] 머리 줄이 다르거나 줄 하나가 틀리면(의존 키가 없는 새 형식 줄 포함) 오류이고, 그 글의 다른 줄도 더하지 않는다
  * @details 판이 다른 기록을 일부만 읽으면 데우기가 무엇을 빠뜨렸는지 알 수 없다.
  */
@@ -155,9 +175,31 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.hub.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
 
-    const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder );
+    vector<AbsolutePath>             listFile;
+    const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder, &listFile );
     SW_REQUIRE_TRUE( merged.has_value() );
     SW_EXPECT_EQUAL( size_t( 2 ), merged->size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listFile.size() ); // 굽기가 합친 뒤 지울 파일이다 — 기록이 아닌 파일은 들지 않는다
+}
+
+/**
+ * @brief [ShaderRequestLogTest] 한 백엔드가 적은 요청은 이 플랫폼의 모든 검증 백엔드 판으로 늘고, 이미 기록에 있거나 앞에서 더한 판은 두 번 들지 않는다
+ * @details 변이: 중복을 거르지 않으면 같은 변형이 묶음에 둘 들어 같은 캐시 파일을 함께 쓴다(`ShaderCompiler::compileBatch` 의 계약).
+ */
+SW_TEST_CASE( ShaderRequestLogTest, RequestSpreadsToEveryScenarioBackend )
+{
+    const span<const RHIBackend> listBackend = RHIAvailability::getScenarioBackends();
+    ShaderRequestLog             requestLog;
+    for ( const RHIBackend backend : listBackend )
+    {
+        (void)requestLog.add( makeRequestDesc( "engine/shaders/surface/decal.hlsl", backend ), kDependencyKey );
+    }
+    (void)requestLog.add( makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", listBackend.front() ), kDependencyKey );
+
+    vector<ShaderCompileDesc> listDesc = requestLog.collectDescs();
+    SW_REQUIRE_EQUAL( listBackend.size() + 1, listDesc.size() );
+    requestLog.appendOtherBackends( listDesc );
+    SW_EXPECT_EQUAL( listBackend.size() * 2, listDesc.size() );
 }
 
 /**

@@ -27,6 +27,7 @@
     #include <cerrno>
     #include <ctime>
     #include <fcntl.h>
+    #include <sys/mman.h>
     #include <sys/stat.h>
     #include <unistd.h>
     #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
@@ -564,6 +565,40 @@ namespace sw
         if ( fstat( static_cast<int32>( handle ), &fileStat ) != 0 )
             return kInvalidOffset;
         return static_cast<int64>( fileStat.st_size );
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    // 비춘 보기는 제 매핑 객체를 쥐므로 만든 뒤 매핑 핸들과 파일 핸들을 닫아도 된다.
+    // 출처: https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-unmapviewoffile ("... an application may close ... file mapping object handle ... and views remain valid")
+    //       https://man7.org/linux/man-pages/man2/mmap.2.html ("After the mmap() call has returned, the file descriptor, fd, can be closed immediately without invalidating the mapping.")
+    const uint8* PlatformFileUtil::mapNativeFile( NativeFileHandle handle, size_t size )
+    {
+        if ( handle == kInvalidNativeFileHandle || size == 0 )
+            return nullptr;
+#if defined( SW_PLATFORM_WINDOWS )
+        const HANDLE              hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( handle ) );
+        const ScopedWindowsHandle mapping{ CreateFileMappingW( hFile, nullptr, PAGE_READONLY, 0, 0, nullptr ) };
+        if ( mapping.isValid() == false )
+            return nullptr;
+        return static_cast<const uint8*>( MapViewOfFile( mapping.get(), FILE_MAP_READ, 0, 0, size ) );
+#elif defined( SW_PLATFORM_POSIX )
+        void* const pMapped = ::mmap( nullptr, size, PROT_READ, MAP_PRIVATE, static_cast<int32>( handle ), 0 );
+        return pMapped != MAP_FAILED ? static_cast<const uint8*>( pMapped ) : nullptr;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    void PlatformFileUtil::unmapNativeFile( const uint8* pBytes, [[maybe_unused]] size_t size )
+    {
+        if ( pBytes == nullptr )
+            return;
+#if defined( SW_PLATFORM_WINDOWS )
+        (void)UnmapViewOfFile( pBytes );
+#elif defined( SW_PLATFORM_POSIX )
+        (void)::munmap( const_cast<uint8*>( pBytes ), size );
 #else
     #error "Unsupported platform"
 #endif

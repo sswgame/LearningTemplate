@@ -352,7 +352,13 @@ namespace sw
                 break; // 읽기 · 복사 상태는 UAV 에서 뗀다
             }
         }
-        const bool bNoUAVToRelease = _pContext == nullptr || _pState == nullptr || buffer == nullptr || bReleasesUAV == false;
+        if ( bReleasesUAV )
+            releaseComputeUAV( buffer );
+    }
+
+    void D3D11RHICommandContext::releaseComputeUAV( RHIBufferHandle buffer )
+    {
+        const bool bNoUAVToRelease = _pContext == nullptr || _pState == nullptr || buffer == nullptr;
         if ( bNoUAVToRelease )
             return;
 
@@ -390,7 +396,7 @@ namespace sw
         _pContext->CopySubresourceRegion( pTarget, 0, static_cast<UINT>( copy.getDestinationOffset() ), 0, 0, pSource, 0, &region );
     }
 
-    void D3D11RHICommandContext::setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV )
+    void D3D11RHICommandContext::setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer )
     {
         // OM 에 건 UAV 는 정점 ~ 픽셀 단계가 같은 번호로 본다(https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features). 그 번호는 렌더 타깃 칸과 같은 자리다 — UAVStartSlot 은 건 렌더 타깃 수 이상이어야 한다. 모자라면 걸지 않는다(셰이더의 쓰기는 버려진다).
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
@@ -408,10 +414,10 @@ namespace sw
             }
             return;
         }
-        // 렌더 타깃 · 깊이는 그대로 두고(KEEP) UAV 하나만 건다. 같은 버퍼가 CS UAV 로 걸려 있으면 런타임이 그쪽을 뗀다.
+        releaseComputeUAV( buffer ); // CS 에 걸린 채면 런타임이 오류(RHI.ValidationHazard)와 함께 뗀다
+        // 렌더 타깃 · 깊이는 그대로 두고(KEEP) UAV 하나만 건다.
         _pContext->OMSetRenderTargetsAndUnorderedAccessViews( D3D11_KEEP_RENDER_TARGETS_AND_DEPTH_STENCIL, nullptr, nullptr, registerIndex, 1, &pUAV, nullptr );
-        _pState->_arrComputeUAVBuffer[slot] = nullptr; // CS 쪽 기록은 런타임이 뗐다
-        _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot );
+        _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot ); // 텍스처 UAV 는 CS 기록이 없다. 런타임이 뗐을 수 있어 다음 디스패치가 다시 건다
     }
 
     void D3D11RHICommandContext::setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, const RHIShaderSlots::Mask& pendingMask )
@@ -475,13 +481,12 @@ namespace sw
                 const D3D11RHIDevice::UAVEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
                 if ( index != kInvalidDescriptorIndex && entry._uav == nullptr )
                     diagnostics.reportDescriptorNotRegistered( "u", slot, index );
-                ID3D11UnorderedAccessView* pUAV = entry._uav.Get();
-                if ( bCompute == false )
-                {
-                    setGraphicsUnorderedAccess( slot, pUAV );
-                    return;
-                }
-                setComputeUnorderedAccess( slot, pUAV, pUAV != nullptr ? entry._source._buffer : RHIBufferHandle{ 0 }, pendingUAVMask );
+                ID3D11UnorderedAccessView* pUAV   = entry._uav.Get();
+                const RHIBufferHandle      buffer = pUAV != nullptr ? entry._source._buffer : RHIBufferHandle{ 0 };
+                if ( bCompute )
+                    setComputeUnorderedAccess( slot, pUAV, buffer, pendingUAVMask );
+                else
+                    setGraphicsUnorderedAccess( slot, pUAV, buffer );
             } );
         }
         if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) == false )

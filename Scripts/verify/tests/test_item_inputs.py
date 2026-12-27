@@ -12,6 +12,7 @@ import io
 import json
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from typing import Sequence
@@ -62,6 +63,10 @@ class ItemInputsTest(unittest.TestCase):
         self.failing: set[str] = set()
         self.interrupt_before: str | None = None
         self.launched: list[str] = []
+        self.failure_stop = 99
+        self.slot_count = 1
+        self.item_command: list[str] = ["App"]
+        self.barrier: threading.Barrier | None = None
 
     def commit(self, message: str) -> None:
         run_fixture_git(self.root, "add", "-A")
@@ -77,7 +82,7 @@ class ItemInputsTest(unittest.TestCase):
     def fake_process(self, command: Sequence[str], **_: object) -> ProcessResult:
         """ctest 목록 · 단위 실행 · 시나리오 묶음의 흉내. 띄운 항목을 적고, 실제 앱과 같은 자리에 보고를 쓴다."""
         if command[0] == "ctest":
-            item = {"name": "Scenario.game", "command": ["App", f"-scenario={','.join(SCENARIOS)}"], "properties": [{"name": "LABELS", "value": ["hostgpu"]}]}
+            item = {"name": "Scenario.game", "command": [*self.item_command, f"-scenario={','.join(SCENARIOS)}"], "properties": [{"name": "LABELS", "value": ["hostgpu"]}]}
             unit = {"name": "UnitTests", "command": ["App", "--test"], "properties": [{"name": "LABELS", "value": ["unit"]}]}
             return ProcessResult(return_code=0, stdout=json.dumps({"tests": [item, unit]}))
         listed = read_value(command, "scenario")
@@ -88,6 +93,8 @@ class ItemInputsTest(unittest.TestCase):
         if self.interrupt_before in listed.split(","):
             raise InterruptedRunError
         list_scenario = listed.split(",")
+        if self.barrier is not None:
+            self.barrier.wait(timeout=30)   # 겹쳐 돌지 않으면 BrokenBarrierError
         report = Path(read_value(command, "scenario-report") or "")
         for index, scenario in enumerate(list_scenario):
             self.launched.append(scenario)
@@ -105,8 +112,9 @@ class ItemInputsTest(unittest.TestCase):
 
         self.launched = []
         with mock.patch.object(changed_tests, "run_process", self.fake_process), mock.patch.object(changed_tests, "require_preset_build"), \
-                mock.patch.object(changed_tests, "select_unit_scope", select_units), mock.patch.object(changed_tests, "read_verify_number", lambda key, _: 1), \
-                mock.patch.object(changed_tests, "read_net_items", return_value=[]), contextlib.redirect_stdout(io.StringIO()) as output:
+                mock.patch.object(changed_tests, "select_unit_scope", select_units), mock.patch.object(changed_tests, "read_verify_number", lambda key, _: self.failure_stop if key == "_changedFailureStop" else 1), \
+                mock.patch.object(changed_tests, "read_net_items", return_value=[]), mock.patch.object(changed_tests, "count_memory_jobs", lambda *_: self.slot_count), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
             try:
                 self.exit_code: int | None = run_changed(self.root, PRESET, "base", full=full)
             except InterruptedRunError:
@@ -139,6 +147,61 @@ class ItemInputsTest(unittest.TestCase):
         write_fixture_file(self.bin / "Modules/Engine/Engine.dll", "engine 2")
         self.commit("코드를 고친다")
         self.assertEqual(self.run_stage(), SCENARIOS[2:])
+
+    def test_fix_after_failure_keeps_passed_scenarios(self) -> None:
+        """진 실행이 모든 파일을 못 끝낸 몫으로 남겨 통과 항목을 다시 골라도, 빌드만 고친 실행은 진 것만 돈다."""
+        self.failing = {SCENARIOS[1]}
+        self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS])
+        self.failing = set()
+        record = self.root / "build/Verify/failed_tests.json"
+        document = json.loads(record.read_text(encoding="utf-8"))
+        document["changed"]["tests"] = [LAYOUT.make_content_path(scenario) for scenario in SCENARIOS]
+        record.write_text(json.dumps(document), encoding="utf-8")
+        write_fixture_file(self.root / "Source/Engine/Foo.cpp", "int a;\n")
+        write_fixture_file(self.bin / "Modules/Engine/Engine.dll", "engine 2")
+        self.commit("코드를 고친다")
+        self.assertEqual(self.run_stage(), [SCENARIOS[1]], self.output)
+
+    def test_stops_after_failures(self) -> None:
+        """진 실행이 문턱(이 테스트의 흉내 값 1)에 닿으면 남은 것을 띄우지 않고, 다음 실행이 이어 돈다."""
+        self.failing = {SCENARIOS[1]}
+        with mock.patch.object(self, "failure_stop", 1):
+            self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS[:2]], self.output)
+        self.assertEqual(self.exit_code, ExitCode.FAILURE)
+        self.failing = set()
+        self.write_scenario(SCENARIOS[1], "고침")
+        self.commit("시나리오를 고친다")
+        self.assertEqual(self.run_stage(), SCENARIOS[1:], self.output)
+
+    def overlap(self, slot_count: int) -> None:
+        """묶음(시나리오 하나씩) @p slot_count 개가 함께 떠야 넘어간다."""
+        self.slot_count, self.item_command, self.barrier = slot_count, ["App", "-scenario-backends=all"], threading.Barrier(slot_count)
+
+    def read_record(self) -> list[str]:
+        document = json.loads((self.root / "build/Verify/failed_tests.json").read_text(encoding="utf-8"))
+        return document.get("changed", {}).get("tests", [])
+
+    def test_concurrent_runs_keep_the_records(self) -> None:
+        """겹쳐 돌아도 통과 · 못 끝낸 몫의 기록이 빠지지 않는다."""
+        self.overlap(len(SCENARIOS))
+        self.failing = {SCENARIOS[1]}
+        self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS], self.output)
+        self.assertEqual(self.exit_code, ExitCode.FAILURE)
+        self.assertEqual(self.read_record(), [LAYOUT.make_content_path(SCENARIOS[1]), self.golden(SCENARIOS[1])], "진 시나리오를 고른 파일만 남는다")
+        passed = json.loads((self.root / "build" / PRESET / changed_tests.PASSED_TESTS_FILE).read_text(encoding="utf-8"))
+        self.assertEqual(passed["scenarios"], [SCENARIOS[0], *SCENARIOS[2:]])
+        self.failing, self.barrier = set(), None
+        self.move_base()
+        self.assertEqual(self.run_stage(), [SCENARIOS[1]], self.output)
+        self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
+
+    def test_concurrent_runs_stop_after_failures(self) -> None:
+        """이미 도는 실행은 끝까지 돌고, 문턱에 닿은 뒤의 것은 띄우지 않는다."""
+        self.overlap(2)
+        self.failing, self.failure_stop = set(SCENARIOS[:2]), 1
+        self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS[:2]], self.output)
+        self.assertIn("남은 2 개는 띄우지 않았다", self.output)
+        self.assertEqual(self.read_record(), sorted([*(LAYOUT.make_content_path(scenario) for scenario in SCENARIOS), self.golden(SCENARIOS[1])]))
 
     def test_document_commit_runs_nothing(self) -> None:
         self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS])

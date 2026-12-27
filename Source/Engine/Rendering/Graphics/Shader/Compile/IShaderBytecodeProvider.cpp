@@ -121,9 +121,15 @@ namespace sw
 
     ShaderCompileResult RuntimeShaderBytecodeProvider::load( const ShaderCompileDesc& desc ) const
     {
+        const shared_ptr<ShaderCompileSession> pSession = acquireSession();
+        return ShaderCompiler::loadCompiled( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), *pSession );
+    }
+
+    ShaderCompileResult RuntimeShaderBytecodeProvider::compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const
+    {
         // 컴파일러가 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 먼저 본다(언리얼 에디터의 DDC). 코드젠은 기동에서 뜬 진단 정책 사본이 정한다(makeLiveCompileDesc).
         const shared_ptr<ShaderCompileSession> pSession = acquireSession();
-        return ShaderCompiler::compileHLSL( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get(), pSession.get() );
+        return ShaderCompiler::compileHLSL( key, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get(), pSession.get() );
     }
 
     bool RuntimeShaderBytecodeProvider::isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const
