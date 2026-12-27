@@ -80,7 +80,7 @@ namespace sw
                 }
                 else
                 {
-                    constexpr float32 kTiny = 1.0e-6f; // 0 크기 창에서 로그가 무한대가 되지 않게 한다
+                    constexpr float32 kTiny = MathUtil::kEpsilon; // 0 크기 창에서 로그가 무한대가 되지 않게 한다
                     scale                   = MathUtil::exp( ( 1.0f - match ) * MathUtil::log( MathUtil::max( widthScale, kTiny ) ) + match * MathUtil::log( MathUtil::max( heightScale, kTiny ) ) );
                 }
                 break;

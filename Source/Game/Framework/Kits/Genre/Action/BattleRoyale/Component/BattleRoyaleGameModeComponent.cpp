@@ -39,7 +39,7 @@ namespace sw
             static constexpr uint32 kMinPersonBytes = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
 
             static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
-            static constexpr float32 kMinDirection     = 1.0e-3f;
+            static constexpr float32 kMinDirection     = MathUtil::kCoarseEpsilon;
             static constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
 
             static constexpr uint32  kFieldSalt        = 4;     ///< 디렉터 씨앗의 갈래 소금(비행 1 · 사람 2 · 전리품 3 다음)

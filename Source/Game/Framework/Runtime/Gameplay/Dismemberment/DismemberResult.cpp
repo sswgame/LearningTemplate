@@ -10,7 +10,7 @@ namespace sw
 {
     namespace
     {
-        constexpr float32 kSeamDistance = 1.0e-6f; ///< 같은 위치로 보는 거리(m)
+        constexpr float32 kSeamDistance = MathUtil::kEpsilon; ///< 같은 위치로 보는 거리(m)
 
         /**
          * @brief 자른 위치와 같은 위치의 정점을 표시합니다(UV 이음매로 갈라진 같은 위치 정점도 표시합니다).

@@ -21,7 +21,7 @@ namespace sw
     {
         struct KartTrackInternal
         {
-            static constexpr float32 kMinSegmentLength = 1.0e-4f;
+            static constexpr float32 kMinSegmentLength = MathUtil::kLooseEpsilon;
 
             /** @brief 중심선 꺾은선 투영을 트랙 투영(옆 비킴 포함)으로 바꿉니다. */
             static KartTrackProjection toTrackProjection( const SplineProjection& hit, const float3& position )

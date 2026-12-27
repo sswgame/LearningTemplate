@@ -18,7 +18,7 @@ namespace sw
         struct DebugDrawQueueSubsystemInternal
         {
             /** @brief 이보다 짧은 축 · 선은 0 으로 봅니다. */
-            static constexpr float32 kDegenerateLength = 1e-6f;
+            static constexpr float32 kDegenerateLength = MathUtil::kEpsilon;
 
             /** @brief 구를 그리는 단위 원의 꼭짓점입니다(`kSphereCircleSegmentCount` 칸 + 닫는 점). 한 번 풀어 모든 구 · 축이 같이 읽는다. */
             struct UnitCircle

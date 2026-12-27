@@ -47,7 +47,7 @@ namespace sw
         struct ScheduleSimulationInternal
         {
             static constexpr uint32  kMixOffset         = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
-            static constexpr float32 kSamePlaceDistance = 1.0e-3f;
+            static constexpr float32 kSamePlaceDistance = MathUtil::kCoarseEpsilon;
             static constexpr int32   kNoWake            = 0x7fffffff;
 
             /**

@@ -35,7 +35,7 @@ namespace sw
     {
         struct SplineRoadBuilderInternal
         {
-            static constexpr float32 kMinLength         = 1.0e-4f;
+            static constexpr float32 kMinLength         = MathUtil::kLooseEpsilon;
             static constexpr uint32  kProfilePointCount = SplineRoadBuilder::kProfilePointCount;
             /** @brief 머티리얼 슬롯의 메시 구간 이름입니다. */
             static constexpr const utf8* kArrSlotName[SplineRoadShape::kMaxMaterialSlotCount] = { "slot0", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7" };

@@ -26,8 +26,8 @@ namespace sw
     {
         struct FightingMatchInternal
         {
-            static constexpr uint16  kButtonMask    = 0x0F;    ///< 1바이트 입력에 담는 버튼 4개
-            static constexpr float32 kRoundingSlack = 1.0e-3f; ///< 0.55 × 10 같은 반올림 경계가 부동소수 오차 때문에 내려가지 않게 하는 여유값
+            static constexpr uint16  kButtonMask    = 0x0F;                     ///< 1바이트 입력에 담는 버튼 4개
+            static constexpr float32 kRoundingSlack = MathUtil::kCoarseEpsilon; ///< 0.55 × 10 같은 반올림 경계가 부동소수 오차 때문에 내려가지 않게 하는 여유값
 
             static bool isGuardDirectionBack( uint8 relativeDirection ) { return relativeDirection == 4 || relativeDirection == 7; }
 

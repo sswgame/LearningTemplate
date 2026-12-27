@@ -31,7 +31,7 @@ namespace sw
             static constexpr float32  kShareRadius       = 16.0f;
             static constexpr float32  kSpawnHealRate     = 0.15f; ///< 초마다 최대 체력의 비율
             static constexpr float32  kArriveDistance    = 0.01f;
-            static constexpr float32  kAimMinLength      = 0.001f;
+            static constexpr float32  kAimMinLength      = MathUtil::kCoarseEpsilon;
             static constexpr float32  kAimReachMaps      = 4.0f;   ///< 겨눔 좌표가 닿을 수 있는 거리(판 크기의 배수)
             static constexpr float32  kClampInside       = 0.999f; ///< 당긴 지점이 반올림으로 사거리를 넘지 않게 두는 안쪽 비율
             static constexpr float32  kCampRespawn       = 30.0f;

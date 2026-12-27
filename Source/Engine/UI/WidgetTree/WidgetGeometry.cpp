@@ -11,7 +11,7 @@ namespace sw
         struct WidgetGeometryInternal
         {
             /** @brief 축이 퇴화했다고 보는 행렬식 크기입니다(UI 단위 제곱이며 1e-6 은 0.001 × 0.001 사각형입니다). */
-            static constexpr float32 kDegenerateDeterminant = 1.0e-6f;
+            static constexpr float32 kDegenerateDeterminant = MathUtil::kEpsilon;
 
             static bool isNear( const float2& lhs, const float2& rhs ) { return MathUtil::isNearlyEqual( lhs._x, rhs._x ) && MathUtil::isNearlyEqual( lhs._y, rhs._y ); }
         };
