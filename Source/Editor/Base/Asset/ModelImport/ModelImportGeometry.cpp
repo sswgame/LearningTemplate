@@ -43,6 +43,11 @@ namespace sw::editor
 
         struct ModelImportGeometryInternal
         {
+            static constexpr int32 kColumn2Z     = 10; ///< 열 우선 4×4 행렬(glTF)의 원소 번호 — 셋째 열의 z
+            static constexpr int32 kTranslationX = 12; ///< 넷째 열(이동)
+            static constexpr int32 kTranslationY = 13;
+            static constexpr int32 kTranslationZ = 14;
+
             /** @brief 파일 바이트 안에서 glTF JSON 이 놓인 자리입니다(GLB 면 JSON 청크, 아니면 파일 전체). */
             struct GltfJSONSpan
             {
@@ -170,16 +175,16 @@ namespace sw::editor
 
     float3 ModelImportGeometry::transformPoint( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& point )
     {
-        return float3{ arrMatrix[0] * point._x + arrMatrix[4] * point._y + arrMatrix[8] * point._z + arrMatrix[12],
-                       arrMatrix[1] * point._x + arrMatrix[5] * point._y + arrMatrix[9] * point._z + arrMatrix[13],
-                       arrMatrix[2] * point._x + arrMatrix[6] * point._y + arrMatrix[10] * point._z + arrMatrix[14] };
+        return float3{ arrMatrix[0] * point._x + arrMatrix[4] * point._y + arrMatrix[8] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationX],
+                       arrMatrix[1] * point._x + arrMatrix[5] * point._y + arrMatrix[9] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationY],
+                       arrMatrix[2] * point._x + arrMatrix[6] * point._y + arrMatrix[ModelImportGeometryInternal::kColumn2Z] * point._z + arrMatrix[ModelImportGeometryInternal::kTranslationZ] };
     }
 
     float32 ModelImportGeometry::computeDeterminant3( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount] )
     {
         const float3 column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
         const float3 column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
-        const float3 column2{ arrMatrix[8], arrMatrix[9], arrMatrix[10] };
+        const float3 column2{ arrMatrix[8], arrMatrix[9], arrMatrix[ModelImportGeometryInternal::kColumn2Z] };
         return column0.dot( column1.cross( column2 ) );
     }
 
@@ -187,7 +192,7 @@ namespace sw::editor
     {
         const float3  column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
         const float3  column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
-        const float3  column2{ arrMatrix[8], arrMatrix[9], arrMatrix[10] };
+        const float3  column2{ arrMatrix[8], arrMatrix[9], arrMatrix[ModelImportGeometryInternal::kColumn2Z] };
         const float3  cofactor0   = column1.cross( column2 );
         const float3  cofactor1   = column2.cross( column0 );
         const float3  cofactor2   = column0.cross( column1 );
@@ -216,7 +221,7 @@ namespace sw::editor
     {
         return float3{ arrMatrix[0] * direction._x + arrMatrix[4] * direction._y + arrMatrix[8] * direction._z,
                        arrMatrix[1] * direction._x + arrMatrix[5] * direction._y + arrMatrix[9] * direction._z,
-                       arrMatrix[2] * direction._x + arrMatrix[6] * direction._y + arrMatrix[10] * direction._z };
+                       arrMatrix[2] * direction._x + arrMatrix[6] * direction._y + arrMatrix[ModelImportGeometryInternal::kColumn2Z] * direction._z };
     }
 
     bool ModelImportGeometry::appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,

@@ -93,10 +93,12 @@ namespace sw
          */
         struct CellRange
         {
+            static constexpr int32 kEmptyMax = -1; ///< 빈 범위의 끝입니다(max < min).
+
             int32 _minX{ 0 };
             int32 _minY{ 0 };
-            int32 _maxX{ -1 }; /**< 기본값은 비어 있는 범위입니다(max < min). */
-            int32 _maxY{ -1 };
+            int32 _maxX{ kEmptyMax }; /**< 기본값은 비어 있는 범위입니다. */
+            int32 _maxY{ kEmptyMax };
 
             /** @brief 경계 상자가 덮는 셀 범위입니다. 뒤집힌 상자도 정규화해서 받습니다. */
             static CellRange fromBounds( float32 minX, float32 minY, float32 maxX, float32 maxY, float32 cellSize );

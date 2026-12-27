@@ -25,6 +25,7 @@ namespace sw
     {
         struct AdventureDungeonCatalogInternal
         {
+            static constexpr uint32 kMinDungeonStateBytes = 27; ///< 던전 하나가 적어도 차지하는 바이트 — id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩)
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
@@ -380,7 +381,7 @@ namespace sw
     {
         uint32 dungeonCount = static_cast<uint32>( _listRuntime.size() );
         // 던전마다 id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩) 바이트 이상
-        io.count( 27, dungeonCount );
+        io.count( AdventureDungeonCatalogInternal::kMinDungeonStateBytes, dungeonCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

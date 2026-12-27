@@ -17,6 +17,10 @@ namespace sw
     {
         struct TimeZoneInfoInternal
         {
+            static constexpr int32 kLongMonthLastDay     = 31; ///< 3 월 · 10 월의 마지막 날
+            static constexpr int32 kDaylightStartMonth   = 3;  ///< 미국 · 유럽 모두 3 월에 시작한다
+            static constexpr int32 kEuropeEndMonth       = 10; ///< 유럽은 10 월 마지막 일요일에 끝난다
+            static constexpr int32 kUnitedStatesEndMonth = 11; ///< 미국은 11 월 첫 일요일에 끝난다
             static constexpr int32 kDaylightShiftMinutes = 60;
 
             /** @brief 일 수의 요일입니다(0 이 일요일). 1970-01-01 은 목요일입니다. */
@@ -37,7 +41,7 @@ namespace sw
             /** @brief 그 달 마지막 일요일의 일 수입니다(3 월과 10 월은 31 일까지 있다). */
             static int64 computeLastSunday( int32 year, int32 month )
             {
-                const int64 lastOfMonth = CalendarDate{ year, month, 31 }.toUnixDays();
+                const int64 lastOfMonth = CalendarDate{ year, month, kLongMonthLastDay }.toUnixDays();
                 return lastOfMonth - computeWeekday( lastOfMonth );
             }
 
@@ -53,13 +57,13 @@ namespace sw
                 if ( zone._daylightRule == DaylightRule::UnitedStates )
                 {
                     const int64 daylightSeconds = standardSeconds + kDaylightShiftMinutes * constant::time::kSecondsPerMinute;
-                    startSeconds                = computeNthSunday( year, 3, 2 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - standardSeconds;
-                    endSeconds                  = computeNthSunday( year, 11, 1 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - daylightSeconds;
+                    startSeconds                = computeNthSunday( year, kDaylightStartMonth, 2 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - standardSeconds;
+                    endSeconds                  = computeNthSunday( year, kUnitedStatesEndMonth, 1 ) * constant::time::kSecondsPerDay + 2 * constant::time::kSecondsPerHour - daylightSeconds;
                 }
                 else
                 {
-                    startSeconds = computeLastSunday( year, 3 ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
-                    endSeconds   = computeLastSunday( year, 10 ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
+                    startSeconds = computeLastSunday( year, kDaylightStartMonth ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
+                    endSeconds   = computeLastSunday( year, kEuropeEndMonth ) * constant::time::kSecondsPerDay + constant::time::kSecondsPerHour;
                 }
                 return startSeconds <= unixSeconds && unixSeconds < endSeconds;
             }

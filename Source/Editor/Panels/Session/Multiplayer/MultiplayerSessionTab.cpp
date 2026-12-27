@@ -22,6 +22,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kColumnCountDigits = 3.0f; ///< 열 수 입력이 보이는 자릿수
+    } // namespace
+
     /**
      * @class MultiplayerSessionTab
      * @brief Session 탭 — 사용자 프리셋, 구성(Net Mode · 트레이스 · 클라이언트 인자 · 창 배치), Play · Stop, 서버 일시정지 · 한 틱 진행, 프로세스 목록,
@@ -147,7 +152,7 @@ namespace sw::editor
         // 단추가 붙은 칸은 `measureStepperInput` 폭 — 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌려 ':' 만 보였다(ui_audit 31). 이름표로 무엇을 세는지 밝힌다.
         const utf8* const pColumns     = SW_LOCKEY( "EditorMultiplayer", "WindowColumnsLabel" );
         const ImGuiStyle& style        = ImGui::GetStyle();
-        const float32     stepperWidth = EditorChrome::measureStepperInput( 3.0f );
+        const float32     stepperWidth = EditorChrome::measureStepperInput( kColumnCountDigits );
         EditorChrome::sameLineIfFits( ImGui::CalcTextSize( pColumns ).x + style.ItemSpacing.x + stepperWidth );
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( pColumns );

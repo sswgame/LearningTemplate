@@ -25,6 +25,9 @@ namespace sw::editor
     {
         struct HistoryPanelInternal
         {
+            static constexpr float32 kStepColumnWidth   = 50.0f; ///< 논리 px
+            static constexpr float32 kStatusColumnWidth = 30.0f;
+
             /** @brief 지금 위치 표시입니다. 선택과 같은 뜻이라 강조색이다(앱 화면 규칙 — 강조색은 데이터 · 선택에만, 예전 고정 초록은 테마를 따르지 않았다). */
             static Color getCurrentMarkerColor() { return SW_THEME_COLOR( "Base", "Accent" ); }
             /** @brief 되돌린(다시 실행할 수 있는) 항목의 흐린 글입니다. */
@@ -75,9 +78,9 @@ namespace sw::editor
                 // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다).
                 if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "HistoryTable",
                                                                                       {
-                                                                                          EditorTableColumn::fixed( "Step", EditorWidth::px( EditorPx{ 50.0f }
+                                                                                          EditorTableColumn::fixed( "Step", EditorWidth::px( EditorPx{ HistoryPanelInternal::kStepColumnWidth }
                                                                                              ) ),
-                                                                                          EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ 30.0f }
+                                                                                          EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ HistoryPanelInternal::kStatusColumnWidth }
                                                                                              ) ),
                                                                                           { "Action", ImGuiTableColumnFlags_WidthStretch }
                 },

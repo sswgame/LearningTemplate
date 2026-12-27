@@ -82,17 +82,16 @@ namespace sw
 
         struct GuildLogicInternal
         {
-            static constexpr int64       kMaxExperience   = static_cast<int64>( 1 ) << 53; ///< 경험치 상한이다. 넘으면 상한에 멈춘다
-            static constexpr const utf8* kSequenceKey     = "guild";
-            static constexpr uint32      kReplacementChar = 0xFFFDu;
-            static constexpr uint32      kFirstPrintable  = 0x20u;
-            static constexpr uint32      kDeleteChar      = 0x7Fu;
-            static constexpr const utf8* kStorageDomain   = "guild";
-            static constexpr const utf8* kDepositReason   = "guild.deposit";
-            static constexpr const utf8* kWithdrawReason  = "guild.withdraw";
-            static constexpr const utf8* kRefundReason    = "guild.refund"; ///< 떠나거나 내보내진 멤버에게 그의 몫을 돌려준다
-            static constexpr const utf8* kDonateReason    = "guild.donate"; ///< 납품한 재화는 태운다
-            static constexpr int32       kGrantPageSize   = 128;            ///< 길드의 허용 전체를 훑을 때(떠나는 멤버가 받은 허용 지우기) 한 번에 읽는 수이다
+            static constexpr int64       kMaxExperience  = static_cast<int64>( 1 ) << 53; ///< 경험치 상한이다. 넘으면 상한에 멈춘다
+            static constexpr const utf8* kSequenceKey    = "guild";
+            static constexpr uint32      kFirstPrintable = 0x20u;
+            static constexpr uint32      kDeleteChar     = 0x7Fu;
+            static constexpr const utf8* kStorageDomain  = "guild";
+            static constexpr const utf8* kDepositReason  = "guild.deposit";
+            static constexpr const utf8* kWithdrawReason = "guild.withdraw";
+            static constexpr const utf8* kRefundReason   = "guild.refund"; ///< 떠나거나 내보내진 멤버에게 그의 몫을 돌려준다
+            static constexpr const utf8* kDonateReason   = "guild.donate"; ///< 납품한 재화는 태운다
+            static constexpr int32       kGrantPageSize  = 128;            ///< 길드의 허용 전체를 훑을 때(떠나는 멤버가 받은 허용 지우기) 한 번에 읽는 수이다
             /// 신청 표를 끝까지 훑을 때 한 번에 읽는 수이다. 읽은 쪽마다 읽기 집합의 범위 조건이 하나씩 붙으므로(상한 `kMaxConditionCount`) 크게 잡는다 — 죽은 신청은 TTL 쓸기가 지워 쪽 수가 늘지 않는다
             static constexpr int32 kApplicationPageSize = 256;
 
@@ -2007,7 +2006,7 @@ namespace sw
         while ( offset < name.size() )
         {
             const uint32 codepoint = StringUtil::decodeUTF8( name, offset );
-            const bool   bBad      = codepoint == GuildLogicInternal::kReplacementChar || codepoint < GuildLogicInternal::kFirstPrintable ||
+            const bool   bBad      = codepoint == CharUtil::kReplacementCodepoint || codepoint < GuildLogicInternal::kFirstPrintable ||
                                      codepoint == GuildLogicInternal::kDeleteChar;
             if ( bBad )
                 return false;

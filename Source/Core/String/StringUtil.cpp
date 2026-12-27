@@ -53,11 +53,6 @@ namespace sw
             }
 
             static constexpr uint32 kMaxUnicodeCodepoint  = 0x10FFFF;
-            static constexpr uint32 kSurrogateBegin       = 0xD800;
-            static constexpr uint32 kSurrogateEnd         = 0xDFFF;
-            static constexpr uint32 kUTF16LowBoundary     = 0x10000;
-            static constexpr uint32 kLowSurrogateBegin    = 0xDC00;
-            static constexpr uint32 kSurrogatePayloadBits = 10;
             static constexpr uint32 kSurrogatePayloadMask = 0x3FF;
             static constexpr int32  kDecimalBase          = 10;
 
@@ -82,7 +77,7 @@ namespace sw
                     case 3:
                         return { 3, static_cast<uint32>( leadByte & kUTF8ThreeBytePayloadMask ), kUTF8ThreeByteMinCodepoint };
                     case 4:
-                        return { 4, static_cast<uint32>( leadByte & kUTF8FourBytePayloadMask ), kUTF16LowBoundary };
+                        return { 4, static_cast<uint32>( leadByte & kUTF8FourBytePayloadMask ), CharUtil::kSurrogatePairFirst };
                     default:
                         return { 0, 0, 0 };
                 }
@@ -133,9 +128,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 잘못된 UTF-8 위치에 넣는 대체 문자(U+FFFD)입니다. */
-            static constexpr uint32 kReplacementCodepoint = 0xFFFD;
-
             struct DecodedCodepoint
             {
                 uint32 _codepoint;
@@ -154,7 +146,7 @@ namespace sw
             {
                 const UTF8LeadInfo lead = classifyUTF8LeadByte( static_cast<uint8>( pData[0] ) );
                 if ( lead._sequenceLength == 0 )
-                    return { kReplacementCodepoint, 1, false };
+                    return { CharUtil::kReplacementCodepoint, 1, false };
 
                 uint32 codepoint = lead._initialBits;
                 for ( size_t byteIndex = 1; byteIndex < lead._sequenceLength; ++byteIndex )
@@ -162,16 +154,16 @@ namespace sw
                     // 잘렸거나 연속 바이트가 아니면 거기까지를 한 글자로 치고, 그 바이트부터 다시 읽는다(삼키지 않는다).
                     const bool bTruncated = byteIndex >= remaining;
                     if ( bTruncated || CharUtil::isUTF8Continuation( pData[byteIndex] ) == false )
-                        return { kReplacementCodepoint, byteIndex, false };
+                        return { CharUtil::kReplacementCodepoint, byteIndex, false };
                     codepoint = ( codepoint << 6 ) | ( static_cast<uint8>( pData[byteIndex] ) & kUTF8ContinuationPayloadMask );
                 }
 
                 const bool bIsOverlong       = codepoint < lead._minCodepoint;
-                const bool bIsSurrogate      = ( kSurrogateBegin <= codepoint ) && ( codepoint <= kSurrogateEnd );
+                const bool bIsSurrogate      = ( CharUtil::kHighSurrogateFirst <= codepoint ) && ( codepoint <= CharUtil::kSurrogateLast );
                 const bool bIsOutOfRange     = codepoint > kMaxUnicodeCodepoint;
                 const bool bInvalidCodepoint = bIsOverlong || bIsSurrogate || bIsOutOfRange;
                 if ( bInvalidCodepoint )
-                    return { kReplacementCodepoint, lead._sequenceLength, false };
+                    return { CharUtil::kReplacementCodepoint, lead._sequenceLength, false };
 
                 return { codepoint, lead._sequenceLength, true };
             }
@@ -181,14 +173,14 @@ namespace sw
             static void appendUTF16Units( TUnitContainer& outValue, const uint32 codepoint )
             {
                 using Unit = typename TUnitContainer::value_type;
-                if ( codepoint < kUTF16LowBoundary )
+                if ( codepoint < CharUtil::kSurrogatePairFirst )
                 {
                     outValue.push_back( static_cast<Unit>( codepoint ) );
                     return;
                 }
-                const uint32 value = codepoint - kUTF16LowBoundary;
-                outValue.push_back( static_cast<Unit>( kSurrogateBegin + ( value >> kSurrogatePayloadBits ) ) );
-                outValue.push_back( static_cast<Unit>( kLowSurrogateBegin + ( value & kSurrogatePayloadMask ) ) );
+                const uint32 value = codepoint - CharUtil::kSurrogatePairFirst;
+                outValue.push_back( static_cast<Unit>( CharUtil::kHighSurrogateFirst + ( value >> CharUtil::kSurrogatePayloadBits ) ) );
+                outValue.push_back( static_cast<Unit>( CharUtil::kLowSurrogateFirst + ( value & kSurrogatePayloadMask ) ) );
             }
 
             /**
@@ -199,14 +191,14 @@ namespace sw
             {
                 const uint32 unit = static_cast<uint32>( pUnit[inoutIndex] );
                 ++inoutIndex;
-                if ( unit < kSurrogateBegin || unit > kSurrogateEnd )
+                if ( unit < CharUtil::kHighSurrogateFirst || unit > CharUtil::kSurrogateLast )
                     return unit;
                 const uint32 next                = inoutIndex < count ? static_cast<uint32>( pUnit[inoutIndex] ) : 0u;
-                const bool   bNextIsLowSurrogate = kLowSurrogateBegin <= next && next <= kSurrogateEnd;
-                if ( unit >= kLowSurrogateBegin || bNextIsLowSurrogate == false )
-                    return kReplacementCodepoint;
+                const bool   bNextIsLowSurrogate = CharUtil::isLowSurrogate( next );
+                if ( unit >= CharUtil::kLowSurrogateFirst || bNextIsLowSurrogate == false )
+                    return CharUtil::kReplacementCodepoint;
                 ++inoutIndex;
-                return kUTF16LowBoundary + ( ( unit - kSurrogateBegin ) << kSurrogatePayloadBits ) + ( next - kLowSurrogateBegin );
+                return CharUtil::combineSurrogatePair( unit, next );
             }
 
             static void appendWideChar( wstring& outValue, const uint32 codepoint )
@@ -306,11 +298,9 @@ namespace sw
                     if ( c1 != c2 )
                         return c1 - c2;
                 }
-                if ( lhs.size() < rhs.size() )
-                    return -1;
-                if ( lhs.size() > rhs.size() )
-                    return 1;
-                return 0;
+                if ( lhs.size() == rhs.size() )
+                    return 0;
+                return lhs.size() < rhs.size() ? -1 : 1;
             }
 
             /**
@@ -553,7 +543,7 @@ namespace sw
         if ( pUnits == nullptr || count == 0 )
             return 0;
         const uint32 last         = static_cast<uint32>( pUnits[count - 1] );
-        const bool   bHighPending = StringUtilInternal::kSurrogateBegin <= last && last < StringUtilInternal::kLowSurrogateBegin;
+        const bool   bHighPending = CharUtil::isHighSurrogate( last );
         return bHighPending ? count - 1 : count;
     }
 
@@ -726,10 +716,8 @@ namespace sw
     {
         if ( pLhs == pRhs )
             return 0;
-        if ( pLhs == nullptr )
-            return -1;
-        if ( pRhs == nullptr )
-            return 1;
+        if ( pLhs == nullptr || pRhs == nullptr )
+            return pLhs == nullptr ? -1 : 1; // 널이 앞선다
         return StringUtilInternal::compareView( string_view( pLhs ), string_view( pRhs ), textCase );
     }
 
@@ -737,10 +725,8 @@ namespace sw
     {
         if ( pLhs == pRhs )
             return 0;
-        if ( pLhs == nullptr )
-            return -1;
-        if ( pRhs == nullptr )
-            return 1;
+        if ( pLhs == nullptr || pRhs == nullptr )
+            return pLhs == nullptr ? -1 : 1; // 널이 앞선다
         return StringUtilInternal::compareView( wstring_view( pLhs ), wstring_view( pRhs ), textCase );
     }
 
@@ -1149,7 +1135,7 @@ namespace sw
     {
         if ( inoutOffset >= text.size() )
         {
-            outCodepoint = StringUtilInternal::kReplacementCodepoint;
+            outCodepoint = CharUtil::kReplacementCodepoint;
             return false;
         }
         const StringUtilInternal::DecodedCodepoint decoded = StringUtilInternal::decodeUTF8Sequence( text.data() + inoutOffset, text.size() - inoutOffset );
@@ -1173,8 +1159,8 @@ namespace sw
         {
             uint32 codepoint = 0;
             (void)tryDecodeUTF8( text, offset, codepoint ); // 잘못된 시퀀스면 U+FFFD 다
-            if ( plane == UTF16Plane::BasicPlaneOnly && codepoint >= Internal::kUTF16LowBoundary )
-                codepoint = Internal::kReplacementCodepoint;
+            if ( plane == UTF16Plane::BasicPlaneOnly && codepoint >= CharUtil::kSurrogatePairFirst )
+                codepoint = CharUtil::kReplacementCodepoint;
             Internal::appendUTF16Units( outListUnit, codepoint );
         }
     }
@@ -1209,7 +1195,7 @@ namespace sw
                 return false;
             value = value * StringUtil::kHexBase + digit;
         }
-        const bool bSurrogate = StringUtilInternal::kSurrogateBegin <= value && value <= StringUtilInternal::kSurrogateEnd;
+        const bool bSurrogate = CharUtil::kHighSurrogateFirst <= value && value <= CharUtil::kSurrogateLast;
         if ( value > StringUtilInternal::kMaxUnicodeCodepoint || bSurrogate )
             return false;
         outCodepoint = value;

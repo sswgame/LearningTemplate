@@ -21,6 +21,7 @@ namespace sw
         {
             static constexpr int32 kDealAttemptCount = 16;
             static constexpr int32 kRibbonCount      = 4;
+            static constexpr int32 kNoPriority       = -1; ///< 어떤 먹기 우선순위(0 이상)보다 낮은 시작값
 
             /** @brief 같은 월 바닥 패 중 먼저 먹을 우선순위 값을 반환합니다(광 > 열끗 > 띠 > 쌍피 > 피). */
             static int32 computeCapturePriority( uint16 cardID )
@@ -229,7 +230,7 @@ namespace sw
         if ( matchCount == 2 )
         {
             uint16 chosenID     = listSameMonth[0];
-            int32  bestPriority = -1;
+            int32  bestPriority = MatgoGameInternal::kNoPriority;
             for ( const uint16 floorCardID : listSameMonth )
             {
                 const int32 priority = MatgoGameInternal::computeCapturePriority( floorCardID );
@@ -529,58 +530,81 @@ namespace sw
                 return info;
             }
 
+            /** @brief 한 장에만 붙는 표시입니다(고도리 새 · 9 월 열끗 · 비광). */
+            enum class Mark : uint8
+            {
+                None,
+                Godori,
+                SeptemberYeol,
+                RainGwang,
+            };
+
+            /** @brief 피가 아닌 장 하나입니다 — 월, 월 안의 자리, 종류, 띠, 피 값, 표시. */
+            struct SpecialCard
+            {
+                int32       _month;
+                int32       _indexInMonth;
+                HwatuType   _type;
+                HwatuRibbon _ribbon;
+                uint8       _piValue;
+                Mark        _mark;
+            };
+
+            // 월마다 앞의 둘은 특별한 장(광, 열끗, 띠), 뒤는 피이다. 12월만 넷이 다르다.
+            static constexpr SpecialCard kArrSpecialCard[] = {
+                { 1, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                { 1, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
+                { 2, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
+                { 2, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
+                { 3, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                { 3, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
+                { 4, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
+                { 4, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
+                { 5, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                { 5, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
+                { 6, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                { 6, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
+                { 7, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                { 7, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
+                { 8, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                { 8, 1,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
+                { 9, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0, Mark::SeptemberYeol},
+                { 9, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
+                {10, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                {10, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
+                {11, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                {11, 1,    HwatuType::Pi,   HwatuRibbon::None, 2,          Mark::None},
+                {12, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,     Mark::RainGwang},
+                {12, 1,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                {12, 2,   HwatuType::Tti,   HwatuRibbon::None, 0,          Mark::None},
+                {12, 3,    HwatuType::Pi,   HwatuRibbon::None, 2,          Mark::None},
+            };
+
             struct Table
             {
                 HwatuCardInfo _arrInfo[HwatuDeck::kCardCount]{};
 
                 Table()
                 {
-                    // 월마다 앞의 둘은 특별한 장(광, 열끗, 띠), 뒤는 피이다. 12월만 넷이 다르다.
                     for ( int32 month = 1; month <= HwatuDeck::kMonthCount; ++month )
                     {
                         set( month, 2, makeInfo( month, HwatuType::Pi ) );
                         set( month, 3, makeInfo( month, HwatuType::Pi ) );
                     }
-                    set( 1, 0, makeInfo( 1, HwatuType::Gwang ) );
-                    set( 1, 1, makeInfo( 1, HwatuType::Tti, HwatuRibbon::Hong ) );
-                    set( 2, 0, makeGodori( 2 ) );
-                    set( 2, 1, makeInfo( 2, HwatuType::Tti, HwatuRibbon::Hong ) );
-                    set( 3, 0, makeInfo( 3, HwatuType::Gwang ) );
-                    set( 3, 1, makeInfo( 3, HwatuType::Tti, HwatuRibbon::Hong ) );
-                    set( 4, 0, makeGodori( 4 ) );
-                    set( 4, 1, makeInfo( 4, HwatuType::Tti, HwatuRibbon::Cho ) );
-                    set( 5, 0, makeInfo( 5, HwatuType::Yeol ) );
-                    set( 5, 1, makeInfo( 5, HwatuType::Tti, HwatuRibbon::Cho ) );
-                    set( 6, 0, makeInfo( 6, HwatuType::Yeol ) );
-                    set( 6, 1, makeInfo( 6, HwatuType::Tti, HwatuRibbon::Cheong ) );
-                    set( 7, 0, makeInfo( 7, HwatuType::Yeol ) );
-                    set( 7, 1, makeInfo( 7, HwatuType::Tti, HwatuRibbon::Cho ) );
-                    set( 8, 0, makeInfo( 8, HwatuType::Gwang ) );
-                    set( 8, 1, makeGodori( 8 ) );
-                    HwatuCardInfo septemberYeol   = makeInfo( 9, HwatuType::Yeol );
-                    septemberYeol._bSeptemberYeol = SW_TRUE;
-                    set( 9, 0, septemberYeol );
-                    set( 9, 1, makeInfo( 9, HwatuType::Tti, HwatuRibbon::Cheong ) );
-                    set( 10, 0, makeInfo( 10, HwatuType::Yeol ) );
-                    set( 10, 1, makeInfo( 10, HwatuType::Tti, HwatuRibbon::Cheong ) );
-                    set( 11, 0, makeInfo( 11, HwatuType::Gwang ) );
-                    set( 11, 1, makeInfo( 11, HwatuType::Pi, HwatuRibbon::None, 2 ) );
-                    HwatuCardInfo rainGwang = makeInfo( 12, HwatuType::Gwang );
-                    rainGwang._bRainGwang   = SW_TRUE;
-                    set( 12, 0, rainGwang );
-                    set( 12, 1, makeInfo( 12, HwatuType::Yeol ) );
-                    set( 12, 2, makeInfo( 12, HwatuType::Tti, HwatuRibbon::None ) );
-                    set( 12, 3, makeInfo( 12, HwatuType::Pi, HwatuRibbon::None, 2 ) );
+                    for ( const SpecialCard& card : kArrSpecialCard )
+                    {
+                        HwatuCardInfo info = makeInfo( card._month, card._type, card._ribbon, card._piValue );
+                        if ( card._mark == Mark::Godori )
+                            info._bGodori = SW_TRUE;
+                        else if ( card._mark == Mark::SeptemberYeol )
+                            info._bSeptemberYeol = SW_TRUE;
+                        else if ( card._mark == Mark::RainGwang )
+                            info._bRainGwang = SW_TRUE;
+                        set( card._month, card._indexInMonth, info );
+                    }
                 }
 
                 void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _arrInfo[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
-
-                static HwatuCardInfo makeGodori( int32 month )
-                {
-                    HwatuCardInfo info = makeInfo( month, HwatuType::Yeol );
-                    info._bGodori      = SW_TRUE;
-                    return info;
-                }
             };
 
             static const Table& getTable()

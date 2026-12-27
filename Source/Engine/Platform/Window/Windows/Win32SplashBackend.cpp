@@ -54,15 +54,16 @@ namespace sw
     {
         struct Win32SplashBackendInternal
         {
-            static constexpr int32 kBitmapBitsPerPixel = 32;
-            static constexpr int32 kStatusBarRed       = 16; ///< 상태 막대 그라디언트의 색
-            static constexpr int32 kStatusBarGreen     = 20;
-            static constexpr int32 kStatusBarBlue      = 26;
-            static constexpr int32 kStatusBarAlpha     = 230;
-            static constexpr int32 kStatusFontPixels   = 12;
-            static constexpr int32 kStatusMargin       = 24;
-            static constexpr int32 kStatusTextTop      = 36; ///< 창 아래에서 잰 상태 글의 위 · 아래
-            static constexpr int32 kStatusTextBottom   = 16;
+            static constexpr int32 kNullTerminatedLength = -1; ///< `DrawText` 의 글 길이 — 널 종료까지 읽는다
+            static constexpr int32 kBitmapBitsPerPixel   = 32;
+            static constexpr int32 kStatusBarRed         = 16; ///< 상태 막대 그라디언트의 색
+            static constexpr int32 kStatusBarGreen       = 20;
+            static constexpr int32 kStatusBarBlue        = 26;
+            static constexpr int32 kStatusBarAlpha       = 230;
+            static constexpr int32 kStatusFontPixels     = 12;
+            static constexpr int32 kStatusMargin         = 24;
+            static constexpr int32 kStatusTextTop        = 36; ///< 창 아래에서 잰 상태 글의 위 · 아래
+            static constexpr int32 kStatusTextBottom     = 16;
 
             static constexpr const utf16* kSplashClassName = L"SWSplashWindowClass";
             /// @brief 아래 상태 띠(그라디언트, 텍스트, 진행 막대)의 높이입니다. 상태가 바뀌면 이 띠만 다시 그립니다.
@@ -315,7 +316,7 @@ namespace sw
         }
         const wstring wsStatus = StringUtil::utf8ToUTF16( status.c_str() );
         RECT          rcStatus = { Win32SplashBackendInternal::kStatusMargin, rc.bottom - Win32SplashBackendInternal::kStatusTextTop, rc.right - Win32SplashBackendInternal::kStatusMargin, rc.bottom - Win32SplashBackendInternal::kStatusTextBottom };
-        DrawTextW( hDC, wsStatus.c_str(), -1, &rcStatus, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX );
+        DrawTextW( hDC, wsStatus.c_str(), Win32SplashBackendInternal::kNullTerminatedLength, &rcStatus, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX );
 
         // 4) 아래쪽 진행 막대 배경(어두운 차콜)
         RECT   rcProgBg     = { 0, rc.bottom - 4, rc.right, rc.bottom };

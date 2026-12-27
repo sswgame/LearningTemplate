@@ -25,6 +25,10 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32  kWeatherSeedSalt      = 0x57u; ///< 하루 씨앗에서 갈래마다 다른 난수를 내는 값 — 날씨('W') · 시설 배치('F') · 실내 위협('I') · 실외 위협('O')
+        constexpr uint32  kLayoutSeedSalt       = 0x46u;
+        constexpr uint32  kIndoorSeedSalt       = 0x49u;
+        constexpr uint32  kOutdoorSeedSalt      = 0x4fu;
         constexpr float32 kArrivalHourTolerance = 0.01f;
         constexpr float32 kScavengerHoursPerDay = 24.0f;
 
@@ -146,11 +150,11 @@ namespace sw
         const int32 dayIndex = getDayIndex();
         // 위성은 날씨 테이블의 계절이다. 그날의 시드로 굴린 위성 날씨를 공유 날씨에 바로 적용한다.
         WeatherState moonWeather;
-        moonWeather.initialize( _pWeatherCatalog, makeDaySeed( _seed, dayIndex, 0x57u ), _pMoon->_id );
+        moonWeather.initialize( _pWeatherCatalog, makeDaySeed( _seed, dayIndex, kWeatherSeedSalt ), _pMoon->_id );
         _pWeather->forceWeather( moonWeather.getCurrent(), Duration::fromSeconds( moonWeather.getRemaining() ), true ); // 날씨 줄이 없는 표면 그대로다
 
         const float32 valueScale = computeWeatherValue( getScrapValueWeatherName() );
-        const uint32  layoutSeed = makeDaySeed( _seed ^ _pMoon->_id.getHash(), dayIndex, 0x46u );
+        const uint32  layoutSeed = makeDaySeed( _seed ^ _pMoon->_id.getHash(), dayIndex, kLayoutSeedSalt );
         if ( _facility.createLayout( *_pMoon, layoutSeed, valueScale ) == false )
             SW_LOG_WARNING_ID( "ScavengerExpedition.FacilityLayoutFailedLoad", "facility layout for '%#' failed to load", _pMoon->_id.c_str() );
 
@@ -158,11 +162,11 @@ namespace sw
         _outdoorDirector.initialize( nullptr, 1u );
         if ( _pMoon->_bCompany == false )
         {
-            _indoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, 0x49u ) );
+            _indoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, kIndoorSeedSalt ) );
             static constexpr HashedNameLiteral kIndoorTag{ "Indoor" };
             static constexpr HashedNameLiteral kOutdoorTag{ "Outdoor" };
             _indoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( kIndoorTag ) } );
-            _outdoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, 0x4fu ) );
+            _outdoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, kOutdoorSeedSalt ) );
             _outdoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( kOutdoorTag ) } );
         }
         resetCrew();

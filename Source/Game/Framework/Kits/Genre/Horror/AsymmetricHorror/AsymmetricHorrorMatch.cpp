@@ -28,10 +28,17 @@ namespace sw
     {
         struct AsymmetricHorrorMatchInternal
         {
-            static constexpr Duration kNeverReviveTime = Duration::fromSeconds( 1000000000 ); ///< 빈사 회복은 치료 진행이 정하므로, HealthStateMachine 의 부활 시계는 멈춤용으로만 쓴다
-            static constexpr uint32   kHealSeedMix     = RandomMix::kFinalMixMultiplier0;
-            static constexpr uint32   kGateSeedMix     = RandomMix::kFinalMixMultiplier1;
-            static constexpr float32  kTiny            = 1.0e-5f;
+            static constexpr uint32   kMinSurvivorStateBytes  = 72; ///< 원소 하나가 적어도 차지하는 바이트(깨진 개수를 읽기 전에 거른다) — 생존자는 위치(12) + 실수 · 타이머 · 정수 칸(60)
+            static constexpr uint32   kMinHookStateBytes      = 12;
+            static constexpr uint32   kMinPalletStateBytes    = 13;
+            static constexpr uint32   kMinLockerStateBytes    = 16;
+            static constexpr uint32   kMinWindowStateBytes    = 20;
+            static constexpr uint32   kMinGeneratorStateBytes = 14;
+            static constexpr uint32   kMinGateStateBytes      = 12;
+            static constexpr Duration kNeverReviveTime        = Duration::fromSeconds( 1000000000 ); ///< 빈사 회복은 치료 진행이 정하므로, HealthStateMachine 의 부활 시계는 멈춤용으로만 쓴다
+            static constexpr uint32   kHealSeedMix            = RandomMix::kFinalMixMultiplier0;
+            static constexpr uint32   kGateSeedMix            = RandomMix::kFinalMixMultiplier1;
+            static constexpr float32  kTiny                   = 1.0e-5f;
 
             /** @brief 창틀 건너편을 반환합니다. 창틀을 사이에 두고 마주 보는 위치입니다. */
             static float3 computeVaultExit( const float3& from, const float3& window )
@@ -1234,7 +1241,7 @@ namespace sw
 
         uint32 survivorCount = static_cast<uint32>( _listSurvivor.size() );
         // 생존자마다 최소한 위치(12) + 실수, 타이머, 정수 필드(60) + 체력, 치료, 점수
-        io.count( 72, survivorCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinSurvivorStateBytes, survivorCount );
         for ( uint32 index = 0; index < survivorCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listSurvivor[index]._position : float3{};
@@ -1462,7 +1469,7 @@ namespace sw
     void AsymmetricHorrorMatch::serializeStage( StateIO& io, uint32& inoutPalletCount )
     {
         uint32 hookCount = static_cast<uint32>( _listHook.size() );
-        io.count( 12, hookCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinHookStateBytes, hookCount );
         for ( uint32 index = 0; index < hookCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listHook[index] : float3{};
@@ -1471,7 +1478,7 @@ namespace sw
                 (void)addHook( position );
         }
         inoutPalletCount = static_cast<uint32>( _listPallet.size() );
-        io.count( 13, inoutPalletCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinPalletStateBytes, inoutPalletCount );
         for ( uint32 index = 0; index < inoutPalletCount && io.isOk(); ++index )
         {
             float3      position = io.isWriting() ? _listPallet[index]._position : float3{};
@@ -1484,7 +1491,7 @@ namespace sw
                 _listPallet[static_cast<size_t>( addPallet( position ) )]._state = state;
         }
         uint32 lockerCount = static_cast<uint32>( _listLocker.size() );
-        io.count( 16, lockerCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinLockerStateBytes, lockerCount );
         for ( uint32 index = 0; index < lockerCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listLocker[index]._position : float3{};
@@ -1495,7 +1502,7 @@ namespace sw
                 _listLocker[static_cast<size_t>( addLocker( position ) )]._occupant = occupant;
         }
         uint32 windowCount = static_cast<uint32>( _listWindow.size() );
-        io.count( 20, windowCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinWindowStateBytes, windowCount );
         for ( uint32 index = 0; index < windowCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listWindow[index]._position : float3{};
@@ -1505,7 +1512,7 @@ namespace sw
             io.value( window._chaseVaultCount );
         }
         uint32 generatorCount = static_cast<uint32>( _listGenerator.size() );
-        io.count( 14, generatorCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinGeneratorStateBytes, generatorCount );
         for ( uint32 index = 0; index < generatorCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listGenerator[index]._position : float3{};
@@ -1528,7 +1535,7 @@ namespace sw
             io.value( _listGenerator[static_cast<size_t>( generator )]._progress );
         }
         uint32 gateCount = static_cast<uint32>( _listGate.size() );
-        io.count( 12, gateCount );
+        io.count( AsymmetricHorrorMatchInternal::kMinGateStateBytes, gateCount );
         for ( uint32 index = 0; index < gateCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listGate[index]._position : float3{};

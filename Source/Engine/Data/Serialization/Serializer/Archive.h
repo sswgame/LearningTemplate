@@ -47,7 +47,7 @@ namespace sw
             {
                 struct
                 {
-                    [[maybe_unused]] uint64 _reserved : 64;
+                    [[maybe_unused]] uint64 _reserved; ///< 깃발을 더할 때 비트 필드로 나눈다
                 } _bits;
 
                 uint64 _rawData{ 0 };

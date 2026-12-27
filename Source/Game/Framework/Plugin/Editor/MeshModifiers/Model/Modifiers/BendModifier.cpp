@@ -18,10 +18,12 @@ namespace sw::editor
     class BendModifier final : public MeshModifier
     {
     public:
+        static constexpr MeshModifierParamRange kBendAngleRange{ -1080.0f, 1080.0f }; ///< 세 바퀴까지(deg)
+
         BendModifier()
             : MeshModifier()
             , _angleParam{
-                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamType::Float, { -1080.0f, 1080.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamType::Float, kBendAngleRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Bend", "Total bend angle along the main axis", "deg" ) )
         },
             _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamType::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Direction ).withLayout( "Bend", "Direction the bend leans toward, around the main axis", "deg" ) ) },

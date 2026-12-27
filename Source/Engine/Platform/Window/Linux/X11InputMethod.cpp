@@ -25,6 +25,9 @@ namespace sw
         /** @brief Xlib 이 부르는 C 콜백들입니다. 사용자 값이 `X11InputMethod*` 입니다. */
         struct X11InputMethodInternal
         {
+            static constexpr int32  kUnlimitedPreeditLength   = -1;                        ///< 조합 시작 콜백의 반환값 — 조합 글 길이에 한도가 없다
+            static constexpr size_t kInvalidSequence          = static_cast<size_t>( -1 ); ///< `mbrtowc` 의 반환값 — 로캘에 없는 바이트
+            static constexpr size_t kIncompleteSequence       = static_cast<size_t>( -2 ); ///< `mbrtowc` 의 반환값 — 글자가 끝나기 전에 바이트가 끊겼다
             static constexpr int32  kLatin1KeySymBegin        = 0xA0;
             static constexpr uint32 kUnicodeKeySymMask        = 0xFF000000u; ///< 유니코드 키심은 0x01000000 + 코드 포인트다
             static constexpr uint32 kUnicodeKeySymTag         = 0x01000000u;
@@ -61,7 +64,7 @@ namespace sw
             static int32 onPreeditStart( XIC /*pIC*/, XPointer pClient, XPointer /*pCall*/ )
             {
                 getSelf( pClient ).onPreeditFinished(); // 전 조합이 남았으면 지운다
-                return -1;
+                return kUnlimitedPreeditLength;
             }
 
             static void onPreeditDone( XIM /*pIM*/, XPointer pClient, XPointer /*pCall*/ ) { getSelf( pClient ).onPreeditFinished(); }
@@ -131,7 +134,7 @@ namespace sw
         {
             wchar_t      character = 0;
             const size_t consumed  = std::mbrtowc( &character, pMultiByte + offset, length - offset, &state );
-            const bool   bInvalid  = consumed == static_cast<size_t>( -1 ) || consumed == static_cast<size_t>( -2 ) || consumed == 0;
+            const bool   bInvalid  = consumed == X11InputMethodInternal::kInvalidSequence || consumed == X11InputMethodInternal::kIncompleteSequence || consumed == 0;
             if ( bInvalid )
             {
                 SW_LOG_ERROR_ID( "X11InputMethod.BadLocaleText", "Input method text is not valid in the locale '%#' at byte %# - the rest of the composition is dropped",

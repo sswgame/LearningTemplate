@@ -52,7 +52,9 @@ namespace sw
     class SW_GAME_API LocomotionDirectionFilter
     {
     public:
-        explicit LocomotionDirectionFilter( Duration minHoldSeconds = Duration::fromSeconds( 0.25f ) );
+        static constexpr Duration kDefaultMinHold = Duration::fromSeconds( 0.25f ); ///< 방향이 이만큼 이어져야 받아들인다
+
+        explicit LocomotionDirectionFilter( Duration minHoldSeconds = kDefaultMinHold );
 
         /** @brief 이번 프레임의 후보를 넣고 받아들인 방향을 돌려줍니다. */
         LocomotionDirection update( LocomotionDirection candidate, float32 deltaSeconds );

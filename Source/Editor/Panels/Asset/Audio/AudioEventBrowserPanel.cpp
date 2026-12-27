@@ -42,6 +42,12 @@ namespace sw
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kFieldColumnWidth = 140.0f; ///< 논리 px
+        constexpr float32 kEventListColumns = 29.0f;  ///< 글자 칸 수
+    } // namespace
+
     /**
      * @class AudioEventBrowserPanel
      * @brief 언리얼 Sound Cue 에디터의 속성 보기 · 오디오 디버거, FMOD Studio 이벤트 속성 · 프로파일러에 해당합니다.
@@ -423,7 +429,7 @@ namespace sw::editor
 
         if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##AudioEventParams",
                                                                         {
-                                                                            EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ 140.0f }
+                                                                            EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ kFieldColumnWidth }
                                                                                   ) ),
                                                                             { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
         },
@@ -528,7 +534,7 @@ namespace sw::editor
         }
 
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( kEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
             if ( bAudioRunning )
                 drawEventList();
             else

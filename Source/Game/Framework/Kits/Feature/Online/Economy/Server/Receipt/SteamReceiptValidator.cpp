@@ -97,6 +97,21 @@ namespace sw
         {
             static constexpr const utf8* kMalformedText = "steam answered a body with missing or malformed fields";
 
+            // 시각 글 "YYYY-MM-DDTHH:MM:SS" 의 꼴입니다 — 전체 길이, 구분 글자의 자리와 글자, 연 · 월 · 일 · 시 · 분 · 초 칸의 시작 자리와 길이.
+            static constexpr size_t      kTimeTextSize                       = 19;
+            static constexpr size_t      kArrTimeSeparatorIndex[]            = { 4, 7, 10, 13, 16 };
+            static constexpr string_view kTimeSeparators                     = "--T::";
+            static constexpr int32       kTimeFieldCount                     = 6;
+            static constexpr size_t      kArrTimeFieldStart[kTimeFieldCount] = { 0, 5, 8, 11, 14, 17 };
+            static constexpr size_t      kArrTimeFieldSize[kTimeFieldCount]  = { 4, 2, 2, 2, 2, 2 };
+            static_assert( SW_COUNT_OF( kArrTimeSeparatorIndex ) == kTimeSeparators.size(), "구분 글자마다 자리가 하나다" );
+            // 칸마다의 위 끝입니다(아래 끝은 월 · 일이 1, 나머지가 0). 초는 윤초 60 을 받는다.
+            static constexpr int64 kMaxMonth  = 12;
+            static constexpr int64 kMaxDay    = 31;
+            static constexpr int64 kMaxHour   = 23;
+            static constexpr int64 kMaxMinute = 59;
+            static constexpr int64 kMaxSecond = 60;
+
             /** @brief 조회 · 보고서 주소가 같이 쓰는 인터페이스 이름입니다. */
             static const utf8* getInterfaceName( uint8 bSandbox )
             {
@@ -156,20 +171,24 @@ namespace sw
     {
         if ( text.empty() == false && text.back() == 'Z' )
             text.remove_suffix( 1 );
-        const bool bShapeOk = text.size() == 19 && text[4] == '-' && text[7] == '-' && text[10] == 'T' && text[13] == ':' && text[16] == ':';
-        if ( bShapeOk == false )
+        using Internal = SteamReceiptValidatorInternal;
+        if ( text.size() != Internal::kTimeTextSize )
             return false;
-        int64        arrField[6]{};
-        const size_t arrStart[6]{ 0, 5, 8, 11, 14, 17 };
-        const size_t arrSize[6]{ 4, 2, 2, 2, 2, 2 };
-        for ( int32 index = 0; index < 6; ++index )
+        for ( size_t index = 0; index < Internal::kTimeSeparators.size(); ++index )
         {
-            const string_view field = text.substr( arrStart[index], arrSize[index] );
+            if ( text[Internal::kArrTimeSeparatorIndex[index]] != Internal::kTimeSeparators[index] )
+                return false;
+        }
+        int64 arrField[Internal::kTimeFieldCount]{};
+        for ( int32 index = 0; index < Internal::kTimeFieldCount; ++index )
+        {
+            const string_view field = text.substr( Internal::kArrTimeFieldStart[index], Internal::kArrTimeFieldSize[index] );
             if ( isNumericID( field ) == false || StringUtil::parseInt64( field, arrField[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
                 return false;
         }
-        const bool bRangeOk = 1 <= arrField[1] && arrField[1] <= 12 && 1 <= arrField[2] && arrField[2] <= 31 && arrField[3] <= 23 && arrField[4] <= 59 && arrField[5] <= 60;
-        if ( bRangeOk == false )
+        const bool bDateRangeOk = 1 <= arrField[1] && arrField[1] <= Internal::kMaxMonth && 1 <= arrField[2] && arrField[2] <= Internal::kMaxDay;
+        const bool bTimeRangeOk = arrField[3] <= Internal::kMaxHour && arrField[4] <= Internal::kMaxMinute && arrField[5] <= Internal::kMaxSecond;
+        if ( bDateRangeOk == false || bTimeRangeOk == false )
             return false;
         const CalendarDate date{ arrField[0], static_cast<int32>( arrField[1] ), static_cast<int32>( arrField[2] ) };
         if ( date.isValid() == false )

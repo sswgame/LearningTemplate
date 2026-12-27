@@ -36,7 +36,8 @@ namespace sw
 {
     namespace
     {
-        constexpr int32 kAbilityReferenceRowIDBase = 10000; ///< 목록마다 겹치지 않는 ImGui id 구간
+        constexpr float32 kCatalogComboColumns       = 24.0f; ///< 글자 칸 수
+        constexpr int32   kAbilityReferenceRowIDBase = 10000; ///< 목록마다 겹치지 않는 ImGui id 구간
     } // namespace
 
     // 에디터 확장 GameplayTools 의 글(에디터 현지화 폴더의 `plugins/gameplay_tools/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
@@ -290,7 +291,7 @@ namespace sw::editor
         const string                             preview( current.empty() ? string_view( SW_LOCKEY( "EdAbilityCatalog", "NoneChoice" ) ) : current );
         StringBuilder<constant::buffer::kMax128> comboID;
         comboID.appendFormat( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
-        EditorChrome::setNextItemWidthColumns( 24.0f );
+        EditorChrome::setNextItemWidthColumns( kCatalogComboColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
             _model.collectIDs( type, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)

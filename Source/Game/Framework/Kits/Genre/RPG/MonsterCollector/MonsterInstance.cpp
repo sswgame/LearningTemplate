@@ -17,6 +17,9 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kStatLevelBase   = 100; ///< 능력치 식의 기준 레벨 — 이 레벨에서 종족값 · 개체값 · 노력값이 그대로 실린다
+        constexpr int32 kHealthStatBonus = 10;  ///< 체력 식에만 더하는 값
+
         /** @brief 레벨 @p level 의 기술을 배웁니다. 슬롯이 차면 막힘 알림을 냅니다. */
         void learnLevelMoves( const MonsterCollectorCatalog& catalog, const MonsterSpeciesDef& species, MonsterInstance& inoutMonster, int32 level,
                               vector<MonsterGrowthEvent>& outListEvent )
@@ -118,9 +121,9 @@ namespace sw
     int32 MonsterInstance::computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent )
     {
         const int32 clampedLevel = MathUtil::clamp( level, 1, MonsterCollectorCatalog::kMaxLevel );
-        const int32 core         = ( 2 * baseStat + MathUtil::clamp( iv, 0, kMaxIv ) + MathUtil::clamp( ev, 0, kMaxEvPerStat ) / 4 ) * clampedLevel / 100;
+        const int32 core         = ( 2 * baseStat + MathUtil::clamp( iv, 0, kMaxIv ) + MathUtil::clamp( ev, 0, kMaxEvPerStat ) / 4 ) * clampedLevel / kStatLevelBase;
         if ( stat == MonsterStat::HP )
-            return core + clampedLevel + 10;
+            return core + clampedLevel + kHealthStatBonus;
         return ( core + 5 ) * naturePercent / constant::ratio::kPercent<int32>;
     }
 

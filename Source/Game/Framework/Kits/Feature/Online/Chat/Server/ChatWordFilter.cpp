@@ -97,8 +97,7 @@ namespace sw
     {
         struct ChatWordFilterInternal
         {
-            static constexpr uint32 kReplacementCodepoint = 0xFFFDu;
-            static constexpr uint32 kMaskCodepoint        = '*';
+            static constexpr uint32 kMaskCodepoint = '*';
 
             /** @brief 글을 코드 포인트로 분해합니다. 잘못된 UTF-8 이면 false 를 반환하며, 글에 그대로 적힌 U+FFFD 는 받아들입니다. */
             static bool decode( string_view text, vector<uint32>& outListCodepoint )
@@ -108,7 +107,7 @@ namespace sw
                 {
                     const size_t start     = offset;
                     const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-                    if ( codepoint == kReplacementCodepoint && text.substr( start, offset - start ) != "\xEF\xBF\xBD" )
+                    if ( codepoint == CharUtil::kReplacementCodepoint && text.substr( start, offset - start ) != "\xEF\xBF\xBD" )
                         return false;
                     outListCodepoint.push_back( codepoint );
                 }

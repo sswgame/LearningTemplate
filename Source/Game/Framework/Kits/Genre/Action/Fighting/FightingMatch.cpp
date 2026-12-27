@@ -793,8 +793,8 @@ namespace sw
     {
         FighterInstance& fighter = _arrFighter[player];
         const float32    frames  = static_cast<float32>( fighter._pDef->_jumpFrames );
-        fighter._velocityY       = 4.0f * fighter._pDef->_jumpHeight / frames;
-        fighter._gravity         = 8.0f * fighter._pDef->_jumpHeight / ( frames * frames );
+        fighter._velocityY       = MathUtil::kUnitArcScale * fighter._pDef->_jumpHeight / frames;
+        fighter._gravity         = 2.0f * MathUtil::kUnitArcScale * fighter._pDef->_jumpHeight / ( frames * frames );
         FightingMatchInternal::setJumpCarry( fighter, step );
     }
 
@@ -1397,7 +1397,7 @@ namespace sw
                 context.addError( "state belongs to another fighter" );
             if ( fighter._health < 0 || fighter._health > fighter._pDef->_health )
                 context.addError( "fighter health is outside its definition" );
-            if ( fighter._side != 1 && fighter._side != -1 )
+            if ( MathUtil::abs( fighter._side ) != 1 )
                 context.addError( "fighter side is neither left nor right" );
             if ( fighter._state == FighterState::ThrowBreak && _arrFighter[1 - player]._state != FighterState::Throwing )
                 context.addError( "a thrown fighter has no thrower" );

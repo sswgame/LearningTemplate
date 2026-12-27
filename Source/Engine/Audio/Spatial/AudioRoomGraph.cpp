@@ -22,7 +22,7 @@ namespace sw
         Room room;
         room._center      = center;
         room._halfExtents = float3( MathUtil::abs( halfExtents._x ), MathUtil::abs( halfExtents._y ), MathUtil::abs( halfExtents._z ) );
-        room._volume      = 8.0f * room._halfExtents._x * room._halfExtents._y * room._halfExtents._z;
+        room._volume      = ( 2.0f * room._halfExtents._x ) * ( 2.0f * room._halfExtents._y ) * ( 2.0f * room._halfExtents._z );
         _listRoom.push_back( room );
         return static_cast<uint32>( _listRoom.size() - 1 );
     }

@@ -21,6 +21,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kStateColumnWeight = 0.4f; ///< 이름 열(1) 옆의 좁은 상태 열
+    } // namespace
+
     /** @brief 데이터 레이어 도구 창입니다. */
     class DataLayersPanel : public EditorPanel
     {
@@ -70,9 +75,9 @@ namespace sw::editor
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##data_layers",
                                                                                  { EditorTableColumn::stretch( "Layer", 1.0f ),
-                                                                                   EditorTableColumn::stretch( "Shown", 0.4f ),
-                                                                                   EditorTableColumn::stretch( "On at load", 0.4f ),
-                                                                                   EditorTableColumn::stretch( "Objects", 0.4f ) },
+                                                                                   EditorTableColumn::stretch( "Shown", kStateColumnWeight ),
+                                                                                   EditorTableColumn::stretch( "On at load", kStateColumnWeight ),
+                                                                                   EditorTableColumn::stretch( "Objects", kStateColumnWeight ) },
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;

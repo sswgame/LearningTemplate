@@ -41,6 +41,14 @@ namespace sw::editor
     {
         struct ProfilerPanelInternal
         {
+            static constexpr float32 kMinSpikeMs                = 0.1f; ///< 스파이크 문턱 칸의 범위(ms)
+            static constexpr float32 kMaxSpikeMs                = 1000.0f;
+            static constexpr float32 kScopePlotLines            = 2.5f; ///< 글자 줄 수
+            static constexpr float32 kFrameGraphLines           = 4.0f;
+            static constexpr float32 kScopeColumnWeight         = 3.0f;
+            static constexpr float32 kFramesColumnWeight        = 0.8f;
+            static constexpr float32 kCallTreeScopeColumnWeight = 4.0f;
+            static constexpr float32 kCallsColumnWeight         = 0.8f;
             static constexpr float32 kScopeColorSaturation      = 0.55f;
             static constexpr float32 kScopeColorValue           = 0.85f;
             static constexpr uint32  kColorChannelMask          = 0x00FFFFFFu;
@@ -314,7 +322,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "PauseOnSpike" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ) );
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
-        EditorWidgets::dragFloat( SW_WIDGET_ID( "##spikeMs" ), &_capture.editSpikeThresholdMs(), 0.1f, 0.1f, 1000.0f, "%.1f ms" );
+        EditorWidgets::dragFloat( SW_WIDGET_ID( "##spikeMs" ), &_capture.editSpikeThresholdMs(), EditorWidgets::kDefaultDragSpeed, ProfilerPanelInternal::kMinSpikeMs, ProfilerPanelInternal::kMaxSpikeMs, "%.1f ms" );
         EditorAutomationTags::record( "profiler.capture.spikeMs" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SpikeThreshold" ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Save" ), SW_LOCKEY( "EditorProfiler", "SaveCapture" ) ) ) )
@@ -610,7 +618,7 @@ namespace sw::editor
             plotID.append( pSeriesName );
             EditorWidth::fill().applyToNextItem();
             EditorWidgets::plotLines( plotID.c_str(), listSeries.data(), static_cast<int32>( listSeries.size() ), 0, overlay.c_str(), 0.0f,
-                                      maxMs, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 2.5f ) ) ) );
+                                      maxMs, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, ProfilerPanelInternal::kScopePlotLines ) ) ) );
             // 그래프의 한 프레임을 누르면 테이블의 "Last" 가 그 프레임 값이 된다. 유니티 Profiler 의 프레임 선택과 같다. 선택한 프레임에는 세로줄을 그린다.
             const ImVec2  plotMin    = ImGui::GetItemRectMin();
             const ImVec2  plotMax    = ImGui::GetItemRectMax();
@@ -656,13 +664,13 @@ namespace sw::editor
         formatTruncated( p99Header, "p99%#", pUnit );
         formatTruncated( maxHeader, "Max%#", pUnit );
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##profilerScopes",
-                                                                         { EditorTableColumn::stretch( "Scope", 3.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
+                                                                         { EditorTableColumn::stretch( "Scope", ProfilerPanelInternal::kScopeColumnWeight ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
                                                                            EditorTableColumn::stretch( lastHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Last ) ),
                                                                            EditorTableColumn::stretch( averageHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Average ) ),
                                                                            EditorTableColumn::stretch( p50Header.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::P50 ) ),
                                                                            EditorTableColumn::stretch( p99Header.c_str(), 1.0f, ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending ).withUserID( static_cast<uint32>( ProfilerSortColumn::P99 ) ),
                                                                            EditorTableColumn::stretch( maxHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Max ) ),
-                                                                           EditorTableColumn::stretch( "Frames", 0.8f, ImGuiTableColumnFlags_NoSort ) },
+                                                                           EditorTableColumn::stretch( "Frames", ProfilerPanelInternal::kFramesColumnWeight, ImGuiTableColumnFlags_NoSort ) },
                                                                          flags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -723,7 +731,7 @@ namespace sw::editor
             arrFrameTime[frameTimeCount++] = value;
         }
         EditorWidgets::plotLines( "##frameTime", arrFrameTime, static_cast<int32>( frameTimeCount ), 0,
-                                  "Frame Time (ms)", 0.0f, ProfilerPanelInternal::kFrameGraphMaxMilliseconds, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) ) );
+                                  "Frame Time (ms)", 0.0f, ProfilerPanelInternal::kFrameGraphMaxMilliseconds, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, ProfilerPanelInternal::kFrameGraphLines ) ) ) );
 
         ImGui::Separator();
 
@@ -911,10 +919,10 @@ namespace sw::editor
 
         const ImGuiTableFlags   flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##profilerCallTree",
-                                                                         { EditorTableColumn::stretch( "Scope", 4.0f ),
+                                                                         { EditorTableColumn::stretch( "Scope", ProfilerPanelInternal::kCallTreeScopeColumnWeight ),
                                                                            EditorTableColumn::stretch( "Total (ms)", 1.0f ),
                                                                            EditorTableColumn::stretch( "Self (ms)", 1.0f ),
-                                                                           EditorTableColumn::stretch( "Calls", 0.8f ) },
+                                                                           EditorTableColumn::stretch( "Calls", ProfilerPanelInternal::kCallsColumnWeight ) },
                                                                          flags,
                                                                          EditorSize::fill() );
         if ( table.isOpen() == false )

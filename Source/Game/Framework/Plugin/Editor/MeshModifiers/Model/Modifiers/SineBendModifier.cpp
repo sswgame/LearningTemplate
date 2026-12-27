@@ -16,13 +16,15 @@ namespace sw::editor
     class SineBendModifier final : public MeshModifier
     {
     public:
+        static constexpr MeshModifierParamRange kFrequencyRange{ 0.0f, 20.0f }; ///< 메시 높이에 드는 사인 주기 수
+
         SineBendModifier()
             : MeshModifier()
             , _amplitudeParam{
                   addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamType::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Shape", "Sideways offset at the peaks (0 = no change)", "m" ) )
         },
-            _frequencyParam{ addParam( MeshModifierParamDef{ "Frequency", MeshModifierParamType::Float, { 0.0f, 20.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Number of sine periods over the mesh height" ) ) },
+            _frequencyParam{ addParam( MeshModifierParamDef{ "Frequency", MeshModifierParamType::Float, kFrequencyRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Number of sine periods over the mesh height" ) ) },
             _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamType::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Offset of the curve along the main axis", "deg" ) ) },
             _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamType::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Direction ).withLayout( "Shape", "Direction of the sideways offset, around the main axis", "deg" ) ) }
         {

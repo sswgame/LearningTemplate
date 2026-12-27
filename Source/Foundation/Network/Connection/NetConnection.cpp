@@ -16,6 +16,7 @@ namespace sw
     {
         struct NetConnectionInternal
         {
+            static constexpr int32   kAckSelfBitIndex   = -1;  ///< 확인 비트들 앞에서 ack 번호 자신을 한 번 본다
             static constexpr int32   kAckBitCount       = 32;  ///< 머리의 확인 비트 수(가장 새 것 앞의 패킷 서른둘)
             static constexpr int32   kLossWindowPackets = 64;  ///< 손실률을 재는 구간
             static constexpr float64 kLossSampleBoost   = 4.0; ///< 표본이 드문 구간은 더 빨리 따라간다
@@ -832,7 +833,7 @@ namespace sw
 
     void NetConnection::processAcks( MonotonicNanoseconds time, uint16 ack, uint32 ackBits )
     {
-        for ( int32 bitIndex = -1; bitIndex < NetConnectionInternal::kAckBitCount; ++bitIndex )
+        for ( int32 bitIndex = NetConnectionInternal::kAckSelfBitIndex; bitIndex < NetConnectionInternal::kAckBitCount; ++bitIndex )
         {
             if ( bitIndex >= 0 && ( ( ackBits >> bitIndex ) & 1u ) == 0 )
                 continue;

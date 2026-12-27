@@ -100,9 +100,9 @@ namespace sw
     {
         if ( _pDisplay == nullptr )
             return false;
-        Display* const pDisplay = static_cast<Display*>( _pDisplay );
-        // 화면 번호 -1 = 현재 포인터가 있는 화면. 절대 좌표(루트 창 기준)로 옮긴다.
-        XTestFakeMotionEvent( pDisplay, -1, screenX, screenY, CurrentTime );
+        Display* const  pDisplay       = static_cast<Display*>( _pDisplay );
+        constexpr int32 kPointerScreen = -1; // 지금 포인터가 있는 화면 — 절대 좌표(루트 창 기준)로 옮긴다
+        XTestFakeMotionEvent( pDisplay, kPointerScreen, screenX, screenY, CurrentTime );
         XFlush( pDisplay );
         return true;
     }

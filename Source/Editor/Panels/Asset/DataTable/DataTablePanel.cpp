@@ -32,6 +32,13 @@ namespace sw::editor
     {
         struct DataTablePanelInternal
         {
+            static constexpr float32 kProjectComboColumns = 29.0f; ///< 글자 칸 수
+            static constexpr float32 kNewKeyColumns       = 21.0f;
+            static constexpr float32 kFileListColumns     = 29.0f;
+            static constexpr float32 kKeyColumnWeight     = 0.22f;
+            static constexpr float32 kSourceColumnWeight  = 0.28f;
+            static constexpr float32 kActionColumnWidth   = 50.0f; ///< 논리 px
+
             /** @brief 문화권 진행 막대의 폭(글자 수)입니다. */
             static constexpr float32 kProgressColumns = 28.0f;
         };
@@ -250,7 +257,7 @@ namespace sw::editor
             const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
             StringBuilder<constant::buffer::kMax256> projectLabel;
             projectLabel.append( bHasProject ? PathUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
-            EditorChrome::setNextItemWidthColumns( 29.0f );
+            EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kProjectComboColumns );
             {
                 const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
@@ -279,8 +286,8 @@ namespace sw::editor
                 _model.reloadLocalization();
             EditorAutomationTags::record( "dataTable.reload" );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 21.0f ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(ui_audit 23)
-            EditorChrome::setNextItemWidthColumns( 21.0f );
+            EditorChrome::sameLineIfFits( EditorChrome::measureColumns( DataTablePanelInternal::kNewKeyColumns ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(ui_audit 23)
+            EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kNewKeyColumns );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer );
             EditorAutomationTags::record( "dataTable.newKey" );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdLabel", "AddKey" ), SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) ) ) && _model.addKey( _newKeyBuffer.c_str() ) )
@@ -387,13 +394,13 @@ namespace sw::editor
         }
         vector<EditorTableColumn> listColumn;
         listColumn.reserve( cultureCount + 3 );
-        listColumn.push_back( EditorTableColumn::stretch( "Key", 0.22f ) );
-        listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), 0.28f ) );
+        listColumn.push_back( EditorTableColumn::stretch( "Key", DataTablePanelInternal::kKeyColumnWeight ) );
+        listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), DataTablePanelInternal::kSourceColumnWeight ) );
         for ( const string& cultureHeader : _listCultureHeader )
         {
             listColumn.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }
-        listColumn.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 50.0f } ) ) );
+        listColumn.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ DataTablePanelInternal::kActionColumnWidth } ) ) );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 
@@ -473,7 +480,7 @@ namespace sw::editor
 
             editor::EditorSectionDesc listDesc{};
             listDesc._pID       = "##DataFileList";
-            listDesc._childSize = EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
+            listDesc._childSize = EditorSize{ EditorWidth::columns( DataTablePanelInternal::kFileListColumns ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
             listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
             if ( const ScopedEditorChild list = EditorChrome::beginSection( listDesc ) )
             {

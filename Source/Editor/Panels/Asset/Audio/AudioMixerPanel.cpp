@@ -29,6 +29,13 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kEventComboColumns = 27.0f; ///< 글자 칸 수
+        constexpr float32 kClipPathColumns   = 32.0f;
+        constexpr float32 kToggleColumns     = 4.0f;
+    } // namespace
+
     /**
      * @class AudioMixerPanel
      * @brief 언리얼 Audio Mixer · 유니티 Audio Mixer 창 · Wwise Mixer 에 해당합니다. 버스 하나가 세로 띠 하나입니다.
@@ -102,7 +109,7 @@ namespace sw::editor
 
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Event" ) );
         ImGui::SameLine();
-        EditorChrome::setNextItemWidthColumns( 27.0f );
+        EditorChrome::setNextItemWidthColumns( kEventComboColumns );
         const utf8* pPreview = listEventName.empty() ? "(no event library loaded)" : listEventName[_model.getSelectedEvent()].c_str();
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
         {
@@ -127,7 +134,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Clip" ) );
         ImGui::SameLine();
-        EditorChrome::setNextItemWidthColumns( 32.0f );
+        EditorChrome::setNextItemWidthColumns( kClipPathColumns );
         (void)EditorWidgets::drawAssetPathField( "##AudioMixerClip", _clipPath, "audio/sample.wav", ".wav,.ogg", "audiomixer.clipPath" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
@@ -175,7 +182,7 @@ namespace sw::editor
             }
             pDrawList->AddRect( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ) );
 
-            const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) );
+            const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kToggleColumns, 0.0f ) );
             {
                 const ScopedEditorStyle colors{
                     { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }

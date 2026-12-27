@@ -31,6 +31,10 @@ namespace sw
     {
         struct TileMapDataInternal
         {
+            static constexpr uint8 kArrEncounterTint[3]   = { 120, 190, 90 }; ///< 틴트를 적지 않은 타일의 종류별 색(R · G · B) — 조우 · 막힌 · 아래에서 지나는 타일
+            static constexpr uint8 kArrBlockedTint[3]     = { 80, 80, 90 };
+            static constexpr uint8 kArrPassThroughTint[3] = { 160, 170, 200 };
+
             /** @brief 테이블이 레이어 값 순서인지, 본문으로 저장하는 레이어가 하나뿐인지 확인합니다. */
             static constexpr bool isFlagLayerTableValid()
             {
@@ -157,21 +161,21 @@ namespace sw
                 }
                 else if ( bEncounter )
                 {
-                    outVisual._tintR = 120;
-                    outVisual._tintG = 190;
-                    outVisual._tintB = 90;
+                    outVisual._tintR = kArrEncounterTint[0];
+                    outVisual._tintG = kArrEncounterTint[1];
+                    outVisual._tintB = kArrEncounterTint[2];
                 }
                 else if ( bWalkable == false )
                 {
-                    outVisual._tintR = 80;
-                    outVisual._tintG = 80;
-                    outVisual._tintB = 90;
+                    outVisual._tintR = kArrBlockedTint[0];
+                    outVisual._tintG = kArrBlockedTint[1];
+                    outVisual._tintB = kArrBlockedTint[2];
                 }
                 else if ( bPassThrough )
                 {
-                    outVisual._tintR = 160;
-                    outVisual._tintG = 170;
-                    outVisual._tintB = 200;
+                    outVisual._tintR = kArrPassThroughTint[0];
+                    outVisual._tintG = kArrPassThroughTint[1];
+                    outVisual._tintB = kArrPassThroughTint[2];
                 }
             }
 

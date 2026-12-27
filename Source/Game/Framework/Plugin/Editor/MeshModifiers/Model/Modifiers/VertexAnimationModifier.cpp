@@ -21,13 +21,16 @@ namespace sw::editor
     class VertexAnimationModifier final : public MeshModifier
     {
     public:
+        static constexpr MeshModifierParamRange kSpeedRange{ 0.0f, 50.0f };
+        static constexpr uint32                 kSeedStride = 7919u; ///< 씨앗마다 정점 번호 구간이 겹치지 않게 벌리는 소수
+
         VertexAnimationModifier()
             : MeshModifier()
             , _amplitudeParam{
                   addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamType::Vector3, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Motion", "Per-axis offset amplitude", "m" ) )
         },
-            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamType::Float, { 0.0f, 50.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Motion", "Oscillation speed over time" ) ) },
+            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamType::Float, kSpeedRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Motion", "Oscillation speed over time" ) ) },
             _phaseVariationParam{ addParam( MeshModifierParamDef{ "Phase Variation", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Variation", "How much each vertex phase differs (0 = all move together)" ) ) },
             _noiseParam{ addParam( MeshModifierParamDef{ "Noise", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Variation", "Blend from sine (0) to smooth value noise (1)" ) ) },
             _seedParam{ addParam( MeshModifierParamDef{ "Seed", MeshModifierParamType::Int, kDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Variation", "Random seed for per-vertex phase and noise" ) ) }
@@ -39,7 +42,7 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             using shadermath::MeshModifierMath;
-            const uint32                  seed  = static_cast<uint32>( getInt( _seedParam ) ) * 7919u + point._vertexIndex;
+            const uint32                  seed  = static_cast<uint32>( getInt( _seedParam ) ) * kSeedStride + point._vertexIndex;
             const float32                 phase = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed ) ) * getFloat( _phaseVariationParam );
             const float32                 speed = getFloat( _speedParam );
             shadermath::ModifierAxisPoint cycle = MeshModifierMath::makeAxisPoint( 0.0f, 0.0f, 0.0f );

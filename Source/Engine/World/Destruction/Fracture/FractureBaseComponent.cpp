@@ -90,6 +90,7 @@ namespace sw
 
         struct FractureBaseComponentInternal
         {
+            static constexpr float32 kAxisCount3D           = 3.0f;  ///< 세 축 배율의 평균
             static constexpr float32 kLeafHullInset         = 0.01f; ///< 잎 셰이프를 안으로 들여 이웃 조각과 겹치지 않게 한다
             static constexpr float32 kMinPushSquared        = 1.0e-8f;
             static constexpr float32 kPushJitter            = 0.25f; ///< 흩는 방향을 조금 비튼다
@@ -408,7 +409,7 @@ namespace sw
             return false;
         // 크기는 절댓값의 평균이다 — 거울(X 음수)을 그대로 더하면 2D 에서 0 이 된다(예전에는 그것을 1 로 덮었다).
         const float3 absScale{ MathUtil::abs( scale._x ), MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) };
-        outScale = uses2DPhysics() ? ( absScale._x + absScale._y ) * 0.5f : ( absScale._x + absScale._y + absScale._z ) / 3.0f;
+        outScale = uses2DPhysics() ? ( absScale._x + absScale._y ) * 0.5f : ( absScale._x + absScale._y + absScale._z ) / FractureBaseComponentInternal::kAxisCount3D;
         return true;
     }
 

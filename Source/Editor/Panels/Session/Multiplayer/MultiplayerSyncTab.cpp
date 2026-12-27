@@ -20,6 +20,10 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr int32 kReplayFastStep = 10; ///< Ctrl 을 누른 채 -/+ 를 누를 때의 걸음
+    } // namespace
 
     // 클라이언트 답 시한 환경설정 — 값은 `MultiplayerSyncViewModel` 이 읽는다.
     SW_EDITOR_PREFERENCES( EditorSyncPreferences, "multiplayer_sync", "Editor/Multiplayer Sync", 370, nullptr );
@@ -143,7 +147,7 @@ namespace sw::editor
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning == false );
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldStepEm" ) ).applyToNextItem();
-            EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, 10 );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, kReplayFastStep );
             _replayStepCount = _replayStepCount < 1 ? 1 : _replayStepCount;
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
                 _viewModel.stepServer( _replayStepCount );

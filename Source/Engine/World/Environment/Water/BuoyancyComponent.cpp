@@ -23,6 +23,9 @@ namespace sw
     {
         struct BuoyancyComponentInternal
         {
+            static constexpr float32 kCapRadiusScale    = 3.0f; ///< 구 관의 부피 πh²(3r − h) / 3 을 구의 부피 4πr³ / 3 으로 나눈 비 h²(3r − h) / (4r³)
+            static constexpr float32 kSphereVolumeScale = 4.0f;
+
             /** @brief 폰툰 하나의 저항 충격량 상한(질량 / 폰툰 수에 대한 비)입니다. 병진은 1 이면 되지만 모서리 폰툰의 회전(관성 ≈ m·a²/3)이 먼저 뒤집혀 1/4 로 둔다. */
             static constexpr float32 kDragMassFraction = 0.25f;
             static constexpr float32 kSphereVolume     = 4.0f / 3.0f * MathUtil::kPi; ///< 반지름³ 에 곱하는 구 부피 계수
@@ -36,7 +39,7 @@ namespace sw
         if ( radius <= 0.0f )
             return 0.0f;
         const float32 height = MathUtil::clamp( surfaceAboveCenter + radius, 0.0f, 2.0f * radius );
-        return height * height * ( 3.0f * radius - height ) / ( 4.0f * radius * radius * radius );
+        return height * height * ( BuoyancyComponentInternal::kCapRadiusScale * radius - height ) / ( BuoyancyComponentInternal::kSphereVolumeScale * radius * radius * radius );
     }
 
     float32 BuoyancyPontoon::computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const

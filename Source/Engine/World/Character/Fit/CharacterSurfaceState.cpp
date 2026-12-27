@@ -16,6 +16,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kTriangleCornerCount = 3.0f; ///< 무게중심은 세 꼭짓점의 평균이다
+    } // namespace
+
     SurfaceChannelDef::SurfaceChannelDef()
         : _bClip{ SW_FALSE }
     {
@@ -393,7 +398,7 @@ namespace sw
             const float2& uvA = geometry._listUV[geometry.getCornerVertexIndex( triangle, 0 )];
             const float2& uvB = geometry._listUV[geometry.getCornerVertexIndex( triangle, 1 )];
             const float2& uvC = geometry._listUV[geometry.getCornerVertexIndex( triangle, 2 )];
-            const float2  centroid( ( uvA._x + uvB._x + uvC._x ) / 3.0f, ( uvA._y + uvB._y + uvC._y ) / 3.0f );
+            const float2  centroid( ( uvA._x + uvB._x + uvC._x ) / kTriangleCornerCount, ( uvA._y + uvB._y + uvC._y ) / kTriangleCornerCount );
             const bool    bTorn = sample( uvA ) >= threshold && sample( uvB ) >= threshold && sample( uvC ) >= threshold && sample( centroid ) >= threshold;
             if ( bTorn == false )
                 continue;

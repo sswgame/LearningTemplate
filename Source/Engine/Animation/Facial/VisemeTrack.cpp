@@ -30,11 +30,13 @@ namespace sw
     {
         struct VisemeTrackInternal
         {
-            static constexpr float32 kNyquistMargin   = 0.95f; ///< 나이퀴스트 바로 아래에서 멈춘다
-            static constexpr float32 kMinBandHz       = 10.0f;
-            static constexpr float32 kMinBandWidthHz  = 5.0f;
-            static constexpr float32 kWeightTextScale = 1000.0f; ///< 가중치를 소수 셋째 자리까지 적는다
-            static constexpr float64 kLpcRatePerOrder = 1000.0;  ///< LPC 차수는 kHz 당 하나에 둘을 더한다
+            static constexpr float64 kWindowBase        = 0.54; ///< 해밍 창 0.54 − 0.46·cos(2πn / (N − 1)) 의 두 계수
+            static constexpr float64 kWindowCosineScale = 0.46;
+            static constexpr float32 kNyquistMargin     = 0.95f; ///< 나이퀴스트 바로 아래에서 멈춘다
+            static constexpr float32 kMinBandHz         = 10.0f;
+            static constexpr float32 kMinBandWidthHz    = 5.0f;
+            static constexpr float32 kWeightTextScale   = 1000.0f; ///< 가중치를 소수 셋째 자리까지 적는다
+            static constexpr float64 kLpcRatePerOrder   = 1000.0;  ///< LPC 차수는 kHz 당 하나에 둘을 더한다
 
             /// 포먼트를 측정할 때 솎아 낼 목표 표본율입니다(포먼트는 4 kHz 아래라 그 두 배 남짓이면 된다).
             static constexpr uint32 kFormantTargetRate = 16000;
@@ -446,7 +448,7 @@ namespace sw
             // 프리엠퍼시스 · 해밍 창.
             const float64 emphasized = value - static_cast<float64>( VisemeTrackInternal::kPreEmphasis ) * previous;
             previous                 = value;
-            const float64 window     = 0.54 - 0.46 * MathUtil::cos( 2.0 * MathUtil::kPi64 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) );
+            const float64 window     = VisemeTrackInternal::kWindowBase - VisemeTrackInternal::kWindowCosineScale * MathUtil::cos( 2.0 * MathUtil::kPi64 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) );
             listFrame[index]         = emphasized * window;
         }
         float64 arrAutocorrelation[VisemeTrackInternal::kMaxLpcOrder + 1]{};

@@ -18,6 +18,8 @@ namespace sw
     {
         struct CoasterTrackInternal
         {
+            static constexpr float32 kSmoothStepSlopeScale  = 6.0f; ///< 스무스스텝 3t² − 2t³ 의 도함수 6t(1 − t)
+            static constexpr float32 kHermiteSquareWeight   = 3.0f; ///< 에르미트 기저 2u³ − 3u² + 1 과 −2u³ + 3u² 의 u² 계수
             static constexpr float32 kClosedLoopSlack       = 10.0f;
             static constexpr float32 kTangentScale          = 1.2f;
             static constexpr float32 kLengthEstimateScale   = 1.6f;
@@ -27,7 +29,7 @@ namespace sw
             static constexpr float32 kLoopTopRadiusScale    = 0.6f;
             static constexpr float32 kLoopArcMargin         = 1.1f;
 
-            static float32 smoothStepSlope( float32 t ) { return 6.0f * t * ( 1.0f - t ); }
+            static float32 smoothStepSlope( float32 t ) { return kSmoothStepSlopeScale * t * ( 1.0f - t ); }
 
             /** @brief @p up 을 @p tangent 에 직교하는 단위 벡터로 맞춥니다. 퇴화하면 @p fallback 을 반환합니다. */
             static float3 orthogonalize( const float3& up, const float3& tangent, const float3& fallback )
@@ -267,9 +269,9 @@ namespace sw
                     const float32 u        = static_cast<float32>( segmentIndex ) / static_cast<float32>( segmentCount );
                     const float32 u2       = u * u;
                     const float32 u3       = u2 * u;
-                    const float32 h00      = 2.0f * u3 - 3.0f * u2 + 1.0f;
+                    const float32 h00      = 2.0f * u3 - CoasterTrackInternal::kHermiteSquareWeight * u2 + 1.0f;
                     const float32 h10      = u3 - 2.0f * u2 + u;
-                    const float32 h01      = -2.0f * u3 + 3.0f * u2;
+                    const float32 h01      = -2.0f * u3 + CoasterTrackInternal::kHermiteSquareWeight * u2;
                     const float32 h11      = u3 - u2;
                     const float3  position = endPosition * h00 + endTangent * ( h10 * tangentScale ) + startPosition * h01 + startTangent * ( h11 * tangentScale );
                     track.appendPoint( position, float3{ 0.0f, 1.0f, 0.0f }, CoasterSegmentFlag::kNone );

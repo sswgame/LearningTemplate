@@ -70,7 +70,7 @@ namespace sw
         {
             const float32 quadB        = 2.0f * originPerp.dot( directionPerp );
             const float32 quadC        = originPerp.dot( originPerp ) - radiusSquare;
-            const float32 discriminant = quadB * quadB - 4.0f * quadA * quadC;
+            const float32 discriminant = MathUtil::computeDiscriminant( quadA, quadB, quadC );
             if ( discriminant >= 0.0f )
             {
                 const float32 distance   = ( -quadB - MathUtil::sqrt( discriminant ) ) / ( 2.0f * quadA );

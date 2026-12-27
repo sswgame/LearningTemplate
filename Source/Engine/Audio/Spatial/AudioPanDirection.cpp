@@ -39,8 +39,8 @@ namespace sw
             /** @brief 등전력 스테레오 법칙을 앞 두 채널에 씁니다. */
             static void computeFrontStereo( float32 pan, float32 ( &outArrGain )[AudioChannelLayoutInfo::kMaxChannelCount] )
             {
-                // 등전력: θ = (pan + 1)·π/4, L = cos θ, R = sin θ.
-                const float32 theta = ( MathUtil::clamp( pan, -1.0f, 1.0f ) + 1.0f ) * MathUtil::kPi * 0.25f;
+                // 등전력: θ = (pan + 1)/2 · π/2, L = cos θ, R = sin θ.
+                const float32 theta = ( MathUtil::clamp( pan, -1.0f, 1.0f ) + 1.0f ) * MathUtil::kHalfPi * 0.5f;
                 outArrGain[0]       = MathUtil::cos( theta );
                 outArrGain[1]       = MathUtil::sin( theta );
             }

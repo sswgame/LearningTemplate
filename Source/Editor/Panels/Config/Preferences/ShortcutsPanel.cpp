@@ -20,6 +20,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kShortcutColumnWeight = 1.5f;
+    } // namespace
+
     ShortcutsPanel::ShortcutsPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
         , _filter{}
@@ -82,7 +87,7 @@ namespace sw::editor
         const ScopedEditorTable table        = EditorWidgets::beginHeaderTable( "##Shortcuts",
                                                                                 { EditorTableColumn::stretch( "Command", 2.0f ),
                                                                                   EditorTableColumn::stretch( "Category", 1.0f ),
-                                                                                  EditorTableColumn::stretch( "Shortcut", 1.5f ),
+                                                                                  EditorTableColumn::stretch( "Shortcut", kShortcutColumnWeight ),
                                                                                   EditorTableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
                                                                                 ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )

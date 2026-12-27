@@ -12,6 +12,18 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float2 kStartNodePosition{ 50.0f, 100.0f }; ///< 새 그래프에 놓는 기본 노드의 자리(그래프 좌표)
+        constexpr float2 kDialogueNodePosition{ 250.0f, 100.0f };
+        constexpr float2 kChoiceNodePosition{ 650.0f, 100.0f };
+        constexpr float2 kActionNodePosition{ 1050.0f, 220.0f };
+        constexpr float2 kEndNodePosition{ 1350.0f, 120.0f };
+        constexpr float2 kNewNodeOrigin{ 200.0f, 150.0f }; ///< 더한 노드는 여기서부터 번호대로 비스듬히 놓는다
+        constexpr int32  kNewNodeStepX = 80;
+        constexpr int32  kNewNodeStepY = 60;
+    } // namespace
+
     ToolAssetLoadResult DialogueGraphEditModel::loadGraph( DialogueGraphAsset& outGraph, const string_view path )
     {
         return EditorToolAssetCommands::loadToolDocument( outGraph, path );
@@ -45,11 +57,11 @@ namespace sw::editor
                 node._speaker = 1;
             outGraph._listNode.push_back( std::move( node ) );
         };
-        addDefaultNode( DialogueAssetNodeType::Start, float2{ 50.0f, 100.0f } );
-        addDefaultNode( DialogueAssetNodeType::Dialogue, float2{ 250.0f, 100.0f } );
-        addDefaultNode( DialogueAssetNodeType::Choice, float2{ 650.0f, 100.0f } );
-        addDefaultNode( DialogueAssetNodeType::Action, float2{ 1050.0f, 220.0f } );
-        addDefaultNode( DialogueAssetNodeType::End, float2{ 1350.0f, 120.0f } );
+        addDefaultNode( DialogueAssetNodeType::Start, kStartNodePosition );
+        addDefaultNode( DialogueAssetNodeType::Dialogue, kDialogueNodePosition );
+        addDefaultNode( DialogueAssetNodeType::Choice, kChoiceNodePosition );
+        addDefaultNode( DialogueAssetNodeType::Action, kActionNodePosition );
+        addDefaultNode( DialogueAssetNodeType::End, kEndNodePosition );
 
         const auto pinIn  = &DialogueGraphAsset::encodeInputPin;
         const auto pinOut = &DialogueGraphAsset::encodeOutputPin;
@@ -67,8 +79,8 @@ namespace sw::editor
         const bool              bHasSpeaker = pInfo != nullptr && pInfo->_bHasSpeaker;
         if ( bHasSpeaker && inoutGraph._listSpeaker.empty() == false )
             node._speaker = inoutGraph._listSpeaker.front()._id;
-        node._position._x = 200.0f + static_cast<float32>( ( node._id % 5 ) * 80 );
-        node._position._y = 150.0f + static_cast<float32>( ( node._id % 5 ) * 60 );
+        node._position._x = kNewNodeOrigin._x + static_cast<float32>( ( node._id % 5 ) * kNewNodeStepX );
+        node._position._y = kNewNodeOrigin._y + static_cast<float32>( ( node._id % 5 ) * kNewNodeStepY );
         inoutGraph._listNode.push_back( std::move( node ) );
     }
 

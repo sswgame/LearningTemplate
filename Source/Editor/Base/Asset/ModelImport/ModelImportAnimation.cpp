@@ -93,6 +93,8 @@ namespace sw::editor
     {
         struct ModelImportAnimationInternal
         {
+            static constexpr float32 kHermiteSquareWeight = 3.0f; ///< 에르미트 기저 2t³ − 3t² + 1 과 −2t³ + 3t² 의 t² 계수
+
             /** @brief 입력 접근자 @p pInput 을 키 시각으로 읽고 `isValidNextKeyTime` 으로 순서를 봅니다. 관절 채널과 모프 가중치 채널이 함께 쓴다. */
             [[nodiscard]] static bool readKeyTimes( const cgltf_accessor* pInput, vector<float32>& outListTime )
             {
@@ -207,8 +209,8 @@ namespace sw::editor
             const float32  alpha3      = alpha2 * alpha;
             for ( uint32 component = 0; component < width; ++component )
             {
-                pOutValue[component] = ( 2.0f * alpha3 - 3.0f * alpha2 + 1.0f ) * pFrom[component] + ( alpha3 - 2.0f * alpha2 + alpha ) * span * pOutTangent[component] +
-                                       ( -2.0f * alpha3 + 3.0f * alpha2 ) * pTo[component] + ( alpha3 - alpha2 ) * span * pInTangent[component];
+                pOutValue[component] = ( 2.0f * alpha3 - ModelImportAnimationInternal::kHermiteSquareWeight * alpha2 + 1.0f ) * pFrom[component] + ( alpha3 - 2.0f * alpha2 + alpha ) * span * pOutTangent[component] +
+                                       ( -2.0f * alpha3 + ModelImportAnimationInternal::kHermiteSquareWeight * alpha2 ) * pTo[component] + ( alpha3 - alpha2 ) * span * pInTangent[component];
             }
         }
         else if ( bRotation )

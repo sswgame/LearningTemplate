@@ -45,7 +45,7 @@ namespace sw
                 io.flag( kart._input._vehicle._bJumpPressed );
                 io.flag( kart._input._bUseItem );
                 io.flag( kart._input._bGuardItem );
-                if ( io.validate( -1 <= driftSide && driftSide <= 1 ) == false )
+                if ( io.validate( MathUtil::abs( driftSide ) <= 1 ) == false )
                     return;
                 if ( io.isReading() )
                     kart._ai.setDriftSide( driftSide );

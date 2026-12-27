@@ -35,6 +35,7 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float32 kPreviewRounding       = 4.0f;
         constexpr float32 kPreviewRingRatioLimit = 0.999f; ///< 구의 가장자리(반지름 1)에서 법선이 무너지지 않게 한다
     } // namespace
 
@@ -424,7 +425,7 @@ namespace sw::editor
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
         const float32 radius    = side * 0.5f - 2.0f;
         const ImVec2  center( minPosition.x + side * 0.5f, minPosition.y + side * 0.5f );
-        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ), 4.0f );
+        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ), kPreviewRounding );
 
         const ImVec2 whiteUV    = ImGui::GetFontTexUvWhitePixel();
         const int32  vtxCount   = 1 + kRingCount * kSegmentCount;

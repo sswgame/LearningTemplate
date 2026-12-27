@@ -26,6 +26,13 @@ namespace sw::editor
     {
         struct DebugDrawVisualizerInternal
         {
+            static constexpr float32 kDemoShapeSpread = 1.5f; ///< 시연 도형의 배치 · 크기(m) · 색 — 상자와 구를 가운데에서 좌우로 띄운다
+            static constexpr float4  kDemoBoxColor{ 1.0f, 0.4f, 0.1f, 1.0f };
+            static constexpr float32 kDemoSphereRadius = 0.6f;
+            static constexpr float4  kDemoSphereColor{ 0.2f, 0.8f, 1.0f, 1.0f };
+            static constexpr float32 kDemoArrowHalfLength = 0.6f;
+            static constexpr float4  kDemoArrowColor{ 0.3f, 1.0f, 0.3f, 1.0f };
+            static constexpr float4  kDemoTextColor{ 1.0f, 1.0f, 0.3f, 1.0f };
             static constexpr uint32  kDemoSeconds  = 10;
             static constexpr float32 kDemoDistance = 6.0f;
 
@@ -86,10 +93,10 @@ namespace sw::editor
                 const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
                 const float3             center   = pCamera->getWorldPosition() + forward * DebugDrawVisualizerInternal::kDemoDistance;
                 const Duration           duration = Duration::fromSeconds( seconds );
-                pQueue->drawBox( center - right * 1.5f, float3{ 0.5f, 0.5f, 0.5f }, float4{ 1.0f, 0.4f, 0.1f, 1.0f }, duration, "Demo" );
-                pQueue->drawSphere( center + right * 1.5f, 0.6f, float4{ 0.2f, 0.8f, 1.0f, 1.0f }, duration, "Demo" );
-                pQueue->drawArrow( center - right * 0.6f, center + right * 0.6f, float4{ 0.3f, 1.0f, 0.3f, 1.0f }, duration, "Demo" );
-                pQueue->drawText( center + float3{ 0.0f, 1.0f, 0.0f }, "DebugDrawQueueSubsystem demo", float4{ 1.0f, 1.0f, 0.3f, 1.0f }, duration, "Demo" );
+                pQueue->drawBox( center - right * DebugDrawVisualizerInternal::kDemoShapeSpread, float3{ 0.5f, 0.5f, 0.5f }, DebugDrawVisualizerInternal::kDemoBoxColor, duration, "Demo" );
+                pQueue->drawSphere( center + right * DebugDrawVisualizerInternal::kDemoShapeSpread, DebugDrawVisualizerInternal::kDemoSphereRadius, DebugDrawVisualizerInternal::kDemoSphereColor, duration, "Demo" );
+                pQueue->drawArrow( center - right * DebugDrawVisualizerInternal::kDemoArrowHalfLength, center + right * DebugDrawVisualizerInternal::kDemoArrowHalfLength, DebugDrawVisualizerInternal::kDemoArrowColor, duration, "Demo" );
+                pQueue->drawText( center + float3{ 0.0f, 1.0f, 0.0f }, "DebugDrawQueueSubsystem demo", DebugDrawVisualizerInternal::kDemoTextColor, duration, "Demo" );
                 editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
                 return DevCommandReply::okFormat( "debug draw demo for %# s", seconds );
             }

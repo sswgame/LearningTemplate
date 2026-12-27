@@ -35,8 +35,11 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr uint32 kHashColorBase = 80; ///< 해시에서 뽑는 구분 색의 채널 범위(80 ~ 207)
-        constexpr uint32 kHashColorMask = 0x7Fu;
+        constexpr float32 kSidePanelColumns   = 40.0f; ///< 글자 칸 수
+        constexpr float32 kMinCanvasSize      = 64.0f; ///< 격자 캔버스의 가장 작은 한 변(화면 px)
+        constexpr float32 kLayerNumberColumns = 4.0f;
+        constexpr uint32  kHashColorBase      = 80; ///< 해시에서 뽑는 구분 색의 채널 범위(80 ~ 207)
+        constexpr uint32  kHashColorMask      = 0x7Fu;
     } // namespace
 
     /**
@@ -159,7 +162,7 @@ namespace sw::editor
 
         // 왼쪽은 파일 · 레이어 · 팔레트, 오른쪽은 캔버스다(유니티 Tile Palette 와 씬 뷰를 한 창에).
         const float32 statusHeight = ImGui::GetFrameHeightWithSpacing();
-        const float32 sideWidth    = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 40.0f, 0.0f ) ).x;
+        const float32 sideWidth    = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kSidePanelColumns, 0.0f ) ).x;
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##tileMapSide", EditorSize{ EditorWidth::measured( sideWidth ), EditorHeight::fillLeaving( statusHeight ) }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawTileMapFileControls();
@@ -226,8 +229,8 @@ namespace sw::editor
     {
         const ImVec2 canvasMin  = ImGui::GetCursorScreenPos();
         ImVec2       canvasSize = ImGui::GetContentRegionAvail();
-        canvasSize.x            = MathUtil::max( canvasSize.x, 64.0f );
-        canvasSize.y            = MathUtil::max( canvasSize.y, 64.0f );
+        canvasSize.x            = MathUtil::max( canvasSize.x, kMinCanvasSize );
+        canvasSize.y            = MathUtil::max( canvasSize.y, kMinCanvasSize );
         EditorWidgets::invisibleButton( "##tilegrid", EditorSize::measured( canvasSize ), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
         EditorAutomationTags::record( "tileMap.canvas" );
         const bool bHovered = ImGui::IsItemHovered();
@@ -532,7 +535,7 @@ namespace sw::editor
             const ScopedEditorID              idScope( edgeIndex );
             // 한 줄: 가장자리 이름 · 대상 맵(남은 폭) · 칸 X · 칸 Y(단추 없는 숫자 칸) · 적용 — -/+ 단추가 붙은 숫자 칸 둘이 좁은 칸에서 몇 픽셀로 눌렸다.
             const ImGuiStyle& style       = ImGui::GetStyle();
-            const float32     numberWidth = EditorChrome::measureColumns( 4.0f );
+            const float32     numberWidth = EditorChrome::measureColumns( kLayerNumberColumns );
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled( "%s", edges[edgeIndex] );
             ImGui::SameLine( EditorChrome::measureColumns( 2.0f ) + ImGui::GetStyle().ItemSpacing.x ); // 글자 폭(N · W)과 무관하게 칸 시작을 맞춘다

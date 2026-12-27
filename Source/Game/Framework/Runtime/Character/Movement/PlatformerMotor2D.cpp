@@ -18,6 +18,8 @@ namespace sw
     {
         struct PlatformerMotor2DInternal
         {
+            static constexpr int32   kLeft                = -1; ///< 벽 · 바라보는 쪽의 부호(가로 속도에 곱한다)
+            static constexpr int32   kRight               = 1;
             static constexpr float32 kMaxStepRatio        = 0.45f; ///< 한 걸음이 타일 절반을 넘지 않게 나눈다
             static constexpr float32 kMinDashInputSquared = 0.01f;
             static constexpr float32 kWallLockControl     = 0.2f;
@@ -480,9 +482,9 @@ namespace sw
         if ( bWasGrounded == false )
         {
             if ( bWallLeft && moveX < -_settings._moveDeadzone )
-                _wallSide = -1;
+                _wallSide = PlatformerMotor2DInternal::kLeft;
             else if ( bWallRight && moveX > _settings._moveDeadzone )
-                _wallSide = 1;
+                _wallSide = PlatformerMotor2DInternal::kRight;
         }
 
         if ( _jumpBuffer.isActive() && _dropThrough.isActive() == false )
@@ -530,9 +532,9 @@ namespace sw
         const float32 moveX = MathUtil::clamp( input._move._x, -1.0f, 1.0f );
         const float32 moveY = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
         if ( moveX > _settings._moveDeadzone )
-            _facing = 1;
+            _facing = PlatformerMotor2DInternal::kRight;
         else if ( moveX < -_settings._moveDeadzone )
-            _facing = -1;
+            _facing = PlatformerMotor2DInternal::kLeft;
 
         tryStartDash( input, moveX, moveY, bWasGrounded );
 

@@ -20,6 +20,23 @@ namespace sw
     {
         struct TextLayoutEngineInternal
         {
+            static constexpr uint32                       kIdeographicSpace = 0x3000u;                ///< 전각 공백
+            static constexpr TextItemizer::CodepointRange kIdeographic{ 0x4E00u, 0x9FFFu };           ///< 한중일 통합 한자
+            static constexpr TextItemizer::CodepointRange kIdeographicExtensionA{ 0x3400u, 0x4DBFu }; ///< 한자 확장 A
+            static constexpr TextItemizer::CodepointRange kJapaneseKana{ 0x3040u, 0x30FFu };          ///< 히라가나 · 가타카나
+            static constexpr TextItemizer::CodepointRange kHangul{ 0xAC00u, 0xD7AFu };                ///< 한글 음절
+            static constexpr uint32                       kIdeographicComma        = 0x3001u;         ///< 、
+            static constexpr uint32                       kIdeographicFullStop     = 0x3002u;         ///< 。
+            static constexpr uint32                       kRightCornerBracket      = 0x300Du;         ///< 」
+            static constexpr uint32                       kRightWhiteCornerBracket = 0x300Fu;         ///< 』
+            static constexpr uint32                       kFullwidthRightParen     = 0xFF09u;         ///< ）
+            static constexpr uint32                       kFullwidthComma          = 0xFF0Cu;         ///< ，
+            static constexpr uint32                       kFullwidthFullStop       = 0xFF0Eu;         ///< ．
+            static constexpr uint32                       kLeftCornerBracket       = 0x300Cu;         ///< 「
+            static constexpr uint32                       kLeftWhiteCornerBracket  = 0x300Eu;         ///< 『
+            static constexpr uint32                       kFullwidthLeftParen      = 0xFF08u;         ///< （
+            static constexpr uint32                       kHyphen                  = 0x2010u;         ///< ‐ (U+2010 — ASCII `-` 와 다른 글자)
+
             /**
              * @brief 측정 캐시가 담는 항목 수의 상한입니다. 넘치면 가장 오래 안 쓴 항목 하나만 버립니다(`TextMeasureCache`).
              * @details 화면 하나의 글 수(위젯 수백 + 목록 항목)를 넉넉히 넘는 크기이고, 항목은 글 사본과 float2 라 해시 표 오버헤드 포함 수백 KB 안입니다(8192 × 약 40 B + 글).
@@ -40,14 +57,14 @@ namespace sw
                 Mandatory,
             };
 
-            static bool isSpace( uint32 codepoint ) { return codepoint == 0x20u || codepoint == 0x09u || codepoint == 0x3000u; }
+            static bool isSpace( uint32 codepoint ) { return codepoint == ' ' || codepoint == '\t' || codepoint == kIdeographicSpace; }
             /** @brief 줄 끝에서 너비에 넣지 않는 문자(공백, 줄 바꿈)입니다. */
             static bool isTrailingBlank( uint32 codepoint ) { return isSpace( codepoint ) || TextItemizer::isLineTerminator( codepoint ); }
 
             static bool isIdeographicOrHangul( uint32 codepoint )
             {
-                return ( 0x4E00u <= codepoint && codepoint <= 0x9FFFu ) || ( 0x3400u <= codepoint && codepoint <= 0x4DBFu ) ||
-                       ( 0x3040u <= codepoint && codepoint <= 0x30FFu ) || ( 0xAC00u <= codepoint && codepoint <= 0xD7AFu );
+                return kIdeographic.contains( codepoint ) || kIdeographicExtensionA.contains( codepoint ) || kJapaneseKana.contains( codepoint ) ||
+                       kHangul.contains( codepoint );
             }
 
             /** @brief 앞에서 끊으면 안 되는 문자(닫는 괄호, 마침표, 쉼표, 물음표, 느낌표, 쌍점, 일본과 중국 구두점)입니다. */
@@ -64,14 +81,14 @@ namespace sw
                     case '?':
                     case ':':
                     case ';':
-                    case 0x2026u:
-                    case 0x3001u:
-                    case 0x3002u:
-                    case 0x300Du:
-                    case 0x300Fu:
-                    case 0xFF09u:
-                    case 0xFF0Cu:
-                    case 0xFF0Eu:
+                    case kEllipsisCodepoint:
+                    case kIdeographicComma:
+                    case kIdeographicFullStop:
+                    case kRightCornerBracket:
+                    case kRightWhiteCornerBracket:
+                    case kFullwidthRightParen:
+                    case kFullwidthComma:
+                    case kFullwidthFullStop:
                         return true;
                     default:
                         return false;
@@ -86,9 +103,9 @@ namespace sw
                     case '(':
                     case '[':
                     case '{':
-                    case 0x300Cu:
-                    case 0x300Eu:
-                    case 0xFF08u:
+                    case kLeftCornerBracket:
+                    case kLeftWhiteCornerBracket:
+                    case kFullwidthLeftParen:
                         return true;
                     default:
                         return false;
@@ -102,7 +119,7 @@ namespace sw
                     return BreakType::Mandatory;
                 if ( isBreakForbiddenAfter( current ) || isBreakForbiddenBefore( next ) )
                     return BreakType::None;
-                const bool bBreakOpportunity = isSpace( current ) || current == '-' || current == 0x2010u;
+                const bool bBreakOpportunity = isSpace( current ) || current == '-' || current == kHyphen;
                 if ( bBreakOpportunity )
                     return BreakType::Allowed;
                 const bool bCjkBoundary = isIdeographicOrHangul( current ) || isIdeographicOrHangul( next );

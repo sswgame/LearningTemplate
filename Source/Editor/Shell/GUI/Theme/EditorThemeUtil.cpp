@@ -25,12 +25,36 @@ namespace sw::editor
     {
         struct EditorThemeUtilInternal
         {
-            static constexpr float32 kLightThemeStateDamping = 0.25f; ///< 밝은 바탕에서는 상태 색을 덜 어둡게 한다
-            static constexpr float32 kThemeWindowColumns     = 61.0f;
-            static constexpr float32 kThemeWindowLines       = 20.0f;
-            static constexpr float32 kMaxWindowRounding      = 12.0f;
-            static constexpr float32 kMaxFrameRounding       = 8.0f;
-            static constexpr float32 kMaxTabRounding         = 8.0f;
+            static constexpr float32 kPopupBgBrightness              = 1.15f; ///< 아래는 바탕 토큰에서 상태 색을 만드는 밝기 배율 · 알파 · 상태 톤이다(칸 이름이 ImGuiCol 과 같다)
+            static constexpr float32 kPopupBgAlpha                   = 0.98f;
+            static constexpr float32 kMenuBarBgBrightness            = 0.85f;
+            static constexpr float32 kHoveredTone                    = 0.25f; ///< 입력 칸 · 머리 줄의 호버 · 활성
+            static constexpr float32 kActiveTone                     = 0.45f;
+            static constexpr float32 kTitleBgBrightness              = 0.9f;
+            static constexpr float32 kTitleBgCollapsedAlpha          = 0.75f;
+            static constexpr float32 kScrollbarGrabBrightness        = 1.1f;
+            static constexpr float32 kScrollbarGrabAlpha             = 0.8f;
+            static constexpr float32 kScrollbarGrabHoveredBrightness = 1.4f;
+            static constexpr float32 kScrollbarGrabActiveAlpha       = 0.9f;
+            static constexpr float32 kButtonTone                     = 0.1f;
+            static constexpr float32 kButtonHoveredTone              = 0.4f;
+            static constexpr float32 kButtonActiveTone               = 0.65f;
+            static constexpr float32 kTabBrightness                  = 0.95f;
+            static constexpr float32 kTabHoveredTone                 = 0.3f;
+            static constexpr float32 kInactiveTabBrightness          = 0.80f;
+            static constexpr float32 kInactiveSelectedTabBrightness  = 0.90f;
+            static constexpr float32 kDockingPreviewAlpha            = 0.45f;
+            static constexpr float32 kLineAlpha                      = 0.85f; ///< 구분선 · 슬라이더 손잡이 · 포커스 테두리
+            static constexpr float32 kResizeGripHoveredAlpha         = 0.60f;
+            static constexpr float32 kResizeGripActiveAlpha          = 0.90f;
+            static constexpr float32 kSliderGrabActiveBrightness     = 1.2f;
+            static constexpr float32 kTextSelectedBgAlpha            = 0.35f;
+            static constexpr float32 kLightThemeStateDamping         = 0.25f; ///< 밝은 바탕에서는 상태 색을 덜 어둡게 한다
+            static constexpr float32 kThemeWindowColumns             = 61.0f;
+            static constexpr float32 kThemeWindowLines               = 20.0f;
+            static constexpr float32 kMaxWindowRounding              = 12.0f;
+            static constexpr float32 kMaxFrameRounding               = 8.0f;
+            static constexpr float32 kMaxTabRounding                 = 8.0f;
 
             /**
              * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`SW_EDITOR_PREFERENCES`)이 가리키는 그 인스턴스 하나다 —
@@ -186,58 +210,58 @@ namespace sw::editor
                 // 창 및 배경
                 pColors[ImGuiCol_WindowBg]     = EditorThemeUtilInternal::toImVec4( winBg, 1.0f );
                 pColors[ImGuiCol_ChildBg]      = EditorThemeUtilInternal::toImVec4( panBg, 1.0f );
-                pColors[ImGuiCol_PopupBg]      = EditorThemeUtilInternal::adjustBrightness( winBg, 1.15f, 0.98f );
+                pColors[ImGuiCol_PopupBg]      = EditorThemeUtilInternal::adjustBrightness( winBg, EditorThemeUtilInternal::kPopupBgBrightness, EditorThemeUtilInternal::kPopupBgAlpha );
                 pColors[ImGuiCol_Border]       = EditorThemeUtilInternal::toImVec4( border, 1.0f );
                 pColors[ImGuiCol_BorderShadow] = EditorThemeUtilInternal::toImVec4( border, 0.0f );
-                pColors[ImGuiCol_MenuBarBg]    = EditorThemeUtilInternal::adjustBrightness( winBg, 0.85f, 1.0f );
+                pColors[ImGuiCol_MenuBarBg]    = EditorThemeUtilInternal::adjustBrightness( winBg, EditorThemeUtilInternal::kMenuBarBgBrightness, 1.0f );
 
                 // 입력 프레임
                 pColors[ImGuiCol_FrameBg]        = EditorThemeUtilInternal::toImVec4( frmBg, 1.0f );
-                pColors[ImGuiCol_FrameBgHovered] = EditorThemeUtilInternal::makeStateTone( frmBg, 0.25f );
-                pColors[ImGuiCol_FrameBgActive]  = EditorThemeUtilInternal::makeStateTone( frmBg, 0.45f );
+                pColors[ImGuiCol_FrameBgHovered] = EditorThemeUtilInternal::makeStateTone( frmBg, EditorThemeUtilInternal::kHoveredTone );
+                pColors[ImGuiCol_FrameBgActive]  = EditorThemeUtilInternal::makeStateTone( frmBg, EditorThemeUtilInternal::kActiveTone );
 
                 // 타이틀바
-                pColors[ImGuiCol_TitleBg]          = EditorThemeUtilInternal::adjustBrightness( winBg, 0.9f, 1.0f );
+                pColors[ImGuiCol_TitleBg]          = EditorThemeUtilInternal::adjustBrightness( winBg, EditorThemeUtilInternal::kTitleBgBrightness, 1.0f );
                 pColors[ImGuiCol_TitleBgActive]    = EditorThemeUtilInternal::toImVec4( headerBg, 1.0f );
-                pColors[ImGuiCol_TitleBgCollapsed] = EditorThemeUtilInternal::toImVec4( winBg, 0.75f );
+                pColors[ImGuiCol_TitleBgCollapsed] = EditorThemeUtilInternal::toImVec4( winBg, EditorThemeUtilInternal::kTitleBgCollapsedAlpha );
 
                 // 스크롤바
                 pColors[ImGuiCol_ScrollbarBg]          = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "ScrollbarBg" ) );
-                pColors[ImGuiCol_ScrollbarGrab]        = EditorThemeUtilInternal::adjustBrightness( border, 1.1f, 0.8f );
-                pColors[ImGuiCol_ScrollbarGrabHovered] = EditorThemeUtilInternal::adjustBrightness( border, 1.4f, 1.0f );
-                pColors[ImGuiCol_ScrollbarGrabActive]  = EditorThemeUtilInternal::toImVec4( accent, 0.9f );
+                pColors[ImGuiCol_ScrollbarGrab]        = EditorThemeUtilInternal::adjustBrightness( border, EditorThemeUtilInternal::kScrollbarGrabBrightness, EditorThemeUtilInternal::kScrollbarGrabAlpha );
+                pColors[ImGuiCol_ScrollbarGrabHovered] = EditorThemeUtilInternal::adjustBrightness( border, EditorThemeUtilInternal::kScrollbarGrabHoveredBrightness, 1.0f );
+                pColors[ImGuiCol_ScrollbarGrabActive]  = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kScrollbarGrabActiveAlpha );
 
                 // 버튼
-                pColors[ImGuiCol_Button]        = EditorThemeUtilInternal::makeStateTone( frmBg, 0.1f );
-                pColors[ImGuiCol_ButtonHovered] = EditorThemeUtilInternal::makeStateTone( frmBg, 0.4f );
-                pColors[ImGuiCol_ButtonActive]  = EditorThemeUtilInternal::makeStateTone( frmBg, 0.65f );
+                pColors[ImGuiCol_Button]        = EditorThemeUtilInternal::makeStateTone( frmBg, EditorThemeUtilInternal::kButtonTone );
+                pColors[ImGuiCol_ButtonHovered] = EditorThemeUtilInternal::makeStateTone( frmBg, EditorThemeUtilInternal::kButtonHoveredTone );
+                pColors[ImGuiCol_ButtonActive]  = EditorThemeUtilInternal::makeStateTone( frmBg, EditorThemeUtilInternal::kButtonActiveTone );
 
                 // 헤더
                 pColors[ImGuiCol_Header]        = EditorThemeUtilInternal::toImVec4( headerBg, 1.0f );
-                pColors[ImGuiCol_HeaderHovered] = EditorThemeUtilInternal::makeStateTone( headerBg, 0.25f );
-                pColors[ImGuiCol_HeaderActive]  = EditorThemeUtilInternal::makeStateTone( headerBg, 0.45f );
+                pColors[ImGuiCol_HeaderHovered] = EditorThemeUtilInternal::makeStateTone( headerBg, EditorThemeUtilInternal::kHoveredTone );
+                pColors[ImGuiCol_HeaderActive]  = EditorThemeUtilInternal::makeStateTone( headerBg, EditorThemeUtilInternal::kActiveTone );
 
                 // 탭 & 도킹
-                pColors[ImGuiCol_Tab]               = EditorThemeUtilInternal::adjustBrightness( winBg, 0.95f, 1.0f );
-                pColors[ImGuiCol_TabHovered]        = EditorThemeUtilInternal::makeStateTone( panBg, 0.3f );
+                pColors[ImGuiCol_Tab]               = EditorThemeUtilInternal::adjustBrightness( winBg, EditorThemeUtilInternal::kTabBrightness, 1.0f );
+                pColors[ImGuiCol_TabHovered]        = EditorThemeUtilInternal::makeStateTone( panBg, EditorThemeUtilInternal::kTabHoveredTone );
                 pColors[ImGuiCol_TabSelected]       = EditorThemeUtilInternal::toImVec4( panBg, 1.0f );
-                pColors[ImGuiCol_TabDimmed]         = EditorThemeUtilInternal::adjustBrightness( winBg, 0.80f, 1.0f );
-                pColors[ImGuiCol_TabDimmedSelected] = EditorThemeUtilInternal::adjustBrightness( panBg, 0.90f, 1.0f );
-                pColors[ImGuiCol_DockingPreview]    = EditorThemeUtilInternal::toImVec4( accent, 0.45f );
+                pColors[ImGuiCol_TabDimmed]         = EditorThemeUtilInternal::adjustBrightness( winBg, EditorThemeUtilInternal::kInactiveTabBrightness, 1.0f );
+                pColors[ImGuiCol_TabDimmedSelected] = EditorThemeUtilInternal::adjustBrightness( panBg, EditorThemeUtilInternal::kInactiveSelectedTabBrightness, 1.0f );
+                pColors[ImGuiCol_DockingPreview]    = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kDockingPreviewAlpha );
                 pColors[ImGuiCol_DockingEmptyBg]    = EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) );
 
                 // 구분선 & 기타
-                pColors[ImGuiCol_Separator]         = EditorThemeUtilInternal::toImVec4( border, 0.85f );
-                pColors[ImGuiCol_SeparatorHovered]  = EditorThemeUtilInternal::toImVec4( accent, 0.85f );
+                pColors[ImGuiCol_Separator]         = EditorThemeUtilInternal::toImVec4( border, EditorThemeUtilInternal::kLineAlpha );
+                pColors[ImGuiCol_SeparatorHovered]  = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kLineAlpha );
                 pColors[ImGuiCol_SeparatorActive]   = EditorThemeUtilInternal::toImVec4( accent, 1.0f );
                 pColors[ImGuiCol_ResizeGrip]        = EditorThemeUtilInternal::toImVec4( accent, 0.0f );
-                pColors[ImGuiCol_ResizeGripHovered] = EditorThemeUtilInternal::toImVec4( accent, 0.60f );
-                pColors[ImGuiCol_ResizeGripActive]  = EditorThemeUtilInternal::toImVec4( accent, 0.90f );
+                pColors[ImGuiCol_ResizeGripHovered] = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kResizeGripHoveredAlpha );
+                pColors[ImGuiCol_ResizeGripActive]  = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kResizeGripActiveAlpha );
                 pColors[ImGuiCol_CheckMark]         = EditorThemeUtilInternal::toImVec4( accent, 1.0f );
-                pColors[ImGuiCol_SliderGrab]        = EditorThemeUtilInternal::toImVec4( accent, 0.85f );
-                pColors[ImGuiCol_SliderGrabActive]  = EditorThemeUtilInternal::adjustBrightness( accent, 1.2f, 1.0f );
-                pColors[ImGuiCol_TextSelectedBg]    = EditorThemeUtilInternal::toImVec4( accent, 0.35f );
-                pColors[ImGuiCol_NavHighlight]      = EditorThemeUtilInternal::toImVec4( accent, 0.85f );
+                pColors[ImGuiCol_SliderGrab]        = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kLineAlpha );
+                pColors[ImGuiCol_SliderGrabActive]  = EditorThemeUtilInternal::adjustBrightness( accent, EditorThemeUtilInternal::kSliderGrabActiveBrightness, 1.0f );
+                pColors[ImGuiCol_TextSelectedBg]    = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kTextSelectedBgAlpha );
+                pColors[ImGuiCol_NavHighlight]      = EditorThemeUtilInternal::toImVec4( accent, EditorThemeUtilInternal::kLineAlpha );
 
                 // 테이블
                 pColors[ImGuiCol_TableHeaderBg]     = EditorThemeUtilInternal::toImVec4( headerBg, 1.0f );

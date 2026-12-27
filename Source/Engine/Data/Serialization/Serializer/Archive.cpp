@@ -453,7 +453,7 @@ namespace sw
     Archive& Archive::operator>>( float4x4& outData )
     {
         static_assert( sizeof( float4x4 ) == sizeof( float32 ) * 16, "the matrix is read as sixteen floats" );
-        readFiniteFloats( reinterpret_cast<float32*>( &outData ), 16 );
+        readFiniteFloats( reinterpret_cast<float32*>( &outData ), static_cast<uint32>( sizeof( float4x4 ) / sizeof( float32 ) ) );
         return *this;
     }
 

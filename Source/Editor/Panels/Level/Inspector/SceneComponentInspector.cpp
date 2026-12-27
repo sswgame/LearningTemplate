@@ -19,6 +19,8 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float32 kAxisFieldColumns = 11.0f; ///< 축 하나의 칸 폭(글자 칸 수)
+
         /** @brief SceneComponent 와 그 하위 타입 전부의 트랜스폼 및 기즈모 컨트롤 */
         class SceneComponentInspector final : public IComponentInspector
         {
@@ -34,11 +36,11 @@ namespace sw::editor
                 if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "inspector.gizmo", InspectorComponentEditModel::getGizmoTool() ) )
                     InspectorComponentEditModel::setGizmoTool( *changed );
 
-                if ( EditorWidgets::drawVector3Control( "Position", values._localPosition, 0.0f, EditorWidth::columns( 11.0f ), 0.1f ) )
+                if ( EditorWidgets::drawVector3Control( "Position", values._localPosition, 0.0f, EditorWidth::columns( kAxisFieldColumns ), EditorWidgets::kDefaultDragSpeed ) )
                     InspectorComponentEditModel::setLocalPosition( target, values._localPosition );
-                if ( EditorWidgets::drawVector3Control( "Rotation", values._localRotationDegrees, 0.0f, EditorWidth::columns( 11.0f ), PropertyGridLayout::kAngleDragSpeed ) )
+                if ( EditorWidgets::drawVector3Control( "Rotation", values._localRotationDegrees, 0.0f, EditorWidth::columns( kAxisFieldColumns ), PropertyGridLayout::kAngleDragSpeed ) )
                     InspectorComponentEditModel::setLocalRotationDegrees( target, values._localRotationDegrees );
-                if ( EditorWidgets::drawVector3Control( "Scale", values._localScale, 1.0f, EditorWidth::columns( 11.0f ), 0.01f ) )
+                if ( EditorWidgets::drawVector3Control( "Scale", values._localScale, 1.0f, EditorWidth::columns( kAxisFieldColumns ), EditorWidgets::kFineDragSpeed ) )
                     InspectorComponentEditModel::setLocalScale( target, values._localScale );
 
                 const float3& world = values._worldPosition;

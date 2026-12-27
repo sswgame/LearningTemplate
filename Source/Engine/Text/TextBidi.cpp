@@ -17,6 +17,12 @@ namespace sw
     {
         struct TextBidiInternal
         {
+            static constexpr uint32 kParagraphSeparator    = 0x2029u; ///< U+2029 PARAGRAPH SEPARATOR
+            static constexpr uint32 kLeftDoubleAngleQuote  = 0x00ABu; ///< «
+            static constexpr uint32 kRightDoubleAngleQuote = 0x00BBu; ///< »
+            static constexpr uint32 kLeftSingleAngleQuote  = 0x2039u; ///< ‹
+            static constexpr uint32 kRightSingleAngleQuote = 0x203Au; ///< ›
+
             /** @brief LRO 는 덮어쓰기(왼쪽에서 오른쪽)의 시작입니다. RLO 와 PDF 는 의사 로컬라이저의 것을 씁니다. */
             static constexpr uint32 kLeftToRightOverride = 0x202D;
 
@@ -31,7 +37,7 @@ namespace sw
                 Separator, ///< 단락 구분(문단 수준, 앞뒤를 끊는다)
             };
 
-            static bool isParagraphSeparator( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r' || codepoint == 0x2029u; }
+            static bool isParagraphSeparator( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r' || codepoint == kParagraphSeparator; }
 
             static BidiClass classify( uint32 codepoint )
             {
@@ -240,14 +246,14 @@ namespace sw
                 return '}';
             case '}':
                 return '{';
-            case 0x00ABu: // «
-                return 0x00BBu;
-            case 0x00BBu:
-                return 0x00ABu;
-            case 0x2039u: // ‹
-                return 0x203Au;
-            case 0x203Au:
-                return 0x2039u;
+            case TextBidiInternal::kLeftDoubleAngleQuote:
+                return TextBidiInternal::kRightDoubleAngleQuote;
+            case TextBidiInternal::kRightDoubleAngleQuote:
+                return TextBidiInternal::kLeftDoubleAngleQuote;
+            case TextBidiInternal::kLeftSingleAngleQuote:
+                return TextBidiInternal::kRightSingleAngleQuote;
+            case TextBidiInternal::kRightSingleAngleQuote:
+                return TextBidiInternal::kLeftSingleAngleQuote;
             default:
                 return codepoint;
         }

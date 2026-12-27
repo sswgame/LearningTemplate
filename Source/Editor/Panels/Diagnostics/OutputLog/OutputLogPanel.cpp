@@ -45,6 +45,8 @@ namespace sw::editor
     {
         struct OutputLogPanelInternal
         {
+            static constexpr int32 kFocusPreviousItem = -1; ///< `ImGui::SetKeyboardFocusHere` 의 자리 — 바로 앞 위젯
+
             // 테마 토큰에서 고른다 — 고정 밝은 회색은 라이트 테마에서 바탕에 묻혔다. 신호색은 오류 · 경고에만.
             static const Color& getLevelColor( LogLevel level )
             {
@@ -567,8 +569,8 @@ namespace sw::editor
             Memory::secureZero( _commandBuffer.data(), _commandBuffer.capacity() ); // 친 줄에 비밀 인자가 들 수 있다. ImGui 가 쓴 칸 전체를 지운다
             _commandBuffer.clear();
             _bAutoScroll  = SW_TRUE;
-            _bScrollToEnd = SW_TRUE;           // 친 명령의 답을 보도록 맨 아래로 내린다
-            ImGui::SetKeyboardFocusHere( -1 ); // 이어서 칠 수 있게 입력 줄에 머문다
+            _bScrollToEnd = SW_TRUE;                                                   // 친 명령의 답을 보도록 맨 아래로 내린다
+            ImGui::SetKeyboardFocusHere( OutputLogPanelInternal::kFocusPreviousItem ); // 이어서 칠 수 있게 입력 줄에 머문다
         }
     }
 

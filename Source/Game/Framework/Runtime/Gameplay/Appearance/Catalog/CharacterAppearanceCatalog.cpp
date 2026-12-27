@@ -86,6 +86,8 @@ namespace sw
     {
         struct CharacterAppearanceCatalogInternal
         {
+            static constexpr uint32 kVariationSalt = 0x68e31da4u; ///< 겉모습 변주 굴림을 열쇠마다 가르는 값
+
             // 뽑기 키: 슬롯이나 매개변수 이름 해시와 섞어서 키마다 다른 난수열을 쓴다.
             static constexpr uint64 kKeyBodyType  = 0x51ed2701a3c1b5e7ull;
             static constexpr uint64 kKeyBodyShape = 0x8b1f0e3d77c2a941ull;
@@ -631,7 +633,7 @@ namespace sw
     float32 CharacterAppearanceCatalog::pickUnit( uint32 seed, uint64 keyHash )
     {
         const uint32 key = CharacterAppearanceCatalogInternal::foldKey( keyHash );
-        return RandomMix::toUnitFloat( RandomMix::mix32( seed ^ RandomMix::mix32( key ^ 0x68e31da4u ) ) );
+        return RandomMix::toUnitFloat( RandomMix::mix32( seed ^ RandomMix::mix32( key ^ CharacterAppearanceCatalogInternal::kVariationSalt ) ) );
     }
 
     bool CharacterAppearanceCatalog::expand( const hashed_string& id, uint32 seed, const SlotCatalog& slotTable, const EquipmentSetCatalog& sets, const CustomizationSchemaCatalog& schemas,

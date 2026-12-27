@@ -29,6 +29,10 @@ namespace sw::editor
 
     namespace
     {
+        constexpr float32 kZoomSliderColumns          = 21.0f; ///< 글자 칸 수
+        constexpr float32 kDepthPlaneColumns          = 24.0f;
+        constexpr float32 kMinDepthPlane              = 0.001f; ///< 깊이 보기의 근 · 원 평면 칸의 범위
+        constexpr float32 kMaxDepthPlane              = 100000.0f;
         constexpr float32 kRenderTargetFallbackAspect = 16.0f / 9.0f;
         constexpr float32 kMinPreviewAspect           = 0.001f;
 
@@ -81,7 +85,7 @@ namespace sw::editor
 
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Zoom" ) );
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( kZoomSliderColumns );
         // 0 = 창에 맞춤. 원본 해상도로 보고 싶을 때만 배율을 준다(1:1 픽셀 검사).
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Zoom" ), &_previewZoom, 0.0f, 2.0f, _previewZoom <= 0.0f ? "fit" : "%.2fx" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ZoomTip" ) );
@@ -168,9 +172,9 @@ namespace sw::editor
             {
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "NearFar" ) );
-                EditorChrome::setNextItemWidthColumns( 24.0f );
+                EditorChrome::setNextItemWidthColumns( kDepthPlaneColumns );
                 float32 arrPlane[2]{ viewParams._nearPlane, viewParams._farPlane };
-                if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##NearFar" ), arrPlane, 0.1f, 0.001f, 100000.0f, "%.3f" ) )
+                if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##NearFar" ), arrPlane, EditorWidgets::kDefaultDragSpeed, kMinDepthPlane, kMaxDepthPlane, "%.3f" ) )
                     _viewModel.setDepthPlanes( arrPlane[0], arrPlane[1] );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "NearFarTip" ) );
             }

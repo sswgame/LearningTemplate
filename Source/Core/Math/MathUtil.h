@@ -27,6 +27,11 @@ namespace sw
         static constexpr float32 kRadianToDegree = 180.f / kPi;
         static constexpr float32 kTwoPi          = kPi * 2.0f;
         static constexpr float64 kPi64           = 3.14159265358979323846;
+        /** @brief 구 전체의 입체각 4π 스테라디안입니다(구면 적분, 구 표본 하나의 가중치 4π / N). */
+        static constexpr float32 kSphereSolidAngle   = kPi * 4.0f;
+        static constexpr float64 kSphereSolidAngle64 = kPi64 * 4.0;
+        /** @brief 0 과 1 에서 0, ½ 에서 1 이 되는 포물선 k·t·(1 − t) 의 k 입니다(솟았다 내려오는 호의 높이 비). */
+        static constexpr float32 kUnitArcScale = 4.0f;
         /** @brief √2 입니다. 격자 대각선 한 칸의 길이입니다. */
         static constexpr float32 kSqrt2 = 1.41421356f;
         /** @brief 1/√2 입니다(45 도의 사인 · 코사인, 단위 정사각형 반대각선). */
@@ -222,6 +227,13 @@ namespace sw
         {
             static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
             return x * x;
+        }
+
+        /** @brief 이차 방정식 a·x² + b·x + c = 0 의 판별식 b² − 4ac 입니다(음수면 실근이 없다). */
+        [[nodiscard]] static SW_INLINE constexpr float32 computeDiscriminant( const float32 a, const float32 b, const float32 c ) noexcept
+        {
+            constexpr float32 kProductScale = 4.0f; // 4ac 의 4
+            return b * b - kProductScale * a * c;
         }
 
         /** @brief 도(degree) 단위 각도를 라디안으로 바꿉니다. */

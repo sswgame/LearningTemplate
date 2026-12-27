@@ -34,6 +34,13 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kTableHeightRatio  = 0.45f;  ///< 변경 표가 패널 높이에서 차지하는 비(아래는 상세)
+        constexpr float32 kStatusColumnWidth = 120.0f; ///< 논리 px
+        constexpr float32 kStagedColumnWidth = 60.0f;
+    } // namespace
+
     /** @brief 바뀐 파일 표 · 상세(diff · 이력) · 되돌리기 확인을 그리는 도구 창입니다. */
     class SourceControlChangesPanel : public EditorPanel
     {
@@ -166,14 +173,14 @@ namespace sw::editor
         }
 
         // 표는 위, 상세는 아래 — 줄은 선과 정렬로만 나눈다(얼룩 줄 없음)
-        const float32             tableHeight = ImGui::GetContentRegionAvail().y * 0.45f;
+        const float32             tableHeight = ImGui::GetContentRegionAvail().y * kTableHeightRatio;
         constexpr ImGuiTableFlags kFlags      = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##scc_changes",
                                                                               {
-                                                                                  EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ 120.0f }
+                                                                                  EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ kStatusColumnWidth }
                                                                                      ) ),
                                                                                   { "Path", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ 60.0f }
+                                                                                  EditorTableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ kStagedColumnWidth }
                                                                                      ) )
         },
                                                                               kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )

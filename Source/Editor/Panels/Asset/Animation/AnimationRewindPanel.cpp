@@ -20,7 +20,11 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr float32 kMinRewindHistory = 0.001f; ///< 0 으로 나누지 않게 하는 기록 길이의 아래 끝(초)
+        constexpr float32  kWindowSliderColumns = 16.0f;                       ///< 글자 칸 수
+        constexpr Duration kMaxWindow           = Duration::fromSeconds( 60 ); ///< 되감기 창 슬라이더의 위 끝(초)
+        constexpr float32  kResumeButtonColumns = 12.0f;                       ///< 눈금자 오른쪽에 남기는 Resume 단추 자리
+        constexpr float32  kCurveTableLines     = 8.0f;
+        constexpr float32  kMinRewindHistory    = 0.001f; ///< 0 으로 나누지 않게 하는 기록 길이의 아래 끝(초)
     } // namespace
 
     SW_EDITOR_PANEL( AnimationRewindPanel, AnimationRewindPanel::kPanelID, EditorPanelCategory::Tool, AnimationRewind );
@@ -75,8 +79,8 @@ namespace sw::editor
         ImGui::SameLine();
         float32 seconds = _viewState._requestedSpan.toSecondsFloat32();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "WindowS" ) );
-        EditorChrome::setNextItemWidthColumns( 16.0f );
-        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Windows" ), &seconds, 1.0f, 60.0f, "%.0f" ) )
+        EditorChrome::setNextItemWidthColumns( kWindowSliderColumns );
+        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Windows" ), &seconds, 1.0f, kMaxWindow.toSecondsFloat32(), "%.0f" ) )
             _viewModel.setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "WindowTip" ) );
         bool bDraw = _bDrawSkeleton == SW_TRUE;
@@ -109,7 +113,7 @@ namespace sw::editor
         ruler._pTimeLabelFormat = "%.2f s";
         ruler._pMark            = "animationRewind.timeline";
         ruler._pTooltip         = SW_LOCKEY( "EditorAnimationRewind", "TimelineTip" );
-        EditorChrome::setNextItemWidthColumns( -12.0f );
+        EditorChrome::setNextItemWidthColumns( -kResumeButtonColumns );
         ruler._width                      = EditorWidth::measured( ImGui::CalcItemWidth() ); // 오른쪽 12 칸은 Resume 단추 자리
         const EditorTimelineResult result = ruler.drawRuler( _timelineState );
         if ( result._bTimeChanged != SW_FALSE )
@@ -155,7 +159,7 @@ namespace sw::editor
         if ( state._listCurveName.empty() == false )
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
-                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 8.0f ) } ) )
+                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kCurveTableLines ) } ) )
             {
                 for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
                 {

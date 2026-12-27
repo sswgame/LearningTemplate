@@ -84,7 +84,8 @@ namespace sw
 
         struct ShooterPlayerComponentInternal
         {
-            static constexpr float32 kMaxStepTime          = 0.1f; ///< 긴 프레임을 자른다
+            static constexpr uint32  kWeaponSeedSalt       = 0x51ed270bu; ///< 무기마다의 탄 퍼짐 난수 갈래를 가르는 값
+            static constexpr float32 kMaxStepTime          = 0.1f;        ///< 긴 프레임을 자른다
             static constexpr float32 kFirstPersonFlashSize = 0.05f;
             static constexpr float32 kThirdPersonFlashSize = 0.12f;
             static constexpr float32 kCoverHitHeight       = 0.05f;
@@ -932,7 +933,7 @@ namespace sw
             // 받은 상태는 장전 뒤에 열려 탄약 · 쿨다운 · 퍼짐 난수를 덮는다(정의 · 탄은 지금 데이터 그대로다).
             const ProjectileDef* pProjectile = pProjectiles->find( pDef->_projectileID.key() );
             const bool           bEquipped   = pProjectile != nullptr && _arrWeapon[weaponIndex].equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2,
-                                                                                                        WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) );
+                                                                                                        WorldSeed::makeForWorld( *this, ShooterPlayerComponentInternal::kWeaponSeedSalt + static_cast<uint32>( weaponIndex ) ) );
             bArmed                           = bArmed && bEquipped;
         }
         return bArmed;

@@ -48,8 +48,25 @@ namespace sw::editor
     {
         struct ContentBrowserPanelInternal
         {
-            static constexpr float32 kMinTileSize = 64.0f;
-            static constexpr float32 kMaxTileSize = 160.0f;
+            static constexpr float32 kCardRounding         = 4.0f;
+            static constexpr float32 kFolderLeftRatio      = 0.18f; ///< 폴더 아이콘의 자리(카드 크기 대비) — 왼쪽 · 오른쪽 · 탭 오른쪽 끝
+            static constexpr float32 kFolderRightRatio     = 0.82f;
+            static constexpr float32 kFolderTabRightRatio  = 0.48f;
+            static constexpr float32 kFolderTabTopRatio    = 0.20f; ///< 탭 위 · 뒤판 위 · 앞주머니 위 · 아래
+            static constexpr float32 kFolderTopRatio       = 0.28f;
+            static constexpr float32 kFolderPocketTopRatio = 0.38f;
+            static constexpr float32 kFolderBottomRatio    = 0.78f;
+            static constexpr float32 kFolderRounding       = 3.0f;
+            static constexpr float32 kFolderHighlightWidth = 1.5f;
+            static constexpr float32 kLineColumnWidth      = 48.0f; ///< 논리 px
+            static constexpr float32 kUsageTableColumns    = 75.0f; ///< 글자 칸 수
+            static constexpr float32 kTypeFilterColumns    = 15.0f;
+            static constexpr float32 kTileSliderColumns    = 11.0f;
+            static constexpr float32 kSourceListColumns    = 31.0f;
+            static constexpr float32 kThumbnailHeightRatio = 0.65f; ///< 카드에서 썸네일이 차지하는 높이(아래는 이름)
+            static constexpr float32 kTypeColumnWidth      = 90.0f;
+            static constexpr float32 kMinTileSize          = 64.0f;
+            static constexpr float32 kMaxTileSize          = 160.0f;
 
             /** @brief OS 파일 놓기 미리보기 테두리 두께(96 DPI 픽셀) — 계층의 놓을 위치 표시와 같다. */
             static constexpr float32 kDropOutlineThickness = 2.0f;
@@ -301,7 +318,7 @@ namespace sw::editor
         const Color folderColor = EditorThemeUtil::getFolderColor();
 
         // 카드의 옅은 테두리
-        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), 4.0f );
+        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), ContentBrowserPanelInternal::kCardRounding );
 
         // UE5 스타일의 겹친 폴더 아이콘. 색은 모두 폴더 색에서 낸다: 뒤판은 바탕 쪽으로 어둡게, 앞주머니는 조금 어둡게, 앞주머니 윗면은 폴더 색 선이다.
         // 폴더 뒷면은 바탕 쪽으로 섞고, 앞면은 어둡게, 주머니 윤곽은 살짝 비친다.
@@ -312,25 +329,25 @@ namespace sw::editor
         const ImU32       colorFront             = EditorColorUtil::toImU32( folderColor.scaleBrightness( kFolderFrontBrightness ) );
         const ImU32       colorPocketHighlight   = EditorColorUtil::toImU32( folderColor.withAlpha( kFolderPocketAlpha ) );
 
-        const float32 fLeft   = minPosition._x + w * 0.18f;
-        const float32 fRight  = minPosition._x + w * 0.82f;
-        const float32 fTabR   = minPosition._x + w * 0.48f;
-        const float32 fTabTop = minPosition._y + h * 0.20f;
-        const float32 fTop    = minPosition._y + h * 0.28f;
-        const float32 fPktTop = minPosition._y + h * 0.38f;
-        const float32 fBottom = minPosition._y + h * 0.78f;
+        const float32 fLeft   = minPosition._x + w * ContentBrowserPanelInternal::kFolderLeftRatio;
+        const float32 fRight  = minPosition._x + w * ContentBrowserPanelInternal::kFolderRightRatio;
+        const float32 fTabR   = minPosition._x + w * ContentBrowserPanelInternal::kFolderTabRightRatio;
+        const float32 fTabTop = minPosition._y + h * ContentBrowserPanelInternal::kFolderTabTopRatio;
+        const float32 fTop    = minPosition._y + h * ContentBrowserPanelInternal::kFolderTopRatio;
+        const float32 fPktTop = minPosition._y + h * ContentBrowserPanelInternal::kFolderPocketTopRatio;
+        const float32 fBottom = minPosition._y + h * ContentBrowserPanelInternal::kFolderBottomRatio;
 
         // 뒤쪽 탭
-        pDrawList->AddRectFilled( ImVec2( fLeft, fTabTop ), ImVec2( fTabR, fTop + 2.0f ), colorBack, 3.0f );
+        pDrawList->AddRectFilled( ImVec2( fLeft, fTabTop ), ImVec2( fTabR, fTop + 2.0f ), colorBack, ContentBrowserPanelInternal::kFolderRounding );
         // 뒤판
-        pDrawList->AddRectFilled( ImVec2( fLeft, fTop ), ImVec2( fRight, fBottom ), colorBack, 3.0f );
+        pDrawList->AddRectFilled( ImVec2( fLeft, fTop ), ImVec2( fRight, fBottom ), colorBack, ContentBrowserPanelInternal::kFolderRounding );
 
         // 앞주머니
-        pDrawList->AddRectFilled( ImVec2( fLeft, fPktTop ), ImVec2( fRight, fBottom ), colorFront, 3.0f );
+        pDrawList->AddRectFilled( ImVec2( fLeft, fPktTop ), ImVec2( fRight, fBottom ), colorFront, ContentBrowserPanelInternal::kFolderRounding );
         // 앞주머니 윗면 하이라이트
-        pDrawList->AddLine( ImVec2( fLeft + 2.0f, fPktTop + 1.0f ), ImVec2( fRight - 2.0f, fPktTop + 1.0f ), colorPocketHighlight, 1.5f );
+        pDrawList->AddLine( ImVec2( fLeft + 2.0f, fPktTop + 1.0f ), ImVec2( fRight - 2.0f, fPktTop + 1.0f ), colorPocketHighlight, ContentBrowserPanelInternal::kFolderHighlightWidth );
         // 테두리
-        pDrawList->AddRect( ImVec2( fLeft, fPktTop ), ImVec2( fRight, fBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "WindowBg" ) ), 3.0f );
+        pDrawList->AddRect( ImVec2( fLeft, fPktTop ), ImVec2( fRight, fBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "WindowBg" ) ), ContentBrowserPanelInternal::kFolderRounding );
     }
 
     void ContentBrowserPanel::drawSourceControlBadge( ImDrawList* pDrawList, const float2& topRight, const AssetEntry& entry )
@@ -866,10 +883,10 @@ namespace sw::editor
             const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cb_references", {
                                                                                                          { "Asset", ImGuiTableColumnFlags_WidthStretch },
-                                                                                                         EditorTableColumn::fixed( "Line", EditorWidth::px( EditorPx{ 48.0f }
+                                                                                                         EditorTableColumn::fixed( "Line", EditorWidth::px( EditorPx{ ContentBrowserPanelInternal::kLineColumnWidth }
                                                                                                          ) )
             },
-                                                                                  kTableFlags, EditorSize{ EditorWidth::columns( 75.0f ), EditorHeight::measured( tableHeight ) } ) )
+                                                                                  kTableFlags, EditorSize{ EditorWidth::columns( ContentBrowserPanelInternal::kUsageTableColumns ), EditorHeight::measured( tableHeight ) } ) )
             {
                 // 많이 쓰이는 에셋은 참조가 수천 줄이다 — 보이는 줄만 그린다(`EditorVirtualList`).
                 EditorVirtualList virtualList( static_cast<int32>( listReferenceResult.size() ) );
@@ -1014,7 +1031,7 @@ namespace sw::editor
         ContentBrowserTypeFilter& typeFilter = _model.getTypeFilter();
         typeFilter.sync();
         const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
-        EditorChrome::setNextItemWidthColumns( 15.0f );
+        EditorChrome::setNextItemWidthColumns( ContentBrowserPanelInternal::kTypeFilterColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
         {
             // 줄마다 그 종류의 아이콘을 앞에 둔다(All · Other 는 일반 파일 아이콘) — 종류 등록의 아이콘 하나가 타일 · 목록 · 필터에 같이 보인다.
@@ -1041,7 +1058,7 @@ namespace sw::editor
         if ( _viewMode == ViewMode::Tiles )
         {
             ImGui::SameLine();
-            EditorChrome::setNextItemWidthColumns( 11.0f );
+            EditorChrome::setNextItemWidthColumns( ContentBrowserPanelInternal::kTileSliderColumns );
             EditorWidgets::sliderFloat( SW_WIDGET_ID( "##cb_tile" ), &_tileSize, ContentBrowserPanelInternal::kMinTileSize, ContentBrowserPanelInternal::kMaxTileSize, "%.0f" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TileSize" ) );
         }
@@ -1069,7 +1086,7 @@ namespace sw::editor
     {
         editor::EditorSectionDesc sourcesDesc{};
         sourcesDesc._pID       = "##cb_sources";
-        sourcesDesc._childSize = EditorSize{ EditorWidth::columns( 31.0f ), EditorHeight::inherit() }; // 출처 이름 목록이라 글자 칸 수
+        sourcesDesc._childSize = EditorSize{ EditorWidth::columns( ContentBrowserPanelInternal::kSourceListColumns ), EditorHeight::inherit() }; // 출처 이름 목록이라 글자 칸 수
         // 오른쪽 Assets 영역과 같은 높이로 맞춰서 아래의 개수 행(drawCountLabel)이 창 안에 남게 한다. 높이가 0(남은 전부)이면 그 행이 창 밖으로 밀려 패널 전체가 스크롤된다.
         sourcesDesc._flags              = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
         const ScopedEditorChild sources = EditorChrome::beginSection( sourcesDesc );
@@ -1369,7 +1386,7 @@ namespace sw::editor
                             ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
                             constexpr float32 kInset    = 6.0f;
                             drawAssetThumbnail( pDrawList, float2{ cursor.x + kInset, cursor.y + kInset },
-                                                float2{ cursor.x + cell - kInset, cursor.y + cell * 0.65f }, entry );
+                                                float2{ cursor.x + cell - kInset, cursor.y + cell * ContentBrowserPanelInternal::kThumbnailHeightRatio }, entry );
 
                             drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - kInset, cursor.y + kInset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
@@ -1434,7 +1451,7 @@ namespace sw::editor
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cb_list",
                                                                               {
                                                                                   { "Name", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ 90.0f }
+                                                                                  EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ ContentBrowserPanelInternal::kTypeColumnWidth }
                                                                                   ) ),
                                                                                   { "Path", ImGuiTableColumnFlags_WidthStretch }
         },

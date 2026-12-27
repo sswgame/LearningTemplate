@@ -516,7 +516,7 @@ namespace sw
                 registerVectorTextHandler<float3, float32, 3>( context, hashed_string( PredefinedNameType::NameType_float3 ) );
                 registerVectorTextHandler<float4, float32, 4>( context, hashed_string( PredefinedNameType::NameType_float4 ) );
                 registerVectorTextHandler<quaternion, float32, 4>( context, hashed_string( PredefinedNameType::NameType_quaternion ) );
-                registerVectorTextHandler<float4x4, float32, 16>( context, hashed_string( PredefinedNameType::NameType_float4x4 ) );
+                registerVectorTextHandler<float4x4, float32, sizeof( float4x4 ) / sizeof( float32 )>( context, hashed_string( PredefinedNameType::NameType_float4x4 ) );
             }
 
             /** @brief 핸들(컴포넌트 · 게임 오브젝트)과 비트 목록의 텍스트 핸들러를 등록합니다. */

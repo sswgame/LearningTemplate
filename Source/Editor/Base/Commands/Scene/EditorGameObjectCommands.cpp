@@ -43,6 +43,9 @@ namespace sw::editor
     {
         struct EditorGameObjectCommandsInternal
         {
+            static constexpr int32 kMoveUp   = -1; ///< 컴포넌트 목록에서 한 칸 위로
+            static constexpr int32 kMoveDown = 1;
+
             static void runCreate( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
             {
                 (void)EditorSceneCommands::create( transaction, editor::EditorSceneUtil::getActiveObjectManager(), nullptr ); // 만든 것을 선택한다 — 실패는 편집이 막힌 것이다
@@ -237,10 +240,10 @@ namespace sw::editor
                 { return pOwner->moveComponent( pComponent, direction ); } );
             }
 
-            static bool canMoveComponentUp( const EditorCommandTarget& target ) { return canMoveComponent( target, -1 ); }
-            static bool canMoveComponentDown( const EditorCommandTarget& target ) { return canMoveComponent( target, 1 ); }
-            static void runMoveComponentUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, -1 ); }
-            static void runMoveComponentDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, 1 ); }
+            static bool canMoveComponentUp( const EditorCommandTarget& target ) { return canMoveComponent( target, kMoveUp ); }
+            static bool canMoveComponentDown( const EditorCommandTarget& target ) { return canMoveComponent( target, kMoveDown ); }
+            static void runMoveComponentUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, kMoveUp ); }
+            static void runMoveComponentDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, kMoveDown ); }
         };
     } // namespace
 

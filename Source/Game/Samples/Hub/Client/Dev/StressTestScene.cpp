@@ -80,6 +80,26 @@ namespace sw
 
         struct StressTestSceneInternal
         {
+            static constexpr uint32  kGlassTintStride     = 977u; ///< 유리 틴트를 슬롯마다 다른 색 번호로 벌리는 소수 걸음과 시작
+            static constexpr uint32  kGlassTintOffset     = 13u;
+            static constexpr float32 kFitFallbackScale    = 3.0f; ///< 시야각이 0 에 가까울 때 쓰는 거리(반 크기 대비)
+            static constexpr float32 kFarPlaneMargin      = 3.0f; ///< 원 평면을 장면 뒤로 넉넉히 민다
+            static constexpr uint32  kMarkerNumberBase    = 100u; ///< 표지의 수는 세 자리(100 ~ 999)다
+            static constexpr uint32  kMarkerNumberSpan    = 900u;
+            static constexpr float32 kBenchColorFloor     = 0.35f; ///< 벤치 색의 어두운 끝과 폭 — 너무 어두우면 조명을 확인하기 어렵다
+            static constexpr float32 kBenchColorSpan      = 0.65f;
+            static constexpr uint32  kHashPrimeA          = 2246822519u; ///< 번호를 흩는 곱수(xxHash 의 32 비트 소수)
+            static constexpr uint32  kHashPrimeB          = 3266489917u;
+            static constexpr uint32  kScatterAxisMask     = 0x3FFu; ///< 해시의 10 비트씩을 축 하나의 자리로 쓴다
+            static constexpr float32 kScatterAxisMax      = 1023.0f;
+            static constexpr float32 kScatterColorFloor   = 0.3f;
+            static constexpr float32 kScatterColorSpan    = 0.7f;
+            static constexpr float32 kGlassAlphaFloor     = 0.25f; ///< 다시 굴린 유리 알파의 범위
+            static constexpr float32 kGlassAlphaSpan      = 0.35f;
+            static constexpr float32 kByteMax             = 255.0f;
+            static constexpr float32 kHealthFloor         = 0.2f; ///< 이름표 체력 막대의 범위와 단계 수
+            static constexpr float32 kHealthSpan          = 0.8f;
+            static constexpr uint32  kHealthStepCount     = 10u;
             static constexpr uint32  kIndexHashMultiplier = 2654435761u; ///< 크누스 곱셈 해시(2^32 / 황금비) — 인덱스를 결정적으로 흩는다
             static constexpr uint32  kHashHalfBits        = 16u;         ///< 32 비트 해시를 두 축에 나누는 비트 수
             static constexpr uint32  kHashHalfMask        = 0xFFFFu;     ///< 해시 아래 절반
@@ -95,6 +115,13 @@ namespace sw
                         listCamera.push_back( pCamera );
                 }
                 return listCamera;
+            }
+
+            /** @brief @p value 의 백분위 자리(100 으로 나눈 나머지)가 @p percent 아래인지입니다 — 번호의 그 비율만 고른다. */
+            static bool isWithinPercent( uint32 value, uint32 percent )
+            {
+                const uint32 slot = value % constant::ratio::kPercent<uint32>;
+                return slot < percent;
             }
 
             /** @brief 시야각 @p fovY 의 카메라가 반지름 @p radius 를 화면 높이에 담는 거리입니다. 시야각이 0 에 가까우면 @p fallbackDistance 입니다. */
@@ -680,7 +707,7 @@ namespace sw
         for ( uint32 slot = 0; slot < kTransparentMaterialCount && _glassMaterial != nullptr; ++slot )
         {
             shared_ptr<MaterialInstance> instance = MaterialInstance::create( _glassMaterial.get() );
-            const SRGBColor              tint     = makeBenchColor( slot * 977u + 13u );
+            const SRGBColor              tint     = makeBenchColor( slot * StressTestSceneInternal::kGlassTintStride + StressTestSceneInternal::kGlassTintOffset );
             // 알파를 눈에 띄게 낮춥니다. 1.0 에 가까우면 블렌딩이 적용됐는지 이미지로 구분할 수 없습니다.
             const float32 alpha = _settings._transparentAlphaBase + _settings._transparentAlphaStep * static_cast<float32>( slot );
             instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
@@ -1217,7 +1244,7 @@ namespace sw
         // 격자(`-gv_stressTestCharacterColumns`)로 배치했다면 앞 위쪽에서 격자 가운데를 내려다봅니다. 앞줄은 크고 뒷줄은 작게 보입니다.
         for ( CameraComponent* pCamera : StressTestSceneInternal::collectFramedCameras( *pScene->getObjectManager() ) )
         {
-            const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfExtent * _settings._characterFrameMargin, halfExtent * 3.0f );
+            const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfExtent * _settings._characterFrameMargin, halfExtent * StressTestSceneInternal::kFitFallbackScale );
             if ( depth <= 0.0f )
             {
                 pCamera->setLocalPosition( float3{ 0.0f, _settings._characterEyeHeight, -distance } );
@@ -1276,7 +1303,7 @@ namespace sw
             if ( pMarker != nullptr )
             {
                 unique_ptr<TextWidget> number = make_unique<TextWidget>();
-                number->setText( to_string( 100u + index % 900u ) );
+                number->setText( to_string( StressTestSceneInternal::kMarkerNumberBase + index % StressTestSceneInternal::kMarkerNumberSpan ) );
                 pMarker->setSpace( WidgetSpace::Screen );
                 pMarker->setWorldOffset( float3{ 0.0f, _settings._markerHeight, 0.0f } );
                 pMarker->setContent( std::move( number ) );
@@ -1292,8 +1319,8 @@ namespace sw
             StressTestMoverComponent* pMover = pObject->addComponent<StressTestMoverComponent>();
             if ( pMover == nullptr )
                 break;
-            pMover->setTarget( pMesh, position, static_cast<float32>( index ) * _settings._wavePhaseStep.radians(),
-                               moverIndex == 0 && gv_stressTestAnimate != 0 && ( index % 100u ) < movePercent );
+            pMover->setTarget( pMesh, position, static_cast<float32>( index ) * _settings._wavePhaseStep.radians(), _settings,
+                               moverIndex == 0 && gv_stressTestAnimate != 0 && StressTestSceneInternal::isWithinPercent( index, movePercent ) );
         }
         return pMesh;
     }
@@ -1364,7 +1391,7 @@ namespace sw
         const float32 g = unorm8::fromRaw( static_cast<uint8>( ( hash >> 8 ) & 0xFFu ) ).toFloat();
         const float32 b = unorm8::fromRaw( static_cast<uint8>( ( hash >> 16 ) & 0xFFu ) ).toFloat();
         // 너무 어두우면 조명을 확인하기 어려우므로 아래쪽 값을 끌어올립니다.
-        return SRGBColor{ 0.35f + r * 0.65f, 0.35f + g * 0.65f, 0.35f + b * 0.65f, 1.0f };
+        return SRGBColor{ StressTestSceneInternal::kBenchColorFloor + r * StressTestSceneInternal::kBenchColorSpan, StressTestSceneInternal::kBenchColorFloor + g * StressTestSceneInternal::kBenchColorSpan, StressTestSceneInternal::kBenchColorFloor + b * StressTestSceneInternal::kBenchColorSpan, 1.0f };
     }
 
     bool StressTestScene::isBenchTransparent( uint32 index, uint32 percent )
@@ -1372,11 +1399,11 @@ namespace sw
         if ( percent == 0 )
             return false;
         // 격자 위치와 무관하게 흩어져야 합니다. 인덱스를 그대로 나누면 줄 단위로 뭉칩니다.
-        uint32 hash = index * 2246822519u;
+        uint32 hash = index * StressTestSceneInternal::kHashPrimeA;
         hash ^= hash >> 13;
-        hash *= 3266489917u;
+        hash *= StressTestSceneInternal::kHashPrimeB;
         hash ^= hash >> 16;
-        return ( hash % 100u ) < percent;
+        return StressTestSceneInternal::isWithinPercent( hash, percent );
     }
 
     float32 StressTestScene::computeHalfExtentOf( uint32 side, float32 spacing )
@@ -1435,17 +1462,17 @@ namespace sw
             // 결정적 해시를 씁니다. 실행마다 같은 위치에 놓여야 스크린샷 비교가 성립합니다.
             uint32 hash = static_cast<uint32>( lightIndex ) * StressTestSceneInternal::kIndexHashMultiplier;
             hash ^= hash >> 15;
-            hash *= 2246822519u;
+            hash *= StressTestSceneInternal::kHashPrimeA;
             hash ^= hash >> 13;
 
-            const float32 unitX = static_cast<float32>( ( hash >> 0 ) & 0x3FFu ) / 1023.0f;
-            const float32 unitY = static_cast<float32>( ( hash >> 10 ) & 0x3FFu ) / 1023.0f;
-            const float32 unitZ = static_cast<float32>( ( hash >> 20 ) & 0x3FFu ) / 1023.0f;
+            const float32 unitX = static_cast<float32>( ( hash >> 0 ) & StressTestSceneInternal::kScatterAxisMask ) / StressTestSceneInternal::kScatterAxisMax;
+            const float32 unitY = static_cast<float32>( ( hash >> 10 ) & StressTestSceneInternal::kScatterAxisMask ) / StressTestSceneInternal::kScatterAxisMax;
+            const float32 unitZ = static_cast<float32>( ( hash >> 20 ) & StressTestSceneInternal::kScatterAxisMask ) / StressTestSceneInternal::kScatterAxisMax;
 
             const float3    position{ ( unitX * 2.0f - 1.0f ) * halfExtent,
                                       _settings._lightMinHeight + unitY * _settings._lightHeightRange,
                                       ( unitZ * 2.0f - 1.0f ) * halfExtent };
-            const SRGBColor color{ 0.3f + unitZ * 0.7f, 0.3f + unitX * 0.7f, 0.3f + unitY * 0.7f };
+            const SRGBColor color{ StressTestSceneInternal::kScatterColorFloor + unitZ * StressTestSceneInternal::kScatterColorSpan, StressTestSceneInternal::kScatterColorFloor + unitX * StressTestSceneInternal::kScatterColorSpan, StressTestSceneInternal::kScatterColorFloor + unitY * StressTestSceneInternal::kScatterColorSpan };
 
             GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestLight" ) );
             if ( pLightObject == nullptr )
@@ -1577,7 +1604,7 @@ namespace sw
         // 높이는 낮게 둡니다. 높이 올려 내려다보면 격자가 화면 아래쪽으로 쏠립니다.
         const float32 height = halfExtent * _settings._cameraHeightRatio;
         pCamera->setLocalPosition( float3{ 0.0f, height, -( distance + halfExtent * 0.5f ) } );
-        pCamera->setFarPlane( MathUtil::max( pCamera->getFarPlane(), ( halfExtent + distance ) * 3.0f ) );
+        pCamera->setFarPlane( MathUtil::max( pCamera->getFarPlane(), ( halfExtent + distance ) * StressTestSceneInternal::kFarPlaneMargin ) );
         pCamera->lookAt( float3{ 0.0f, 0.0f, 0.0f } );
 
         SW_LOG_INFO_ID( "StressTestScene.MovedCameraFitGrid", "[Bench] Moved camera '%#' to fit the grid (radius %#) at z=%#.",
@@ -1736,7 +1763,7 @@ namespace sw
             const uint32 variantCount = static_cast<uint32>( _listInstanceBatch.size() );
             for ( uint32 index = 0; index < count; ++index )
             {
-                if ( ( index % 100u ) >= movePercent )
+                if ( StressTestSceneInternal::isWithinPercent( index, movePercent ) == false )
                     continue;
                 const float32 phase = static_cast<float32>( index ) * _settings._wavePhaseStep.radians();
                 const float32 wave  = MathUtil::sin( _benchElapsed + phase );
@@ -1758,7 +1785,7 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             // 일부만 움직이는 씬입니다. 나머지는 쓰기 목록에 아예 넣지 않습니다(실제 게임에서 움직이지 않는 물체가 그렇습니다).
-            if ( ( index % 100u ) >= movePercent )
+            if ( StressTestSceneInternal::isWithinPercent( index, movePercent ) == false )
                 continue;
             // 인덱스마다 위상을 어긋나게 해서 전부 같은 값이 되지 않도록 합니다. 전부 같으면
             // 배치 키는 물론 트랜스폼까지 동일해져서 실제와 다른(너무 좋은) 결과가 나옵니다.
@@ -1810,7 +1837,7 @@ namespace sw
             // 사라져서, 값을 흔든다는 사실 자체가 검증을 망가뜨립니다.
             const SRGBColor tint   = makeBenchColor( _churnRandom.nextUint() );
             const bool      bGlass = ( pInstance->getParent() != nullptr ) && ( pInstance->getParent() == _glassMaterial.get() );
-            const float32   alpha  = bGlass ? ( 0.25f + 0.35f * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / 255.0f ) : 1.0f;
+            const float32   alpha  = bGlass ? ( StressTestSceneInternal::kGlassAlphaFloor + StressTestSceneInternal::kGlassAlphaSpan * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / StressTestSceneInternal::kByteMax ) : 1.0f;
             pInstance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
         }
         else
@@ -2097,7 +2124,7 @@ namespace sw
                 pCamera->lookAt( _settings._rigViewFocus );
                 continue;
             }
-            const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfSpan * _settings._characterFrameMargin, halfSpan * 3.0f );
+            const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfSpan * _settings._characterFrameMargin, halfSpan * StressTestSceneInternal::kFitFallbackScale );
             pCamera->setLocalPosition( float3{ 0.0f, _settings._characterEyeHeight, -distance } );
             pCamera->lookAt( float3{ 0.0f, _settings._characterLookHeight, 0.0f } );
         }
@@ -2177,7 +2204,7 @@ namespace sw
         StressTestSceneInternal::setFixedSize( *name, _settings._nameplateWidth, _settings._nameplateTextHeight );
         (void)column->addChild( std::move( name ) );
         unique_ptr<ProgressBarWidget> health = make_unique<ProgressBarWidget>();
-        health->setPercent( 0.2f + 0.8f * static_cast<float32>( ( index * 7u ) % 10u ) / 10.0f );
+        health->setPercent( StressTestSceneInternal::kHealthFloor + StressTestSceneInternal::kHealthSpan * static_cast<float32>( ( index * 7u ) % StressTestSceneInternal::kHealthStepCount ) / static_cast<float32>( StressTestSceneInternal::kHealthStepCount ) );
         health->setFillColor( _settings._nameplateFillColor.toEncoded() ); // UI 는 감마 공간이다
         health->setBackgroundColor( _settings._nameplateBackgroundColor.toEncoded() );
         StressTestSceneInternal::setFixedSize( *health, _settings._nameplateWidth, _settings._nameplateBarHeight );

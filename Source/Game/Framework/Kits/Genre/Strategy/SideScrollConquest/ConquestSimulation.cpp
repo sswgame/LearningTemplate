@@ -19,12 +19,14 @@ namespace sw
     {
         struct ConquestSimulationInternal
         {
-            static constexpr uint32  kSiteStateMinBytes = 18; ///< 거점 하나의 최소 바이트 — 이름(4) + 성문, 성벽, 점령(12) + 주인, 점령 편(2)
-            static constexpr float32 kFarAway           = 1.0e9f;
-            static constexpr float32 kGateStandOff      = 0.5f;  ///< 성문 앞에서 멈추는 거리
-            static constexpr float32 kLadderReach       = 1.0f;  ///< 사다리가 이 거리 안에 있으면 그 성문을 넘는다
-            static constexpr float32 kPlantTolerance    = 0.05f; ///< 사다리가 걸칠 위치에 이만큼 가까우면 걸친 것으로 본다
-            static constexpr float32 kApproachRatio     = 0.9f;  ///< 사거리의 이 비율까지만 다가간다(경계에서 떨지 않게 하려는 값이다)
+            static constexpr uint32  kMinBuildingStateBytes = 24; ///< 건물마다 이름(4) + 대기열 수(4) + 진행 둘(8) + 슬롯 · 일꾼(8)
+            static constexpr uint32  kMinUnitStateBytes     = 36; ///< 병사마다 이름(4) + 위치 · 체력 · 쿨다운 · 대기 위치 · 준 피해(20) + 번호 · 부대 슬롯(8) + 편 · 명령 · 생존 · 사다리(4)
+            static constexpr uint32  kSiteStateMinBytes     = 18; ///< 거점 하나의 최소 바이트 — 이름(4) + 성문, 성벽, 점령(12) + 주인, 점령 편(2)
+            static constexpr float32 kFarAway               = 1.0e9f;
+            static constexpr float32 kGateStandOff          = 0.5f;  ///< 성문 앞에서 멈추는 거리
+            static constexpr float32 kLadderReach           = 1.0f;  ///< 사다리가 이 거리 안에 있으면 그 성문을 넘는다
+            static constexpr float32 kPlantTolerance        = 0.05f; ///< 사다리가 걸칠 위치에 이만큼 가까우면 걸친 것으로 본다
+            static constexpr float32 kApproachRatio         = 0.9f;  ///< 사거리의 이 비율까지만 다가간다(경계에서 떨지 않게 하려는 값이다)
 
             static float32 computeDirection( int32 team ) { return team == kEnemyTeam ? -1.0f : 1.0f; }
 
@@ -288,7 +290,7 @@ namespace sw
         }
         const int32 siteCount = static_cast<int32>( savedSiteCount );
         // 건물마다 이름(4) + 대기열 수(4) + 진행 둘(8) + 슬롯, 일꾼(8)
-        io.list( _listBuilding, 24, [&]( ConquestBuilding& building )
+        io.list( _listBuilding, ConquestSimulationInternal::kMinBuildingStateBytes, [&]( ConquestBuilding& building )
         {
             hashed_string buildingID = io.isWriting() ? building._pDef->_id : hashed_string{};
             io.value( buildingID );
@@ -321,7 +323,7 @@ namespace sw
             }
         } );
         // 병사마다 이름(4) + 위치, 체력, 쿨다운, 대기 위치, 준 피해(20) + 번호, 부대 슬롯(8) + 편, 명령, 생존, 사다리(4)
-        io.list( _listUnit, 36, [&]( ConquestUnit& unit )
+        io.list( _listUnit, ConquestSimulationInternal::kMinUnitStateBytes, [&]( ConquestUnit& unit )
         {
             hashed_string unitID = io.isWriting() ? unit._pDef->_id : hashed_string{};
             io.value( unitID );

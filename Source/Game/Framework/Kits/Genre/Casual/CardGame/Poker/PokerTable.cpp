@@ -577,7 +577,9 @@ namespace sw
     {
         struct PokerHandInternal
         {
-            static constexpr int32 kHandSize = 5;
+            static constexpr int32 kTieBreakBits     = 4;  ///< 동률을 가르는 숫자 하나의 비트 수
+            static constexpr int32 kTieBreakTopShift = 16; ///< 첫 숫자의 자리 — 다섯 숫자가 위에서부터 `kTieBreakBits` 씩 놓인다
+            static constexpr int32 kHandSize         = 5;
 
             /** @brief 숫자별 장수를 (장수 내림, 숫자 내림) 순서로 늘어놓고, 서로 다른 숫자의 개수를 반환합니다. */
             static int32 makeGroups( const uint8* pRank, uint8* pOutGroupRank, uint8* pOutGroupCount )
@@ -616,7 +618,7 @@ namespace sw
                 uint32 score = static_cast<uint32>( rank ) << 20;
                 for ( int32 index = 0; index < kHandSize; ++index )
                 {
-                    score |= static_cast<uint32>( pTieBreak[index] ) << ( 16 - index * 4 );
+                    score |= static_cast<uint32>( pTieBreak[index] ) << ( kTieBreakTopShift - index * kTieBreakBits );
                 }
                 return score;
             }

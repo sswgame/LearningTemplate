@@ -14,6 +14,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kLootSpotSalt = 0x4252; ///< 전리품 자리 굴림을 다른 굴림과 가르는 값('BR')
+    } // namespace
+
     int32 BattleRoyaleGroundItem::placeMapLoot( const BattleRoyaleCatalog& catalog, const LootCatalog& lootCatalog, const vector<BattleRoyaleLootSpawnPoint>& listSpot, uint32 seed,
                                                 vector<BattleRoyaleGroundItem>& outListItem )
     {
@@ -24,7 +29,7 @@ namespace sw
             const BattleRoyaleLootSpawnPointDef* pDef = catalog.findLootSpot( spot._type );
             if ( pDef == nullptr )
                 continue;
-            DeterministicRandom32 random{ RandomMix::hashCoord( static_cast<int32>( spotIndex ), 0x4252, seed ) };
+            DeterministicRandom32 random{ RandomMix::hashCoord( static_cast<int32>( spotIndex ), kLootSpotSalt, seed ) };
             if ( random.nextChance( pDef->_chance ) == false )
                 continue;
             const int32 rollCount = random.nextInt( pDef->_minRolls, pDef->_maxRolls );

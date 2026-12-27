@@ -33,7 +33,11 @@ namespace sw::editor
     {
         struct GlobalVariablesPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kPinColumnWidth   = 30.0f; ///< 논리 px
+            static constexpr float32         kNameColumnWidth  = 180.0f;
+            static constexpr float32         kTypeColumnWidth  = 60.0f;
+            static constexpr float32         kResetColumnWidth = 50.0f;
+            static constexpr EditorPanelSize kInitialSize      = EditorPanelSize::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
             /**
              * @brief 모듈별 그룹 테이블의 플래그입니다. 스크롤(ScrollY)이 없으므로 행 수만큼만 차지합니다.
@@ -50,14 +54,14 @@ namespace sw::editor
             {
                 return EditorWidgets::beginHeaderTable( pID,
                                                         {
-                                                            EditorTableColumn::fixed( "Pin", EditorWidth::px( EditorPx{ 30.0f }
+                                                            EditorTableColumn::fixed( "Pin", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kPinColumnWidth }
                                                                ) ),
-                                                            EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 180.0f }
+                                                            EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kNameColumnWidth }
                                                                ) ),
-                                                            EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ 60.0f }
+                                                            EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kTypeColumnWidth }
                                                                ) ),
                                                             { "Value", ImGuiTableColumnFlags_WidthStretch },
-                                                            EditorTableColumn::fixed( "Reset", EditorWidth::px( EditorPx{ 50.0f }
+                                                            EditorTableColumn::fixed( "Reset", EditorWidth::px( EditorPx{ GlobalVariablesPanelInternal::kResetColumnWidth }
                                                                ) )
                 },
                                                         flags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( outerHeight ) } );
@@ -86,7 +90,7 @@ namespace sw::editor
             static bool drawFloatWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
                 float32 fValue = info.getValue<float32>();
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fValue, 0.1f ) == false )
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fValue, EditorWidgets::kDefaultDragSpeed ) == false )
                     return false;
                 model.beginEdit( info._name );
                 info.setValue<float32>( fValue );

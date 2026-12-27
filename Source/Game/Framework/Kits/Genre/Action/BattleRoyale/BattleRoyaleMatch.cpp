@@ -25,6 +25,9 @@ namespace sw
     {
         struct BattleRoyaleMatchInternal
         {
+            static constexpr uint32 kZoneSeedSalt        = 0x5a4f4e45u; ///< 자기장 난수 갈래를 가르는 값('ZONE')
+            static constexpr uint32 kMinPlayerStateBytes = 36;          ///< 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16)
+
             /** @brief @p instigator 가 이 판의 사람이고 @p victimTeam 의 적이면 그 사람의 처치 · 기절 수(@p pCounter)를 하나 올립니다. 자기편이나 환경(없는 번호)은 세지 않는다. */
             static void creditHostile( BattleRoyaleMatch& match, optional<int32> instigator, int32 victimTeam, int32 BattleRoyalePlayer::* pCounter )
             {
@@ -61,7 +64,7 @@ namespace sw
             return nullopt;
         }
         BattleRoyaleMatch match{ catalog, itemCatalog, pLootCatalog };
-        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), DeterministicRandom32::deriveSeed( seed, 0x5a4f4e45u ), terrain ) == false )
+        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), DeterministicRandom32::deriveSeed( seed, BattleRoyaleMatchInternal::kZoneSeedSalt ), terrain ) == false )
             return nullopt; // 까닭은 자기장이 남겼다
         match._random.setSeed( seed );
 
@@ -474,7 +477,7 @@ namespace sw
             return;
         uint32 playerCount = static_cast<uint32>( _listPlayer.size() );
         // 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16) 바이트 이상
-        io.count( 36, playerCount );
+        io.count( BattleRoyaleMatchInternal::kMinPlayerStateBytes, playerCount );
         if ( io.validate( playerCount == static_cast<uint32>( _matchState.getParticipantCount() ) ) == false )
             return;
         if ( io.isReading() )

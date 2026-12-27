@@ -38,7 +38,16 @@ namespace sw::editor
     {
         struct MeshModifiersPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kEnterRowButtonWidth = 115.0f; ///< 스택 줄 오른쪽 단추들의 폭(논리 px) — 하위 스택으로 들어가는 단추가 있으면 더 넓다
+            static constexpr float32         kRowButtonWidth      = 90.0f;
+            static constexpr float32         kRangeDragSpeedRatio = 0.001f;  ///< 끌기 속도는 매개변수 범위의 이 비이고
+            static constexpr float32         kMinDragSpeed        = 0.0001f; ///< 이보다 느려지지 않는다
+            static constexpr float32         kPointDragSpeed      = 0.005f;
+            static constexpr float32         kCurvePopupColumns   = 75.0f; ///< 글자 칸 · 줄 수
+            static constexpr float32         kCurvePopupLines     = 17.0f;
+            static constexpr float32         kAxisComboColumns    = 8.0f;
+            static constexpr float32         kWideColumnWeight    = 3.0f;                                    ///< 벡터 열은 수 열의 세 배 폭
+            static constexpr EditorPanelSize kInitialSize         = EditorPanelSize::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
             /** @brief 축 번호(0 · 1 · 2, 수정자 칸이 번호로 저장한다)를 `CoordinateAxis` 콤보로 고릅니다. 골랐으면 true 이고 @p inoutAxisIndex 가 바뀝니다. */
             static bool drawAxisCombo( EditorWidgetID id, uint32& inoutAxisIndex )
@@ -290,7 +299,7 @@ namespace sw::editor
         int32 upIndex     = constant::invalid_index::kInt32;
         int32 downIndex   = constant::invalid_index::kInt32;
         // 묶음(Deformable) 줄은 ">" 단추로 그 하위 스택에 들어간다 - 단추 칸만큼 이름 칸을 줄인다
-        const float32 buttonWidth = pOutEnterIndex != nullptr ? 115.0f : 90.0f;
+        const float32 buttonWidth = pOutEnterIndex != nullptr ? MeshModifiersPanelInternal::kEnterRowButtonWidth : MeshModifiersPanelInternal::kRowButtonWidth;
         for ( int32 index = 0; index < stack.getModifierCount(); ++index )
         {
             MeshModifier*        pModifier = stack.findModifier( index );
@@ -496,7 +505,7 @@ namespace sw::editor
         MeshModifierGizmo& gizmo  = modifier.getGizmo();
         float3             center = gizmo._center;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Center" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Center" ), center.data(), 0.01f ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Center" ), center.data(), EditorWidgets::kFineDragSpeed ) )
         {
             session.applyEdit( [&]
             { gizmo._center = center; } );
@@ -576,7 +585,7 @@ namespace sw::editor
                 float32                                      value  = modifier.getFloat( paramIndex );
                 const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._range._max - def._range._min ) * 0.001f, 0.0001f ), def._range._min, def._range._max,
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._range._max - def._range._min ) * MeshModifiersPanelInternal::kRangeDragSpeedRatio, MeshModifiersPanelInternal::kMinDragSpeed ), def._range._min, def._range._max,
                                                format.c_str() ) )
                 {
                     session.applyEdit( [&]
@@ -593,7 +602,7 @@ namespace sw::editor
                 int32                                        value  = modifier.getInt( paramIndex );
                 const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%d", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, 0.1f, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ), format.c_str() ) )
+                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, EditorWidgets::kDefaultDragSpeed, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ), format.c_str() ) )
                 {
                     session.applyEdit( [&]
                     {
@@ -638,7 +647,7 @@ namespace sw::editor
                 float3                                       value  = modifier.getVector3( paramIndex );
                 const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), value.data(), 0.01f, def._range._min, def._range._max, format.c_str() ) )
+                if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), value.data(), EditorWidgets::kFineDragSpeed, def._range._min, def._range._max, format.c_str() ) )
                 {
                     session.applyEdit( [&]
                     {
@@ -719,7 +728,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdMeshModifiers", "CurveEditHint" ) );
 
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 17.0f ), EditorSizeCond::Appearing );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( MeshModifiersPanelInternal::kCurvePopupColumns, MeshModifiersPanelInternal::kCurvePopupLines ), EditorSizeCond::Appearing );
         const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##CurveEditor", ImGuiWindowFlags_NoScrollbar );
         if ( popupScope.isOpen() == false )
             return;
@@ -814,13 +823,13 @@ namespace sw::editor
         {
             case MeshModifierListColumnType::Float:
             {
-                bChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._range._min, def._range._max, "%.3f" );
+                bChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Value" ), pValue, EditorWidgets::kFineDragSpeed, def._range._min, def._range._max, "%.3f" );
                 break;
             }
             case MeshModifierListColumnType::Int:
             {
                 int32 value = MathUtil::roundToInt<int32>( *pValue );
-                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##Value" ), &value, 0.1f, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ) ) )
+                if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##Value" ), &value, EditorWidgets::kDefaultDragSpeed, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ) ) )
                 {
                     *pValue  = static_cast<float32>( value );
                     bChanged = true;
@@ -840,7 +849,7 @@ namespace sw::editor
             }
             case MeshModifierListColumnType::Vector3:
             {
-                bChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, 0.01f, def._range._min, def._range._max, "%.3f" );
+                bChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, EditorWidgets::kFineDragSpeed, def._range._min, def._range._max, "%.3f" );
                 break;
             }
         }
@@ -878,7 +887,7 @@ namespace sw::editor
             {
                 const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
                 const bool  bWide       = bHasColumns && def._pColumn[column]._type == MeshModifierListColumnType::Vector3;
-                listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? 3.0f : 1.0f ) );
+                listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? MeshModifiersPanelInternal::kWideColumnWeight : 1.0f ) );
             }
             listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
@@ -1037,7 +1046,7 @@ namespace sw::editor
         {
             ImGui::SameLine();
             uint32 axis = session.getMirrorAxis();
-            EditorChrome::setNextItemWidthColumns( 8.0f );
+            EditorChrome::setNextItemWidthColumns( MeshModifiersPanelInternal::kAxisComboColumns );
             if ( MeshModifiersPanelInternal::drawAxisCombo( SW_WIDGET_ID( "##CoordinateAxis" ), axis ) )
                 session.setMirrorAxis( axis );
         }
@@ -1055,7 +1064,7 @@ namespace sw::editor
         }
         float3 position = lattice.getControlPoint( selected );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PointPosition" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##PointPosition" ), position.data(), 0.005f ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##PointPosition" ), position.data(), MeshModifiersPanelInternal::kPointDragSpeed ) )
         {
             session.setSelectedControlPoint( selected );
             session.applyEdit( [&]
@@ -1094,7 +1103,7 @@ namespace sw::editor
         }
         float32 time = session.getPreviewTime();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "PreviewTime" ) );
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, 0.01f, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds.toSecondsFloat32() ) )
+        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##PreviewTime" ), &time, EditorWidgets::kFineDragSpeed, 0.0f, MeshModifierEditorSubsystem::kMaxPreviewTimeSeconds.toSecondsFloat32() ) )
             session.setPreviewTime( time );
         // 재생하면 시간만 바뀌는 애니메이션 모디파이어(Waving · Ripple · Vertex Anim …)가 칸을 끌지 않아도 움직인다
         bool bPlaying = session.isPreviewPlaying();

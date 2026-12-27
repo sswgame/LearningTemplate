@@ -98,9 +98,22 @@ namespace sw::editor
         static constexpr float32         kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
         static constexpr float32         kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
         static constexpr EditorPx        kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
+        static constexpr float32         kLayoutColorAlpha       = 0.45f;
+        static constexpr float32         kSafeZoneColorAlpha     = 0.8f;
+        static constexpr float32         kResolutionComboColumns = 25.0f; ///< 글자 칸 수
+        static constexpr float32         kThemeComboColumns      = 20.0f;
+        static constexpr float32         kScaleSliderColumns     = 19.0f;
+        static constexpr float32         kAnimationComboColumns  = 16.0f;
+        static constexpr float32         kTimelineColumns        = 29.0f;
+        static constexpr float32         kMinTextScale           = 0.75f;
+        static constexpr float32         kMaxSafeZone            = 0.1f; ///< 화면 변 대비 안전 영역의 위 끝
+        static constexpr float32         kMaxFillWeight          = 1000.0f;
+        static constexpr float32         kMaxSlotSize            = 100000.0f; ///< 크기 칸의 위 끝(UI 단위)
+        static constexpr float32         kMinIndent              = 0.001f;    ///< 깊이 0 에서도 들여쓰기 폭이 0 이 아니게 한다(0 은 스타일 기본 폭을 뜻한다)
+
         /** @brief 레이아웃 사각형 · 안전 영역 선의 색입니다(테마 토큰 — 정보색 · 오류색을 반투명으로). */
-        static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( 0.45f ); }
-        static Color getSafeZoneColor() { return SW_THEME_COLOR( "Signal", "Error" ).withAlpha( 0.8f ); }
+        static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( kLayoutColorAlpha ); }
+        static Color getSafeZoneColor() { return SW_THEME_COLOR( "Signal", "Error" ).withAlpha( kSafeZoneColorAlpha ); }
 
         /** @brief 팔레트 위젯 타입 끌기가 진행 중이면 그 타입 이름을 @p outTypeName 에 담고 true 입니다(놓을 자리를 열지 않는다 — R11 의 거르기 입구). */
         static bool peekPaletteType( string& outTypeName )
@@ -354,8 +367,8 @@ namespace sw::editor
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "uipreview", SW_LOCKEY( "EdTip", "PreviewWriteBack" ) );
         }
         // 도구 줄이 패널보다 길면 오른쪽 콤보(언어)가 패널 밖에 놓여 누를 수 없다 — 들어가지 않으면 줄을 바꾼다.
-        EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 25.0f ) );
-        EditorChrome::setNextItemWidthColumns( 25.0f );
+        EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kResolutionComboColumns ) );
+        EditorChrome::setNextItemWidthColumns( kResolutionComboColumns );
         const UIResolutionPreset* pSelectedResolution = _model.findSelectedResolution();
         {
             const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
@@ -370,8 +383,8 @@ namespace sw::editor
                 }
             }
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 20.0f ) );
-        EditorChrome::setNextItemWidthColumns( 20.0f );
+        EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kThemeComboColumns ) );
+        EditorChrome::setNextItemWidthColumns( kThemeComboColumns );
         const hashed_string& chosenTheme = _model.getTheme();
         {
             const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
@@ -392,18 +405,18 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kLanguageComboColumns ) );
         drawLanguageCombo();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "UIScale" ) );
-        EditorChrome::setNextItemWidthColumns( 19.0f );
+        EditorChrome::setNextItemWidthColumns( kScaleSliderColumns );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##UIscale" ), &_model.editUIScale(), 0.5f, 2.0f, "%.2f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "UIScaleTip" ) );
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "TextScale" ) );
-        EditorChrome::setNextItemWidthColumns( 19.0f );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Textscale" ), &_model.editTextScale(), 0.75f, 2.0f, "%.2f" );
+        EditorChrome::setNextItemWidthColumns( kScaleSliderColumns );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Textscale" ), &_model.editTextScale(), kMinTextScale, 2.0f, "%.2f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "TextScaleTip" ) );
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "SafeZone" ) );
-        EditorChrome::setNextItemWidthColumns( 19.0f );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Safezone" ), &_model.editSafeZone(), 0.0f, 0.1f, "%.3f" );
+        EditorChrome::setNextItemWidthColumns( kScaleSliderColumns );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Safezone" ), &_model.editSafeZone(), 0.0f, kMaxSafeZone, "%.3f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "SafeZoneTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Rotate" ) ) );
         EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ) }, _model.getMutableRotated() );
@@ -462,7 +475,7 @@ namespace sw::editor
         }
         const hashed_string chosen = _model.syncAnimation( player );
         ImGui::SameLine();
-        EditorChrome::setNextItemWidthColumns( 16.0f );
+        EditorChrome::setNextItemWidthColumns( kAnimationComboColumns );
         {
             const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
             EditorAutomationTags::record( "uipreview.animation" );
@@ -508,7 +521,7 @@ namespace sw::editor
             ruler._time         = static_cast<float64>( time );
             ruler._pValueFormat = "%.2f";
             ruler._pMark        = "uipreview.animationtime";
-            EditorChrome::setNextItemWidthColumns( 29.0f );
+            EditorChrome::setNextItemWidthColumns( kTimelineColumns );
             ruler._width                      = EditorWidth::measured( ImGui::CalcItemWidth() );
             const EditorTimelineResult result = ruler.drawRuler( _animationTimeline );
             if ( result._bTimeChanged != SW_FALSE )
@@ -766,20 +779,20 @@ namespace sw::editor
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _slot._sizeRule != UISizeRule::Fill );
                 field( "fillweight", SW_LOCKEY( "EditorUIPreview", "SlotFillWeight" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-                { return EditorWidgets::dragFloat( id, &s._fillWeight, 0.01f, 0.0f, 1000.0f ); } );
+                { return EditorWidgets::dragFloat( id, &s._fillWeight, EditorWidgets::kFineDragSpeed, 0.0f, kMaxFillWeight ); } );
             }
         }
 
         void drawGrid()
         {
             field( "row", SW_LOCKEY( "EditorUIPreview", "SlotRow" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._row, 0.1f ); } );
+            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._row, EditorWidgets::kDefaultDragSpeed ); } );
             field( "column", SW_LOCKEY( "EditorUIPreview", "SlotColumn" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._column, 0.1f ); } );
+            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._column, EditorWidgets::kDefaultDragSpeed ); } );
             field( "rowspan", SW_LOCKEY( "EditorUIPreview", "SlotRowSpan" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._rowSpan, 0.1f, &kOneSpan ); } );
+            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._rowSpan, EditorWidgets::kDefaultDragSpeed, &kOneSpan ); } );
             field( "columnspan", SW_LOCKEY( "EditorUIPreview", "SlotColumnSpan" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._columnSpan, 0.1f, &kOneSpan ); } );
+            { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._columnSpan, EditorWidgets::kDefaultDragSpeed, &kOneSpan ); } );
         }
 
         /** @brief 앵커 프리셋(UMG 의 앵커 드롭다운)입니다. 앵커만 바꾸고 위젯은 제자리에 둡니다. 지금 앵커와 맞는 프리셋이 없으면 모르는 값으로 보입니다. */
@@ -813,21 +826,21 @@ namespace sw::editor
             field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::comboEnum( id, s._growVertical ); } );
             field( "zorder", SW_LOCKEY( "EditorUIPreview", "SlotZOrder" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragScalar( id, ImGuiDataType_S16, &s._zOrder, 0.1f ); } );
+            { return EditorWidgets::dragScalar( id, ImGuiDataType_S16, &s._zOrder, EditorWidgets::kDefaultDragSpeed ); } );
         }
 
         /** @brief 크기 덮어쓰기 · 최소 · 최대입니다. 모든 패널이 읽습니다(UMG 의 SizeBox 를 슬롯 필드로 옮긴 것). */
         void drawSizeOverrides()
         {
             field( "width", SW_LOCKEY( "EditorUIPreview", "SlotWidthOverride" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat( id, &s._widthOverride, kDragSpeed, 0.0f, 100000.0f ); } );
+            { return EditorWidgets::dragFloat( id, &s._widthOverride, kDragSpeed, 0.0f, kMaxSlotSize ); } );
             field( "height", SW_LOCKEY( "EditorUIPreview", "SlotHeightOverride" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat( id, &s._heightOverride, kDragSpeed, 0.0f, 100000.0f ); } );
+            { return EditorWidgets::dragFloat( id, &s._heightOverride, kDragSpeed, 0.0f, kMaxSlotSize ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotOverrideTip" ) );
             field( "minsize", SW_LOCKEY( "EditorUIPreview", "SlotMinSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, s._minSize.data(), kDragSpeed, 0.0f, 100000.0f ); } );
+            { return EditorWidgets::dragFloat2( id, s._minSize.data(), kDragSpeed, 0.0f, kMaxSlotSize ); } );
             field( "maxsize", SW_LOCKEY( "EditorUIPreview", "SlotMaxSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, s._maxSize.data(), kDragSpeed, 0.0f, 100000.0f ); } );
+            { return EditorWidgets::dragFloat2( id, s._maxSize.data(), kDragSpeed, 0.0f, kMaxSlotSize ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotMaxSizeTip" ) );
         }
     };
@@ -879,7 +892,7 @@ namespace sw::editor
                 const uint32              ordinal = _listTreeRow[static_cast<size_t>( position )];
                 const UIPreviewWidgetRow& row     = listRow[ordinal];
                 const ScopedEditorID      idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-                const ScopedEditorChrome  indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
+                const ScopedEditorChrome  indentScope = EditorChrome::beginIndent( EditorPx{ kIndentPerLevel * static_cast<float32>( row._depth ) + kMinIndent } );
                 if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                     _model.select( row._widget, ordinal );
                 if ( EditorAutomationTags::isEnabled() )

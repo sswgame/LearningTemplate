@@ -47,6 +47,7 @@ namespace sw::editor
          */
         struct AnimationGraphPanelInternal
         {
+            static constexpr float32  kConditionDragSpeed       = 0.05f;
             static constexpr float32  kConditionedLinkThickness = 2.5f;
             static constexpr float32  kLinkThickness            = 1.5f;
             static constexpr float32  kNewNodeOrigin            = 40.0f; ///< 새 노드를 계단처럼 벌려 놓는다
@@ -134,9 +135,10 @@ namespace sw::editor
         drawAnimationToolbar();
 
         // 캔버스 오른쪽에 상태 · 전이 편집(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 전이 인스펙터).
-        const float32             availWidth        = ImGui::GetContentRegionAvail().x;
-        constexpr float32         kSidePanelColumns = 43.0f; ///< 글자 칸 수
-        const float32             sideWidth         = MathUtil::min( EditorChrome::measureColumns( kSidePanelColumns ), availWidth * 0.4f );
+        const float32             availWidth         = ImGui::GetContentRegionAvail().x;
+        constexpr float32         kSidePanelColumns  = 43.0f; ///< 글자 칸 수
+        constexpr float32         kSidePanelMaxRatio = 0.4f;  ///< 옆 패널이 차지할 수 있는 폭의 비
+        const float32             sideWidth          = MathUtil::min( EditorChrome::measureColumns( kSidePanelColumns ), availWidth * kSidePanelMaxRatio );
         editor::EditorSectionDesc canvasDesc{};
         canvasDesc._pID       = "AnimationGraphCanvasRegion";
         canvasDesc._childSize = EditorSize{ EditorWidth::measured( availWidth - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
@@ -950,7 +952,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Value" ) );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
-        EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, 0.05f );
+        EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, AnimationGraphPanelInternal::kConditionDragSpeed );
         EditorAutomationTags::record( "animationGraph.condition.value" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionValueTip" ) );
         bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;

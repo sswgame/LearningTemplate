@@ -1255,7 +1255,7 @@ namespace sw
                 for ( uint32 segment = 1; segment <= RecastNavMeshInternal::kLinkArcSegmentCount; ++segment )
                 {
                     const float32 ratio = static_cast<float32>( segment ) / static_cast<float32>( RecastNavMeshInternal::kLinkArcSegmentCount );
-                    const float3  to    = start + ( end - start ) * ratio + float3{ 0.0f, height * 4.0f * ratio * ( 1.0f - ratio ), 0.0f };
+                    const float3  to    = start + ( end - start ) * ratio + float3{ 0.0f, height * MathUtil::kUnitArcScale * ratio * ( 1.0f - ratio ), 0.0f };
                     renderer.drawLine( from, to, bOpen ? color : kBlockedColor );
                     from = to;
                 }

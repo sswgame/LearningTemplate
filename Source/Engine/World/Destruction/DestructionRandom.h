@@ -35,7 +35,8 @@ namespace sw
         /** @brief 두 값을 섞은 시드를 반환합니다. 오브젝트 시드와 사건 번호로 그 사건의 흩기 시드를 만듭니다. */
         static uint64 combineSeed( uint64 seed, uint64 value )
         {
-            DestructionRandom random{ seed ^ ( value * 0xD6E8FEB86659FD93ull ) };
+            constexpr uint64  kValueMultiplier = 0xD6E8FEB86659FD93ull; // 값을 낱말 전체에 퍼뜨리는 홀수 곱수 — 바꾸면 같은 시드의 흩기가 달라진다
+            DestructionRandom random{ seed ^ ( value * kValueMultiplier ) };
             return random.nextUint64();
         }
     };

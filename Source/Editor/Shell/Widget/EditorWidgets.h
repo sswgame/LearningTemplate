@@ -453,6 +453,7 @@ namespace sw::editor
     public:
         static constexpr float32 kVectorLabelColumns = 14.0f; ///< 벡터 칸 앞 라벨의 글자 칸 수
         static constexpr float32 kDefaultDragSpeed   = 0.1f;
+        static constexpr float32 kFineDragSpeed      = 0.01f; ///< 0 ~ 1 비율 · 초 · 미터처럼 소수 둘째 자리까지 고르는 칸의 끌기 속도
 
         /**
          * @brief 지금 활성인 위젯(끌기 · 글 입력)이 있으면 `Continuous`, 없으면 `Commit` 입니다. 편집 알림 · 구간 닫기가 이 값으로 되돌리기 단계를 묶는다.

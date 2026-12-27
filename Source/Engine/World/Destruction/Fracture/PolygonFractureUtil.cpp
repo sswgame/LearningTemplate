@@ -23,8 +23,10 @@ namespace sw
     {
         struct PolygonFractureUtilInternal
         {
-            static constexpr float32 kMinPieceArea = 1.0e-10f;
-            static constexpr float32 kMinTwiceArea = 1.0e-12f;
+            static constexpr float32 kHalfDistanceSquareScale = 0.25f; ///< (d / 2)² = d² / 4 — 두 자리의 가운데까지 거리의 제곱
+            static constexpr float32 kCentroidMomentDivisor   = 3.0f;  ///< 다각형 무게중심 = Σ(p + q)·cross / (3 · 2A)
+            static constexpr float32 kMinPieceArea            = 1.0e-10f;
+            static constexpr float32 kMinTwiceArea            = 1.0e-12f;
 
             static constexpr int32 kOuterTag = -1;
 
@@ -185,7 +187,7 @@ namespace sw
                     {
                         radiusSquared = MathUtil::max( radiusSquared, float2::getDistanceSquared( corner._point, listSite[site] ) );
                     }
-                    if ( entry.first * 0.25f > radiusSquared )
+                    if ( entry.first * PolygonFractureUtilInternal::kHalfDistanceSquareScale > radiusSquared )
                         break;
                     const float2  delta  = listSite[entry.second] - listSite[site];
                     const float2  normal = delta / MathUtil::sqrt( entry.first );
@@ -315,7 +317,7 @@ namespace sw
             twiceArea += cross;
             moment += ( from + to ) * cross;
         }
-        outCentroid = MathUtil::abs( twiceArea ) > PolygonFractureUtilInternal::kMinTwiceArea ? moment / ( 3.0f * twiceArea ) : ( count > 0 ? listPolygon[0] : float2{} );
+        outCentroid = MathUtil::abs( twiceArea ) > PolygonFractureUtilInternal::kMinTwiceArea ? moment / ( PolygonFractureUtilInternal::kCentroidMomentDivisor * twiceArea ) : ( count > 0 ? listPolygon[0] : float2{} );
         return MathUtil::abs( twiceArea ) * 0.5f;
     }
 

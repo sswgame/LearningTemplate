@@ -34,13 +34,17 @@ namespace sw
         static constexpr float32 kSilenceDb = -96.0f;
         /** @brief 필터 컷오프의 위 끝(Hz)입니다. 이 이상이면 필터를 건너뜁니다. */
         static constexpr float32 kFilterOpenHz = 20000.0f;
+        /** @brief dB 눈금의 밑입니다(진폭 비 = 밑^(dB / `kAmplitudeDbScale`)). */
+        static constexpr float32 kDecibelBase = 10.0f;
+        /** @brief 진폭이 열 배가 될 때의 dB 입니다(진폭 비의 20·log10). */
+        static constexpr float32 kAmplitudeDbScale = 20.0f;
 
         /** @brief dB 를 선형 게인으로 바꿉니다. 바닥 이하는 0 입니다. */
         static SW_INLINE float32 dbToLinear( float32 decibel )
         {
             if ( decibel <= AudioMath::kSilenceDb )
                 return 0.0f;
-            return MathUtil::pow( 10.0f, decibel / 20.0f );
+            return MathUtil::pow( kDecibelBase, decibel / kAmplitudeDbScale );
         }
 
         /** @brief 선형 게인을 dB 로 바꿉니다. 0 이하는 바닥 값입니다. */

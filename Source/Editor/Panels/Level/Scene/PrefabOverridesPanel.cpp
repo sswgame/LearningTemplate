@@ -19,6 +19,13 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kComponentColumnWidth = 140.0f; ///< 논리 px
+        constexpr float32 kPropertyColumnWidth  = 120.0f;
+        constexpr float32 kActionColumnWidth    = 80.0f;
+    } // namespace
+
     /**
      * @brief 프리팹 인스턴스의 오버라이드를 살펴보고 되돌리거나 적용하며, 중첩 프리팹을 보여 주는 도구입니다.
      * @details 상태와 명령은 `PrefabOverridesViewModel`(Model/, ImGui 없음)이 들고, 이 패널은 그리기와 프리팹 창 열기만 한다.
@@ -157,13 +164,13 @@ namespace sw::editor
     {
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
                                                                               {
-                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ 140.0f }
+                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ kComponentColumnWidth }
                                                                                      ) ),
-                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ 120.0f }
+                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ kPropertyColumnWidth }
                                                                                      ) ),
                                                                                   { "Template Default", ImGuiTableColumnFlags_WidthStretch },
                                                                                   { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 80.0f }
+                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ kActionColumnWidth }
                                                                                      ) )
         },
                                                                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )

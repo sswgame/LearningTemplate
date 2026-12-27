@@ -18,10 +18,12 @@ namespace sw::editor
     class StretchModifier final : public MeshModifier
     {
     public:
+        static constexpr MeshModifierParamRange kStretchAmountRange{ -0.95f, 10.0f }; ///< 길이 변화 — -1 은 길이 0 이라 그 앞에서 멈춘다
+
         StretchModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, { -0.95f, 10.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kStretchAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Stretch", "Length change along the main axis (0 = none)" ) )
         },
             _volumeParam{ addParam( MeshModifierParamDef{ "Volume Preservation", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Stretch", "How much the cross section shrinks to keep volume" ) ) }

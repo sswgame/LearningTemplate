@@ -34,6 +34,7 @@ namespace sw::editor
     {
         struct InspectorPanelInternal
         {
+            static constexpr float32 kScrollTargetRatio = 0.25f; ///< 찾아간 컴포넌트를 보이는 영역의 위에서 1/4 자리에 둔다
 
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
@@ -486,7 +487,7 @@ namespace sw::editor
                                                                                            bSingleObject ? &bRemove : nullptr, card._bAccent == SW_TRUE ) )
             {
                 if ( bScrollTo )
-                    ImGui::SetScrollHereY( 0.25f );
+                    ImGui::SetScrollHereY( InspectorPanelInternal::kScrollTargetRatio );
                 if ( bSingleObject )
                     drawComponentContextMenu( card._componentID );
 

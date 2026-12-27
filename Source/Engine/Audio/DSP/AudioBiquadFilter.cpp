@@ -11,8 +11,9 @@ namespace sw
 {
     namespace
     {
-        constexpr float64 kMaxFrequencyRatio = 0.999; ///< 나이퀴스트 바로 아래에서 멈춘다
-        constexpr float64 kMinQ              = 0.01;
+        constexpr float64 kShelfGainDbDivisor = 40.0;  ///< RBJ 식의 A = 10^(dB / 40) — 진폭의 제곱근이라 `AudioMath::kAmplitudeDbScale` 의 두 배다
+        constexpr float64 kMaxFrequencyRatio  = 0.999; ///< 나이퀴스트 바로 아래에서 멈춘다
+        constexpr float64 kMinQ               = 0.01;
 
         /** @brief cookbook 식이 쓰는 중간 값입니다. */
         struct BiquadTerm
@@ -108,7 +109,7 @@ namespace sw
         const float64 sinOmega  = MathUtil::sin( omega );
         const float64 cosOmega  = MathUtil::cos( omega );
         const float64 alpha     = sinOmega / ( 2.0 * safeQ );
-        const float64 amplitude = MathUtil::pow( 10.0, static_cast<float64>( gainDb ) / 40.0 );
+        const float64 amplitude = MathUtil::pow( static_cast<float64>( AudioMath::kDecibelBase ), static_cast<float64>( gainDb ) / kShelfGainDbDivisor );
 
         const BiquadRaw raw = kArrBiquadFormula[type]( BiquadTerm{ cosOmega, alpha, amplitude } );
 

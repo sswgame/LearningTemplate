@@ -14,6 +14,7 @@ namespace sw
     {
         struct RESPParserInternal
         {
+            static constexpr int64   kNullLength         = -1; ///< RESP 가 널 벌크 · 널 배열을 적는 길이
             static constexpr int64   kMaxExactScore      = 1ll << 53;
             static constexpr float64 kMaxExactScoreFloat = static_cast<float64>( kMaxExactScore ); // 2^53 은 배정밀도로 정확하다
             static constexpr size_t  kMinValueBytes      = 3;                                      ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
@@ -244,9 +245,9 @@ namespace sw
             case '$':
             {
                 int64 size = 0;
-                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, size ) == false || size < -1 )
+                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, size ) == false || size < RESPParserInternal::kNullLength )
                     return fail( "RESP bulk length is malformed" );
-                if ( size == -1 )
+                if ( size == RESPParserInternal::kNullLength )
                 {
                     outItem._type = RESPValueType::Null;
                     _readOffset   = afterLine;
@@ -267,9 +268,9 @@ namespace sw
             case '*':
             {
                 int64 count = 0;
-                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, count ) == false || count < -1 )
+                if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, count ) == false || count < RESPParserInternal::kNullLength )
                     return fail( "RESP array length is malformed" );
-                if ( count == -1 )
+                if ( count == RESPParserInternal::kNullLength )
                 {
                     outItem._type = RESPValueType::Null;
                     _readOffset   = afterLine;

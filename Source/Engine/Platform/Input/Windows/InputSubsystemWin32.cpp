@@ -27,6 +27,7 @@ namespace sw
 {
     namespace
     {
+        constexpr UINT   kRawInputFailed          = static_cast<UINT>( -1 ); ///< `GetRawInputData` 의 실패 반환값
         constexpr uint32 kFirstPrintableCodepoint = 32;
         constexpr int32  kKeyDownStateBit         = 0x8000; ///< `GetKeyState` 의 눌림 비트
 
@@ -94,18 +95,18 @@ namespace sw
         string decodeCharMessage( uint32 codeUnit, uint16& pendingHighSurrogate )
         {
             const uint32 highSurrogate    = pendingHighSurrogate;
-            const bool   bIsHighSurrogate = 0xD800 <= codeUnit && codeUnit <= 0xDBFF;
-            const bool   bIsLowSurrogate  = 0xDC00 <= codeUnit && codeUnit <= 0xDFFF;
+            const bool   bIsHighSurrogate = CharUtil::isHighSurrogate( codeUnit );
+            const bool   bIsLowSurrogate  = CharUtil::isLowSurrogate( codeUnit );
             pendingHighSurrogate          = bIsHighSurrogate ? static_cast<uint16>( codeUnit ) : uint16{ 0 };
 
             string text;
             uint32 codepoint = codeUnit;
             if ( highSurrogate != 0 && bIsLowSurrogate )
-                codepoint = 0x10000 + ( ( highSurrogate - 0xD800 ) << 10 ) + ( codeUnit - 0xDC00 );
+                codepoint = CharUtil::combineSurrogatePair( highSurrogate, codeUnit );
             else if ( highSurrogate != 0 )
-                StringUtil::appendUTF8( text, 0xFFFD ); // 짝을 잃은 앞 반쪽
+                StringUtil::appendUTF8( text, CharUtil::kReplacementCodepoint ); // 짝을 잃은 앞 반쪽
             else if ( bIsLowSurrogate )
-                codepoint = 0xFFFD;
+                codepoint = CharUtil::kReplacementCodepoint;
 
             const bool bIsText = bIsHighSurrogate == false && ( codepoint >= kFirstPrintableCodepoint || codepoint == '\t' || codepoint == '\n' || codepoint == '\r' );
             if ( bIsText )
@@ -226,7 +227,7 @@ namespace sw
                 HRAWINPUT hRawInput = reinterpret_cast<HRAWINPUT>( event._lParam );
                 RAWINPUT  rawInput{};
                 UINT      size = sizeof( RAWINPUT );
-                if ( GetRawInputData( hRawInput, RID_INPUT, &rawInput, &size, sizeof( RAWINPUTHEADER ) ) != static_cast<UINT>( -1 ) )
+                if ( GetRawInputData( hRawInput, RID_INPUT, &rawInput, &size, sizeof( RAWINPUTHEADER ) ) != kRawInputFailed )
                 {
                     // 등록은 잠금이 맡는다(`setRawMouseInput`). 버튼 · 휠만 담은 보고(이동 0)는 레거시 메시지가 이미 낸다.
                     if ( rawInput.header.dwType == RIM_TYPEMOUSE )
@@ -348,7 +349,7 @@ namespace sw
             }
             case WM_CHAR:
             {
-                if ( event._wParam == 0 || event._wParam >= 0x10000 )
+                if ( event._wParam == 0 || event._wParam >= CharUtil::kSurrogatePairFirst )
                     break;
                 const string text = decodeCharMessage( static_cast<uint32>( event._wParam ), _pendingHighSurrogate );
                 if ( text.empty() == false )

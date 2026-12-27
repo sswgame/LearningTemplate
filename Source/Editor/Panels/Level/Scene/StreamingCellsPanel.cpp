@@ -29,6 +29,12 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kObjectCountColumnWeight = 0.6f;
+        constexpr float32 kDistanceColumnWeight    = 0.8f;
+    } // namespace
+
     /** @brief 월드 셀 미리보기 도구 창입니다. */
     class StreamingCellsPanel : public EditorPanel
     {
@@ -161,7 +167,7 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorTableColumn::stretch( "Cell (x, z)", 1.0f ), EditorTableColumn::stretch( "Entities", 0.6f ), EditorTableColumn::stretch( "From game camera", 0.8f ) },
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorTableColumn::stretch( "Cell (x, z)", 1.0f ), EditorTableColumn::stretch( "Entities", kObjectCountColumnWeight ), EditorTableColumn::stretch( "From game camera", kDistanceColumnWeight ) },
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;

@@ -190,6 +190,24 @@ namespace sw
             return cut;
         }
 
+        // 유니코드 경계 값입니다(표준 값). UTF-16 은 기본 다국어 평면 밖의 글자를 앞 반쪽 · 뒤 반쪽 서로게이트 쌍으로 적는다.
+        static constexpr uint32 kHighSurrogateFirst   = 0xD800;  ///< 앞 반쪽 U+D800 ~ U+DBFF 의 시작(서로게이트 구간의 시작)
+        static constexpr uint32 kLowSurrogateFirst    = 0xDC00;  ///< 뒤 반쪽 U+DC00 ~ U+DFFF 의 시작
+        static constexpr uint32 kSurrogateLast        = 0xDFFF;  ///< 서로게이트 구간의 끝
+        static constexpr uint32 kSurrogatePayloadBits = 10;      ///< 반쪽 하나가 싣는 비트 수
+        static constexpr uint32 kSurrogatePairFirst   = 0x10000; ///< 기본 다국어 평면 밖의 첫 코드 포인트
+        static constexpr uint32 kReplacementCodepoint = 0xFFFD;  ///< 풀지 못한 글자 자리에 넣는 대체 문자 U+FFFD
+
+        /** @brief UTF-16 단위가 쌍의 앞 반쪽인지입니다. */
+        [[nodiscard]] static constexpr bool isHighSurrogate( const uint32 unit ) noexcept { return kHighSurrogateFirst <= unit && unit < kLowSurrogateFirst; }
+        /** @brief UTF-16 단위가 쌍의 뒤 반쪽인지입니다. */
+        [[nodiscard]] static constexpr bool isLowSurrogate( const uint32 unit ) noexcept { return kLowSurrogateFirst <= unit && unit <= kSurrogateLast; }
+        /** @brief 서로게이트 쌍(@p high · @p low)이 적는 코드 포인트입니다. 두 인자가 앞 · 뒤 반쪽인지는 부르는 쪽이 먼저 본다. */
+        [[nodiscard]] static constexpr uint32 combineSurrogatePair( const uint32 high, const uint32 low ) noexcept
+        {
+            return kSurrogatePairFirst + ( ( high - kHighSurrogateFirst ) << kSurrogatePayloadBits ) + ( low - kLowSurrogateFirst );
+        }
+
         /** @brief ASCII 대문자를 소문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
         template <typename CharT>
         [[nodiscard]] static constexpr CharT toLower( const CharT ch ) noexcept

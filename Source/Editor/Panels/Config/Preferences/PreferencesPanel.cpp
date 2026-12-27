@@ -21,6 +21,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kSectionListColumns = 24.0f; ///< 글자 칸 수
+    } // namespace
+
     PreferencesPanel::PreferencesPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
         , _grid{}
@@ -39,7 +44,7 @@ namespace sw::editor
         _grid.drawSearchBar( "preferences.search" );
 
         // 왼쪽: 검색어에 맞는 섹션 목록. 고른 섹션이 걸러지면 모델이 첫 섹션으로 옮긴다.
-        const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 24.0f, 0.0f ) ).x;
+        const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kSectionListColumns, 0.0f ) ).x;
         {
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##PreferenceSections", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             // 섹션 경로(`<묶음>/<이름>`)의 앞 묶음은 머리글로 한 번만 쓰고 줄에는 끝 이름만 둔다 — 줄마다 "Editor/" 가 되풀이됐다(언리얼 Editor Preferences 의 묶음 목록).

@@ -717,7 +717,7 @@ namespace sw
             if ( GetOverlappedResult( hFile, &overlapped, &readBytes, TRUE ) == FALSE )
                 return GetLastError() == ERROR_HANDLE_EOF;
 #elif defined( SW_PLATFORM_POSIX )
-            ssize_t readBytes{ -1 };
+            ssize_t readBytes{};
             do
             {
                 readBytes = ::pread( static_cast<int32>( handle ), pCursor + outReadBytes, chunkBytes, static_cast<off_t>( position ) );

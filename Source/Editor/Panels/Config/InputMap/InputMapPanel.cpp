@@ -41,6 +41,25 @@ namespace sw::editor
         /** @brief 이 TU 전용 도우미 모음입니다. 유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다. */
         struct InputMapPanelInternal
         {
+            static constexpr float32  kListWidthRatio        = 0.42f;                            ///< 액션 목록이 패널 폭에서 차지하는 비
+            static constexpr float32  kListMinColumns        = 27.0f;                            ///< 글자 칸 · 줄 수
+            static constexpr Duration kMinTriggerTime        = Duration::fromMilliseconds( 10 ); ///< 길게 누름 · 탭 판정 시간 칸의 범위(초)
+            static constexpr Duration kMaxTriggerTime        = Duration::fromSeconds( 10 );
+            static constexpr float32  kValueTypeComboColumns = 16.0f;
+            static constexpr float32  kPriorityInputColumns  = 8.0f;
+            static constexpr float32  kKeyGridColumns        = 60.0f;
+            static constexpr float32  kKeyGridLines          = 11.0f;
+            static constexpr float32  kKeyButtonColumns      = 11.0f;
+            static constexpr float32  kKeyButtonLines        = 1.25f;
+            static constexpr float32  kCancelButtonColumns   = 16.0f;
+            static constexpr float32  kTriggerBarColumns     = 20.0f;
+            static constexpr float32  kTriggerBarLines       = 0.75f;
+            static constexpr float32  kMotorSliderColumns    = 16.0f;
+            static constexpr float32  kStickPlotLines        = 3.5f;
+            static constexpr float32  kPlotLines             = 3.0f;
+            static constexpr float32  kMouseDeltaPlotRange   = 100.0f; ///< 마우스 이동량 그래프의 세로 범위(±)
+            static constexpr float32  kInjectKeyComboColumns = 20.0f;
+            static constexpr float32  kMinOverlayOpacity     = 0.1f;
             static constexpr Duration kTestComboWindow       = Duration::fromSeconds( 0.8 );
             static constexpr Duration kTestVibrationDuration = Duration::fromSeconds( 0.3 );
 
@@ -152,7 +171,7 @@ namespace sw::editor
         ImGui::Separator();
 
         const float32 availWidth = ImGui::GetContentRegionAvail().x;
-        const float32 listWidth  = MathUtil::max( availWidth * 0.42f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ).x );
+        const float32 listWidth  = MathUtil::max( availWidth * InputMapPanelInternal::kListWidthRatio, EditorChrome::measureTextExtent( EditorTextExtent::ofText( InputMapPanelInternal::kListMinColumns, 0.0f ) ).x );
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "InputMapLeft", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawActionList();
@@ -379,7 +398,7 @@ namespace sw::editor
                 ImGui::SameLine();
             bLineStart = false;
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
-            if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, 0.01f, 0.01f, 10.0f, "%.2f s" ) )
+            if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, EditorWidgets::kFineDragSpeed, InputMapPanelInternal::kMinTriggerTime.toSecondsFloat32(), InputMapPanelInternal::kMaxTriggerTime.toSecondsFloat32(), "%.2f s" ) )
                 (void)_document.setBindingTriggerTime( action, bindIndex, Duration::fromSeconds( editTime ) );
         }
         // MultiTap 만 누름 횟수를 고른다(2 이상).
@@ -390,7 +409,7 @@ namespace sw::editor
                 ImGui::SameLine();
             bLineStart = false;
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
-            if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##taps" ), &editTaps, 0.1f, 2, 9, "%d taps" ) )
+            if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##taps" ), &editTaps, EditorWidgets::kDefaultDragSpeed, 2, 9, "%d taps" ) )
                 (void)_document.setBindingTapCount( action, bindIndex, static_cast<uint8>( MathUtil::clamp( editTaps, 2, 9 ) ) );
         }
         bool bNegate = binding._bNegate;
@@ -517,7 +536,7 @@ namespace sw::editor
 
             ImGui::SameLine();
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Type" ) );
-            EditorChrome::setNextItemWidthColumns( 16.0f );
+            EditorChrome::setNextItemWidthColumns( InputMapPanelInternal::kValueTypeComboColumns );
             (void)EditorWidgets::comboEnum( SW_WIDGET_ID( "##Type" ), _newActionValueType );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionTypeTip" ) );
 
@@ -532,7 +551,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewLayerNameTip" ) );
             ImGui::SameLine();
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Priority" ) );
-            EditorChrome::setNextItemWidthColumns( 8.0f );
+            EditorChrome::setNextItemWidthColumns( InputMapPanelInternal::kPriorityInputColumns );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##LayerPriority" ), &_newLayerPriority );
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.canCreateLayer( _newLayerName ) == false );
@@ -569,14 +588,14 @@ namespace sw::editor
 
             // 키를 누를 수 없는 키(Esc · 창이 먼저 받는 키)는 버튼 목록으로 고른다
             {
-                const ScopedEditorChild childScope = EditorWidgets::beginChild( "KeyGrid", EditorSize{ EditorWidth::columns( 60.0f ), EditorHeight::lines( 11.0f ) }, ImGuiChildFlags_Borders );
+                const ScopedEditorChild childScope = EditorWidgets::beginChild( "KeyGrid", EditorSize{ EditorWidth::columns( InputMapPanelInternal::kKeyGridColumns ), EditorHeight::lines( InputMapPanelInternal::kKeyGridLines ) }, ImGuiChildFlags_Borders );
                 for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
                 {
                     const Key   key      = static_cast<Key>( keyIndex );
                     const utf8* pKeyName = getEnumName( key );
                     if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
                     {
-                        const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) );
+                        const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( InputMapPanelInternal::kKeyButtonColumns, InputMapPanelInternal::kKeyButtonLines ) );
                         if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pKeyName, EditorSize::measured( keySize ) ) ) )
 
                         {
@@ -590,7 +609,7 @@ namespace sw::editor
                 }
             }
 
-            const ImVec2 cancelSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 16.0f, 0.0f ) );
+            const ImVec2 cancelSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( InputMapPanelInternal::kCancelButtonColumns, 0.0f ) );
             if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_LOCKEY( "EdVerb", "Cancel" ), EditorSize::measured( cancelSize ) ) ) )
             {
                 _document.cancelKeyCapture();
@@ -694,20 +713,20 @@ namespace sw::editor
                 {
                     const ScopedEditorChrome groupScope = EditorChrome::beginGroup();
                     ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "LeftTrigger", TextArgumentList().addDecimal( "leftTrigger", static_cast<float64>( state._leftTrigger ), 2 ) ).c_str() );
-                    EditorWidgets::progressBar( state._leftTrigger, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) ) );
+                    EditorWidgets::progressBar( state._leftTrigger, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( InputMapPanelInternal::kTriggerBarColumns, InputMapPanelInternal::kTriggerBarLines ) ) ) );
                     ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RightTrigger", TextArgumentList().addDecimal( "rightTrigger", static_cast<float64>( state._rightTrigger ), 2 ) ).c_str() );
-                    EditorWidgets::progressBar( state._rightTrigger, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) ) );
+                    EditorWidgets::progressBar( state._rightTrigger, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( InputMapPanelInternal::kTriggerBarColumns, InputMapPanelInternal::kTriggerBarLines ) ) ) );
                 }
 
                 ImGui::Separator();
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "HapticVibrationTest" ) );
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "LeftMotor" ) );
-                EditorChrome::setNextItemWidthColumns( 16.0f );
+                EditorChrome::setNextItemWidthColumns( InputMapPanelInternal::kMotorSliderColumns );
                 EditorWidgets::sliderFloat( SW_WIDGET_ID( "##LeftMotor" ), &_testVibrationLeft, 0.0f, 1.0f );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "LeftMotorTip" ) );
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "RightMotor" ) );
-                EditorChrome::setNextItemWidthColumns( 16.0f );
+                EditorChrome::setNextItemWidthColumns( InputMapPanelInternal::kMotorSliderColumns );
                 EditorWidgets::sliderFloat( SW_WIDGET_ID( "##RightMotor" ), &_testVibrationRight, 0.0f, 1.0f );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RightMotorTip" ) );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "TestPulse03s" ), SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) ) ) )
@@ -769,18 +788,18 @@ namespace sw::editor
             EditorWidgets::plotLines( pLabel, arrValue, static_cast<int32>( count ), 0, pOverlay, minValue, maxValue, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, heightLines ) ) ) );
         };
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GamepadLeftStickXY" ) );
-        plotChannel( "Stick X", &InputMapPlotSample::_leftStickX, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, 3.5f );
-        plotChannel( "Stick Y", &InputMapPlotSample::_leftStickY, "Y [-1.0 ~ +1.0]", -1.0f, 1.0f, 3.5f );
+        plotChannel( "Stick X", &InputMapPlotSample::_leftStickX, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, InputMapPanelInternal::kStickPlotLines );
+        plotChannel( "Stick Y", &InputMapPlotSample::_leftStickY, "Y [-1.0 ~ +1.0]", -1.0f, 1.0f, InputMapPanelInternal::kStickPlotLines );
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AnalogTriggersLTRT" ) );
-        plotChannel( "LT", &InputMapPlotSample::_triggerL, "Left [0.0 ~ 1.0]", 0.0f, 1.0f, 3.0f );
-        plotChannel( "RT", &InputMapPlotSample::_triggerR, "Right [0.0 ~ 1.0]", 0.0f, 1.0f, 3.0f );
+        plotChannel( "LT", &InputMapPlotSample::_triggerL, "Left [0.0 ~ 1.0]", 0.0f, 1.0f, InputMapPanelInternal::kPlotLines );
+        plotChannel( "RT", &InputMapPlotSample::_triggerR, "Right [0.0 ~ 1.0]", 0.0f, 1.0f, InputMapPanelInternal::kPlotLines );
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MouseDeltaSpeedDXDY" ) );
-        plotChannel( "dX", &InputMapPlotSample::_mouseDeltaX, "Delta X", -100.0f, 100.0f, 3.0f );
-        plotChannel( "dY", &InputMapPlotSample::_mouseDeltaY, "Delta Y", -100.0f, 100.0f, 3.0f );
+        plotChannel( "dX", &InputMapPlotSample::_mouseDeltaX, "Delta X", -InputMapPanelInternal::kMouseDeltaPlotRange, InputMapPanelInternal::kMouseDeltaPlotRange, InputMapPanelInternal::kPlotLines );
+        plotChannel( "dY", &InputMapPlotSample::_mouseDeltaY, "Delta Y", -InputMapPanelInternal::kMouseDeltaPlotRange, InputMapPanelInternal::kMouseDeltaPlotRange, InputMapPanelInternal::kPlotLines );
     }
 
     void InputMapPanel::drawInputSimulatorTab()
@@ -799,7 +818,7 @@ namespace sw::editor
         }
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
-        EditorChrome::setNextItemWidthColumns( 20.0f );
+        EditorChrome::setNextItemWidthColumns( InputMapPanelInternal::kInjectKeyComboColumns );
         EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_keyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
             InputMapViewModel::postKey( kArrKey[_keyToInject], true );
@@ -945,7 +964,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayAnchorTip" ) );
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDOpacity" ) );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDOpacity" ), &config._opacity, 0.1f, 1.0f );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDOpacity" ), &config._opacity, InputMapPanelInternal::kMinOverlayOpacity, 1.0f );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayOpacityTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDScale" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##HUDScale" ), &config._scale, 0.5f, 2.0f );

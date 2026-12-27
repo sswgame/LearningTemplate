@@ -18,7 +18,23 @@ namespace sw
          */
         struct MathUtilInternal
         {
-            static constexpr float64 kInvHalfPi = 0.63661977236758134308;
+            static constexpr float64 kInverseFactorial3    = 1.0 / 6.0; ///< 테일러 급수의 계수 1/n! (sin 은 홀수, cos 은 짝수 차)
+            static constexpr float64 kInverseFactorial4    = 1.0 / 24.0;
+            static constexpr float64 kInverseFactorial5    = 1.0 / 120.0;
+            static constexpr float64 kInverseFactorial6    = 1.0 / 720.0;
+            static constexpr float64 kInverseFactorial7    = 1.0 / 5040.0;
+            static constexpr float64 kInverseFactorial8    = 1.0 / 40320.0;
+            static constexpr float64 kInverseFactorial9    = 1.0 / 362880.0;
+            static constexpr float64 kInverseFactorial10   = 1.0 / 3628800.0;
+            static constexpr float64 kInverseFactorial11   = 1.0 / 39916800.0;
+            static constexpr float64 kInverseFactorial12   = 1.0 / 479001600.0;
+            static constexpr float64 kInverseFactorial13   = 1.0 / 6227020800.0;
+            static constexpr float64 kInverseFactorial14   = 1.0 / 87178291200.0;
+            static constexpr float64 kInverseFactorial15   = 1.0 / 1307674368000.0;
+            static constexpr float64 kInverseFactorial16   = 1.0 / 20922789888000.0;
+            static constexpr float64 kQuadrantCount        = 4.0; ///< 한 바퀴의 사분면 수
+            static constexpr float64 kInverseQuadrantCount = 1.0 / kQuadrantCount;
+            static constexpr float64 kInvHalfPi            = 0.63661977236758134308;
             // π/2 를 두 조각(fdlibm 의 Cody-Waite 상수 pio2_1 · pio2_1t, 비트가 뜻이라 16진 실수로 적는다)으로 뺀다 — 앞 조각은 33 비트라 몫(2^20 미만)과의 곱이 정확하다.
             static constexpr float64 kHalfPiHigh = 0x1.921FB544p+0;
             static constexpr float64 kHalfPiLow  = 0x1.0B4611A626331p-34;
@@ -30,13 +46,13 @@ namespace sw
             static float64 sinKernel( float64 rest )
             {
                 const float64 rest2 = rest * rest;
-                float64       poly  = -1.0 / 1307674368000.0;
-                poly                = poly * rest2 + 1.0 / 6227020800.0;
-                poly                = poly * rest2 - 1.0 / 39916800.0;
-                poly                = poly * rest2 + 1.0 / 362880.0;
-                poly                = poly * rest2 - 1.0 / 5040.0;
-                poly                = poly * rest2 + 1.0 / 120.0;
-                poly                = poly * rest2 - 1.0 / 6.0;
+                float64       poly  = -kInverseFactorial15;
+                poly                = poly * rest2 + kInverseFactorial13;
+                poly                = poly * rest2 - kInverseFactorial11;
+                poly                = poly * rest2 + kInverseFactorial9;
+                poly                = poly * rest2 - kInverseFactorial7;
+                poly                = poly * rest2 + kInverseFactorial5;
+                poly                = poly * rest2 - kInverseFactorial3;
                 return rest + rest * rest2 * poly;
             }
 
@@ -44,13 +60,13 @@ namespace sw
             static float64 cosKernel( float64 rest )
             {
                 const float64 rest2 = rest * rest;
-                float64       poly  = 1.0 / 20922789888000.0;
-                poly                = poly * rest2 - 1.0 / 87178291200.0;
-                poly                = poly * rest2 + 1.0 / 479001600.0;
-                poly                = poly * rest2 - 1.0 / 3628800.0;
-                poly                = poly * rest2 + 1.0 / 40320.0;
-                poly                = poly * rest2 - 1.0 / 720.0;
-                poly                = poly * rest2 + 1.0 / 24.0;
+                float64       poly  = kInverseFactorial16;
+                poly                = poly * rest2 - kInverseFactorial14;
+                poly                = poly * rest2 + kInverseFactorial12;
+                poly                = poly * rest2 - kInverseFactorial10;
+                poly                = poly * rest2 + kInverseFactorial8;
+                poly                = poly * rest2 - kInverseFactorial6;
+                poly                = poly * rest2 + kInverseFactorial4;
                 poly                = poly * rest2 - 1.0 / 2.0;
                 return 1.0 + rest2 * poly;
             }
@@ -129,7 +145,7 @@ namespace sw
                 }
                 const float64 quotient = std::floor( x * kInvHalfPi + 0.5 );
                 outRest                = ( x - quotient * kHalfPiHigh ) - quotient * kHalfPiLow;
-                return static_cast<int32>( quotient - 4.0 * std::floor( quotient * 0.25 ) );
+                return static_cast<int32>( quotient - kQuadrantCount * std::floor( quotient * kInverseQuadrantCount ) );
             }
 
             /** @brief |z| <= 0.5 의 asin(테일러 급수, 항 비율로 이어 곱한다). */
@@ -141,7 +157,8 @@ namespace sw
                 for ( int32 index = 0; index < kAsinTermCount; ++index )
                 {
                     const float64 k    = static_cast<float64>( index );
-                    term               = term * z2 * ( ( 2.0 * k + 1.0 ) * ( 2.0 * k + 1.0 ) ) / ( ( 2.0 * k + 2.0 ) * ( 2.0 * k + 3.0 ) );
+                    const float64 odd  = 2.0 * k + 1.0; // 항 비율 (2k + 1)² / ((2k + 2)(2k + 3))
+                    term               = term * z2 * ( odd * odd ) / ( ( odd + 1.0 ) * ( odd + 2.0 ) );
                     const float64 next = sum + term;
                     if ( next == sum ) // 항은 부호가 같고 줄기만 해, 합을 못 바꾼 뒤의 항도 못 바꾼다
                         break;
