@@ -26,6 +26,7 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -648,9 +649,13 @@ namespace sw
     {
         if ( _pendingTicket.has_value() == false )
             return;
+        const bool bMatch = _matchState == HubMatchState::MatchTicket;
+        // 허브 세션은 지금 씬에 걸린다. 씬을 옮기는 중(잃은 서버의 월드에서 세션 전 자리로 돌아가는 길)이면 그 씬이 선 뒤에 연다 —
+        // 먼저 열면 돌아갈 자리의 복원이 열린 세션 때문에 거절돼 혼자 하던 진행을 잃는다(`SaveGameSubsystem.LoadInNetSession`).
+        if ( bMatch == false && game::getSubsystem<GameSceneSubsystem>().isTraveling() )
+            return;
         const NetGameTicket ticket = std::move( *_pendingTicket );
         _pendingTicket             = nullopt;
-        const bool bMatch          = _matchState == HubMatchState::MatchTicket;
         NetAddress address         = _hubAddress;
         if ( bMatch && NetAddress::parse( _assignment._address, _assignment._port, address ) == false )
         {
