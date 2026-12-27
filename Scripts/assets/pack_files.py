@@ -54,7 +54,7 @@ def list_pack_name_of_game(project_root: Path, game: str, *, include_automation:
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
     pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
-    return [*LIST_SHARED_PACK_NAME, *(_make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, pack_root)
+    return [*LIST_SHARED_PACK_NAME, *(_make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, game, pack_root)
                                       if pack not in LIST_SHARED_PACK and (include_automation or not manifest.automation_only))]
 
 
@@ -73,10 +73,10 @@ class PackManifest:
     has_dlc_app_id: bool                    # 머리에 `dlcAppID` 를 적었는가 — 본편 패키지가 담는 팩은 적지 못한다
 
 
-def make_manifest_path(project_root: Path, pack_root: str) -> Path:
-    """팩 @p pack_root 의 매니페스트 파일(`<팩 루트>/<팩 이름>.pack.xml`, C++ `ContentPackManifest::makeAssetID` 와 같은 자리)."""
+def make_manifest_path(project_root: Path, game: str, pack_root: str) -> Path:
+    """게임 @p game 이 싣는 팩 @p pack_root 의 매니페스트 파일(`<팩 루트>/<팩 이름>.pack.xml`, C++ `ContentPackManifest::makeAssetID` 와 같은 자리). `game` · `dlc/<이름>` 은 그 게임의 폴더다."""
     root = pack_root.rstrip("/")
-    return project_root / _LAYOUT.make_content_path(root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"
+    return project_root / get_content_layout(get_project_root(), game).make_content_path(root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"   # 배치 표는 스크립트의 체크아웃 것이다
 
 
 def _read_flag(manifest_path: Path, element: ElementTree.Element, name: str) -> bool:
@@ -101,18 +101,18 @@ def _read_pack_manifest(manifest_path: Path) -> PackManifest:
     return PackManifest(list_dependency, _read_flag(manifest_path, root, "automationOnly"), root.get("dlcAppID", "0") != "0")
 
 
-def read_pack_list(project_root: Path, game_pack_root: str) -> list[str]:
-    """게임 팩 @p game_pack_root 가 싣는 팩 목록 — 게임 팩을 맨 앞에, `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩.
+def read_pack_list(project_root: Path, game: str, game_pack_root: str) -> list[str]:
+    """게임 @p game 의 게임 팩 @p game_pack_root 가 싣는 팩 목록 — 게임 팩을 맨 앞에, `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩.
 
     C++ `ContentPackList::loadWith` 와 같은 규칙이다 — 끝의 `/` 를 떼고 대소문자를 무시해 같은 팩을 가린다. 목록의 팩마다 매니페스트가 있어야 하고,
     자동화 전용 의존(`<Depends automationOnly="true">`)만 매니페스트가 없으면(그 팩을 굽지 않은 배포본) 빠진다. 의존 줄의 `automationOnly` 는 그 팩 머리와 같아야 한다.
     DLC 팩은 이 목록에 없다 — 따로 파는 팩이라 본편 패키지에 담지 않고, 의존으로 적으면 오류다(사지 않은 플레이어가 기동하지 못한다). C++ 만 붙은 DLC 를 뒤에 잇는다.
     두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
     """
-    return [pack for pack, _ in read_pack_list_manifests(project_root, game_pack_root)]
+    return [pack for pack, _ in read_pack_list_manifests(project_root, game, game_pack_root)]
 
 
-def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tuple[str, PackManifest]]:
+def read_pack_list_manifests(project_root: Path, game: str, game_pack_root: str) -> list[tuple[str, PackManifest]]:
     """`read_pack_list` 의 팩마다 읽은 매니페스트를 함께 돌려준다. 어긋나면 ConfigError."""
     first = game_pack_root.rstrip("/")
     if not first:
@@ -122,7 +122,7 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
     list_manifest: list[PackManifest | None] = []             # None 은 매니페스트가 없어 건너뛴 자동화 전용 팩
     while len(list_manifest) < len(list_pending):
         pack, automation_only = list_pending[len(list_manifest)]
-        manifest_path = make_manifest_path(project_root, pack)
+        manifest_path = make_manifest_path(project_root, game, pack)
         try:
             manifest = _read_pack_manifest(manifest_path)
         except FileNotFoundError as error:
@@ -146,9 +146,9 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
                 continue
             target = list_manifest[map_index[dependency.pack.rstrip("/").lower()]]
             if target is None and not dependency.automation_only:
-                raise ConfigError(make_manifest_path(project_root, dependency.pack), "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다")
+                raise ConfigError(make_manifest_path(project_root, game, dependency.pack), "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다")
             if (target is None or target.automation_only) != dependency.automation_only:
-                raise ConfigError(make_manifest_path(project_root, pack), f"<Depends pack=\"{dependency.pack}\"> 의 automationOnly 가 그 팩 머리와 다르다")
+                raise ConfigError(make_manifest_path(project_root, game, pack), f"<Depends pack=\"{dependency.pack}\"> 의 automationOnly 가 그 팩 머리와 다르다")
     return [(pack, manifest) for (pack, _), manifest in zip(list_pending, list_manifest) if manifest is not None]
 
 

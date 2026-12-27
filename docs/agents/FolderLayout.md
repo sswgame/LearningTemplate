@@ -125,6 +125,8 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
   | `raw` | 임포트 원본(개발 전용의 원본은 `raw/dev`) | `raw/<도메인>/x` | 굽지 않는다 |
 
 - id 의 도메인은 `engine` · `common` · `editor` · `game` · `dlc/<이름>` 이다. 게임 폴더 이름은 id 에 나오지 않는다(고른 게임이 `game` 이다, 언리얼 `/Game/`). 게임을 더할 때는 `Content/game/<게임>/` 과 `Config/Game/<게임>.json` 을 짝으로 만든다(린트 `assets` 가 짝을 본다).
+  - 게임 목록은 프리셋 폴더(`Config/Game/*.json`)에서 읽고(`common.content_layout.list_game_names`) 이름 목록을 따로 적지 않는다. 배치는 게임마다 하나이고(`get_content_layout( root, game )`) `game` · `dlc/<이름>` id 는 그 게임의 폴더로 풀린다. 게임을 주지 않으면 빌드가 고른 게임(`GAME_NAME`)이다.
+  - 린트 `assets` 의 자리 · 모양 갈래는 모든 게임을 본다. 에셋 id 로 색인하는 갈래(정체성 · 참조 · 층)와 옮기기 도구 · 빌드 · 쿠킹은 고른 게임만 본다. 게임이 둘이 되면 린트가 그 사실을 문제로 알리므로, 그때 그 갈래를 게임마다 돌게 고친다.
 - `Content/` 아래는 전부 소문자(`[a-z0-9_.-]+`)다. 예외는 `README.md` 하나.
 - 파일 · 폴더 이름의 낱말은 `_` 로 나눈다(snake_case, 사용자 결정 2026-12-23). `.` 은 형식 접미사 앞에만 쓴다. 붙여 쓴 이름은 린트 `assets` 가 막고(강제), 사전 · 업계에서 한 낱말이면 `ContentFolders.json` 의 `_singleWords` 에 올린다.
 - **도메인 역할은 콘텐츠 레이어와 다른 종류다.** 레이어(`common` · `editor` · `engine` · `game` · `dlc/<이름>`)는 `Content/` 아래 폴더이고 팩 · 검색 순서에 든다. 역할 도메인(사본 `scratch` · 그 아래 가져오기 그릇 · 녹화 `saved` · 에디터 자동 저장 `autosave` · 시나리오 픽스처 `fixture`)은 콘텐츠 트리 밖 디스크 폴더를 id 첫 마디로 붙인 것이고 팩에 담지 않는다. 이름은 `Config/Build/ContentFolders.json` 의 `_kindFolders`(원본 · 개발 전용의 앞 마디) · `_domainRoles`(나머지) 표 하나가 정한다. 코드는 C++ `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬 `common.content_layout.load_domain_roles` 로만 묻고, 이름 리터럴은 린트(`code-patterns` 의 `domainNames`)가 막는다. 시나리오 XML 의 `as="scratch/…"` 는 데이터라 글자로 적고, 표와 다르면 시나리오 읽기 검사가 거절한다. 새 역할은 표에 줄을 더하고 `AssetDomainRole` 열거자를 같은 철자 · 같은 순서로 더한다(어긋나면 `AssetPaths.cpp` 의 `static_assert` 가 컴파일을 멈춘다).
@@ -146,7 +148,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
   - 형식 폴더 이름은 접미사 → 폴더 표 `Config/Build/ContentFolders.json` 한 곳이 정하고 lint `assets` 가 본다(이전 중인 옛 자리는 `AssetsBaseline.json`). 형식 폴더 안에 다른 형식 폴더(`models/…/materials`)나 `shared_imports` 를 두지 않는다. 새 층 이름은 위 층과 같은 축을 되풀이하지 않는다(`game` 아래 `games/` 같은 층 금지).
   - **형식 폴더 안의 모양**(사용자 결정 2026-12-25). 이름은 `ContentFolders.json` 의 `_layout` 표가 들고 린트 `assets` 의 `structure` 갈래가 막는다(강제).
     - 폴더 하나에 파일과 하위 폴더를 섞지 않는다(예외 `automation` · `localization`). 하위 폴더 이름은 형식 폴더 이름과 겹치지 않는다. 낱개를 세는 형식 폴더는 복수형이다(`pipelines` · `definitions`).
-    - `game` 의 하위 폴더는 미니게임 묶음 이름(`*.minigames.xml` 의 `map` 이 든 `maps/` 의 폴더 이름) 하나를 모든 형식 폴더가 같이 쓴다. 여러 묶음이 쓰는 폴더는 `_gameFolders` 에 까닭과 함께 적는다.
+    - `game` 의 하위 폴더는 미니게임 묶음 이름(`*.minigames.xml` 의 `map` 이 든 `maps/` 의 폴더 이름) 하나를 모든 형식 폴더가 같이 쓴다. 여러 묶음이 쓰는 폴더는 `_gameFolders` 에 까닭과 함께 적는다. 게임과 그 DLC 의 `resource` · `raw` 뿌리가 같은 묶음 이름을 쓰고(DLC 는 자기 이름의 폴더도 쓴다), 묶음은 게임마다 따로 모은다.
     - 개발 전용 맵은 `maps/<주제>/` 바로 아래, 시나리오는 `automation/<미니게임 묶음 또는 주제>/` 에 둔다. 주제는 `_topics` 다. 배포 도메인에 `test` · `sample` 폴더를 두지 않는다.
     - 바깥 원본 팩은 `<배포처>/<팩>/` 두 단이다(`kenney/city_kit`). 배포처 이름은 `_vendors` 에 더한다.
     - 셰이더는 기능 폴더(`common` · `lighting` · `sky` · `post` · `surface` · `sprite` …)에 두고 `#include` 는 셰이더 뿌리부터 적는다.
