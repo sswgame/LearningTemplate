@@ -182,6 +182,25 @@ namespace sw
             context.addError( "OutputCleanup.Invalid", "_trashFolder must be one dot folder and every _folder an output folder (Automation, Logs, Crashes, ...) or below one" );
     }
 
+    vector<OutputCleanupSubsystem::RetentionRule> OutputCleanupSubsystem::RetentionSettings::makeFolderRules() const
+    {
+        const AbsolutePath    output   = ProcessRoots::get()._output;
+        vector<RetentionRule> listRule = _listRule;
+        for ( const utf8* pName : constant::path::kListOutputFolder )
+        {
+            const AbsolutePath folder      = output.join( pName );
+            const auto         isForFolder = [&output, &folder]( const RetentionRule& rule )
+            { return output.join( rule._folder ) == folder; };
+            if ( ContainerUtil::containsIf( _listRule, isForFolder ) )
+                continue;
+            RetentionRule rule;
+            rule._folder    = pName;
+            rule._keepCount = _defaultKeepCount;
+            listRule.push_back( std::move( rule ) );
+        }
+        return listRule;
+    }
+
     void OutputCleanupSubsystem::run( const RetentionSettings& settings, const StopToken& stopToken )
     {
         const AbsolutePath output  = ProcessRoots::get()._output;
@@ -197,7 +216,7 @@ namespace sw
         const int64                                 nowTicks    = FileUtil::getCurrentFileWriteTime();
         const int64                                 minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
         uint32                                      moved       = 0;
-        for ( const RetentionRule& rule : settings._listRule )
+        for ( const RetentionRule& rule : settings.makeFolderRules() )
         {
             const AbsolutePath folder = output.join( rule._folder );
             if ( FileUtil::isFolder( folder ) == false )
