@@ -324,6 +324,11 @@ namespace sw
         return VectorUtil::containsBy<&ValidationIssue::_severity>( _listIssue, LogLevel::Error );
     }
 
+    int32 ValidationContext::getErrorCount() const noexcept
+    {
+        return VectorUtil::countBy<&ValidationIssue::_severity>( _listIssue, LogLevel::Error );
+    }
+
     void ValidationContext::setSource( const uint64 sourceID, const string_view sourceLabel )
     {
         _sourceID    = sourceID;

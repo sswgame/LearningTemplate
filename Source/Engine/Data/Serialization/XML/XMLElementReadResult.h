@@ -26,9 +26,9 @@ namespace sw
     {
     public:
         /** @brief 표를 읽기 전에 멈춘 읽기(루트 속성 · 필수 데이터가 틀림)의 결과입니다. 까닭은 부른 쪽이 문맥에 적는다. */
-        [[nodiscard]] static constexpr XMLElementReadResult makeFailed() { return XMLElementReadResult{ 0, 1 }; }
+        [[nodiscard]] static constexpr XMLElementReadResult makeFailed() { return XMLElementReadResult{ 0, 1, 0 }; }
         /** @brief 표로 적을 수 없는 손 읽기의 결과입니다. 읽은 수만으로는 성공을 만들 수 없게 틀린 원소 수를 함께 받는다. */
-        [[nodiscard]] static constexpr XMLElementReadResult makeCounted( uint32 loadedCount, uint32 failedCount ) { return XMLElementReadResult{ loadedCount, failedCount }; }
+        [[nodiscard]] static constexpr XMLElementReadResult makeCounted( uint32 loadedCount, uint32 failedCount ) { return XMLElementReadResult{ loadedCount, failedCount, 0 }; }
 
         /**
          * @brief 원소 @p parent 의 자식을 적힌 순서대로 읽습니다. 이름은 `XMLNode::isSameName` 으로 비교합니다.
@@ -61,17 +61,22 @@ namespace sw
         [[nodiscard]] constexpr uint32 getFailedCount() const { return _failedCount; }
         /**
          * @brief 판정을 @p context 의 오류로 하는 읽기(한 문맥에 여러 원소 · 여러 파일의 오류를 모아 끝에서 한 번 판정한다)가 결과를 넘기고 끝냅니다. 결과를 `(void)` 로 버리지 않는다.
-         * @details 틀린 원소의 까닭은 표와 줄 읽기가 이미 @p context 에 적었으므로 다시 적지 않는다. 틀린 원소가 있는데 @p context 에 오류가 하나도 없을 때만
+         * @details 틀린 원소의 까닭은 표와 줄 읽기가 이미 @p context 에 적었으므로 다시 적지 않는다. 틀린 원소가 있는데 이 읽기가 @p context 에 오류를 하나도 더하지 않았을 때만
          *          (줄 읽기가 까닭을 적지 않고 false 를 돌려줬다) `Xml.ElementReadFailed` 를 적어, 문맥만 보는 판정이 그 실패를 놓치지 않게 한다.
+         *          읽기 앞의 오류 수와 견준다 — 여러 파일을 모으는 문맥에 앞 읽기의 오류가 있어도 이 읽기의 말없는 실패가 묻히지 않는다.
          */
         void relayTo( ValidationContext& context ) const;
 
     private:
-        constexpr XMLElementReadResult( uint32 loadedCount, uint32 failedCount )
+        constexpr XMLElementReadResult( uint32 loadedCount, uint32 failedCount, int32 errorCountBefore )
             : _loadedCount{ loadedCount }
             , _failedCount{ failedCount }
+            , _errorCountBefore{ errorCountBefore }
         {
         }
+
+        /** @brief 표 읽기가 시작하는 빈 결과입니다. `relayTo` 가 견줄 @p context 의 지금 오류 수를 싣는다. */
+        [[nodiscard]] static XMLElementReadResult makeStarted( const ValidationContext& context );
 
         /** @brief 표에 없는 이름의 원소, 두 번 적은 `once` 원소, 빠진 `required` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
         template <typename TReader, typename TValueRead, size_t Count>
@@ -92,7 +97,8 @@ namespace sw
         static void reportMissing( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const utf8* pName );
 
     private:
-        uint32 _loadedCount; ///< 읽기에 성공한 원소 중 세는 줄(`uncounted` 가 아닌 줄)의 수
-        uint32 _failedCount; ///< 읽지 못한 원소, 모르는 이름의 원소, 되풀이한 `once` 원소, 빠진 `required` 원소의 수
+        uint32 _loadedCount;      ///< 읽기에 성공한 원소 중 세는 줄(`uncounted` 가 아닌 줄)의 수
+        uint32 _failedCount;      ///< 읽지 못한 원소, 모르는 이름의 원소, 되풀이한 `once` 원소, 빠진 `required` 원소의 수
+        int32  _errorCountBefore; ///< 읽기를 시작할 때 문맥에 있던 오류 수. 문맥 없이 만든 결과(`makeFailed` · `makeCounted`)는 0 이라 문맥에 오류가 하나도 없을 때만 `relayTo` 가 적는다
     };
 } // namespace sw

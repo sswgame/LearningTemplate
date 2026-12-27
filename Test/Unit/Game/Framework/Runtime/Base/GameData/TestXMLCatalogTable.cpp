@@ -365,6 +365,10 @@ SW_TEST_CASE( XMLCatalogTableTest, RelayReportsAFailureTheRowLeftUnreported )
     XMLElementReadResult::readChildren( catalog, root.findChild( "Silent" ), context, XMLCatalogTableTestUtil::kArrElement, XMLSourceText{} ).relayTo( context );
     SW_EXPECT_TRUE( context.hasError() );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.ElementReadFailed" ) );
+
+    // 문맥에 앞 읽기의 오류가 있어도 다음 읽기의 말없는 실패는 묻히지 않는다(읽기 앞의 오류 수와 견준다)
+    XMLElementReadResult::readChildren( catalog, root.findChild( "Silent" ), context, XMLCatalogTableTestUtil::kArrElement, XMLSourceText{} ).relayTo( context );
+    SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "Xml.ElementReadFailed" ) );
 }
 
 SW_TEST_FILE_END()

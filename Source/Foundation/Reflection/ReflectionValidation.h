@@ -111,6 +111,8 @@ namespace sw
         const vector<ValidationIssue>& getIssues() const noexcept { return _listIssue; }
         /** @brief 오류가 하나라도 있으면 true 입니다. */
         bool hasError() const noexcept;
+        /** @brief 적힌 오류 수입니다(경고는 세지 않는다). 읽기 하나가 오류를 더했는지 앞뒤 수로 견줄 때 쓴다(`XMLElementReadResult::relayTo`). */
+        [[nodiscard]] int32 getErrorCount() const noexcept;
         /** @brief 결과를 비웁니다(출처 · 범위는 그대로). */
         void clear() { _listIssue.clear(); }
         /** @brief 결과를 모두 로그로 냅니다(오류는 Error, 경고는 Warning, 줄 앞에 출처 이름). id 가 없는 결과는 `Validation.Issue` 다. 오류가 없으면 true 입니다. */
