@@ -294,10 +294,10 @@ namespace sw
         if ( graphContext.getCommandList() == nullptr )
             return;
         const PassExecutor executor = findPassExecutor( type );
-        // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다.
-        SW_ASSERT( executor != nullptr );
-        if ( executor != nullptr )
-            ( this->*executor )( graphContext );
+        // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다. 그 종류의 줄이 적은 원형 이름이 원형 표에 없으면 기록할 함수가 없다 — 건너뛰지 않고 멈춘다.
+        if ( executor == nullptr )
+            reportFatalError( "프레임 패스 종류 '%#' 이 적은 실행 원형이 프레임 패스 원형 표에 없다(FramePassRecorder::findPassExecutor) - 패스 종류 표의 _executor 철자를 본다", type );
+        ( this->*executor )( graphContext );
     }
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( hashed_string type )
@@ -321,9 +321,8 @@ namespace sw
             { "CanvasMarker",      &FramePassRecorder::dispatchCanvasMarkers },
         };
         // clang-format on
-        static constexpr Table kTable = Table::make( kArrRow, &RenderPassKindInfo::isFramePass );
-        static_assert( kTable._bValid, "프레임 패스 종류의 줄이 적은 실행 원형이 이 표에 하나씩 있어야 하고, 쓰이지 않는 원형이 없어야 한다(FramePassRecorder::findPassExecutor)" );
-        return kTable.find( type );
+        static_assert( Table::hasUniqueRows( kArrRow ), "프레임 패스 실행 원형의 이름이 겹치거나 함수가 빈 줄이 있다(FramePassRecorder::findPassExecutor)" );
+        return Table::find( kArrRow, RenderPassKindInfo::find( type ), &RenderPassKindInfo::isFramePass );
     }
 
     void FramePassRecorder::recordVFXSimulation( const RenderGraphPassContext& graphContext )

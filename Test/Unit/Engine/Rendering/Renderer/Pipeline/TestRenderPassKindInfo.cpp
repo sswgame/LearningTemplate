@@ -4,6 +4,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
@@ -24,6 +26,18 @@ namespace
     {
         /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
         static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
+
+        /** @brief 기동이 읽어 둔 배포 표의 줄입니다. */
+        static const vector<RenderPassKindInfo>& getKinds() { return RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind; }
+
+        /** @brief 줄 글 @p kinds(`<_listKind>` 의 안쪽)로 표를 읽습니다. 읽기 · 표 검사 · 읽은 뒤 단계가 모두 받으면 true 입니다. */
+        static bool loadTable( string_view kinds, RenderPassKindTable& outTable )
+        {
+            string text{ "<RenderPassKindTable><_listKind>" };
+            text.append( kinds.data(), kinds.size() );
+            text += "</_listKind></RenderPassKindTable>";
+            return outTable.loadFromDetachedText( string_view( text ), "TestRenderPassKindInfo" );
+        }
 
         /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
         static bool containsToken( string_view text, string_view name )
@@ -184,7 +198,7 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 SW_TEST_CASE( RenderPassKindInfoTest, NoMeshPassDrawsPostProcessMaterials )
 {
     const vector<string> listPostProcess{ string( kMaterialDomainPostProcessDefine ) };
-    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+    for ( const RenderPassKindInfo& info : RenderPassKindInfoTestInternal::getKinds() )
     {
         SW_EXPECT_FALSE( info.getDefaultMaterialFilter().shouldDraw( &listPostProcess ) );
     }
@@ -194,19 +208,88 @@ SW_TEST_CASE( RenderPassKindInfoTest, NoMeshPassDrawsPostProcessMaterials )
 
 /**
  * @brief [RenderPassKindInfoTest] 종류의 정체는 줄의 이름이다 — 리터럴 열쇠와 데이터에서 온 이름(대소문자 무시)이 같은 줄을 찾고, 빈 이름은 Invalid 줄이고, 표에 없는 이름은 줄이 없다
- * @details 변이: 이름 색인(`RenderPassKindTable::makeNameIndex`)의 정렬이 틀리면 줄마다 도는 첫 단언이, `RenderPassKindKey` 가 빈 이름을 Invalid 로 보내지 않으면 넷째 단언이 진다.
+ * @details 변이: 이름 색인(`RenderPassKindTable::postLoad`)의 정렬이 틀리면 줄마다 도는 첫 단언이, `RenderPassKindKey` 가 빈 이름을 Invalid 로 보내지 않으면 다섯째 단언이 진다.
  */
 SW_TEST_CASE( RenderPassKindInfoTest, KindsAreFoundByNameKey )
 {
-    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+    const vector<RenderPassKindInfo>& listKind = RenderPassKindInfoTestInternal::getKinds();
+    SW_EXPECT_TRUE( listKind.size() > 80u ); // 배포 표를 못 읽어 하나도 안 본 채 지나가지 않게
+    for ( const RenderPassKindInfo& info : listKind )
     {
         SW_EXPECT_TRUE( RenderPassKindInfo::tryGet( hashed_string{ info.getName() } ) == &info );
-        SW_EXPECT_TRUE( &kRenderPassKindTable._arrRow[info.getIndex()] == &info );
+        SW_EXPECT_TRUE( &listKind[info.getIndex()] == &info );
     }
-    static_assert( RenderPassKindInfo::find( "GPUCull" ).isFramePass(), "리터럴 이름은 컴파일 때 줄을 찾는다" );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "GPUCull" ).isFramePass() );                                               // 리터럴 이름은 컴파일 때 해시가 된다
     SW_EXPECT_TRUE( &RenderPassKindInfo::find( "GPUCull" ) == &RenderPassKindInfo::find( hashed_string{ "gpucull" } ) ); // XML 의 철자는 대소문자를 가리지 않는다
-    SW_EXPECT_TRUE( &RenderPassKindInfo::find( hashed_string{} ) == &kRenderPassKindTable._arrRow[0] );
+    SW_EXPECT_TRUE( string_view{ RenderPassKindInfo::find( hashed_string{} ).getName() } == "Invalid" );
     SW_EXPECT_TRUE( RenderPassKindInfo::tryGet( hashed_string{ "NoSuchPassKind" } ) == nullptr );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 종류를 더할 때 고치는 곳은 표 XML 의 줄 하나다 — 코드에 없는 이름의 줄이 있는 원형(일반 풀스크린)과 등록된 이름(엔진 기본 에셋의 셰이더 칸)으로 선다
+ * @details 변이: `RenderPassKindTable::postLoad` 가 입력 계약 · 줄 번호 · 색인을 풀지 않으면 그 줄의 단언이 진다. 표를 코드의 목록과 맞대는 검사가 남아 있으면 모르는 이름 "Sepia" 에서 읽기가 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, KindAddedInDataNeedsNoCode )
+{
+    RenderPassKindTable table;
+    SW_REQUIRE_TRUE( RenderPassKindInfoTestInternal::loadTable(
+        R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/>
+           <RenderPassKindInfo _name="Sepia" _scope="View" _defaultShader="_shaderTonemap" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
+               <_listRequiredInput><item>SourceColor</item></_listRequiredInput>
+           </RenderPassKindInfo>)",
+        table ) );
+    const RenderPassKindInfo* const pAdded = table.tryGet( "Sepia" );
+    SW_REQUIRE_NOT_NULL( pAdded );
+    SW_EXPECT_TRUE( pAdded == table.tryGet( hashed_string{ "sepia" } ) );
+    SW_EXPECT_EQUAL( 1u, pAdded->getIndex() );
+    SW_EXPECT_TRUE( pAdded->isViewPass() && pAdded->isGenericFullscreen() && pAdded->shouldBypassToSource() );
+    SW_EXPECT_TRUE( pAdded->getInputContract().isRequired( EngineTextureRole::SourceColor ) );
+    SW_EXPECT_FALSE( pAdded->getInputContract().hasRole( EngineTextureRole::SceneDepth ) );
+    SW_EXPECT_EQUAL( 1u, pAdded->getColorTargetCount() );
+    const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
+    SW_EXPECT_TRUE( pAdded->findDefaultShader( assets ) == &assets._shaderTonemap ); // 줄이 적은 이름이 그 칸을 가리킨다
+    SW_EXPECT_TRUE( table.tryGet( "Tonemap" ) == nullptr );                          // 읽은 표에는 적은 줄만 있다(내장 줄이 없다)
+}
+
+namespace
+{
+    struct BrokenPassKindTable
+    {
+        const utf8* _pKinds; ///< `<_listKind>` 의 안쪽
+        const utf8* _pExpectedID;
+    };
+
+    const BrokenPassKindTable kArrBrokenPassKindTable[] = {
+        // 빈 이름의 열쇠가 읽을 줄이 없다
+        { R"(<RenderPassKindInfo _name="K" _scope="Internal"/>)", "RenderPassKindTable.InvalidKindMissing" },
+        // 필수 칸(범위)을 적지 않았다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K"/>)", "RenderPassKindTable.ColumnMissing" },
+        // 이름은 대소문자를 가리지 않는다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="invalid" _scope="Internal"/>)", "RenderPassKindTable.KindNameDuplicated" },
+        // 줄이 이름으로 가리킨 것이 등록돼 있지 않다 — 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _defaultShader="_shaderNoSuchColumn"/>)", "RenderPassKindTable.NameUnknown" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderGPUCull" _computeShader="NoSuchShader"/>)",
+          "RenderPassKindTable.NameUnknown" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _targetSourceKind="NoSuchKind"/>)", "RenderPassKindTable.NameUnknown" },
+        // 줄 사이 규칙 — 파이프라인 패스가 실행 원형을 고를 길이 없다, 빠지는 방법이 둘이다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="View"/>)", "RenderPassKindTable.RuleBroken" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassKindTable.RuleBroken" },
+        // 깃발 · 칸 이름의 오타는 읽기가 거절한다
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.UnknownEnumerator" },
+        { R"(<RenderPassKindInfo _name="Invalid" _scope="Internal"/><RenderPassKindInfo _name="K" _scope="Internal" _shader="_shaderTonemap"/>)", "Serialization.OrphanValue" },
+    };
+} // namespace
+
+/**
+ * @brief [RenderPassKindInfoTest] 틀린 표는 로드 시점에 오류다 — 빠진 칸, 겹친 이름, 등록되지 않은 이름, 줄 사이 규칙, 모르는 깃발 · 칸. 실패하면 표가 비어 코드 폴백이 없다
+ * @details 표가 코드였을 때 static_assert 가 보던 규칙이다. 변이: `RenderPassKindTable::validate` 에서 그 규칙을 빼면 그 줄의 읽기가 통과한다.
+ */
+SW_TEST_CASE_EACH( RenderPassKindInfoTest, BrokenTableIsRejectedAtLoad, kArrBrokenPassKindTable )
+{
+    SW_EXPECT_LOG( param._pExpectedID );
+    RenderPassKindTable table;
+    SW_EXPECT_FALSE_MSG( RenderPassKindInfoTestInternal::loadTable( param._pKinds, table ), param._pKinds );
+    SW_EXPECT_TRUE( table._listKind.empty() );
 }
 
 /**
@@ -229,7 +312,7 @@ SW_TEST_CASE( RenderPassKindInfoTest, MeshOutlineDepthDrawsTheShellWithTheMateri
 /**
  * @brief [RenderPassKindInfoTest] 패스 표의 define 은 그 패스 기본 셰이더(와 include)의 `#if` 가 읽고, 보기 모드 define 은 binding_output.hlsli(와 include)의 `#if` 가 읽는다
  * @details 셰이더에 없는 이름도 오류 없이 컴파일된다. 패스 define 이 빠지면 같은 파일의 `#else` 커널(Present 가지 · EASU · 단일 정렬)이 구워지고, 보기 모드는 그림만 그대로다.
- *          변이: kPassBloomUpsampleDefine 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
+ *          변이: 표 XML 의 BloomUpsample 줄 `_passDefine` 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
  */
 SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShaders )
 {
@@ -237,13 +320,13 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
     const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     uint32 passDefineCount = 0;
-    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+    for ( const RenderPassKindInfo& info : Internal::getKinds() )
     {
-        if ( info.getPassDefine() == nullptr )
+        if ( info.getPassDefine().empty() )
             continue;
-        SW_REQUIRE_TRUE( info.getDefaultShader() != nullptr ); // 표 검사가 이미 막지만 아래 역참조의 전제다
+        SW_REQUIRE_TRUE( info.hasDefaultShader() ); // 패스 define 은 표의 셰이더에 붙는다 — 아래 역참조의 전제다
         ++passDefineCount;
-        Internal::expectDefineUsed( ( pAssets.get()->*info.getDefaultShader() ).get(), info.getPassDefine(), "pass kind" );
+        Internal::expectDefineUsed( info.findDefaultShader( *pAssets )->get(), info.getPassDefine(), "pass kind" );
     }
     SW_EXPECT_TRUE( passDefineCount > 20u ); // 표를 못 읽어 하나도 안 본 채 지나가지 않게
 

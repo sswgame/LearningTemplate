@@ -8,7 +8,9 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/PackEngineSettings.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -1294,10 +1296,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
 SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
 {
     using Resource = RenderPassEngineResource;
-    static_assert( RenderPassKindInfo::find( "Present" ).usesEngineResource( Resource::UpscaleIntermediate ), "FSR 중간 RT 는 Present 가 쓴다" );
-    static_assert( RenderPassKindInfo::find( "LateOcclusion" ).usesEngineResource( Resource::SceneDepthAttachment ) &&
-                       RenderPassKindInfo::find( "ScreenSpaceReflection" ).usesEngineResource( Resource::SceneDepthAttachment ) == false,
-                   "장면 깊이 쓰기는 2 단계 가림의 뒤 단계만 선언한다" );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Present" ).usesEngineResource( Resource::UpscaleIntermediate ) ); // FSR 중간 RT 는 Present 가 쓴다
+    // 장면 깊이 쓰기는 2 단계 가림의 뒤 단계만 선언한다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "LateOcclusion" ).usesEngineResource( Resource::SceneDepthAttachment ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "ScreenSpaceReflection" ).usesEngineResource( Resource::SceneDepthAttachment ) );
 
     RenderGraphPassDesc shadow;
     shadow._type              = "Shadow";
@@ -1324,10 +1326,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeExecutionComesFromTheKindTable )
     SW_EXPECT_TRUE( RenderPassKindInfo::find( "GPUCull" ).isComputePass() );
     SW_EXPECT_FALSE( RenderPassKindInfo::find( "GPUCull" ).isPipelineComputePass() );
     SW_EXPECT_FALSE( RenderPassKindInfo::find( "BloomDownsample" ).isComputePass() );
-    static_assert( RenderPassKindInfo::find( "Fullscreen" ).isViewPass() && RenderPassKindInfo::find( "Shadow" ).isRepeatableViewPass(), "표의 범위 칸은 컴파일 때 답한다" );
-    static_assert( RenderPassKindInfo::find( "GPUCull" ).isFramePass() && RenderPassKindInfo::find( "InstanceSort" ).isPipelinePass() == false, "컬링 안의 정렬 디스패치는 XML 에 적지 않는다" );
-    static_assert( RenderPassKindInfo::find( "Present" ).isOutputPass() && RenderPassKindInfo::find( "Present" ).shouldDrawSceneMeshes() == false,
-                   "Present 는 출력 패스이고 씬 메시를 그리지 않는다(빠진 break 로 MeshOutline 줄이 되면 진다)" );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Fullscreen" ).isViewPass() && RenderPassKindInfo::find( "Shadow" ).isRepeatableViewPass() ); // 범위는 표의 줄이 적는다
+    // 컬링 안의 정렬 디스패치는 파이프라인 XML 에 적지 않는다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "GPUCull" ).isFramePass() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "InstanceSort" ).isPipelinePass() );
+    // Present 는 출력 패스이고 씬 메시를 그리지 않는다
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Present" ).isOutputPass() );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "Present" ).shouldDrawSceneMeshes() );
 
     vector<RenderGraphPassDesc> listPass( 1 );
     RenderGraphPassDesc&        pass = listPass[0];
@@ -1819,11 +1824,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, GPUMessageDefineFollowsTheRequestForEvery
 {
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
     const string               messages{ kGPUMessagesDefine };
-    const string               present{ kPassPresentDefine };
-    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+    const string               present{ "SW_PASS_PRESENT=1" }; // 표 XML 의 Present 줄 `_passDefine`
+    for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
     {
         const hashed_string type{ info.getName() };
-        if ( info.getDefaultShader() == nullptr )
+        if ( info.hasDefaultShader() == false )
             continue;
         const vector<string> listDefine = RenderPassKindInfo::selectShader( type, nullptr, nullptr, assets )._listDefine;
         SW_EXPECT_EQUAL( GPUMessageChannel::isRequested(), VectorUtil::contains( listDefine, messages ) );
@@ -1845,7 +1850,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_FALSE( RenderPassKindInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( &listPlain ) );
     SW_EXPECT_FALSE( RenderPassKindInfo::find( "Distortion" ).getDefaultMaterialFilter().shouldDraw( nullptr ) ); // 머티리얼 없는 배치는 왜곡이 없다
     const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
-    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( "Distortion", nullptr, nullptr, assets )._listDefine, string( kPassDistortionDefine ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( "Distortion", nullptr, nullptr, assets )._listDefine, string( "SW_PASS_DISTORTION=1" ) ) );
     const RenderPassInputSignature* pApply = RenderPassInputSignature::find( "DistortionApply" );
     SW_REQUIRE_TRUE( pApply != nullptr );
     SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneColorCopy ) );
@@ -2691,7 +2696,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputeImplementationIsATableChoice )
     const RenderPassShaderSelection compute = downsample.selectComputeShader( assets );
     SW_EXPECT_EQUAL( pixel._shaderPath, compute._shaderPath );
     SW_EXPECT_TRUE( VectorUtil::contains( compute._listDefine, string( kPassComputeImplementationDefine ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( compute._listDefine, string( kPassBloomDownsampleDefine ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( compute._listDefine, string( "SW_PASS_BLOOM_DOWNSAMPLE=1" ) ) ); // 표 XML 의 BloomDownsample 줄 `_passDefine`
     SW_EXPECT_FALSE( VectorUtil::contains( pixel._listDefine, string( kPassComputeImplementationDefine ) ) );
 
     // 컴퓨트 구현이 없는 종류에 적으면 실행이 읽지 않는 칸이다.

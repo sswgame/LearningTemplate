@@ -52,6 +52,7 @@
                      _physicsSettings="guid:ce37bf1319aafa023874bf49d2fd11a0"
                      _render2DSettings="guid:2b45d38bb72faf0234f6153836644180"
                      _blendPresets="guid:c9492ea5240090b392694eb4dbbc781e"
+                     _passKinds="guid:8ffeea59790ca86fddc3abe7c9c60002"
                      _impostorMaterial="guid:8cc467137919c6fb3664d93d7e2fbcd3"
                      _spriteMaterial="guid:2d6b17dccbd87a37e0f38e354af67a31"
                      _toonMaterialTemplate="guid:c53b70381487d19f77e50269c9f5bab2"

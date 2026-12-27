@@ -151,8 +151,8 @@ test('every material and every shader condition of this repository gets an answe
         assert.ok(!readRepositoryFile(filePath).includes('MATERIAL_VERTEX_DEFORM</item>') && readRepositoryFile(parentPath).split('\n')[line - 1].includes('MATERIAL_VERTEX_DEFORM'), `${filePath}: ${detail}`);
     }
 
-    // 머티리얼이 정하지 않는 이름 — 패스의 C++ 상수와 파이프라인 XML 의 줄
-    for (const [name, kind] of [['SW_PASS_GBUFFER', SourceKind.Code], ['SW_POST_TONEMAP', SourceKind.Pipeline]]) {
+    // 머티리얼이 정하지 않는 이름 — 패스 종류 표 XML 의 줄과 파이프라인 XML 의 줄
+    for (const [name, kind] of [['SW_PASS_GBUFFER', SourceKind.PassKind], ['SW_POST_TONEMAP', SourceKind.Pipeline]]) {
         const { summary, listSection: [outside, ...listOther] } = describe(name);
         assert.deepEqual([summary, outside.title, listOther], ['Not set by a material', kOutsideTitle, []]);
         assert.equal(outside.listRow[0].description, kind);

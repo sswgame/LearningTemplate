@@ -2,6 +2,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -37,6 +39,8 @@ namespace sw
             return bParameterKind && slot._space == 0 && slot._arrayCount != 0 && slot._name.view() != string_view( shaderslot::cbname::kRootConstants );
         }
     } // namespace
+
+    SW_DEFINE_REGISTRATION_LIST( ComputeShaderRegistration::getEntries, const ComputeShaderRegistration, "ComputeShaderRegistry", RegistrationOrder::Insertion )
 
     ComputeShaderBindings::ComputeShaderBindings()
         : _pInfo{ nullptr }

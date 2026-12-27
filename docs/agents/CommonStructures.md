@@ -256,8 +256,9 @@
 | 번호 칸(64 초과 가능) 켜짐 표시 · 켜진 칸 돌기 | `RHISlotMask<SlotCount>`(`set` · `reset` · `any` · `forEachSet`), 리소스 칸은 `RHIShaderSlots::Mask` | Engine/Rendering/Graphics/RHI/RHISlotMask.h | `uint64` 마스크 |
 | 펜스 지나 놀고 있는 전송 작업 재사용(DX12 · Vulkan) | `RHITransferJobPool<Job>`(잎 뮤텍스, 회수 콜백에서도 `give`) | Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드 빈 목록 · 잠금 |
 | 간접 드로우를 내는 길 | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드마다 지원 분기 |
-| 패스 종류 → 실행 함수(종류의 줄이 원형 이름 `executor` 로 고른다) | `PassExecutorTable<TExecutor>::make` | Engine/Rendering/Renderer/Frame/Execute/PassExecutorTable.h | 실행기마다 switch · 종류마다 한 줄인 실행 표 |
-| 패스 종류를 가리키는 이름(코드의 리터럴 · XML 의 `_type`) | `RenderPassKindKey` 로 받고 `RenderPassKindInfo::find`(없으면 멈춤) · `tryGet`(데이터 검증)으로 줄을 찾는다. 모든 종류는 `kRenderPassKindTable._arrRow` 를 돈다 | Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h | 패스 종류 열거 · 종류 이름 상수 목록 · 종류 수를 따로 적은 배열 |
+| 패스 종류 → 실행 함수(종류의 줄이 원형 이름 `_executor` 로 고른다) | `PassExecutorTable<TExecutor>::find`(원형 줄은 실행기의 `findPassExecutor`) | Engine/Rendering/Renderer/Frame/Execute/PassExecutorTable.h | 실행기마다 switch · 종류마다 한 줄인 실행 표 |
+| 패스 종류를 가리키는 이름(코드의 리터럴 · XML 의 `_type`) | `RenderPassKindKey` 로 받고 `RenderPassKindInfo::find`(없으면 멈춤) · `tryGet`(데이터 검증)으로 줄을 찾는다. 줄은 데이터(`engine/render/pass_kinds/default.passkinds.xml`)이고 모든 종류는 `RenderPassKindTable::getLoaded( … )._listKind` 를 돈다 | Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h | 패스 종류 열거 · 종류 이름 상수 목록 · 종류 수를 따로 적은 배열 · 코드에 적은 종류 줄 |
+| 패스 종류 표의 줄이 이름으로 가리키는 컴퓨트 셰이더 형식(매개변수 표) | `SW_COMPUTE_SHADER( 형식 )`(등록부 `ComputeShaderRegistration`, 형식 헤더의 짝 .cpp) | Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h | 표의 줄에 셰이더 형식의 주소를 적기 |
 | 프로브의 베이크 데이터 · 개정 번호 | `BakedProbeData<에셋>`(`reload` · `assignIfFits` · `getRevision`). 에셋 읽기 `loadFromAsset` | Engine/Rendering/Graphics/Lighting/BakedProbeData.h | 컴포넌트 손 데이터 · 검증 |
 | 점 · 스폿 거리 감쇠와 0 나눗셈 하한 | `ShadingMath::computeRadiusFalloff` · `kLightFalloffEpsilon`(C++ `shadermath::`) | Content/engine/resource/shaders/shared/surface/shading_math.hlsli | 감쇠 함수 · 최소 거리 사본 |
 

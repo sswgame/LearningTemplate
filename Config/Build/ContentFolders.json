@@ -102,6 +102,7 @@
         ".renderfeature.xml": "render",
         ".pipelinebase.xml": "render",
         ".blendpresets.xml": "render",
+        ".passkinds.xml": "render",
         ".minigames.xml": "definitions",
         ".areas.xml": "definitions",
         ".worldmap.xml": "definitions",

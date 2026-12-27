@@ -1194,7 +1194,7 @@ namespace sw
             listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable, attachmentIndex } );
         }
 
-        // 꺼진 효과는 출력 이름이 원본을 가리킨다(`kBypassesToSource`) — 그 출력을 읽는 패스가 원본을 읽으므로 원본의 수명이 출력의 끝까지 늘어난다. 둘을 한 구간으로 묶는다.
+        // 꺼진 효과는 출력 이름이 원본을 가리킨다(`BypassesToSource`) — 그 출력을 읽는 패스가 원본을 읽으므로 원본의 수명이 출력의 끝까지 늘어난다. 둘을 한 구간으로 묶는다.
         // 기록 출력은 나눠도 안전하다. 기록 복사가 그 패스 끝(`copyOutputHistories`)에서 끝나고 셋업은 출력의 서술(형식 · 크기 — 서술 키가 같다)만 읽는다(볼륨 구름 · Fullscreen 출력은 나눈다).
         // 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)만 옛 계획대로 나누지 않는다. 후보에는 남겨 꺼진 효과의 원본 수명 묶음(아래)이 그 출력을 본다.
         vector<uint8>                listExcluded( listCandidate.size(), 0 );
@@ -3014,7 +3014,7 @@ namespace sw
     }
 
     // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassKindInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
-    // 실행 함수는 종류의 줄이 적은 원형 이름으로 컴파일 때 풀어 둔 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 줄이 적은 원형이 없으면 `findPassExecutor` 의 static_assert 가 멈춘다.
+    // 실행 함수는 종류의 줄(XML)이 적은 원형 이름으로 원형 표(`PassExecutorTable`)에서 찾는다. 줄이 적은 원형이 없으면 오류로 멈춘다 — 그 패스를 조용히 건너뛰지 않는다.
     void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         SW_PROFILE_SCOPE( "RT.Pass.execute" );
@@ -3050,7 +3050,7 @@ namespace sw
                                           ? depthAttachment
                                           : hashed_string{};
 
-        // 컬러 타깃은 파이프라인이 선언한 컬러 출력이다(로드 때 해석한 `_listResolvedColorOutput`, 선언 순서). 컬러를 그리는 패스(kDrawsDeclaredColor)는
+        // 컬러 타깃은 파이프라인이 선언한 컬러 출력이다(로드 때 해석한 `_listResolvedColorOutput`, 선언 순서). 컬러를 그리는 패스(DrawsDeclaredColor)는
         // 로드가 선언을 요구하므로 비어 있지 않다. 이름(SceneColor · GBufferAlbedo · TAAColor 등)으로 짐작하지 않는다 — 다른 이름을 쓰는
         // 파이프라인에서 없는 첨부(핸들 0 — 무효)를 열었다. 뎁스 로드 연산은 바인딩한 뎁스의 클리어 기록으로 정한다.
         const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = passDesc._listResolvedColorOutput;
@@ -3063,10 +3063,10 @@ namespace sw
             return;
         const PassExecuteInput input{ context, passType, passDesc, listDeclaredColor, passDepth, info.usesTransparentBatch() };
         const PassExecutor     executor = findPassExecutor( passType );
-        if ( executor != nullptr )
-            ( this->*executor )( input );
-        else
-            SW_LOG_WARNING_ID( "FrameRecorder.UnknownPassType", "Unknown pass type '%#' in '%#'", passType, passName );
+        // 뷰 패스 목록에는 뷰 패스 종류만 온다(로드 검증). 그 종류의 줄이 적은 원형 이름이 원형 표에 없으면 그릴 함수가 없다 — 건너뛰지 않고 멈춘다.
+        if ( executor == nullptr )
+            reportFatalError( "패스 '%#' 의 종류 '%#' 이 적은 실행 원형 '%#' 이 뷰 패스 원형 표에 없다(FrameRecorder::findPassExecutor) - 패스 종류 표의 _executor 철자를 본다", passName, passType, info.getExecutorName() );
+        ( this->*executor )( input );
         copyOutputHistories( context, passDesc );
     }
 
@@ -3089,7 +3089,8 @@ namespace sw
 
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( hashed_string type )
     {
-        // 줄은 실행 원형이다 — 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`kGenericFullscreen`)이 고른다.
+        // 줄은 실행 원형이다 — 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`GenericFullscreen`)이 고른다.
+        // 새 원형은 여기 한 줄이고, 있는 원형으로 도는 종류는 표 XML 의 줄 하나다.
         using Table = PassExecutorTable<PassExecutor>;
         // clang-format off
         static constexpr Table::Row kArrRow[] = {
@@ -3123,10 +3124,8 @@ namespace sw
             { "Canvas",                &FrameRecorder::executeCanvasPass },
         };
         // clang-format on
-        static constexpr Table kTable =
-            Table::make( kArrRow, &RenderPassKindInfo::isViewPass, &RenderPassKindInfo::isGenericFullscreen, &FrameRecorder::executeGenericFullscreenPass );
-        static_assert( kTable._bValid, "뷰 패스 종류의 줄이 적은 실행 원형이 이 표에 하나씩 있어야 하고, 쓰이지 않는 원형이 없어야 한다(FrameRecorder::findPassExecutor)" );
-        return kTable.find( type );
+        static_assert( Table::hasUniqueRows( kArrRow ), "뷰 패스 실행 원형의 이름이 겹치거나 함수가 빈 줄이 있다(FrameRecorder::findPassExecutor)" );
+        return Table::find( kArrRow, RenderPassKindInfo::find( type ), &RenderPassKindInfo::isViewPass, &RenderPassKindInfo::isGenericFullscreen, &FrameRecorder::executeGenericFullscreenPass );
     }
 
     void FrameRecorder::executeShadowPass( const PassExecuteInput& input )
@@ -3354,7 +3353,7 @@ namespace sw
 
     void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
     {
-        // 일반 풀스크린 패스(테이블의 kGenericFullscreen: SSAO, Bloom, BloomDownsample, Outline 등)다. 선언이 곧 바인딩이다.
+        // 일반 풀스크린 패스(테이블의 GenericFullscreen: SSAO, Bloom, BloomDownsample, Outline 등)다. 선언이 곧 바인딩이다.
         // 입력은 역할 이름으로 모두 바인딩하고, 타깃은 선언한 첫 컬러 출력이다. 계약(RenderPassInputSignature)이
         // 로드 시점에 같은 목록을 검사했다. 새 포스트 패스는 테이블의 한 줄로 여기를 탄다.
         if ( prepareGenericFullscreenPass( input ) == false )
@@ -3957,7 +3956,7 @@ namespace sw
     {
         // 원본 색(SourceColor 역할 입력)을 선언한 컬러 출력으로 그대로 복사한다 — 셰이더도 PSO 도 없다. 반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다(물의 굴절).
         // 둘은 같은 크기 · 형식이어야 한다(파이프라인이 같은 형식으로 선언한다). 계약(`RenderPassKindInfo`)이 SourceColor 를 필수로 검사했다. 원본이 멀티샘플이면 `blitTexture` 가 샘플을 평균 내 푼다.
-        // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`kCullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다(풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
+        // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`CullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다(풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
         const hashed_string& copyTarget = input._declaredColor[0]._attachment;
         if ( getActivePool().isForwarded( copyTarget ) )
             return;
