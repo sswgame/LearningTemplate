@@ -11,8 +11,6 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     struct PropertyInfo;
@@ -20,13 +18,8 @@ namespace sw
 
     class Component;
 
-    /** @brief 에셋 경로 값의 C++ 형식입니다. */
-    ENUM()
-    enum class AssetPathValueType : uint8
-    {
-        AssetRef, ///< `AssetRef<T>`(`AssetRefBase`)
-        DataPath, ///< `DataPath`
-    };
+    /** @brief 에셋 경로 값의 C++ 형식 하나(`AssetRef<T>` · `DataPath`)의 줄입니다. 형식 표는 `ComponentAssetPathUtil.cpp` 에 있고 형식을 더할 때 고치는 곳은 그 표의 한 줄이다. */
+    struct AssetPathValueTypeInfo;
 
     /**
      * @struct AssetPathValue
@@ -34,9 +27,9 @@ namespace sw
      */
     struct SW_API AssetPathValue
     {
-        void*               _pValue{ nullptr };                    ///< 값의 주소(`_type` 의 형식)
-        AssetPathValueType  _type{ AssetPathValueType::AssetRef }; ///< 값의 형식
-        const PropertyInfo* _pTopProperty{ nullptr };              ///< 이 값을 품은 컴포넌트의 맨 위 칸 — 바꾼 뒤 `onPropertyChanged` 에 넘길 이름
+        void*                         _pValue{ nullptr };       ///< 값의 주소(`_pType` 의 형식)
+        const AssetPathValueTypeInfo* _pType{ nullptr };        ///< 값의 형식 — 순회가 채운다
+        const PropertyInfo*           _pTopProperty{ nullptr }; ///< 이 값을 품은 컴포넌트의 맨 위 칸 — 바꾼 뒤 `onPropertyChanged` 에 넘길 이름
 
         /** @brief 경로 글입니다. 내장 에셋 · 렌더 텍스처(`AssetRefBase::isBuiltin`)는 파일이 아니라 빈 값입니다. */
         [[nodiscard]] string_view getPath() const;

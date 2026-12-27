@@ -22,6 +22,13 @@
 
 namespace sw
 {
+    struct AssetPathValueTypeInfo
+    {
+        const hashed_string& ( *_pGetTypeName )();            ///< 리플렉션 형식 이름(`PropertyInfo::_typeName` · 원소 형식 이름과 견준다)
+        string_view ( *_pGetPath )( const void* pValue );     ///< 경로 글(파일이 아닌 값은 빈 글)
+        bool ( *_pAssign )( void* pValue, string_view path ); ///< 경로를 바꾼다(받지 않으면 false 이고 값은 그대로)
+    };
+
     namespace
     {
         struct ComponentAssetPathUtilInternal
@@ -32,23 +39,56 @@ namespace sw
                 return s_dataPathType;
             }
 
-            /** @brief 형식 @p typeName 이 에셋 경로 값의 형식이면 그 종류입니다(`AssetRef` · `DataPath`). 아니면 nullopt 입니다. */
-            static optional<AssetPathValueType> findValueType( const hashed_string& typeName )
+            static const hashed_string& getAssetRefType()
             {
                 static const hashed_string s_assetRefType( AssetRefBase::kTypeName );
-                if ( typeName == s_assetRefType )
-                    return AssetPathValueType::AssetRef;
-                if ( typeName == getDataPathType() )
-                    return AssetPathValueType::DataPath;
-                return nullopt;
+                return s_assetRefType;
+            }
+
+            static string_view getAssetRefPath( const void* pValue )
+            {
+                const AssetRefBase* const pRef = static_cast<const AssetRefBase*>( pValue );
+                return pRef->isBuiltin() ? string_view{} : string_view( pRef->path() ); // 내장 에셋(`Cube`) · 렌더 텍스처는 파일이 아니다 — 프리로드 · 핫 리로드가 파일로 찾지 않게
+            }
+
+            static bool assignAssetRef( void* pValue, string_view path )
+            {
+                return static_cast<AssetRefBase*>( pValue )->assign( path ); // 종류가 맞지 않으면 이유를 남긴다
+            }
+
+            static string_view getDataPath( const void* pValue )
+            {
+                const DataPath& value = *static_cast<const DataPath*>( pValue );
+                return value.isSet() ? string_view( value.get() ) : string_view{};
+            }
+
+            /** @brief 데이터 읽기와 같은 처리기가 넣는다 — 코드는 `DataPath` 에 값을 대입하지 못한다. */
+            static bool assignDataPath( void* pValue, string_view path )
+            {
+                return ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, getDataPathType(), path, SerializeContext::getDefault( SerializePurpose::Authoring ) );
+            }
+
+            /** @brief 형식 @p typeName 이 에셋 경로 값의 형식이면 그 줄입니다. 아니면 nullptr 입니다. 형식 표는 여기 하나다. */
+            static const AssetPathValueTypeInfo* findValueType( const hashed_string& typeName )
+            {
+                static constexpr AssetPathValueTypeInfo kArrType[] = {
+                    {&getAssetRefType, &getAssetRefPath, &assignAssetRef},
+                    {&getDataPathType,     &getDataPath, &assignDataPath},
+                };
+                for ( const AssetPathValueTypeInfo& type : kArrType )
+                {
+                    if ( typeName == type._pGetTypeName() )
+                        return &type;
+                }
+                return nullptr;
             }
 
             /** @brief 경로 칸의 값 하나(@p pValue, 형식 @p typeName)가 에셋 경로 형식이면 알린다. */
             static void visitPathValue( void* pValue, const hashed_string& typeName, const PropertyInfo& topProperty, const AssetPathVisitor& visit )
             {
-                const optional<AssetPathValueType> type = pValue != nullptr ? findValueType( typeName ) : nullopt;
-                if ( type.has_value() )
-                    visit( AssetPathValue{ pValue, *type, &topProperty } );
+                const AssetPathValueTypeInfo* const pType = pValue != nullptr ? findValueType( typeName ) : nullptr;
+                if ( pType != nullptr )
+                    visit( AssetPathValue{ pValue, pType, &topProperty } );
             }
 
             /**
@@ -83,32 +123,12 @@ namespace sw
 
     string_view AssetPathValue::getPath() const
     {
-        switch ( _type )
-        {
-            case AssetPathValueType::AssetRef:
-            {
-                const AssetRefBase* const pValue = static_cast<const AssetRefBase*>( _pValue );
-                return pValue->isBuiltin() ? string_view{} : string_view( pValue->path() ); // 내장 에셋(`Cube`) · 렌더 텍스처는 파일이 아니다 — 프리로드 · 핫 리로드가 파일로 찾지 않게
-            }
-            case AssetPathValueType::DataPath:
-            {
-                const DataPath& value = *static_cast<const DataPath*>( _pValue );
-                return value.isSet() ? string_view( value.get() ) : string_view{};
-            }
-        }
-        return {};
+        return _pType->_pGetPath( _pValue );
     }
 
     bool AssetPathValue::assign( string_view path ) const
     {
-        switch ( _type )
-        {
-            case AssetPathValueType::AssetRef:
-                return static_cast<AssetRefBase*>( _pValue )->assign( path ); // 종류가 맞지 않으면 이유를 남긴다
-            case AssetPathValueType::DataPath:                                // 데이터 읽기와 같은 처리기가 넣는다 — 코드는 값을 대입하지 못한다
-                return ValueSerializer::parseTextValue( MutableValueAddress{ _pValue }, ComponentAssetPathUtilInternal::getDataPathType(), path, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        }
-        return false;
+        return _pType->_pAssign( _pValue, path );
     }
 
     void ComponentAssetPathUtil::forEachAssetPath( Component& component, const AssetPathVisitor& visit )
