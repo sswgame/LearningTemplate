@@ -32,6 +32,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -72,9 +73,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kPlayer     = 0;
-        static constexpr int32 kPlayerTeam = 0;
-        static constexpr int32 kEnemyTeam  = 1;
+        static constexpr int32 kPlayer = 0; ///< 사람 조종사 번호. 팀 번호는 공용 `kPlayerTeam` · `kEnemyTeam`(`TeamAttitude.h`)
 
         explicit MechArenaGameModeComponent( GameObject& owner );
         ~MechArenaGameModeComponent() override;

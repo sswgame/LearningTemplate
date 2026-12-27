@@ -40,6 +40,9 @@
 | 가중치 목록에서 원소의 몫(확률 표시) | `DeterministicRandom32::computeWeightedChance`(합 `sumWeights`, 뽑기 `findWeightedIndex`, 음수는 0) | Core/Math/DeterministicRandom32.h | 손 합 · 몫 루프 |
 | int64 더하기를 끝값에서 멈추기 | `MathUtil::addSaturated` | Core/Math/MathUtil.h | 손 넘침 판정 |
 | 목표로 한 걸음 · 벡터 길이 제한 | 값 `MathUtil::moveToward`, 점 `VectorBase::moveToward`, 길이 `clampedToLength` | Core/Math/MathUtil.h · VectorMath.h | 손 거리 · 방향 셈 |
+| 평면 방향의 오른쪽 수직(몸의 "옆") | `float2::perpendicularRight`((y, -x)) | Core/Math/VectorMath.h | 키트마다 `computeRight`, 손 `float2{ v._y, -v._x }` |
+| 원판 안에서 넓이에 고르게 고른 점 | `DeterministicRandom32::nextInDisk( 반지름 )`(중심 기준 변위, 난수는 거리 → 각 차례) | Core/Math/DeterministicRandom32.h | 손 제곱근 · 각 셈, 난수 둘을 인자 자리에서 부르기(차례가 컴파일러마다 갈린다) |
+| 두 편으로 싸우는 판의 팀 번호 | `kPlayerTeam`(0) · `kEnemyTeam`(1), 팀 없음 `kNoTeam`, 태도 `TeamAttitudeInfo::isHostileTeam` | Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h | 키트 클래스마다 같은 수의 팀 상수 |
 | 후보를 하나씩 받아 가장 가까운 하나 · 몇 개 | 하나 `NearestTracker<값, NearestTie>`, 몇 개 `NearestList<값, 상한>`(같은 키는 먼저 받은 쪽). `offer` · `getBest` | Core/Algorithm/NearestTracker.h | 손 `nearest` 변수, 모아 정렬 |
 | 다시 쓰지 않는 id · 빈 번호를 다시 쓰는 색인 | `IDAllocator<TID, IDPolicy>`(`Monotonic` · `AtomicMonotonic` · `Reuse`) | Core/Container/IDAllocator.h | 손 `_nextID++`, 손 빈 번호 목록 |
 | 낡은 핸들을 가리는 칸 표(번호 + 세대) | `SlotHandleTable<T, SlotTableSync>` + `SlotHandle`(종류별 핸들은 `fromSlot` · `getSlot`, 바깥 키로 고르면 `SlotKeyedBy`) | Core/Container/SlotHandleTable.h · SlotHandle.h | 손 세대 칸 · 빈 칸 목록 |

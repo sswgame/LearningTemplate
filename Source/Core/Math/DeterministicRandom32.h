@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include <cmath>
 #include <limits>
@@ -96,6 +97,17 @@ namespace sw
 
         /** @brief [@p minValue, @p maxValue) 의 실수입니다(`mapToHalfOpenRange`). */
         float32 nextRange( float32 minValue, float32 maxValue ) { return mapToHalfOpenRange( nextFloat(), minValue, maxValue ); }
+
+        /**
+         * @brief 반지름 @p radius 인 원판 안에서 넓이에 고르게 고른 점의 중심 기준 변위입니다. 난수는 거리 → 각 차례로 두 번 씁니다.
+         * @details 거리에 제곱근을 써야 가운데에 몰리지 않는다(넓이는 거리의 제곱에 비례한다). 두 난수를 인자 자리에서 부르면 차례가 컴파일러마다 갈려 이 함수가 차례를 정한다.
+         */
+        float2 nextInDisk( float32 radius )
+        {
+            const float32 distance = radius * MathUtil::sqrt( nextFloat() );
+            const float32 angle    = nextFloat() * MathUtil::kTwoPi;
+            return float2{ MathUtil::cos( angle ) * distance, MathUtil::sin( angle ) * distance };
+        }
 
         /**
          * @brief 32 비트 난수 @p value 를 [@p minValue, @p maxValue] 로 옮깁니다(양 끝 포함). 곱셈 위 32 비트를 써서 나머지 연산의 치우침이 없습니다.

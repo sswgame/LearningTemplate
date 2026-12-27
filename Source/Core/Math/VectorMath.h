@@ -417,6 +417,9 @@ namespace sw
 
         /** @brief 4x4 행렬로 2D 방향(w = 0)을 변환합니다 — 평행 이동은 무시하고 회전 · 스케일만 겁니다(언리얼 `TransformVector`). */
         SW_API static float2 transformVector( const float2& v, const float4x4& matrix ) noexcept;
+
+        /** @brief 이 방향의 오른쪽 수직 벡터 (y, -x) 입니다(시계 방향 90 도, 길이는 그대로). 앞이 +y 일 때 오른쪽이 +x 인 평면에서 몸의 "옆" 을 구합니다. */
+        [[nodiscard]] constexpr float2 perpendicularRight() const noexcept { return float2{ _y, -_x }; }
     };
     static_assert( sizeof( float2 ) == 2 * sizeof( float32 ), "float2 must be 2 contiguous floats" );
 
