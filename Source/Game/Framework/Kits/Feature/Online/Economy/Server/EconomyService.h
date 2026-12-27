@@ -73,23 +73,18 @@ namespace sw
     class ReceiptValidatorRegistry;
     class ServiceScheduler;
 
-    /** @brief 서비스 설정입니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
-    struct EconomyServiceDesc : EconomySettings
+    /** @brief 서비스 설정입니다. 키트 설정 그대로에 서버 조립이 잇는 포인터를 더합니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
+    struct EconomyServiceDesc : EconomyKitConfig
     {
-        const CurrencyCatalog*              _pCurrencyCatalog{ nullptr };
-        SharedAssetRef<OfferCatalog>        _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
-        const ItemCatalog*                  _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
-        ReceiptValidatorRegistry*           _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
-        ServiceScheduler*                   _pScheduler{ nullptr };       ///< 필수. 원장 보존 검사를 예약한다. 없으면 기동 실패다
-        INetSecurityProvider*               _pRandomSource{ nullptr };    ///< 확률 상품 추첨 · 장비 발행 · 강화의 보안 난수. 없으면 그 요청은 `kUnavailable` 이다
-        AccountPresence*                    _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
-        const IAccountExternalLinks*        _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
-        uint8                               _bAcceptSandboxReceipts{ SW_FALSE };
-        optional<EconomyRefundRecoveryMode> _refundRecovery{};      ///< 지급 뒤 온 환불의 회수 정책(키트 설정 `_refundRecovery`). 정하지 않으면 기동 실패다
-        EconomyStashSettings                _stash{};               ///< 계정 공유 창고(키트 설정 `_stash`). 비어 있으면 칸이 0 이라 넣을 수 없다
-        EconomyMarketSettings               _market{};              ///< 거래소(키트 설정 `_market`). 비어 있으면 `MarketClosed`
-        EconomyWorkshopSettings             _workshop{};            ///< 장비 작업장(키트 설정 `_workshop`). 비어 있으면 `WorkshopClosed`
-        const IAccountNameIndex*            _pNameIndex{ nullptr }; ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
+        const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
+        SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
+        const ItemCatalog*           _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
+        ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
+        ServiceScheduler*            _pScheduler{ nullptr };       ///< 필수. 원장 보존 검사를 예약한다. 없으면 기동 실패다
+        INetSecurityProvider*        _pRandomSource{ nullptr };    ///< 확률 상품 추첨 · 장비 발행 · 강화의 보안 난수. 없으면 그 요청은 `kUnavailable` 이다
+        AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
+        const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
+        const IAccountNameIndex*     _pNameIndex{ nullptr };       ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
     };
 
     /** @brief 스토어 하나의 환불 조회 기준 시각입니다. */

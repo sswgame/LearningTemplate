@@ -42,20 +42,13 @@ namespace sw
 
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                MailboxKitConfig kitConfig;
-                expected<void>   result = entry.readSettings( kitConfig );
+                expected<void> result = entry.readSettings<MailboxKitConfig>( _settings );
                 if ( result.has_value() == false )
                     return result;
-                static_cast<MailboxDeliverySettings&>( _settings ) = kitConfig._delivery;
-                _settings._sweepInterval                           = kitConfig._sweepInterval;
-                _settings._maxClaimAllCount                        = kitConfig._maxClaimAllCount;
-                _settings._maxClaimAllScanCount                    = kitConfig._maxClaimAllScanCount;
-                _settings._claimedRetention                        = Duration::fromDays( kitConfig._claimedRetentionDays );
-                _settings._parcel                                  = kitConfig._parcel;
-                expected<void> registerServerServiceResult         = registerServerService( context, entry, &_service );
+                expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
-                const ServiceTTLConfig& campaignTTL = kitConfig._endedCampaignTTL;
+                const ServiceTTLConfig& campaignTTL = _settings._endedCampaignTTL;
                 return addTTLRule( context, entry, ServiceMailCampaign::makeCampaignTTLRule( campaignTTL.getExpireAfter() ), campaignTTL ).and_then( [&]
                 { return addTTLRule( context, entry, ServiceMailCampaign::makeClaimTTLRule( campaignTTL.getExpireAfter() ), campaignTTL ); } );
             }

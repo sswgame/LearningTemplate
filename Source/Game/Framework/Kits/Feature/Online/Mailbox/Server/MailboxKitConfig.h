@@ -79,5 +79,8 @@ namespace sw
         /** @brief 플레이어 소포의 운영 값입니다. */
         PROPERTY( Required )
         MailboxParcelSettings _parcel{};
+
+        /** @brief 받은 우편을 남기는 기간입니다(`_claimedRetentionDays`). */
+        Duration getClaimedRetention() const { return Duration::fromDays( _claimedRetentionDays ); }
     };
 } // namespace sw

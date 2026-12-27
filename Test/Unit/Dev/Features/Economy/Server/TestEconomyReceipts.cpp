@@ -439,15 +439,15 @@ namespace
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( _store, 1 );
             EconomyServiceDesc settings;
-            static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+            settings._policy = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &_data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
             settings._pItemCatalog                  = &_data._items;
             settings._pReceiptRegistry              = &_registry;
-            settings._bAcceptSandboxReceipts        = bAcceptSandbox ? SW_TRUE : SW_FALSE;
+            settings._bAcceptSandboxReceipts        = bAcceptSandbox;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
-            settings._receiptRedeemLimit            = redeemLimit;
+            settings._policy._receiptRedeemLimit    = redeemLimit;
             settings._stash                         = stash;
             settings._market                        = market;
             SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
@@ -519,15 +519,15 @@ namespace
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( store, 1 );
             EconomyServiceDesc settings;
-            static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+            settings._policy = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
             settings._pItemCatalog                  = &data._items;
             settings._pReceiptRegistry              = &_registry;
-            settings._deliveryScanInterval          = Duration::fromMilliseconds( 1000 );
-            settings._deliveryAlarmMargin           = Duration::fromMilliseconds( 100 );
-            settings._deliveryScanMaxCount          = scanMaxCount;
+            settings._policy._deliveryScanInterval  = Duration::fromMilliseconds( 1000 );
+            settings._policy._deliveryAlarmMargin   = Duration::fromMilliseconds( 100 );
+            settings._policy._deliveryScanMaxCount  = scanMaxCount;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             SW_EXPECT_TRUE( _service.initialize( store, settings ) );
             _service.attachCache( _cache._router );
@@ -834,7 +834,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+    settings._policy = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1627,7 +1627,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     const auto         makeSettings = [&data]( ReceiptValidatorRegistry& registry, ServiceScheduler& scheduler )
     {
         EconomyServiceDesc settings;
-        static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+        settings._policy = makeEconomyPolicy();
         settings._pScheduler                    = &scheduler;
         settings._pCurrencyCatalog              = &data._currencies;
         settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
@@ -1686,13 +1686,13 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+    settings._policy = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
-    settings._refundCursorRetry             = Duration::fromMilliseconds( 1000 );
+    settings._policy._refundCursorRetry     = Duration::fromMilliseconds( 1000 );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
     EconomyService service{ metricRegistry };
@@ -1747,7 +1747,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     MemoryServiceStore store{ &data._database };
     SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{} ) );
     EconomyServiceDesc settings;
-    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+    settings._policy = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
@@ -1761,7 +1761,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
     EconomyServiceDesc settings;
-    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+    settings._policy = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
@@ -1841,7 +1841,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
     EconomyServiceDesc settings;
-    static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
+    settings._policy = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );

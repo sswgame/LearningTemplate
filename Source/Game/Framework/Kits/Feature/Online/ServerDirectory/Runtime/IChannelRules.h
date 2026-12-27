@@ -19,7 +19,7 @@ namespace sw
     class IChannelRules
     {
     public:
-        static constexpr const utf8* kProviderKit = OnlineServerKitName::kFolder; ///< 이 인터페이스를 내는 키트다
+        static constexpr const utf8* kProviderKit = OnlineServerKitName::kServerDirectory; ///< 이 인터페이스를 내는 키트다
 
         IChannelRules()          = default;
         virtual ~IChannelRules() = default;

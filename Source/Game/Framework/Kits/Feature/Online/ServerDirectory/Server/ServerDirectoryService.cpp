@@ -81,7 +81,7 @@ namespace sw
     void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( metricRegistry, OnlineServerKitName::kFolder, pService != nullptr );
+        initializeCalls( metricRegistry, OnlineServerKitName::kServerDirectory, pService != nullptr );
     }
 
     expected<void> ServerDirectoryService::initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies )

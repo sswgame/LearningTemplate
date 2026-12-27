@@ -98,7 +98,7 @@ namespace sw
                 , _partyQuery{ _partyLobby }
                 , _matchSanction{}
                 , _queue{}
-                , _server{}
+                , _service{}
                 , _agent{}
                 , _backfill{}
                 , _matchState{}
@@ -121,7 +121,7 @@ namespace sw
                 }
                 if ( _listMode.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog)" } );
-                expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
+                expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
                 expected<void> exposed = exposeInterface<IPartyQuery>( context, entry, _partyQuery );
@@ -169,9 +169,9 @@ namespace sw
                     _matchState.initialize( context._pStore, context._serverID, _settings._matchState, &_agent );
                     _matchState.startLoading( context._now ); // 지난 실행의 경기 상태 — 게임은 다 읽힌 뒤에 사람을 앉힌다
                 }
-                _server.initialize( &_partyLobby, &_queue, _settings._bGameServer ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
-                _server.setReconnectGrace( _settings._reconnectGrace );
-                _server.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
+                _service.initialize( &_partyLobby, &_queue, _settings._bGameServer ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
+                _service.setReconnectGrace( _settings._reconnectGrace );
+                _service.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
                 return {};
             }
 
@@ -191,7 +191,7 @@ namespace sw
             {
                 if ( isStarted() == false )
                     return;
-                _server.shutdown();
+                _service.shutdown();
                 _agent.shutdown();
                 _queue.shutdown();
                 _matchSanction.shutdown(); // 대기열 뒤에 비운다(늦은 확인 답이 새 일을 시작하지 않는다)
@@ -205,7 +205,7 @@ namespace sw
             PartyLobbyQuery                  _partyQuery;
             MatchSanctionSource              _matchSanction; ///< `_queue` 가 가리킨다
             MatchQueueLogic                  _queue;
-            MatchmakingService               _server;
+            MatchmakingService               _service;
             MatchServerRoster                _agent;      ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
             MatchBackfillSink                _backfill;   ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
             MatchStateStore                  _matchState; ///< `gameServer` 일 때만 건다 — 진행 중인 경기 상태의 저장 · 복구

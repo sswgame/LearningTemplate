@@ -125,13 +125,12 @@ namespace
             ServerDirectoryDependencies dependencies;
             dependencies._pStore  = &_store;
             dependencies._pRouter = &_router;
-            ServerDirectoryLogicDesc settings;
-            settings._listServerKind.push_back( "game" );
-            settings._connectKind           = "game";
-            settings._reloadPeriod          = Duration::fromMilliseconds( 30000 );
-            settings._stale                 = Duration::fromMilliseconds( 15000 );
-            settings._registryRefreshPeriod = Duration::fromMilliseconds( 1 );
-            settings._seatReservationTTL    = Duration::fromMilliseconds( 30000 );
+            ServerDirectoryLogicDesc settings; // 서버 종류는 키트 설정의 기본값("game") 그대로다
+            settings._connectKind                    = "game";
+            settings._refresh._reloadPeriod          = Duration::fromMilliseconds( 30000 );
+            settings._refresh._stale                 = Duration::fromMilliseconds( 15000 );
+            settings._refresh._registryRefreshPeriod = Duration::fromMilliseconds( 1 );
+            settings._seatReservationTTL             = Duration::fromMilliseconds( 30000 );
             _service.initialize( dependencies, settings );
         }
 

@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeService.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
@@ -24,60 +25,34 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 // 거래 키트의 서버 조립 — 거래 서비스(양쪽 확정 → 원장 분개 하나로 정산)와 바인딩을 만든다. 상대 찾기는 계정 키트(필수), 다른 서버의 상대는 접속 상태,
 // 계정 잔액 상한과 이전 가능 여부는 경제 키트의 원장 정책을 받는다(필수 의존). 신청의 차단 확인은 친구 키트의 차단 목록을 받는다(없으면 차단이 없다).
 // 설정은 `TradeKitConfig` 이다.
 
 namespace sw
 {
-    /** @brief 거래 키트의 서버 설정입니다. */
-    REFLECT()
-    struct TradeKitConfig
-    {
-        REFLECT_BODY();
-        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_listTradableDefinitionID` 가운데 하나는 비어 있지 않아야 합니다. */
-        PROPERTY()
-        vector<LedgerAssetKind> _listTradableKind{};
-        /** @brief 거래할 수 있는 정의 id 입니다(예: `cur.gold`). 인스턴스 아이템은 정의 id `item.<정의>` 로 맞춘다(`LedgerAssetID::getDefinitionID`). */
-        PROPERTY()
-        vector<string> _listTradableDefinitionID{};
-        /** @brief 한쪽이 내놓을 수 있는 자산 줄 수입니다. */
-        PROPERTY( Required, Min = 1 )
-        int32 _maxLegsPerSide{ 0 };
-        /** @brief 닫힌 거래 레코드의 TTL 입니다. TTL 쓸기가 닫은 뒤 이 기간이 지난 거래를 지웁니다(분쟁 조회 기간). */
-        PROPERTY( Required )
-        ServiceTTLConfig _closedSessionTTL{};
-        /** @brief 신청이 답을 기다리는 시간입니다. 지나면 거래가 닫힌다. */
-        PROPERTY( Required, Min = 1000, Max = 600000, Units = ms )
-        Duration _inviteTimeout{};
-        /** @brief 수락한 거래가 움직임 없이 열려 있을 수 있는 시간입니다. 지나면 거래가 닫힌다. */
-        PROPERTY( Required, Min = 1000, Max = 3600000, Units = ms )
-        Duration _idleTimeout{};
-    };
-
     namespace
     {
         /** @brief 설정의 자산 종류와 정의 id 로 거래 가능 여부를 답하는 거래 정책입니다. 게임이 더 세밀한 규칙을 원하면 자기 정책으로 조립합니다. */
         class ConfigTradePolicy final : public ITradePolicy
         {
         public:
-            vector<LedgerAssetKind> _listTradableKind;
-            vector<LedgerAssetID>   _listTradableDefinitionID;
-            int32                   _maxLegsPerSide;
-            ConfigTradePolicy()
-                : _listTradableKind{}
-                , _listTradableDefinitionID{}
-                , _maxLegsPerSide{ 0 }
+            vector<LedgerAssetID> _listTradableDefinitionID; ///< 설정의 `_listTradableDefinitionID` 글을 읽은 값(키트 조립의 `initialize` 가 채운다)
+
+            explicit ConfigTradePolicy( const TradeKitConfig& config )
+                : _listTradableDefinitionID{}
+                , _config{ config }
             {
             }
 
             bool isTradable( const LedgerAssetID& assetID ) const override
             {
-                return VectorUtil::contains( _listTradableKind, assetID.getKind() ) || VectorUtil::contains( _listTradableDefinitionID, assetID.getDefinitionID() );
+                return VectorUtil::contains( _config._listTradableKind, assetID.getKind() ) || VectorUtil::contains( _listTradableDefinitionID, assetID.getDefinitionID() );
             }
-            int32 getMaxLegsPerSide() const override { return _maxLegsPerSide; }
+            int32 getMaxLegsPerSide() const override { return _config._maxLegsPerSide; }
+
+        private:
+            const TradeKitConfig& _config; ///< 키트 조립이 든 설정을 빌려 읽는다(조립보다 오래 살지 않는다)
         };
 
         /**
@@ -89,47 +64,41 @@ namespace sw
         {
         public:
             TradeOnlineServerKit()
-                : _policy{}
-                , _serviceSettings{}
+                : _config{}
+                , _policy{ _config }
+                , _logic{}
                 , _service{}
-                , _server{}
             {
             }
 
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                TradeKitConfig kitConfig;
-                expected<void> result = entry.readSettings( kitConfig );
+                expected<void> result = entry.readSettings( _config );
                 if ( result.has_value() == false )
                     return result;
-                if ( kitConfig._listTradableKind.empty() && kitConfig._listTradableDefinitionID.empty() )
+                if ( _config._listTradableKind.empty() && _config._listTradableDefinitionID.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradableKind or _listTradableDefinitionID entry" } );
-                for ( const string& text : kitConfig._listTradableDefinitionID )
+                for ( const string& text : _config._listTradableDefinitionID )
                 {
                     const optional<LedgerAssetID> definitionID = LedgerAssetID::tryParse( text );
                     if ( definitionID.has_value() == false || definitionID->getDefinitionID() != *definitionID )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a _listTradableDefinitionID entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
                     _policy._listTradableDefinitionID.push_back( *definitionID );
                 }
-                _policy._listTradableKind                  = std::move( kitConfig._listTradableKind );
-                _policy._maxLegsPerSide                    = kitConfig._maxLegsPerSide;
-                _serviceSettings._inviteTimeout            = kitConfig._inviteTimeout;
-                _serviceSettings._idleTimeout              = kitConfig._idleTimeout;
-                expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
+                expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
-                return addTTLRule( context, entry,
-                                   TradeStoreLogic::makeTTLRule( kitConfig._closedSessionTTL.getExpireAfter() ), kitConfig._closedSessionTTL );
+                return addTTLRule( context, entry, TradeStoreLogic::makeTTLRule( _config._closedSessionTTL.getExpireAfter() ), _config._closedSessionTTL );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
-                _service.initialize( *context._pStore, _policy, interfaces.get<const ILedgerPolicy>(), context._serverID, _serviceSettings );
-                _service.setBlockList( interfaces.find<const IAccountBlockList>() ); // 친구 키트(신청의 차단 확인)
+                _logic.initialize( *context._pStore, _policy, interfaces.get<const ILedgerPolicy>(), context._serverID, _config._session );
+                _logic.setBlockList( interfaces.find<const IAccountBlockList>() ); // 친구 키트(신청의 차단 확인)
                 // 상대 찾기와 원장 정책은 필수 키트라 정렬이 없으면 기동 오류로 막았다.
-                _server.initialize( &_service, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
-                _server.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(정산 잔액 변경 알림)
-                _service.recoverOwnedTrades( DeterministicRunUtil::nowUnixMilliseconds() );   // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다
+                _service.initialize( &_logic, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
+                _service.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(정산 잔액 변경 알림)
+                _logic.recoverOwnedTrades( DeterministicRunUtil::nowUnixMilliseconds() );      // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다
                 return {};
             }
 
@@ -140,7 +109,7 @@ namespace sw
             const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 정산을 맡긴 요청과 열려 있는 거래(재시작 복구가 마무리하지만 서버가 비는 동안 끝나는 편이 낫다). */
-            int32 getOpenJobCount() const override { return _service.getPendingCount() + _service.getOpenTradeCount(); }
+            int32 getOpenJobCount() const override { return _logic.getPendingCount() + _logic.getOpenTradeCount(); }
 
             void beginShutdown( const ServerShutdownNotification& notification ) override
             {
@@ -151,25 +120,23 @@ namespace sw
             void stop() override
             {
                 if ( isStarted() )
-                    _server.shutdown();
+                    _service.shutdown();
             }
 
             void shutdown() override
             {
                 // 거래 로직은 맡긴 정산 일을 회수한 뒤(저장소를 종료한 뒤) 종료한다 — 정산 중 거래는 재시작 복구가 마무리한다.
                 if ( isStarted() )
-                    _service.shutdown();
+                    _logic.shutdown();
             }
 
         private:
+            TradeKitConfig    _config; ///< 키트 설정 그대로. 정책과 거래 로직이 빌려 읽는다
             ConfigTradePolicy _policy;
-            TradeLogicDesc    _serviceSettings; ///< 키트 설정의 시한(필수)
-            TradeLogic        _service;
-            TradeService      _server;
+            TradeLogic        _logic;
+            TradeService      _service;
         };
     } // namespace
 
     SW_GAME_REGISTER_ONLINE_SERVER_KIT( TradeOnlineServerKit, OnlineServerKitName::kTrade );
 } // namespace sw
-
-#include "TradeOnlineServerKit.cpp.gen.inl"

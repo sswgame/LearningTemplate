@@ -135,11 +135,11 @@ namespace sw
 
     bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry )
     {
-        if ( ConfigRangeUtil::validateRanges( static_cast<const MailboxDeliverySettings&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings._delivery, "MailboxService (mailbox kit _delivery)" ) == false )
             return false;
-        if ( settings._claimedRetention <= Duration::zero() )
+        if ( settings._claimedRetentionDays <= 0 )
         {
-            SW_LOG_ERROR_ID( "MailboxService.ClaimedRetentionMissing", "MailboxService needs a claimed-mail retention above zero (claimedRetentionMs %#)", settings._claimedRetention.toMilliseconds() );
+            SW_LOG_ERROR_ID( "MailboxService.ClaimedRetentionMissing", "MailboxService needs a claimed-mail retention above zero (claimedRetentionMs %#)", settings.getClaimedRetention().toMilliseconds() );
             return false;
         }
         if ( settings._maxClaimAllCount <= 0 || settings._maxClaimAllScanCount < settings._maxClaimAllCount )
@@ -164,8 +164,8 @@ namespace sw
         _store.linkStore( &store );
         _settings      = settings;
         _pLedgerPolicy = &ledgerPolicy;
-        _campaignJob.setPeriod( settings._campaignRefresh );
-        _notificationJob.setPeriod( settings._notificationInterval ); // 0 이면 알림을 보내지 않는다
+        _campaignJob.setPeriod( settings._delivery._campaignRefresh );
+        _notificationJob.setPeriod( settings._delivery._notificationInterval ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
@@ -215,7 +215,7 @@ namespace sw
         }
         if ( _sweepJob.tryStart( now ) )
         {
-            const int32 batchCount = _settings._sweepBatchCount;
+            const int32 batchCount = _settings._delivery._sweepBatchCount;
             _store.submit( [now, batchCount, pass = _sweepPass]( IServiceStoreConnection& connection )
             {
                 MailboxSweepStats stats;
@@ -226,7 +226,7 @@ namespace sw
         }
         if ( getAttachedHost() != nullptr && _notificationJob.tryStart( now ) )
         {
-            const int32 batchCount = _settings._notificationBatchCount;
+            const int32 batchCount = _settings._delivery._notificationBatchCount;
             _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
             {
                 ServiceStoreRead<vector<ServiceMailNotification>> read;
@@ -246,7 +246,7 @@ namespace sw
         OnlineServiceHost* const pHost = getAttachedHost();
         if ( result != ServiceStoreResult::Ok || pHost == nullptr )
             return; // Conflict 는 다른 서버가 가져갔다. 그 밖은 다음 주기에 다시 한다
-        if ( static_cast<int32>( inoutListNotification.size() ) == _settings._notificationBatchCount )
+        if ( static_cast<int32>( inoutListNotification.size() ) == _settings._delivery._notificationBatchCount )
             _notificationJob.request(); // 더 있을 수 있으므로 다음 틱에 바로 다시 가져간다
         for ( ServiceMailNotification& notification : inoutListNotification )
         {
@@ -319,7 +319,7 @@ namespace sw
         MailboxCallInput input{ *_pLedgerPolicy };
         input._accountID            = context._accountID;
         input._now                  = context._now;
-        input._claimedRetention     = _settings._claimedRetention;
+        input._claimedRetention     = _settings.getClaimedRetention();
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
         if constexpr ( std::is_same_v<TMethod, MailboxMethod::Claim> || std::is_same_v<TMethod, MailboxMethod::ClaimAll> )

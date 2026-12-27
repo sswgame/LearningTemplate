@@ -6,6 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeKitConfig.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
@@ -134,7 +135,7 @@ namespace sw
     } // namespace
 
     TradeStoreLogic::TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID,
-                                      const TradeLogicDesc& settings )
+                                      const TradeSessionSettings& settings )
         : _connection{ connection }
         , _policy{ policy, ledgerPolicy }
         , _ledgerPolicy{ ledgerPolicy }
@@ -173,7 +174,7 @@ namespace sw
         return s_table;
     }
 
-    bool TradeStoreLogic::isIdleExpired( const TradeSnapshot& trade, const TradeLogicDesc& settings, UnixMilliseconds now )
+    bool TradeStoreLogic::isIdleExpired( const TradeSnapshot& trade, const TradeSessionSettings& settings, UnixMilliseconds now )
     {
         if ( trade.isClosed() )
             return false;

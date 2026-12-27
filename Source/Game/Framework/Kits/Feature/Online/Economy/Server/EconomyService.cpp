@@ -156,7 +156,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsCatalogs", "EconomyService needs both catalogs" );
             return false;
         }
-        if ( ConfigRangeUtil::validateRanges( static_cast<const EconomySettings&>( settings ), "EconomyService (economy kit _policy)" ) == false )
+        if ( ConfigRangeUtil::validateRanges( settings._policy, "EconomyService (economy kit _policy)" ) == false )
             return false;
         // 서명 없는 개발 전용 제공자는 개발 기능 DLL(DevFeature_Server_Economy)이 확장점을 올린 구성(개발)에서만 받는다. 배포는 그 DLL 과 가짜 코드를 짓지 않고, 이 거절은 2선 방어로 남긴다.
         const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
@@ -190,17 +190,17 @@ namespace sw
             _store.linkStore( nullptr );
             return false;
         }
-        _refundCursorJob.setPeriod( settings._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
-        _deliveryJob.setPeriod( settings._deliveryScanInterval );  // 기동 직후 한 번 읽는다
+        _refundCursorJob.setPeriod( settings._policy._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
+        _deliveryJob.setPeriod( settings._policy._deliveryScanInterval );  // 기동 직후 한 번 읽는다
         _listingExpiryJob.setPeriod( settings._market._expirySweepInterval );
         _presenceFinds.link( settings._pPresence );
         ScheduleDef schedule;
         schedule._jobID       = kAuditJobID;
         schedule._kind        = ScheduleKind::Daily;
-        schedule._minuteOfDay = settings._auditMinuteOfDay;
+        schedule._minuteOfDay = settings._policy._auditMinuteOfDay;
         if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &EconomyService::onScheduledRun, this ) ) == false )
         {
-            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditJob", "EconomyService: the ledger audit job could not be scheduled (minute of day %#)", settings._auditMinuteOfDay );
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditJob", "EconomyService: the ledger audit job could not be scheduled (minute of day %#)", settings._policy._auditMinuteOfDay );
             return false;
         }
         initializeCalls( _metricRegistry, OnlineServerKitName::kEconomy, true );
@@ -435,7 +435,7 @@ namespace sw
         }
         if ( _deliveryJob.tryStart( now ) == false )
             return;
-        const int32 maxCount = _settings._deliveryScanMaxCount;
+        const int32 maxCount = _settings._policy._deliveryScanMaxCount;
         _store.submit( [maxCount, afterKey = _deliveryScanCursor]( IServiceStoreConnection& connection )
         {
             ServiceStoreRead<ServiceScanPage<ReceiptDeliveryTask>> read;
@@ -457,7 +457,7 @@ namespace sw
         _deliveryScanCursor = page._nextCursor; // 비면 다음 훑기는 처음부터다
         for ( const ReceiptDeliveryTask& task : page._listItem )
         {
-            const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMargin;
+            const bool bLate = _now >= task._deadline - _settings._policy._deliveryAlarmMargin;
             if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
                 SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _now.count() );
             startDelivery( task );
@@ -607,7 +607,7 @@ namespace sw
             case EconomyServiceInternal::kRedeemIndex:
             {
                 // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
-                const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._receiptRedeemLimit, _settings._receiptRedeemSpan );
+                const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._policy._receiptRedeemLimit, _settings._policy._receiptRedeemSpan );
                 _uniqueSetWindowCall.insert( callID );
                 _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowDecision& windowReply )
                 {
@@ -630,7 +630,7 @@ namespace sw
                 withdraw._transactionID = call._withdraw._transactionID;
                 withdraw._accountID     = accountID;
                 withdraw._now           = now;
-                withdraw._window        = _settings._withdrawalSpan;
+                withdraw._window        = _settings._policy._withdrawalSpan;
                 submitStoreCall<EconomyWithdrawReply>( callID, [pCurrencies, withdraw]( IServiceStoreConnection& connection, EconomyWithdrawReply& outReply )
                 { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
                 return;
@@ -839,7 +839,7 @@ namespace sw
             redeem._pExternalLinks                           = _settings._pExternalLinks;
             redeem._accountID                                = receiptCall._accountID;
             redeem._now                                      = _now;
-            redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
+            redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts ? SW_TRUE : SW_FALSE;
             redeem._pItemCatalog                             = _settings._pItemCatalog;
             redeem._bRandomReady                             = EconomyServiceInternal::fillRoll( _settings._pRandomSource, redeem._randomRoll );
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;

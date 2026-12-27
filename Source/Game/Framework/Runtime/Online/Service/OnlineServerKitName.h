@@ -14,19 +14,19 @@ namespace sw
      */
     struct OnlineServerKitName
     {
-        static constexpr const utf8* kBase        = "onlineBase"; ///< 런타임의 공통 기반(저장소 · 캐시 · 호스트). 모든 키트가 이것 뒤에 선다
-        static constexpr const utf8* kAccount     = "account";    ///< 신원, 접속 상태, 세션 끊기, 이름 찾기
-        static constexpr const utf8* kGameConnect = "gameConnect";
-        static constexpr const utf8* kEconomy     = "economy"; ///< 원장 정책(화폐 상한), 잔액 변경 알림
-        static constexpr const utf8* kSocial      = "social";  ///< 차단 목록
-        static constexpr const utf8* kFolder      = "directory";
-        static constexpr const utf8* kChat        = "chat";
-        static constexpr const utf8* kLeaderboard = "leaderboard";
-        static constexpr const utf8* kMatchmaking = "matchmaking";
-        static constexpr const utf8* kLiveOps     = "liveops";
-        static constexpr const utf8* kMailbox     = "mailbox";
-        static constexpr const utf8* kTrade       = "trade";
-        static constexpr const utf8* kAdmin       = "admin";
-        static constexpr const utf8* kUserContent = "usercontent"; ///< 탈퇴 훅의 진행 레코드 키라 저장소 키 규칙(`ServiceTransaction::isValidKey`)을 지킨다
+        static constexpr const utf8* kBase            = "onlineBase"; ///< 런타임의 공통 기반(저장소 · 캐시 · 호스트). 모든 키트가 이것 뒤에 선다
+        static constexpr const utf8* kAccount         = "account";    ///< 신원, 접속 상태, 세션 끊기, 이름 찾기
+        static constexpr const utf8* kGameConnect     = "gameConnect";
+        static constexpr const utf8* kEconomy         = "economy"; ///< 원장 정책(화폐 상한), 잔액 변경 알림
+        static constexpr const utf8* kSocial          = "social";  ///< 차단 목록
+        static constexpr const utf8* kServerDirectory = "directory";
+        static constexpr const utf8* kChat            = "chat";
+        static constexpr const utf8* kLeaderboard     = "leaderboard";
+        static constexpr const utf8* kMatchmaking     = "matchmaking";
+        static constexpr const utf8* kLiveOps         = "liveops";
+        static constexpr const utf8* kMailbox         = "mailbox";
+        static constexpr const utf8* kTrade           = "trade";
+        static constexpr const utf8* kAdmin           = "admin";
+        static constexpr const utf8* kUserContent     = "usercontent"; ///< 탈퇴 훅의 진행 레코드 키라 저장소 키 규칙(`ServiceTransaction::isValidKey`)을 지킨다
     };
 } // namespace sw

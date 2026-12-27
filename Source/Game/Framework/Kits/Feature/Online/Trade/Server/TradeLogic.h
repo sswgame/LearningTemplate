@@ -17,6 +17,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
@@ -64,7 +65,7 @@ namespace sw
          * @brief 넘긴 객체는 모두 빌려 씁니다. @p serverID 는 이 서버 프로세스의 id 이며 0이 아니어야 합니다. 재시작 복구 인덱스에 씁니다.
          * @param ledgerPolicy 정산이 볼 계정 상한과 이전 가능 여부(화폐 카탈로그)다. 참조로 받는다. 정책 없이 서면 유료 재화가 상대 계정으로 넘어간다.
          */
-        void initialize( ServiceStore& store, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
+        void initialize( ServiceStore& store, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID, const TradeSessionSettings& settings );
         void shutdown();
         /** @brief 신청이 볼 차단 목록(친구 키트)을 겁니다. 빌려 쓰며 저장소 스레드에서 읽는다. 친구 키트가 없는 조립은 걸지 않고 차단이 없다. */
         void setBlockList( const IAccountBlockList* pBlockList ) { _pBlockList = pBlockList; }
@@ -105,7 +106,7 @@ namespace sw
         EventBuffer<TradeCompletion> _completionBuffer;
         EventBuffer<TradeSnapshot>   _updateBuffer;
         DeadlineQueue<uint64>        _deadlineQueue; ///< 이 서비스가 본 열린 거래의 시한이다. 틱은 시한이 된 거래만 꺼낸다
-        TradeLogicDesc               _settings;
+        TradeSessionSettings         _settings;
         const ITradePolicy*          _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
         const ILedgerPolicy*         _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
         const IAccountBlockList*     _pBlockList;    ///< 신청의 차단 확인(`setBlockList`)이다. 친구 키트가 없으면 null 이다

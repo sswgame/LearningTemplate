@@ -90,11 +90,11 @@ namespace sw
         {
         public:
             ChatOnlineServerKit()
-                : _service{}
-                , _server{}
+                : _logic{}
+                , _service{}
                 , _groupChannels{}
                 , _settings{}
-                , _accountDeletionHook{ &_service }
+                , _accountDeletionHook{ &_logic }
             {
             }
 
@@ -115,7 +115,7 @@ namespace sw
                 static_cast<ChatKitConfig&>( _settings ) = kitConfig;
                 _settings._backfillRollout               = context._pConfig->getBackfillRollout();
                 // 멤버 창은 친구와 매칭 키트가 `start` 에서 읽는다. 부르는 것은 모든 키트가 시작한 뒤다.
-                return registerServerService( context, entry, &_server )
+                return registerServerService( context, entry, &_service )
                     .and_then( [&]
                 { return exposeInterface<IGroupChannelMembership>( context, entry, _groupChannels ); } )
                     .and_then( [&]
@@ -139,10 +139,10 @@ namespace sw
                 dependencies._pScheduler = context._pScheduler;
                 dependencies._pRouter    = context._pRouter; // 런타임 호스트는 캐시가 늘 있다(없는 구성은 로컬 메모리 캐시). 없으면 initialize 가 거절한다
                 dependencies._serverID   = context._serverID;
-                if ( _service.initialize( dependencies, _settings ) == false )
+                if ( _logic.initialize( dependencies, _settings ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the chat service refused its dependencies" } );
-                _server.initialize( &_service, context._metricRegistry );
-                _groupChannels.setService( &_service );
+                _service.initialize( &_logic, context._metricRegistry );
+                _groupChannels.setService( &_logic );
                 return {};
             }
 
@@ -150,20 +150,20 @@ namespace sw
             const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 채팅 기록 · 접속 상태 조회. */
-            int32 getOpenJobCount() const override { return _service.getPendingCount(); }
+            int32 getOpenJobCount() const override { return _logic.getPendingCount(); }
 
             void stop() override
             {
                 if ( isStarted() == false )
                     return;
                 _groupChannels.setService( nullptr );
-                _server.shutdown();
                 _service.shutdown();
+                _logic.shutdown();
             }
 
         private:
-            ChatLogic                                                                                                        _service;
-            ChatService                                                                                                      _server;
+            ChatLogic                                                                                                        _logic;
+            ChatService                                                                                                      _service;
             ChatGroupChannels                                                                                                _groupChannels;
             ChatLogicDesc                                                                                                    _settings;
             AccountDeletionHookMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionHookVersion> _accountDeletionHook;
