@@ -25,6 +25,9 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kArrivalHourTolerance = 0.01f;
+        constexpr float32 kScavengerHoursPerDay = 24.0f;
+
         uint32 makeDaySeed( uint32 seed, int32 dayIndex, uint32 salt )
         {
             return RandomMix::hashCoord( dayIndex, static_cast<int32>( salt ), seed );
@@ -138,7 +141,7 @@ namespace sw
         _hoursOnMoon                    = 0.0f;
         _bDuskAnnounced                 = SW_FALSE;
         const float32 arrivalHour       = catalog.getDaySettings()._arrivalHour;
-        if ( MathUtil::abs( _pClock->getHour() - arrivalHour ) > 0.01f )
+        if ( MathUtil::abs( _pClock->getHour() - arrivalHour ) > kArrivalHourTolerance )
             _pClock->advanceToHour( arrivalHour ); // 아침이다. 이미 지났으면 다음 날로 넘긴다
         const int32 dayIndex = getDayIndex();
         // 위성은 날씨 테이블의 계절이다. 그날의 시드로 굴린 위성 날씨를 공유 날씨에 바로 적용한다.
@@ -182,7 +185,7 @@ namespace sw
         if ( bNotUpdatable )
             return;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
-        _hoursOnMoon += deltaTime * 24.0f / day._dayLength.toSecondsFloat32();
+        _hoursOnMoon += deltaTime * kScavengerHoursPerDay / day._dayLength.toSecondsFloat32();
         const float32 hour = day._arrivalHour + _hoursOnMoon;
 
         for ( ScavengerCrewMember& member : _listCrew )

@@ -15,6 +15,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kTurnTieEpsilon = 1.0e-5f;
+    } // namespace
+
     void TurnOrder::initialize( TurnOrderMode mode, uint32 seed )
     {
         _mode = mode;
@@ -101,7 +106,7 @@ namespace sw
         for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
             const float32 time = _listCombatant[index]._gauge / _listCombatant[index]._speed;
-            if ( time < bestTime - 1.0e-5f )
+            if ( time < bestTime - kTurnTieEpsilon )
             {
                 bestTime  = time;
                 bestIndex = index;

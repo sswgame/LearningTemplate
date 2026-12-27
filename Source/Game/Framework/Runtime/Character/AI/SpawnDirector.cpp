@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -126,7 +127,7 @@ namespace sw
         const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
         const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
         { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
-        _pendingIndex                          = index.has_value() ? *index : -1;
+        _pendingIndex                          = index.has_value() ? *index : int32{ constant::invalid_index::kInt32 };
     }
 
     bool SpawnDirector::preparePending()

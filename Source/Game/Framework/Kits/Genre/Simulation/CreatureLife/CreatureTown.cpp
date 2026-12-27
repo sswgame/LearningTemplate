@@ -27,6 +27,8 @@ namespace sw
     {
         struct CreatureTownInternal
         {
+            static constexpr int32 kHoursPerDay = 24;
+
             /** @brief 종의 호감도 세력 id 를 반환합니다. 공유 평판에서 키트 접두어로 다른 키트의 세력과 구분하며, 문자열 이어 붙이기는 여기 한 곳에서만 합니다. */
             static hashed_string makeFactionID( const hashed_string& speciesID )
             {
@@ -172,7 +174,7 @@ namespace sw
 
     int32 CreatureTown::attractVisitorsAt( int32 day, int32 hour, DayPhase phase, const hashed_string& weatherID )
     {
-        const int32 attractKey = day * 24 + hour;
+        const int32 attractKey = day * CreatureTownInternal::kHoursPerDay + hour;
         if ( attractKey == _lastAttractKey )
             return 0; // 같은 시를 두 번 굴리지 않는다
         _lastAttractKey = attractKey;

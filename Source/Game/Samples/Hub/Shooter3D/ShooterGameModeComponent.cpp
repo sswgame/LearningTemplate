@@ -45,6 +45,9 @@ namespace sw
     {
         struct ShooterGameModeComponentInternal
         {
+            static constexpr float32 kMaxStepTime = 0.1f; ///< 긴 프레임을 자른다
+            static constexpr float32 kSpawnSpread = 1.2f;
+
             static constexpr StateFormatDesc kStateFormat{ "SHOT" };
             /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 보기 표시). */
             static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint8 );
@@ -318,7 +321,7 @@ namespace sw
     void ShooterGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        const float32 step      = MathUtil::min( deltaTime, 0.1f );
+        const float32 step      = MathUtil::min( deltaTime, ShooterGameModeComponentInternal::kMaxStepTime );
         if ( _bReplica == SW_TRUE )
         {
             updateReplicaEnemies(); // 복제 쪽도 자동 플레이 조종자를 세운다(그 의도가 서버로 가는 입력이다) — 틱 뒤 플러시가 맞춘다
@@ -431,7 +434,7 @@ namespace sw
     {
         const float3  span   = to - from;
         const float32 length = span.getLength();
-        if ( length < 1.0e-3f )
+        if ( length < MathUtil::kCoarseEpsilon )
             return;
         GameObjectManager* pManager = findMutableManager();
         MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetimeSeconds ) : nullptr;
@@ -903,7 +906,7 @@ namespace sw
         {
             const uint32 pointCount = static_cast<uint32>( _listSpawnPoint.size() );
             const float3 base       = findSpawnPoint( manager, request._slot % pointCount );
-            position                = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * 1.2f, 0.0f, base._z };
+            position                = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * ShooterGameModeComponentInternal::kSpawnSpread, 0.0f, base._z };
         }
         (void)standEnemy( manager, request._kindIndex, seed, position, request._health, request._speed, request._spawnID );
     }

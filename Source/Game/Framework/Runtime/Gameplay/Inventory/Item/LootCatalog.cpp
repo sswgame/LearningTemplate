@@ -19,6 +19,8 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kMinLootLuck = 0.01f;
+
         /**
          * @brief `<Entry>` · `<Always>` 하나를 스키마(`LootEntryParams`)로 읽어 @p outEntry 를 채웁니다.
          * @return 모르는 속성 · 범위 밖 값 · `max` < `min` 이면 false 입니다(오류는 이름과 함께 남긴다).
@@ -114,7 +116,7 @@ namespace sw
         if ( pTable == nullptr )
             return false;
         RollSteps steps;
-        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( 0.01f, luck ), 0, steps );
+        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( kMinLootLuck, luck ), 0, steps );
         if ( steps._bExceeded )
             SW_LOG_ERROR_ID( "LootTable.RollStepLimit", "rolling loot table '%#' needed more than %# entry rolls - the rest is not given (lower rolls or break the table loop)", tableID.c_str(), kMaxRollSteps );
         return true;

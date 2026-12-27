@@ -524,7 +524,7 @@ namespace sw::editor
         const expected<void> written   = MeshModifierStackInternal::writeModifiers( _listModifier, MathUtil::min( endIndex, getModifierCount() ), modifiers );
         if ( written.has_value() == false )
             return unexpected( written.error() );
-        return document.dump( -1 );
+        return document.dump( JSONValue::kCompactIndent );
     }
 
     bool MeshModifierStack::readJSONText( string_view jsonText )

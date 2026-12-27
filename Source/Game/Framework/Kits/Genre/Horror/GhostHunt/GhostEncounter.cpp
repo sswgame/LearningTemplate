@@ -21,6 +21,9 @@ namespace sw
     {
         struct GhostEncounterInternal
         {
+            static constexpr float32 kFullTurnDegrees        = 360.0f;
+            static constexpr float32 kUnitLengthSquaredSlack = 1.01f;
+
             static constexpr int32 kFleeDirectionCount = 8;
 
             /** @brief XZ 평면으로 눕혀 길이를 1 로 만듭니다. 너무 짧으면 0 벡터를 반환합니다. */
@@ -330,7 +333,7 @@ namespace sw
     void GhostEncounter::chooseFleeDirection( GhostInstance& ghost )
     {
         const int32   index  = _random.nextInt( 0, GhostEncounterInternal::kFleeDirectionCount - 1 );
-        const float32 angle  = static_cast<float32>( index ) * ( 360.0f / static_cast<float32>( GhostEncounterInternal::kFleeDirectionCount ) ) *
+        const float32 angle  = static_cast<float32>( index ) * ( GhostEncounterInternal::kFullTurnDegrees / static_cast<float32>( GhostEncounterInternal::kFleeDirectionCount ) ) *
                                MathUtil::kDegreeToRadian;
         ghost._fleeDirection = OrientationUtil::computeLookDirection( angle, 0.0f );
     }
@@ -373,7 +376,7 @@ namespace sw
             {
                 // 잡힌 유령의 체력은 0 이고, 체력이 0 이면 잡힌 것이다. 도망 방향은 단위 벡터이거나 0 이다.
                 const bool bHpValid = ghost._state == GhostState::Caught ? ghost._hp == 0.0f : ( 0.0f < ghost._hp && ghost._hp <= ghost._pDef->_hp );
-                io.validate( bHpValid && ghost._fleeDirection.getLengthSquared() <= 1.01f && ghost._id != 0 );
+                io.validate( bHpValid && ghost._fleeDirection.getLengthSquared() <= GhostEncounterInternal::kUnitLengthSquaredSlack && ghost._id != 0 );
             }
         } );
         if ( io.isWriting() || io.isOk() == false )

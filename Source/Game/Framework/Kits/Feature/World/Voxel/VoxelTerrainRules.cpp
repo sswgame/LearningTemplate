@@ -35,6 +35,10 @@ namespace sw
 
         struct VoxelTerrainRulesInternal
         {
+            static constexpr float32 kHash16Max       = 65535.0f;
+            static constexpr float32 kHeightNoiseGain = 1.6f;
+            static constexpr int32   kTopMargin       = 10;
+
             static constexpr uint32 kTreeSalt    = 0x5bd1e995u;
             static constexpr uint32 kOreSalt     = 0x27d4eb2fu;
             static constexpr uint32 kBiomeSalt   = 0x9e3779b9u;
@@ -56,7 +60,7 @@ namespace sw
                 if ( bInsideMargin == false )
                     return nullopt;
                 const uint32  treeHash = RandomMix::hashCoord( x, z, settings._seed ^ kTreeSalt );
-                const float32 roll     = static_cast<float32>( treeHash & 0xffffu ) / 65535.0f;
+                const float32 roll     = static_cast<float32>( treeHash & 0xffffu ) / kHash16Max;
                 if ( roll >= settings._treeChance )
                     return nullopt;
                 const int32 groundY = VoxelTerrainRules::computeSurfaceHeight( x, z, settings );
@@ -225,8 +229,8 @@ namespace sw
         const float32 noise = Noise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,
                                                     settings._seed, settings._octaveCount );
         // 제곱을 취해 낮은 땅을 넓히고 산을 드물게 만든다. 그래서 평지와 물가가 생긴다.
-        const int32 height = settings._baseHeight + MathUtil::roundToInt<int32>( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) );
-        return MathUtil::clamp( height, 1, kVoxelChunkHeight - 10 );
+        const int32 height = settings._baseHeight + MathUtil::roundToInt<int32>( noise * noise * VoxelTerrainRulesInternal::kHeightNoiseGain * static_cast<float32>( settings._heightAmplitude ) );
+        return MathUtil::clamp( height, 1, kVoxelChunkHeight - VoxelTerrainRulesInternal::kTopMargin );
     }
 
     VoxelBiome VoxelTerrainRules::computeBiome( int32 x, int32 z, const VoxelTerrainRules& settings )

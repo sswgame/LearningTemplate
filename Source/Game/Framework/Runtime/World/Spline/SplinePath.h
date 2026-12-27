@@ -72,6 +72,8 @@ namespace sw
     class SW_GAME_API SplinePath
     {
     public:
+        static constexpr int32 kDefaultSamplesPerSegment = 16;
+
         /** @brief 호 길이 표의 점 하나입니다. 곡선 매개변수(`_parameter`, 구간 번호에 t 를 더한 값)와 시작부터의 누적 거리를 담습니다. */
         struct TablePoint
         {
@@ -93,7 +95,7 @@ namespace sw
          * @details 필요한 점 수는 Catmull-Rom 과 꺾은선이 둘, 베지어가 열린 곡선 4 개와 닫힌 곡선 3 개이다. 베지어는 개수 규칙이 어긋나도 실패한다.
          * @param samplesPerSegment 구간마다 호 길이 표에 넣는 샘플 수(1 이상)이다. 많을수록 길이가 정확하다.
          */
-        [[nodiscard]] bool initialize( const vector<float3>& listControlPoint, SplineKind type, bool bClosed, int32 samplesPerSegment = 16 );
+        [[nodiscard]] bool initialize( const vector<float3>& listControlPoint, SplineKind type, bool bClosed, int32 samplesPerSegment = kDefaultSamplesPerSegment );
         /** @brief 비웁니다. */
         void clear();
 

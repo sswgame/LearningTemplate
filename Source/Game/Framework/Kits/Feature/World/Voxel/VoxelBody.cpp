@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
@@ -13,6 +14,10 @@ namespace sw
     {
         struct VoxelBodyInternal
         {
+            static constexpr float32 kWaistHeightRatio      = 0.4f;
+            static constexpr float32 kSubmergedGravityScale = 0.2f;
+            static constexpr float32 kGroundProbeDepth      = 0.01f;
+
             /** @brief 몸 상자가 경계에 딱 붙어 있어도 겹친 것으로 보지 않게 상자를 줄이는 여유입니다. */
             static constexpr float32 kSkin = 1.0e-3f;
 
@@ -56,7 +61,7 @@ namespace sw
     {
         if ( deltaTime <= 0.0f )
             return;
-        const float32 clampedTime = MathUtil::min( deltaTime, 0.25f );
+        const float32 clampedTime = MathUtil::min( deltaTime, constant::time::kDefaultMaxFrameSeconds );
         const int32   stepCount   = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( clampedTime / _settings._maxStep.toSecondsFloat32() ) ) );
         const float32 stepTime    = clampedTime / static_cast<float32>( stepCount );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
@@ -112,7 +117,7 @@ namespace sw
 
     void VoxelBody::integrate( const VoxelWorld& world, const float3& wishDirection, bool bJump, bool bSprint, float32 deltaTime )
     {
-        const int32 waistY = GridTopology::floorToCoordinate( _position._y + _settings._height * 0.4f );
+        const int32 waistY = GridTopology::floorToCoordinate( _position._y + _settings._height * VoxelBodyInternal::kWaistHeightRatio );
         _bInWater          = ( _waterBlock != kVoxelAirBlock &&
                                world.getBlock( GridTopology::floorToCoordinate( _position._x ), waistY, GridTopology::floorToCoordinate( _position._z ) ) == _waterBlock )
                                ? SW_TRUE
@@ -133,7 +138,7 @@ namespace sw
         // 수직 이동은 중력, 점프, 헤엄을 처리한다.
         if ( _bInWater != SW_FALSE )
         {
-            _velocity._y -= _settings._gravity * 0.2f * deltaTime;
+            _velocity._y -= _settings._gravity * VoxelBodyInternal::kSubmergedGravityScale * deltaTime;
             if ( bJump )
                 _velocity._y = MathUtil::moveToward( _velocity._y, _settings._swimSpeed, _settings._gravity * deltaTime );
             _velocity._y = MathUtil::max( _velocity._y, -_settings._swimSpeed );
@@ -161,7 +166,7 @@ namespace sw
         if ( _bOnGround == SW_FALSE && _velocity._y <= 0.0f )
         {
             float3 probe = _position;
-            probe._y -= 0.01f;
+            probe._y -= VoxelBodyInternal::kGroundProbeDepth;
             if ( isBlockedAt( world, probe ) )
                 _bOnGround = SW_TRUE;
         }

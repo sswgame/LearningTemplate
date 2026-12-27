@@ -12,10 +12,12 @@ namespace sw
     {
         struct VoxelRayHitInternal
         {
+            static constexpr float32 kParallelEpsilon = 1.0e-8f;
+
             /** @brief 한 축의 걸음 준비 값입니다. 다음 셀 경계까지의 t 와 셀 하나를 건너는 t 를 가집니다. */
             static void prepareAxis( float32 origin, float32 direction, int32 cell, int32& outStep, float32& outNextT, float32& outDeltaT )
             {
-                if ( MathUtil::abs( direction ) < 1.0e-8f )
+                if ( MathUtil::abs( direction ) < kParallelEpsilon )
                 {
                     outStep   = 0;
                     outNextT  = MathUtil::kMaxFloat;
@@ -46,7 +48,7 @@ namespace sw
     bool VoxelRayHit::raycast( const VoxelWorld& world, const float3& origin, const float3& direction, float32 maxDistance, VoxelRayHit& outHit, bool bHitNonSolid )
     {
         const float32 length = direction.getLength();
-        if ( length < 1.0e-8f || maxDistance <= 0.0f )
+        if ( length < VoxelRayHitInternal::kParallelEpsilon || maxDistance <= 0.0f )
             return false;
         const float3 dir = direction * ( 1.0f / length );
 

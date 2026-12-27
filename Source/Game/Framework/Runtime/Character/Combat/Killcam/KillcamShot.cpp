@@ -17,6 +17,8 @@ namespace sw
     {
         struct KillcamShotInternal
         {
+            static constexpr float32 kCloseUpOffsetRatio = 0.7f;
+
             /** @brief 탄이 @p fromDistance 에서 @p toDistance 까지 가는 시간입니다. */
             static Duration computeFollowSeconds( float32 fromDistance, float32 toDistance, const KillcamSettings& settings )
             {
@@ -42,7 +44,7 @@ namespace sw
                 const float3      side = float3::Up.cross( shot.getDirection() ).normalizedOr( float3::Right, MathUtil::kLooseEpsilon );
                 KillcamPose       pose;
                 pose._bullet   = hit._position;
-                pose._position = hit._position - shot.getDirection() * ( settings._closeUpDistance * 0.7f ) + side * ( settings._closeUpDistance * 0.7f ) + float3::Up * settings._followHeight;
+                pose._position = hit._position - shot.getDirection() * ( settings._closeUpDistance * kCloseUpOffsetRatio ) + side * ( settings._closeUpDistance * kCloseUpOffsetRatio ) + float3::Up * settings._followHeight;
                 pose._lookAt   = hit._position;
                 pose._hitIndex = hitIndex;
                 pose._phase    = KillcamPhase::HitHold;

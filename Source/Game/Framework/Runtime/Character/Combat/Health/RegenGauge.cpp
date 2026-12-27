@@ -157,7 +157,7 @@ namespace sw
     void RegenGauge::setMaxBonus( float32 bonus )
     {
         const float32 oldMax = getMax();
-        _maxBonus            = MathUtil::max( -_settings._max + 1.0e-3f, bonus );
+        _maxBonus            = MathUtil::max( -_settings._max + MathUtil::kCoarseEpsilon, bonus );
         const float32 delta  = getMax() - oldMax;
         if ( _settings._bOverheatMode == SW_FALSE && delta > 0.0f )
             _value += delta;

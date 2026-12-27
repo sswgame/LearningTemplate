@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildingViewComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -20,7 +21,7 @@ namespace sw
 {
     CityBuildingViewComponent::CityBuildingViewComponent( GameObject& owner )
         : GameComponent{ owner }
-        , _shownKey{ -1 }
+        , _shownKey{ constant::invalid_index::kInt32 }
     {
     }
 
@@ -28,7 +29,7 @@ namespace sw
     {
         linkGameMode( gameMode );
         _buildingIndex = buildingIndex;
-        _shownKey      = -1;
+        _shownKey      = constant::invalid_index::kInt32;
     }
 
     const RuleViewDef* CityBuildingViewComponent::findView( const RuleViewCatalog& views, const CityBuildingDef& def, int32 level, bool bInhabited )

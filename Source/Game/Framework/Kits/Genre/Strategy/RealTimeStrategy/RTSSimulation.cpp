@@ -26,6 +26,14 @@ namespace sw
     {
         struct RTSSimulationInternal
         {
+            static constexpr float32 kMinAgentSpeed       = 0.01f;
+            static constexpr float32 kMobileTargetBias    = 10.0f;
+            static constexpr float32 kExtractorTargetBias = 5.0f;
+            static constexpr float32 kDefaultRallyOffset  = 10.0f;
+            static constexpr float32 kIdleMobilePriority  = 100.0f;
+            static constexpr float32 kStructurePriority   = 200.0f;
+            static constexpr float32 kAirRepathDistance   = 0.25f;
+
             static constexpr float32 kWallPriorityPenalty  = 200.0f; ///< 자동 목표에서 성벽 · 성문을 건물보다 뒤에 둔다
             static constexpr float32 kMaxUnitExtent        = 4.5f;   ///< 버킷 조회에 더하는 몸 크기의 상한(건물 한 변의 절반)
             static constexpr float32 kStepMoveSlack        = 1.0f;   ///< 버킷은 걸음 시작의 자리라, 걸음 중에 움직인 만큼 더 본다
@@ -512,7 +520,7 @@ namespace sw
             return;
         NavAgentSettings agentSettings;
         agentSettings._radius   = unit._pDef->_radius;
-        agentSettings._maxSpeed = MathUtil::max( 0.01f, computeSpeed( unit ) );
+        agentSettings._maxSpeed = MathUtil::max( RTSSimulationInternal::kMinAgentSpeed, computeSpeed( unit ) );
         unit._agent.setSettings( agentSettings );
     }
 
@@ -760,7 +768,7 @@ namespace sw
             if ( distance > 0.0f )
                 continue;
             // 유닛이 건물 위에 겹치면 유닛을 고른다(정제소는 간헐천보다 먼저 고른다).
-            distance -= unit.isMobile() ? 10.0f : ( unit._pDef->_bExtractor ? 5.0f : 0.0f );
+            distance -= unit.isMobile() ? RTSSimulationInternal::kMobileTargetBias : ( unit._pDef->_bExtractor ? RTSSimulationInternal::kExtractorTargetBias : 0.0f );
             nearest.offer( distance, unit._id );
         }
         return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
@@ -780,7 +788,7 @@ namespace sw
 
     bool RTSSimulation::tryGetSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const
     {
-        const float3 toward    = building._bHasRally ? building._rallyPoint : float3{ building._position._x, 0.0f, building._position._z - 10.0f };
+        const float3 toward    = building._bHasRally ? building._rallyPoint : float3{ building._position._x, 0.0f, building._position._z - RTSSimulationInternal::kDefaultRallyOffset };
         const int32  footprint = building._pDef->_footprint;
         for ( int32 ring = 1; ring <= 4; ++ring )
         {
@@ -873,7 +881,7 @@ namespace sw
             if ( distance > radius )
                 continue;
             // 싸울 수 있는 유닛, 그 밖의 유닛, 건물 순으로 고른다(스타크래프트의 자동 목표 우선순위).
-            float32 priority = pCandidate->_pDef->canAttack() && pCandidate->isMobile() ? 0.0f : ( pCandidate->isMobile() ? 100.0f : 200.0f );
+            float32 priority = pCandidate->_pDef->canAttack() && pCandidate->isMobile() ? 0.0f : ( pCandidate->isMobile() ? RTSSimulationInternal::kIdleMobilePriority : RTSSimulationInternal::kStructurePriority );
             if ( pCandidate->_pDef->_bWall )
                 priority += RTSSimulationInternal::kWallPriorityPenalty; // 성벽 · 성문은 다른 것이 없을 때만 친다
             if ( priority + distance < bestScore )
@@ -2113,7 +2121,7 @@ namespace sw
     {
         if ( unit._pDef->_bAir )
         {
-            const bool bShouldRepathAir = bForce || unit._agent.isMoving() == false || float3::getHorizontalDistance( unit._moveGoal, target ) > 0.25f;
+            const bool bShouldRepathAir = bForce || unit._agent.isMoving() == false || float3::getHorizontalDistance( unit._moveGoal, target ) > RTSSimulationInternal::kAirRepathDistance;
             if ( bShouldRepathAir )
             {
                 unit._moveGoal = target;

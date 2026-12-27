@@ -21,12 +21,14 @@ namespace sw
     {
         struct DestructionReplicationServerInternal
         {
+            static constexpr float32 kMinPoseRate = 0.1f;
+
             static constexpr int32 kPoseMessageBudget = 900; ///< 자세 메시지 하나를 이 크기에서 끊는다(한도 1024)
             static constexpr uint8 kRestRepeatCount   = 5;   ///< 멈춘 자세를 비신뢰로 되풀이해 보내는 횟수(자세 주기마다 한 번)
             static constexpr int32 kMaxPoseSample     = 32;  ///< 덩어리마다 보관하는 자세 표본 수
 
             /** @brief 프로필의 자세 간격입니다. */
-            static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._network._poseRate ) ); }
+            static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( kMinPoseRate, component.getProfile()._network._poseRate ) ); }
 
             static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventPayload::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
 

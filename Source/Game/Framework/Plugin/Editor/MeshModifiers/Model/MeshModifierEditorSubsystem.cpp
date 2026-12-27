@@ -23,6 +23,7 @@
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -339,7 +340,7 @@ namespace sw::editor
     {
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         {
-            const expected<string> text = _stack.makeJSONText( -1 );
+            const expected<string> text = _stack.makeJSONText( JSONValue::kCompactIndent );
             if ( text.has_value() )
                 return *text;
             // 스냅샷 형식이 글이라 실패를 실을 칸이 없다 — 빈 글은 `applyStackText` 가 거절해 이 단계의 되돌리기 · 다시 하기가 적용되지 않는다고 알린다
@@ -404,7 +405,7 @@ namespace sw::editor
             clearTarget();
             return unexpected( sidecar.error() );
         }
-        _savedStackText = _stack.makeJSONText( -1 ); // 사이드카가 없으면 빈 스택이 저장된 상태다(못 만들면 오류 값 - 저장되지 않은 것으로 본다)
+        _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent ); // 사이드카가 없으면 빈 스택이 저장된 상태다(못 만들면 오류 값 - 저장되지 않은 것으로 본다)
         if ( _savedStackText.has_value() )
             _pDocument->markSaved();
         else
@@ -800,7 +801,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.FailedWriteMeshModifier", "Failed to write mesh modifier stack %#", path->c_str() );
             return false;
         }
-        _savedStackText = _stack.makeJSONText( -1 );
+        _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent );
         _pDocument->markSaved();
         SW_LOG_INFO_ID( "MeshModifierEditorSubsystem.MeshModifierStackSaved", "Mesh modifier stack saved to %#", path->c_str() );
         return true;
@@ -818,7 +819,7 @@ namespace sw::editor
         if ( _stack.loadFromFile( *path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
         _pDocument->getWriter().acceptRead( baseline );
-        _savedStackText = _stack.makeJSONText( -1 );
+        _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
         markDirty();

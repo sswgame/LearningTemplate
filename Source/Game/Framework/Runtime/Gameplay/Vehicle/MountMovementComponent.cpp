@@ -21,6 +21,8 @@ namespace sw
     {
         struct MountMovementComponentInternal
         {
+            static constexpr float32 kMountMass = 500.0f;
+
             /** @brief 이동 크기가 이 값 안이면 서 있는 것으로 봅니다. 스틱 떨림을 무시하기 위한 값입니다. */
             static constexpr float32 kMoveDeadzone = 0.05f;
             /** @brief 이동 크기가 이 값 아래이면 걷기이고, 이 값 위이면 속보입니다. */
@@ -38,7 +40,7 @@ namespace sw
         , _bUseRootMotion{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _inertia._mass                   = 500.0f;
+        _inertia._mass                   = MountMovementComponentInternal::kMountMass;
         _inertia._rollingResistanceScale = 0.0f; // 표면은 걷는 이동 계수가 이미 줄인다
     }
 

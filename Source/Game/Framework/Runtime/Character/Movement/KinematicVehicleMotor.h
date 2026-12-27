@@ -283,6 +283,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        static constexpr int32 kNoBoostSource = -1; ///< 부스트를 준 쪽이 없다
 
         /** @brief 경사를 재는 앞뒤 거리(m)입니다. 차 길이의 절반쯤 — 작은 요철에 흔들리지 않는다. */
         static constexpr float32 kSlopeProbeDistance = 0.5f;
@@ -307,7 +308,7 @@ namespace sw
         /** @brief 부딪힘이나 튕기기를 속도에 더하고 드리프트를 끊습니다. 드리프트 보상은 주지 않습니다. */
         void addImpulse( const float3& impulse );
         /** @brief 게임이 주는 부스트(대시 판, 버섯)를 겁니다. 남은 시간보다 길 때만 바꿉니다. 부스트 모듈이 꺼져 있으면 아무 일도 없습니다. */
-        void startBoost( Duration duration, int32 source = -1 );
+        void startBoost( Duration duration, int32 source = kNoBoostSource );
         /** @brief 위로 @p verticalSpeed 만큼 띄우고 착지할 때까지 낙하 중력을 @p glideGravity 로 낮춥니다(활공 패드). 호버 · 레일 탈것은 뜨지 않습니다. */
         void launch( float32 verticalSpeed, float32 glideGravity );
 

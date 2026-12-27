@@ -18,6 +18,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr uint32 kFarmFieldFlagMask = 15u; ///< 밭 칸 깃발 네 비트
+    } // namespace
+
     FarmField::FarmField( int32 width, int32 height, const CropCatalog& catalog )
         : _listTile{}
         , _pCatalog{ &catalog }
@@ -73,7 +78,7 @@ namespace sw
                                           ( tile._bReady != SW_FALSE ? 4u : 0u ) | ( tile._bWithered != SW_FALSE ? 8u : 0u ) );
         io.value( flags );
         io.value( tile._dryDays );
-        if ( io.validate( flags <= 15u && 0 <= tile._growth ) == false )
+        if ( io.validate( flags <= kFarmFieldFlagMask && 0 <= tile._growth ) == false )
             return;
         if ( io.isReading() )
         {

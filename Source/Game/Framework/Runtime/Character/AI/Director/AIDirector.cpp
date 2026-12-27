@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirector.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -80,7 +81,7 @@ namespace sw
             state._interval.start( pool._interval ); // 첫 뽑기도 한 간격 뒤다(예산 풀은 쓰지 않는다)
             _listPoolState.push_back( state );
         }
-        enterPhase( _pProfile->getStartPhaseIndex().value(), -1 ); // 읽은 프로필은 시작 단계가 늘 있다
+        enterPhase( _pProfile->getStartPhaseIndex().value(), constant::invalid_index::kInt32 ); // 읽은 프로필은 시작 단계가 늘 있다
     }
 
     IAIDirectorIntensityModel& AIDirector::getModel()

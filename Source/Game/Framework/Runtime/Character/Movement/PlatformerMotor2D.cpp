@@ -18,6 +18,11 @@ namespace sw
     {
         struct PlatformerMotor2DInternal
         {
+            static constexpr float32 kMaxStepRatio        = 0.45f; ///< 한 걸음이 타일 절반을 넘지 않게 나눈다
+            static constexpr float32 kMinDashInputSquared = 0.01f;
+            static constexpr float32 kWallLockControl     = 0.2f;
+            static constexpr float32 kWallProbeDistance   = 0.05f;
+
             static constexpr float32 kSkin           = 1.0e-3f;     ///< 벽에 붙일 때 남기는 틈
             static constexpr float32 kGroundProbe    = 0.02f;       ///< 발밑에 바닥이 있는지 보는 깊이
             static constexpr float32 kSlopeSin       = 0.70710678f; ///< 45° 경사의 사인
@@ -242,13 +247,13 @@ namespace sw
 
     float32 PlatformerMotor2D::getGravity() const
     {
-        const float32 apex = MathUtil::max( 1.0e-3f, _settings._timeToApex.toSecondsFloat32() );
+        const float32 apex = MathUtil::max( MathUtil::kCoarseEpsilon, _settings._timeToApex.toSecondsFloat32() );
         return 2.0f * _settings._jumpHeight / ( apex * apex );
     }
 
     float32 PlatformerMotor2D::getJumpSpeed() const
     {
-        return getGravity() * MathUtil::max( 1.0e-3f, _settings._timeToApex.toSecondsFloat32() );
+        return getGravity() * MathUtil::max( MathUtil::kCoarseEpsilon, _settings._timeToApex.toSecondsFloat32() );
     }
 
     bool PlatformerMotor2D::isBlocked( const PlatformTileMap& map, const float2& center, bool bFromAbove, float32 previousBottom ) const
@@ -266,7 +271,7 @@ namespace sw
                 if ( tile == PlatformTile::Solid )
                     return true;
                 // 한쪽 발판 — 내려오며, 지난 틱 발이 발판 윗면보다 위였고, 내려가기 중이 아닐 때만.
-                const bool bLandOnOneWay = tile == PlatformTile::OneWay && bFromAbove && _dropThrough.isActive() == false && previousBottom >= map.getTileBottom( y + 1 ) - 1.0e-3f;
+                const bool bLandOnOneWay = tile == PlatformTile::OneWay && bFromAbove && _dropThrough.isActive() == false && previousBottom >= map.getTileBottom( y + 1 ) - MathUtil::kCoarseEpsilon;
                 if ( bLandOnOneWay )
                     return true;
             }
@@ -327,7 +332,7 @@ namespace sw
         if ( delta == 0.0f )
             return;
         // 칸 반보다 작은 걸음으로 나눠 얇은 벽을 건너뛰지 않게. 걸음 수는 실수로 견줘 끝을 둔다 — 터무니없는 속도(넉백)의 int32 변환이 정의되지 않은 동작 · 수십억 걸음이 되지 않게.
-        const float32 maxStep   = map.getTileSize() * 0.45f;
+        const float32 maxStep   = map.getTileSize() * PlatformerMotor2DInternal::kMaxStepRatio;
         const float32 stepUnits = MathUtil::abs( delta ) / maxStep;
         const int32   stepCount = stepUnits < static_cast<float32>( PlatformerMotor2DInternal::kMaxMoveSteps ) ? static_cast<int32>( stepUnits ) + 1 : PlatformerMotor2DInternal::kMaxMoveSteps;
         const float32 step      = delta / static_cast<float32>( stepCount );
@@ -419,7 +424,7 @@ namespace sw
             return;
         // 땅에서 아래 성분은 버린다 — 바닥에 막힌 채 대시 시간과 재사용 대기만 쓰게 된다.
         float2 direction{ moveX, bWasGrounded && moveY < 0.0f ? 0.0f : moveY };
-        if ( direction.getLengthSquared() < 0.01f )
+        if ( direction.getLengthSquared() < PlatformerMotor2DInternal::kMinDashInputSquared )
             direction = float2{ static_cast<float32>( _facing ), 0.0f };
         direction = direction * ( 1.0f / direction.getLength() );
         _velocity = direction * _settings._dashSpeed;
@@ -459,7 +464,7 @@ namespace sw
     void PlatformerMotor2D::updateRunAndJump( const PlatformTileMap& map, const PlatformerInput& input, float32 moveX, bool bWasGrounded, float32 deltaTime )
     {
         // 좌우 이동이다. 벽 점프 직후에는 입력을 약하게 받는다.
-        const float32 control      = _wallLock.isActive() ? 0.2f : 1.0f;
+        const float32 control      = _wallLock.isActive() ? PlatformerMotor2DInternal::kWallLockControl : 1.0f;
         const float32 acceleration = ( bWasGrounded ? _settings._groundAcceleration : _settings._airAcceleration ) * control;
         _velocity._x               = MathUtil::moveToward( _velocity._x, moveX * _settings._runSpeed, acceleration * deltaTime );
 
@@ -468,8 +473,8 @@ namespace sw
         bool bWallRight = false;
         if ( _settings._bWallJump )
         {
-            bWallLeft  = isBlocked( map, float2{ _position._x - 0.05f, _position._y }, false, 0.0f );
-            bWallRight = isBlocked( map, float2{ _position._x + 0.05f, _position._y }, false, 0.0f );
+            bWallLeft  = isBlocked( map, float2{ _position._x - PlatformerMotor2DInternal::kWallProbeDistance, _position._y }, false, 0.0f );
+            bWallRight = isBlocked( map, float2{ _position._x + PlatformerMotor2DInternal::kWallProbeDistance, _position._y }, false, 0.0f );
         }
         _wallSide = 0;
         if ( bWasGrounded == false )

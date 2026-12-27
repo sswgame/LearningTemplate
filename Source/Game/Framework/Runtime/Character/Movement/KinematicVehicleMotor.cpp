@@ -345,7 +345,7 @@ namespace sw
             }
             else
             {
-                const float32 reverseCap = -_settings._reverseMaxSpeed * MathUtil::min( 1.0f, cap / MathUtil::max( _settings._maxSpeed, 1.0e-3f ) );
+                const float32 reverseCap = -_settings._reverseMaxSpeed * MathUtil::min( 1.0f, cap / MathUtil::max( _settings._maxSpeed, MathUtil::kCoarseEpsilon ) );
                 speed                    = MathUtil::moveToward( speed, reverseCap * -throttle, acceleration * -throttle * deltaTime );
             }
         }

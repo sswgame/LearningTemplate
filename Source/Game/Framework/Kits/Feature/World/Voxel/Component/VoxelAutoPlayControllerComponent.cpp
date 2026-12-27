@@ -20,6 +20,8 @@ namespace sw
     {
         struct VoxelAutoPlayControllerComponentInternal
         {
+            static constexpr float32 kMaxStepTime = 0.1f; ///< 긴 프레임을 자른다
+
             static constexpr BlackboardKey<bool>    kPlayingKey{ "Playing" };
             static constexpr BlackboardKey<float3>  kFocusPointKey{ "FocusPoint" };
             static constexpr BlackboardKey<float3>  kWalkTargetKey{ "WalkTarget" };
@@ -55,7 +57,7 @@ namespace sw
         blackboard.set( Internal::kPlayingKey, bPlaying );
         if ( bPlaying == false )
             return; // 트리가 아무것도 바꾸지 않는다 — 시계도 서 있다
-        const float32 deltaTime     = MathUtil::min( context._deltaTime.count(), 0.1f );
+        const float32 deltaTime     = MathUtil::min( context._deltaTime.count(), VoxelAutoPlayControllerComponentInternal::kMaxStepTime );
         const float32 cycleSeconds  = _cycle.toSecondsFloat32(); // `_timer` 누적기와 같은 float 로 나눈다
         const float32 previousCycle = MathUtil::fmod( _timer, cycleSeconds );
         _timer += deltaTime;

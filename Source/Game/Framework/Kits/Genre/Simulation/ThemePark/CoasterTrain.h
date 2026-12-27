@@ -93,6 +93,8 @@ namespace sw
      */
     struct SW_KIT_API CoasterRideStats
     {
+        static constexpr float32 kDefaultAnalyzeLimit = 600.0f; ///< 한 바퀴 분석을 멈추는 모의 시간의 기본값(초)
+
         float32 _lapTime{ 0.0f };
         float32 _length{ 0.0f };
         float32 _maxSpeed{ 0.0f };
@@ -115,7 +117,7 @@ namespace sw
          * @brief 열차를 거리 0 · 속도 0 에서 띄워 한 바퀴를 실시간 열차와 같은 물리로 돌리고 결과를 냅니다(타이쿤의 "테스트 운행").
          * @details @p maxTime 초 안에 한 바퀴를 못 돌거나 멈추면 `_bCompleted` 가 꺼진 채 끝난다.
          */
-        static CoasterRideStats analyze( const CoasterTrack& track, const CoasterPhysicsParams& params, float32 maxTime = 600.0f );
+        static CoasterRideStats analyze( const CoasterTrack& track, const CoasterPhysicsParams& params, float32 maxTime = kDefaultAnalyzeLimit );
         /** @brief 측정값으로 세 평가를 채웁니다. `analyze` 가 호출하며, 측정을 따로 모은 쪽도 쓸 수 있게 공개합니다. */
         static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights );
     };

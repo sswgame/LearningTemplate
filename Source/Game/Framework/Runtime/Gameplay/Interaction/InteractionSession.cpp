@@ -10,6 +10,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kMashCompleteEpsilon = 1.0e-5f;
+    } // namespace
+
     InteractionSession::InteractionSession()
         : _pDef{}
         , _holdProgress{}
@@ -130,7 +135,7 @@ namespace sw
                     _mashProgress += 1.0f / static_cast<float32>( MathUtil::max( 1, step._presses ) );
                 else
                     (void)DepletionUtil::take( _mashProgress, step._decay * deltaTime ); // 쉬면 줄고 0 에서 멈춘다(음수 감쇠는 깎지 않는다) — 깎은 양은 쓰지 않는다
-                if ( _mashProgress >= 1.0f - 1.0e-5f )
+                if ( _mashProgress >= 1.0f - kMashCompleteEpsilon )
                     completeStep();
                 break;
             }

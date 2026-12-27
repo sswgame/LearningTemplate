@@ -40,7 +40,7 @@ namespace sw
             _topology              = GridTopology( width, height );
             const size_t cellCount = static_cast<size_t>( _topology.getCellCount() );
             _listCost.assign( cellCount, kUnreached );
-            _listParent.assign( cellCount, -1 );
+            _listParent.assign( cellCount, int32{ constant::invalid_index::kInt32 } );
             _listStoppable.assign( cellCount, SW_FALSE );
             _listOpen.clear();
             const optional<int32> foundStart = _topology.findIndex( start );

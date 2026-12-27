@@ -22,6 +22,8 @@ namespace sw
     {
         struct ShooterAutoAimControllerComponentInternal
         {
+            static constexpr float32 kAutoAimTurnRate = 3.0f;
+
             static constexpr BlackboardKey<float3>  kCirclePointKey{ "CirclePoint" };
             static constexpr BlackboardKey<bool>    kHasEnemyKey{ "HasEnemy" };
             static constexpr BlackboardKey<float3>  kAimPointKey{ "AimPoint" };
@@ -61,7 +63,7 @@ namespace sw
         , _bMelee{ SW_FALSE }
     {
         // 사람처럼 돈다 — 표적이 바뀔 때 한 프레임에 수십 도 돌면 3인칭 몸 · 카메라가 튄다.
-        setTurnRate( 3.0f );
+        setTurnRate( ShooterAutoAimControllerComponentInternal::kAutoAimTurnRate );
         requireBehaviorTree();
         using Internal = ShooterAutoAimControllerComponentInternal;
         getBlackboard().declare( Internal::kCirclePointKey, Internal::kHasEnemyKey, Internal::kAimPointKey, Internal::kTargetVisibleKey, kTargetDistanceKey,

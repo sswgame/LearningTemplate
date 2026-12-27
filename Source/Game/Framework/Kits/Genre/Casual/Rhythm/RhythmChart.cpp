@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
@@ -22,6 +23,8 @@ namespace sw
     {
         struct RhythmChartInternal
         {
+            static constexpr float32 kDefaultBeatsPerMeasure = 4.0f;
+            static constexpr float32 kFarPast                = 1.0e30f; ///< 어떤 박보다 앞선 시각
 
             static bool isNoteBefore( const RhythmNote& lhs, const RhythmNote& rhs )
             {
@@ -145,7 +148,7 @@ namespace sw
         // 변화가 놓인 박은 새 BPM 이다(초 변환은 이어지므로 앞 구간을 써도 같지만 BPM 은 갈린다)
         const size_t             pointCount = RhythmChartInternal::countPointsUpToBeat( _listTimingPoint, beat );
         const RhythmTimingPoint& point      = _listTimingPoint[pointCount == 0 ? 0 : pointCount - 1];
-        return 60.0f / point._secondsPerBeat;
+        return static_cast<float32>( constant::time::kSecondsPerMinute ) / point._secondsPerBeat;
     }
 
     float32 RhythmChart::computeNoteY( float32 noteBeat, float32 currentTime, float32 hiSpeed, RhythmScrollMode mode ) const
@@ -155,7 +158,7 @@ namespace sw
             case RhythmScrollMode::ConstantSpeed:
                 return ( convertBeatToSeconds( noteBeat ) - currentTime ) * hiSpeed;
             case RhythmScrollMode::FollowBpm:
-                return ( noteBeat - convertSecondsToBeat( currentTime ) ) * ( 60.0f / _baseBpm ) * hiSpeed;
+                return ( noteBeat - convertSecondsToBeat( currentTime ) ) * ( static_cast<float32>( constant::time::kSecondsPerMinute ) / _baseBpm ) * hiSpeed;
         }
         return 0.0f;
     }
@@ -164,7 +167,7 @@ namespace sw
     {
         outListBeat.clear();
         float32 beat            = 0.0f;
-        float32 beatsPerMeasure = 4.0f;
+        float32 beatsPerMeasure = RhythmChartInternal::kDefaultBeatsPerMeasure;
         size_t  changeIndex     = 0;
         while ( beat <= endBeat )
         {
@@ -232,7 +235,7 @@ namespace sw
 
         // 같은 레인에서 앞 노트(롱노트면 그 끝)와 겹치는 노트는 칠 수 없다.
         vector<float32> listLaneFreeBeat;
-        listLaneFreeBeat.resize( static_cast<size_t>( _laneCount ), -1.0e30f );
+        listLaneFreeBeat.resize( static_cast<size_t>( _laneCount ), -RhythmChartInternal::kFarPast );
         vector<RhythmNote> listKeptNote;
         listKeptNote.reserve( _listNote.size() );
         _judgmentCount = 0;
@@ -289,7 +292,7 @@ namespace sw
                 point._stop += Duration::fromSeconds( listSortedStop[stopIndex]._seconds );
                 ++stopIndex;
             }
-            point._secondsPerBeat = 60.0f / bpm;
+            point._secondsPerBeat = static_cast<float32>( constant::time::kSecondsPerMinute ) / bpm;
 
             const bool bHasBpm  = bpmIndex < listSortedBpm.size();
             const bool bHasStop = stopIndex < listSortedStop.size();

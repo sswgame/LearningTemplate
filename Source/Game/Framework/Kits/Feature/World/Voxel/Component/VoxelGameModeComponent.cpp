@@ -30,6 +30,8 @@ namespace sw
     {
         struct VoxelGameModeComponentInternal
         {
+            static constexpr float32 kSpawnLift = 0.01f;
+
             static constexpr StateFormatDesc kStateFormat{ "VOXL" };
             static constexpr float32         kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
             static constexpr const utf8*     kIslandSlot[VoxelGameModeComponent::kIslandSlotCount]{ "voxel/island0", "voxel/island1", "voxel/island2" };
@@ -282,7 +284,7 @@ namespace sw
                     if ( bOpenAirSpot )
                     {
                         return AbsolutePosition{
-                            float3{ static_cast<float32>( x ) + 0.5f, static_cast<float32>( *topY + 1 ) + 0.01f, static_cast<float32>( z ) + 0.5f }
+                            float3{ static_cast<float32>( x ) + 0.5f, static_cast<float32>( *topY + 1 ) + VoxelGameModeComponentInternal::kSpawnLift, static_cast<float32>( z ) + 0.5f }
                         };
                     }
                 }

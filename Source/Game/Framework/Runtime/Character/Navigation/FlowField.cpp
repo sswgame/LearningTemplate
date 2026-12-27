@@ -13,6 +13,8 @@ namespace sw
     {
         struct FlowFieldInternal
         {
+            static constexpr int32 kGoalSnapRadius = 16;
+
             static constexpr float32 kUnreached = -1.0f;
         };
     } // namespace
@@ -105,7 +107,7 @@ namespace sw
     {
         int2 target = goal;
         // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — compute 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
-        (void)grid.tryGetNearestWalkable( goal, 16, target );
+        (void)grid.tryGetNearestWalkable( goal, FlowFieldInternal::kGoalSnapRadius, target );
         vector<int2> listGoal;
         listGoal.push_back( target );
         return compute( grid, listGoal );

@@ -8,6 +8,7 @@
  *          스폰 자체는 `SpawnDirector` 가 하고 단계가 예산 배율과 태그를 바꾼다. 조건은 일정의 `ScheduleCondition` 을, 난수는 `DeterministicRandom32` 을 쓴다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -65,7 +66,7 @@ namespace sw
         float32             _cost{ 0.0f };
         uint32              _spawnID{ 0 };
         int32               _count{ 0 };
-        int32               _detail{ -1 };
+        int32               _detail{ constant::invalid_index::kInt32 };
         AIDirectorEventKind _kind{ AIDirectorEventKind::PhaseChanged };
     };
 

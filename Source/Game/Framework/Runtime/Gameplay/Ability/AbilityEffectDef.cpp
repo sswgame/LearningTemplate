@@ -9,6 +9,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kArmorReference = 100.0f; ///< 방어도 100 이 피해를 절반으로 줄인다
+    } // namespace
+
     float32 EvaluatedModifier::applyToBase( float32 baseValue, float32 stackScale ) const
     {
         switch ( _op )
@@ -100,7 +105,7 @@ namespace sw
         // 방어 어트리뷰트가 없는 대상은 방어가 없다(감쇠하지 않는다).
         const optional<float32> targetArmor     = params._pTarget->getAttributeValue( CombatAttributes::armor() );
         const float32           armor           = targetArmor.has_value() ? MathUtil::max( 0.0f, *targetArmor ) : 0.0f;
-        const float32           mitigatedDamage = rawDamage * 100.0f / ( 100.0f + armor );
+        const float32           mitigatedDamage = rawDamage * kArmorReference / ( kArmorReference + armor );
 
         EvaluatedModifier modifier;
         modifier._attribute = CombatAttributes::incomingDamage();

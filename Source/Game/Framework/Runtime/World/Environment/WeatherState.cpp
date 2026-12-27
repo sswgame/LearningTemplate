@@ -180,7 +180,7 @@ namespace sw
 
     Duration WeatherState::pickDuration( const WeatherDef& weather, DeterministicRandom32& random ) const
     {
-        return Duration::fromSeconds( random.nextRange( weather._minDuration.toSecondsFloat32(), weather._maxDuration.toSecondsFloat32() + 1.0e-3f ) ); // 난수 흐름이 float 범위다
+        return Duration::fromSeconds( random.nextRange( weather._minDuration.toSecondsFloat32(), weather._maxDuration.toSecondsFloat32() + MathUtil::kCoarseEpsilon ) ); // 난수 흐름이 float 범위다
     }
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season, bool bHoldWeather )

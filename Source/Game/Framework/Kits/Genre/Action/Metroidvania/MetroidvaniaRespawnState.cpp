@@ -77,7 +77,7 @@ namespace sw
         {
             _corpse._area     = areaID;
             _corpse._position = position;
-            _corpse._currency = static_cast<int32>( MathUtil::min( carried, int64{ 0x7FFFFFFF } ) );
+            _corpse._currency = static_cast<int32>( MathUtil::min( carried, int64{ MathUtil::kMaxInt32 } ) );
             _corpse._bActive  = SW_TRUE;
             _pWallet->charge( currency, _corpse._currency );
             pushEvent( MetroidvaniaDeathRestEventKind::CorpseDropped, areaID, _corpse._currency );

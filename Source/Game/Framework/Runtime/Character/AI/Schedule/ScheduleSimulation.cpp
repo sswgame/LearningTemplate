@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
@@ -46,6 +47,8 @@ namespace sw
     {
         struct ScheduleSimulationInternal
         {
+            static constexpr float32 kLastMinuteFraction = 0.999f; ///< 하루의 마지막 분을 넘기지 않는다
+
             static constexpr uint32  kMixOffset         = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
             static constexpr float32 kSamePlaceDistance = MathUtil::kCoarseEpsilon;
             static constexpr int32   kNoWake            = 0x7fffffff;
@@ -276,7 +279,7 @@ namespace sw
 
     void ScheduleSimulation::update( const WorldClock& clock )
     {
-        const float32 minuteOfDay = MathUtil::clamp( clock.getHour() * static_cast<float32>( constant::time::kMinutesPerHour ), 0.0f, static_cast<float32>( constant::time::kMinutesPerDay - 1 ) + 0.999f );
+        const float32 minuteOfDay = MathUtil::clamp( clock.getHour() * static_cast<float32>( constant::time::kMinutesPerHour ), 0.0f, static_cast<float32>( constant::time::kMinutesPerDay - 1 ) + ScheduleSimulationInternal::kLastMinuteFraction );
         const int32   wholeMinute = static_cast<int32>( minuteOfDay );
         advanceTo( clock.getDay() * constant::time::kMinutesPerDay + wholeMinute );
         _minuteFraction = minuteOfDay - static_cast<float32>( wholeMinute );
@@ -398,7 +401,7 @@ namespace sw
             return false;
         }
         NPCState&           npc          = _listNPC[static_cast<size_t>( npcIndex )];
-        const int32         expireMinute = pDef->_timeoutMinutes > 0 ? _minute + pDef->_timeoutMinutes : -1;
+        const int32         expireMinute = pDef->_timeoutMinutes > 0 ? _minute + pDef->_timeoutMinutes : int32{ constant::invalid_index::kInt32 };
         Interruption* const pHeld        = VectorUtil::findBy<&Interruption::_id>( npc._listInterruption, interruptID );
         if ( pHeld != nullptr )
         {
@@ -651,7 +654,7 @@ namespace sw
         {
             const int32 pieceStart = listBoundary[boundaryIndex];
             const int32 pieceEnd   = listBoundary[boundaryIndex + 1];
-            int32       winner     = -1;
+            int32       winner     = constant::invalid_index::kInt32;
             for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listCandidate.size() ); ++candidateIndex )
             {
                 const BlockCandidate& candidate = listCandidate[static_cast<size_t>( candidateIndex )];

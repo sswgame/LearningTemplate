@@ -27,6 +27,10 @@ namespace sw
     {
         struct RestaurantSimulationInternal
         {
+            static constexpr float32 kMaxRating         = 5.0f;
+            static constexpr float32 kMinDemandScale    = 0.1f;
+            static constexpr float32 kMinMarketModifier = 0.1f;
+
             static constexpr uint32  kMenuEntryStateMinBytes = 13; ///< 메뉴 항목 하나의 최소 바이트 — 이름(4) + 가격(8) + 켜짐(1)
             static constexpr float32 kMinDemand              = 0.05f;
 
@@ -57,7 +61,7 @@ namespace sw
             {
                 const bool bMoneyValid  = 0 <= today._revenue && 0 <= today._tips && 0 <= today._ingredientCost && 0 <= today._wages && 0 <= today._spoilageCost;
                 const bool bPeopleValid = 0 <= today._arrivals && 0 <= today._served && 0 <= today._walkouts && 0 <= today._noChoice && 0 <= today._unservedAtClose;
-                return bMoneyValid && bPeopleValid && 0.0f <= today._rating && today._rating <= 5.0f;
+                return bMoneyValid && bPeopleValid && 0.0f <= today._rating && today._rating <= kMaxRating;
             }
 
             /** @brief 재료의 유통 기한 날 수입니다. 열기 전이거나 `RestaurantIngredient` 조각이 없는 아이템은 0(상하지 않는다)입니다. */
@@ -459,7 +463,7 @@ namespace sw
         if ( entryCount == 0 )
             return 0.0f;
         const float32 averageRatio = ratioSum / static_cast<float32>( entryCount );
-        return MathUtil::clamp( 1.0f - _settings._priceElasticity * ( averageRatio - 1.0f ), 0.1f, 2.0f );
+        return MathUtil::clamp( 1.0f - _settings._priceElasticity * ( averageRatio - 1.0f ), RestaurantSimulationInternal::kMinDemandScale, 2.0f );
     }
 
     float32 RestaurantSimulation::computeArrivalRate() const
@@ -840,7 +844,7 @@ namespace sw
         for ( int32 shopIndex = 0; shopIndex < static_cast<int32>( listShop.size() ); ++shopIndex )
         {
             const float32 unit     = RandomMix::toUnitFloat( RandomMix::hashCoord( day, shopIndex, _settings._randomSeed ) );
-            const float32 modifier = MathUtil::max( 0.1f, 1.0f + _settings._marketVolatility * ( unit * 2.0f - 1.0f ) );
+            const float32 modifier = MathUtil::max( RestaurantSimulationInternal::kMinMarketModifier, 1.0f + _settings._marketVolatility * ( unit * 2.0f - 1.0f ) );
             if ( _market.setPriceModifier( listShop[static_cast<size_t>( shopIndex )]._id, modifier, 1.0f ) == false )
                 SW_LOG_ERROR_ID( "RestaurantSimulation.RestaurantSimulationMarketCouldNot", "RestaurantSimulation: the market could not price shop %#", static_cast<int32>( shopIndex ) );
         }

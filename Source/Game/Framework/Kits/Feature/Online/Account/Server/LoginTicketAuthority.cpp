@@ -24,6 +24,9 @@ namespace sw
     {
         struct LoginTicketAuthorityInternal
         {
+            static constexpr int32 kExpiryOffset     = 16; ///< 입장권 본문의 칸 자리
+            static constexpr int32 kServerHashOffset = 24;
+
             static constexpr utf8  kTagLabel[]    = "sw-ticket-tag-v1";
             static constexpr utf8  kSecretLabel[] = "sw-ticket-secret-v1";
             static constexpr int32 kLabelCapacity = 32;
@@ -71,8 +74,8 @@ namespace sw
         uint8*        pBody = ticket._arrToken;
         ByteOrderCodec::writeUint64( pBody + 0, accountID );
         ByteOrderCodec::writeUint64( pBody + 8, sessionID );
-        ByteOrderCodec::writeUint64( pBody + 16, static_cast<uint64>( expiresAt.count() ) );
-        ByteOrderCodec::writeUint64( pBody + 24, LoginTicketAuthorityInternal::computeServerHash( serverID ) );
+        ByteOrderCodec::writeUint64( pBody + LoginTicketAuthorityInternal::kExpiryOffset, static_cast<uint64>( expiresAt.count() ) );
+        ByteOrderCodec::writeUint64( pBody + LoginTicketAuthorityInternal::kServerHashOffset, LoginTicketAuthorityInternal::computeServerHash( serverID ) );
         if ( _pCrypto->fillRandom( pBody + LoginTicketAuthorityInternal::kNonceOffset, LoginTicketAuthorityInternal::kNonceSize ) == false )
             return false;
         uint8 arrTag[NetGameTicket::kTagSize];
