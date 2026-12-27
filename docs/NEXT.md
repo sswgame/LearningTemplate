@@ -5,7 +5,13 @@
 ## 000. 차례
 
 - 검증 · push → 시험 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
-- GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`.
+- GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`. 1 차는 묶음 01(규칙 · 키트 뼈대) · 02(게임 하나만 쓰는 부품 내리기)가 끝났고 남은 몫은 아래다(목록과 함정은 `reports/w-layer1.md`).
+  - 03 디렉터 바탕: 받아 둔 입력 명령 그릇(디렉터 11 + 규칙 2) · 알림 비우기 템플릿(134 파일 204 줄) · 씨앗 씬 칸(디렉터 18 — 한 번에 옮기고 기본값에 기대던 씬에 값을 적는다) · 자리 표 · 공유 판 상태 열기 도우미 · `onDayChanged` · `GameSpeedControl` 씬 칸. 베이스로 옮기다 남은 호출처: 입력 조건 재정의 14(여덟은 본문을 읽지 않았다) · ThemePark `_autoBuildTimer` · 상태 로그 주기 4 · 세워 두기 명령 6.
+  - 04 뷰 바탕: 풀 등록(`destroyViews` 재정의 38) · 축 고르기 형식(`AxisStepEdge` 14 파일) · `placeBody` 보임 인자 · 인스턴스 메시 남는 칸 · 빈 액션 이름 · 커서 점의 리그 핸들 · 팀 색 표 · 배속 액션 묶음 · 근접 음성 도우미.
+  - 05 HUD(`SW_SET_VIEW_MODEL_FIELD` 30 파일 173 줄 · 결과 보임 칸 40 파일 82 줄 · `setLines(` 15 파일)와 06 카탈로그 선언(`kArrAssetSuffix` 52 · `SW_MODULE_SHARED_ASSET_CACHE` 84 · `SW_GAME_FEATURE(` 34 파일).
+  - 07 도우미 15 가운데 3 만 끝났다. 남은 것: 문턱 표 · id 로 찾고 없으면 더하기 · `HealthRules` 만들기 · 탄 선분 스침 · "남은 팀 하나 이하" · 가방 넣기와 재료 묶음 · 지갑 값 목록 · 시계 분(세 곳의 버림 자리가 달라 테스트 먼저) · 선물 건네기 · 격자 막기 · 열쇠 문 · 이웃 방 · id 목록 옮기기, 팀 번호 클래스 상수 3 곳(쓰는 줄 91).
+  - 08 에디터 편집 모델 · 09 온라인 키트 조립 · 10 Engine 으로 올리기(HTTP · Security · SplinePath · MeshModifiers).
+  - CommonStructures 의 기준 줄 "알림 소리는 디렉터" · "HUD 글은 문서" 는 그 형식(03 알림 템플릿 · 05)을 세우는 커밋이 적는다.
 
 ## 00. 진행 중인 물결
 
@@ -116,7 +122,7 @@
 - 시나리오 `<WaitUntil>` 이 끝 상태(Failed)에서 시한까지 기다리지 않고 바로 지는 형식을 둔다(패키징 실패가 60 초 뒤에야 드러난다).
 - `ShaderCacheSubsystem.RebuildFromEmpty` 를 묶음 검증의 어느 단계가 돌릴지 정한다(지금은 Debug · 새니타이저 구성에만 등록).
 - 계측 정의(태그 귀속 · 세는 범위)가 바뀐 것을 `load-budget check` 가 줄마다 초과 대신 한 줄로 내게 한다(보고에 계측 판을 싣는다).
-- 새 워크트리의 첫 커밋에서 린트 모양 검사(`lint-shape`)가 assets 의 `assets-references` 읽기로 한 번 지고 다음 시도에 통과한 원인을 가린다.
+- 새 워크트리의 첫 커밋에서 린트 모양 검사(`lint-shape`)가 assets 의 `assets-references` 읽기로 한 번 지고 다음 시도에 통과한 원인을 가린다(`w-layer1` 에서는 식은 색인에서 `cmake-path-case … 사실 저장의 2 줄을 읽는다` 로 같은 꼴이 났고 `lint --all` 한 번 뒤 통과했다).
 - codegraph 인덱스 반영 시간을 잰다.
 
 ## 0. 1 ms 측정(전후 값을 커밋에 적는다)
@@ -184,6 +190,7 @@
 - 장부 고침(`w-left7` · `w-left8`)을 본다: `Source/Core/Base/expected.h` 를 먼저(모든 TU 가 include 한다 — `ExpectedStorage` 의 using 선언 · protected 접근 · `= default`), `ModelImportAnimation` · `ClipTrackEditModel` · `ScenePreloadList` 의 컴파일, `ClipTrackEditModelTest` 의 왕복, 씬 프리로드 목록을 쓰고 읽는 쿠킹 · 로드. 시나리오 단계 보고에 산출물 폴더 칸이 늘어 옛 보고로는 결정성 판정 · `golden-review` 가 진다(다시 돌린다). 빌드 · 장비가 필요한 9 건은 `reports/w-left7.md`.
 - 장부 고침(`w-left5`)을 본다: 리플렉션 파서가 `REFLECT( DevOnly )`(`TextLayoutEngine`)를 받는지, 셰이핑 언어가 바뀐 ja · zh 골든, 새 로그 id(`Text.FontFallbackOverflow` · `Wallet.NoCurrency`), 이벤트 채널 사이의 차례.
 - 장부 고침(`w-left9`)을 본다: `3079a94bcc5` 가 shooter_3d HUD 골든을 바꾼다 - 다시 기록(조준하지 않는 동안 오른쪽 아래 둘째 줄을 숨긴다), `Inventory.h` 의 `ScopedRollback` 앞 선언이 `class [[nodiscard]] … final` 정의와 속성이 어긋난다는 경고를 내면 `Core/Base/ScopedRollback.h` 를 include 하게 바꾼다, `JSONFields.cpp:173` 의 `IMapContainerWrapper::forEach` 람다 · `VulkanRHIDeviceResources.cpp:292` 의 `small_vector<VkBufferCopy, 16>` 컴파일, `ReflectionContainersTest.JSONWriteRoundTripsThroughTheKeyRules` · `InventoryTest.AddStacksUnderAnOuterRollbackIsUndoneByIt` · `ShooterHUDViewModelTest.AimDistanceShowsOnlyWhileMeasured` · `VisualLoggerFileTest` · `ClipTrackEditModelTest.SavedClipDataIsWhatTheImporterReads`.
+- 층 재정리 1 차(`w-layer1`)의 동작 변화를 본다: 재정의가 없던 판 디렉터 여덟(MonsterCollector · MonsterHuntRPG · Restaurant · RealTimeStrategy · BombMission · MatchGoal · HarborRunner · Shooter3D)이 끝난 판에서 뷰의 입력 함수를 부르지 않는다(끝난 뒤 다시 하기 · 나가기 입력이 살아 있는지), 봇 세워 두기가 `gamemode.holdbots` 하나가 되고 판을 다시 열어도 남는다(시나리오 beast_hunt 13 · ruin_trial 3 · scrap_run 1 · mech_arena 2 가 풀리는 데 기대는지), 뷰 판 번호가 `resetAndStartGame` 성공 때 한 번 오른다(CityBuilder 는 2 부터), 자동 플레이 타이머를 `serializeState` 가 손으로 싣는다(리플레이 · 세이브 왕복), 내린 부품 여덟의 내보내기 매크로와 링크(`SW_KIT_API` · `SW_KIT_CLIENT_API`, 전용 서버가 읽는 `RuleHealthViewComponent`). 테스트: `GameModeTest.*`(새 4 건 — 자동 플레이 간격은 0.1 초 · 1/60 초 걸음 30 번에 4 ~ 5 번) · `GameModeViewTest.RebuildsOnlyWhenTheViewRevisionChanges` · `MathTest.Float2PerpendicularRight` · `DeterministicRandom32Test.NextInDiskIsUniformAndOrdered` · `LinkAttackTrackerTest.*` · `KlondikeGameModeTest.*` · `CardBattleGameModeTest.*` · `CityGameModeTest.*`.
 - 압축 폴더 이동 · CMake(`w-tools`)를 본다: `cmake --preset Ninja-Release` · `Ninja-Debug` · `Ninja-Shipping` · `Ninja-Release-Server` 구성(Foundation 의 `[SW-ThirdParty]` 줄 · Opus 찾기 · `Intermediate/Generated/Reflection/<Engine · Game · Kits · EditorPlugin>/` 폴더가 전과 같은가), Engine.dll · Shipping App 의 링크(zlib · lz4 · zstd · opus · ws2_32), `Foundation_objects` 유니티 묶음에 zlib · opus 헤더가 든 TU, 빌드 뒤 `Bin/ThirdParty` 의 DLL(빈 폴더에서 한 번 · 다시 링크로 한 번)과 다시 링크의 배포 시간, clang-cl 밖의 빌드(Linux 의 libEngine.so `undefined reference to inflate` 류 · `ZLIB_LIBRARIES` 의 `optimized` · `debug` 낱말이 INTERFACE 타깃을 지나는 길 · Vulkan 백엔드의 `VulkanRHIBarrier.h`), `ctest -R "CompressionCodecTest|VoiceChatCodecTest|UIPreviewLogicTest|InputMapXMLTest|VulkanRHIBarrierTest|ShaderBinaryLocationTest|GBufferLayoutTest|RenderPipelineAssetTest|NetEndpointTest|ReflectionParser.ReflectionStep"`. 메인 폴더의 첫 린트는 cpp-style 이 저장소 전체를 한 번 다시 본다(약 5 분).
 - 끊김 판정(`w-hitch`)을 본다: Release 빌드 뒤 `py -3 -m Scripts load-budget fill` 로 panels_documents · panels_play 를 다시 잰다(구간 31 개가 생겨 예산 줄이 빈 줄로 읽힌다. 두 시나리오의 끊김 판정은 이 측정이 처음 보인다 — `panel_materialgraph.json` 으로 167 ms 가 여는 프레임인지 가린다), `Scenario.load_check` 체인에서 새 구간 단계가 도는지.
 - load 가 `WINDOWS_OK` 뒤에 도는지 본다: `bash Scripts/verify/preflight.sh --no-linux --dry-run` 의 차례(flaky → 통과 기록 줄 → load → tidy → periodic)와 실제 실행에서 `WINDOWS_OK` 줄 뒤의 `[load]` 줄.
