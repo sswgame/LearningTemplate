@@ -2,9 +2,10 @@
 <!--
   갈림길 덱 빌딩(CardRunGameModeComponent · CardRunViewComponent). 한 열짜리 지도라 길은 전투 → 제단 → 쉼터 → 보스 하나다.
   전투(상대 12): 공격 둘로 이긴다 → 보상 건너뛰기 → 제단: 첫 카드를 바쳐 둘째에 새긴다(덱 6 → 5, 각인 1) → 쉼터 회복 → 보스(18): 공격 셋 안에 이긴다 → 결과 win.
+  지는 판(다시 들어가 첫 전투에서 카드를 내지 않고 턴만 넘긴다): 임프의 의도는 Damage 5 · Block 4 가 번갈아라 홀수 번째 넘기기마다 5 씩 깎여, 체력 40 이 열다섯 번째 넘기기에서 0 이 된다 → 결과 lose.
   실행: App -scenario=dev/game/automation/card_game/card_run.scenario.xml -unattended
 -->
-<Scenario name="game.card_game.card_run" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.card_game.card_run" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="cardrun"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="120"/>
@@ -48,6 +49,51 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<!-- 지는 판: 다시 들어가 첫 전투(임프 12)에서 턴만 넘긴다 -->
+	<DevCommand line="minigame.enter cardrun"/>
+	<WaitUntil watch="Minigame.Active" is="cardrun" timeoutWall="60"/>
+	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="120"/>
+	<Expect watch="CardRun.DeckSize" equals="6"/>
+	<Action name="Card.Confirm"/>
+	<WaitUntil watch="CardRun.Step" is="Battle" timeoutFrames="30"/>
+	<Expect watch="CardRun.EnemyHP" equals="12"/>
+	<Expect watch="CardRun.PlayerHP" equals="40"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="35" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="30" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="25" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="20" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="15" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="10" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="CardRun.PlayerHP" equals="5" timeoutFrames="30"/>
+	<Action name="Card.EndTurn"/>
+	<AdvanceSimulation frames="10"/> <!-- 임프가 막는 턴(값이 바뀌지 않는다) — 연달아 누른 넘기기가 한 입력이 되지 않게 -->
+	<Action name="Card.EndTurn"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<Expect watch="CardRun.Step" is="Finished"/>
+	<ExpectLog id="CardRun.Finished" contains="defeat on floor 0 with 0 HP" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

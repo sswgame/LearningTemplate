@@ -19,6 +19,7 @@
 	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeout="120"/>
 	<Record watch="Shooter.RemotePawnCount"/>
 	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="quit" timeout="60"/> <!-- 그만둔 판의 결과는 quit 이다(판의 끝은 쓰러짐 한도 3 의 lose 하나 — match_overrun) -->
 	<!-- 인스턴스를 다녀와도 들어가기 전 채널에 그대로 있다(모르는 채널 입장은 옮기지 않고 서버의 지금 채널을 답한다) -->
 	<DevCommand line="hub.online.channel enter 9"/>
 	<WaitUntil watch="Hub.ChannelResult" is="UnknownChannel" timeout="30"/>

@@ -1,5 +1,6 @@
 <Scene formatVersion="0" name="Klondike">
-	<!-- 클론다이크 한 판 — 규칙 값은 디렉터의 _rules(한 번에 뒤집는 장수 · 되돌릴 수 있는 횟수). 판은 HUD 글로 보이고 입력은 hub.minigames.xml 의 klondike 의 CardGame 묶음이다. -->
+	<!-- 클론다이크 한 판 — 규칙 값은 디렉터의 _rules(한 번에 뒤집는 장수 · 되돌릴 수 있는 횟수). 판은 HUD 글로 보이고 입력은 hub.minigames.xml 의 klondike 의 CardGame 묶음이다.
+	     씨앗 35 의 판은 자동 플레이가 그대로 두면 59 수 만에 막히고(파운데이션 6 장, 패), 먼저 두 장을 뽑고 맡기면 94 수 만에 다 올린다(승). 시나리오 automation/card_game/klondike 가 이 두 값에 기댄다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -50,7 +51,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<KlondikeGameModeComponent _localID="12088341770254896117" _componentName="KlondikeGameModeComponent" _bActive="true"
-					                           _seed="7"
+					                           _seed="35"
 					                           _autoPlayInterval="0.4"
 					                           _resultHold="3"
 					                           _winReward="60" _moveSound="CardBattlePlay" _drawSound="CardBattleEndTurn" _refusedSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost">

@@ -3,6 +3,7 @@
   액션 플랫포머 키트(Game_ActionPlatformer)의 이동 모드와 싸움 — 글라이드 · 갈고리 · 드릴로 길을 열고, 적 넷(근접 · 총 · 패리 · 맞고 되받기)을 차례로 쓰러뜨린다.
   플레이어와 같은 입력(Key.D 달리기, Key.Space 점프, Key.G 글라이드, Key.F 갈고리, Key.R 드릴, Key.J 공격, Key.K 사격, Key.L 패리)으로만 움직인다.
   씬(maps/kit_demos/kit_demo_platformer_combat): 바닥 윗면 y 1, 갈고리 지점 (2.5, 3.5), 흙 벽 x 6..9(높이 3), 적 dummy x 13(1 방) · dummy x 21(2 방, 총) · shooter x 31(깨어나 쏜다, 패리로 되받는다) · striker x 38(다가와 내리친다).
+  판의 끝: 적을 다 쓰러뜨린 뒤 골(x 39)까지 달리면 이기고, 다시 들어가 목숨 셋(스테이지 combat-1)을 다 잃으면 진다.
   방어 규칙(*.actionplatformer.xml <Defense>)은 반사 창이 2.5 초라 적 탄이 오는 때를 맞추지 않아도 된다. 감시 값: ActionPlatformer.MoveMode(Normal · Glide · Grapple · Drill) · .EnemiesAlive · .Hits.
   실행: ctest -R Scenario.game.testbed.kitdemo_platformercombat
 -->
@@ -94,7 +95,23 @@
 	<ExpectLog id="ActionPlatformer.EnemyDefeated" count="4"/>
 	<Record watch="ActionPlatformer.Hits"/>
 	<Record watch="ActionPlatformer.PlayerX"/>
-	<!-- 지는 판: 목숨 셋을 다 잃으면 게임 오버(Lose)다 — kit_demo_game_over 와 같은 길을 이 스테이지(combat-1)에서 본다 -->
+	<!-- 이기는 판: 마지막 적(x 38 에서 다가온 striker)을 쓰러뜨린 자리에서 골(x 39)까지는 평지다. 달려 닿으면 깬다(Win) -->
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="ActionPlatformer.Lives" equals="3"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="300"/>
+	<Release slot="Key.D"/>
+	<Expect watch="ActionPlatformer.State" is="Finished"/>
+	<Expect watch="ActionPlatformer.PlayerX" atLeast="39"/>
+	<ExpectLog id="ActionPlatformer.Cleared" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<!-- 지는 판: 다시 들어가 목숨 셋을 다 잃으면 게임 오버(Lose)다 — kit_demo_game_over 와 같은 길을 이 스테이지(combat-1)에서 본다 -->
+	<DevCommand line="minigame.enter kitdemo_platformercombat"/>
+	<WaitUntil watch="Minigame.Active" is="kitdemo_platformercombat" timeoutWall="60"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="ActionPlatformer.Lives" equals="3"/>
 	<DevCommand line="actionplatformer.kill"/>
@@ -106,5 +123,7 @@
 	<DevCommand line="actionplatformer.kill"/>
 	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
 	<Expect watch="ActionPlatformer.Lives" equals="0"/>
+	<Expect watch="ActionPlatformer.State" is="Finished"/>
+	<ExpectLog id="ActionPlatformer.GameOver" count="1"/>
 	<Pass/>
 </Scenario>

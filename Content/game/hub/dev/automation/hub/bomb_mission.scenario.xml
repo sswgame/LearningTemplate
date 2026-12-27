@@ -2,9 +2,10 @@
 <!--
   폭파 미션(maps/bomb_mission)을 폰의 이동 · Interact 의도로 끝까지 한다. 1 라운드: 지점으로 걸어가 1 초 누르다 놓으면 설치되지 않고, 3 초를 채우면 설치되어 터진다(팀 0 승).
   2 라운드: 공수가 바뀌어 봇이 8 초 뒤 설치하고, 사람이 5 초 눌러 해체해 2 선승한다.
+  지는 판(다시 들어가 아무것도 하지 않는다): 1 라운드는 설치 없이 45 초(_roundTime)가 지나 수비인 팀 1 이 이기고, 2 라운드는 봇이 설치한 폭탄이 12 초(_fuseTime) 뒤 터져 팀 1 이 2 선승한다.
   실행: ctest -R Scenario.game.hub.bomb_mission
 -->
-<Scenario name="game.hub.bomb_mission" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.hub.bomb_mission" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="bombmission"/>
 	<WaitUntil watch="Minigame.Active" is="bombmission" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="Player" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
@@ -29,5 +30,21 @@
 	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/> <!-- 결과는 돌아온 씬이 자리 잡은 뒤에 넘어온다 -->
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<!-- 지는 판: 다시 들어가 서 있기만 한다. 1 라운드는 시간이 다해 수비(팀 1)가 이긴다 -->
+	<DevCommand line="minigame.enter bombmission"/>
+	<WaitUntil watch="Minigame.Active" is="bombmission" timeoutWall="60"/>
+	<WaitUntil watch="Match.Result" is="Ongoing" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Waiting"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._winner" equals="1" timeoutFrames="3000"/>
+	<Expect watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="-1"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<!-- 2 라운드: 봇이 설치하고, 해체하지 않으면 터져 팀 1 이 2 선승한다 -->
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Planted" timeoutFrames="1200"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Exploded" timeoutFrames="900"/>
+	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>
 </Scenario>
