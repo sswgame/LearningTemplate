@@ -126,7 +126,7 @@ namespace sw
     {
         if ( engine::isEveryEngineSubsystemBound() )
             return engine::getSubsystem<PhysicsSubsystem>().getSettings().makeGroundQueryLayerMask();
-        return MathUtil::kMaxUInt32;
+        return PhysicsQueryFilter::kAllLayers;
     }
 
     float32 PhysicsSubsystem::getConfiguredGravityMagnitude()

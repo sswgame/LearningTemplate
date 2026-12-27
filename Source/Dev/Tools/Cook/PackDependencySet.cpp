@@ -982,7 +982,7 @@ namespace sw
         PackDependencySet use;
         if ( collectFromRoots( graph, listDLCFile, use ) == false )
             return false;
-        unordered_set<string> uniqueReleased;
+        unordered_set<PathKey> uniqueReleased;
         for ( const PackContentEntry& entry : listReleasedEntry )
         {
             uniqueReleased.insert( PackContentEntry::makePathKey( entry._path ) );

@@ -104,11 +104,6 @@ namespace sw
                 return DDSFormat::kDXGIFormatUnknown;
             }
 
-            /**
-             * @brief 머리가 적을 수 있는 3D 변의 상한입니다. D3D11 · D3D12 하드웨어 한도(D3D11_REQ_TEXTURE3D_U_V_OR_W_DIMENSION)이고 DirectXTex DDSTextureLoader 도 이 값으로 거른다.
-             * @details 2D 변 · 배열 층은 `constant::texture` 의 한도다. 이보다 큰 머리는 깨진 파일이고, 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
-             */
-            static constexpr uint32 kMaxExtent3D = 2048;
             /// @brief 셀 수 없는(64 비트를 넘는) 바이트 수입니다. 어떤 버퍼 길이와도 같지 않아 크기 견주기가 거절한다.
             static constexpr uint64 kOverflowBytes = ~uint64{ 0 };
 
@@ -237,13 +232,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
         }
 
-        image._width           = pHeader->_width;
-        image._height          = pHeader->_height;
-        image._depth           = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
-        image._mipCount        = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
-        const bool   bVolume   = image._depth > 1;
-        const uint32 maxExtent = bVolume ? DDSLoaderInternal::kMaxExtent3D : constant::texture::kMaxDimension2D;
-        const bool   bTooLarge = image._width > maxExtent || image._height > maxExtent || image._depth > DDSLoaderInternal::kMaxExtent3D;
+        image._width       = pHeader->_width;
+        image._height      = pHeader->_height;
+        image._depth       = ( pHeader->_depth > 0 ) ? pHeader->_depth : 1u;
+        image._mipCount    = ( pHeader->_mipMapCount > 0 ) ? pHeader->_mipMapCount : 1u;
+        const bool bVolume = image._depth > 1;
+        // 한도는 `constant::texture`(DirectXTex DDSTextureLoader 와 같은 값)다. 이 한도 안에서는 바이트 셈이 64 비트를 넘지 않는다.
+        const uint32 maxExtent = bVolume ? constant::texture::kMaxDimension3D : constant::texture::kMaxDimension2D;
+        const bool   bTooLarge = image._width > maxExtent || image._height > maxExtent || image._depth > constant::texture::kMaxDimension3D;
         if ( bTooLarge )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header size %# x %# x %# exceeds the texture limit (%# per side).", image._width, image._height, image._depth, maxExtent );

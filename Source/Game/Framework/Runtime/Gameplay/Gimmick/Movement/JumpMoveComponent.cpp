@@ -144,7 +144,7 @@ namespace sw
             return;
         const float3       origin = pScene->getWorldPosition() + float3{ 0.0f, JumpMoveComponentInternal::kProbeLift, 0.0f };
         CharacterHitResult hit;
-        const bool         bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, CharacterHitResult::kAllLayers, getOwner().getObjectID(), hit );
+        const bool         bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, PhysicsQueryFilter::kAllLayers, getOwner().getObjectID(), hit );
         if ( bHit == false || hit._pObject == nullptr )
             return;
         GameObject* const       pObject = manager.findGameObjectByID( hit._pObject->getObjectID() );

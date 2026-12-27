@@ -163,6 +163,7 @@ namespace sw
         ProfileScopeID           _scopeID{};            ///< 구간 `GT.Scene.tick.type.<타입>`(파도 목록을 만들 때 받는다). 스테이지 목록은 비어 있어 재지 않는다
 
         // 아래 셋은 파도 목록만 쓴다(파일 머리말). 스테이지 목록은 자리 키 순이라 비어 있다.
+        // 정렬 벡터로 두는 까닭(`sw::set` 으로 옮기지 않는다): 틱마다 `_listElement` 를 자리 순으로 이어 훑고, 키는 같은 자리의 나란한 배열이며, 뺀 원소는 키를 남긴 빈 자리로 둔다 — 집합은 자리 · 빈 자리 · 겹친 키를 못 든다.
         vector<uint64>             _listSortKey;       ///< `_listElement` 와 같은 자리의 정렬 키(오름차순)
         vector<PendingTickElement> _listPending;       ///< `refresh` 끝의 병합을 기다리는 원소
         uint32                     _removedCount{ 0 }; ///< 자리만 비운(컴포넌트 nullptr) 원소 수
@@ -319,7 +320,7 @@ namespace sw
     private:
         vector<TickObjectEntry>           _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
         vector<TickObjectEntry>           _arrListMainEntry[kGroupCount]; ///< 그룹마다 Main 모드 오브젝트 칸이다
-        vector<TickWave>                  _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
+        vector<TickWave>                  _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순 정렬 벡터 — 틱마다 차례로 훑고 `getWaves` 가 벡터째 내준다). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
         TickTypeDispatchCache             _typeDispatchCache;             ///< 타입 → 모드 · 함수 기억(파도 · 스테이지 일괄 목록이 함께 쓴다)
         uint8                             _bBatchPathEnabled;             ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
         uint32                            _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다

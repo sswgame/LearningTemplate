@@ -2015,7 +2015,7 @@ namespace sw
     vector<string> PackCooker::findMissingReleasedShaderVariants( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded,
                                                                   string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry )
     {
-        unordered_set<string> uniqueReleased;
+        unordered_set<PathKey> uniqueReleased;
         for ( const PackContentEntry& entry : listReleasedEntry )
         {
             uniqueReleased.insert( PackContentEntry::makePathKey( entry._path ) );

@@ -35,8 +35,6 @@ namespace sw
     /** @brief 광선이 처음 맞은 것입니다. 2D 면 Z = 0 입니다. */
     struct SW_API CharacterHitResult
     {
-        static constexpr uint32 kAllLayers = 0xFFFFFFFFu; ///< 모든 레이어를 보는 `layerMask`
-
         const GameObject* _pObject{ nullptr }; ///< 맞은 바디의 오브젝트(사용자 값이 오브젝트 id 가 아니면 nullptr). 광선은 읽기라 const 매니저로 쏘므로 읽기 전용이다
         PhysicsBodyHandle _body{};
         float3            _point{};
@@ -51,7 +49,7 @@ namespace sw
         // 맞힘 도우미입니다(전부 static, 게임 스레드에서 호출합니다. 물리 씬은 한 스레드에서만 다룹니다).
         /**
          * @brief 3D 강체 씬에 광선을 쏩니다. @p ignoreObjectID 의 바디는 모두 건너뜁니다(0 이면 건너뛰지 않습니다). 3D 씬이 없으면 false 를 반환합니다.
-         * @param layerMask 볼 레이어 비트입니다(기본은 모두). 트리거는 보지 않습니다.
+         * @param layerMask 볼 레이어 비트입니다(모두는 `PhysicsQueryFilter::kAllLayers`). 트리거는 보지 않습니다.
          */
         static bool raycast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID,
                                CharacterHitResult& outHit );

@@ -103,6 +103,8 @@ namespace sw::constant::texture
     inline constexpr uint32 kMaxDimension2D = 16384;
     /** @brief 2D 텍스처 배열 층 수의 상한입니다(D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION, 같은 static_assert 가 견준다). */
     inline constexpr uint32 kMaxArrayLayers2D = 2048;
+    /** @brief 3D 텍스처 한 변의 상한(텍셀)입니다(D3D11_REQ_TEXTURE3D_U_V_OR_W_DIMENSION, 같은 static_assert 가 견준다). DDS 머리가 이보다 큰 변을 거절한다. */
+    inline constexpr uint32 kMaxDimension3D = 2048;
 } // namespace sw::constant::texture
 
 namespace sw::constant::ratio

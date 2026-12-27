@@ -247,7 +247,7 @@ namespace sw
             {
                 CharacterHitResult hit;
                 SurfaceSample      touched;
-                if ( CharacterHitResult::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, CharacterHitResult::kAllLayers, owner.getObjectID(), hit ) == false ||
+                if ( CharacterHitResult::raycast3D( manager, waist, direction, pController->getScaledCapsule()._radius + _touchDistance, PhysicsQueryFilter::kAllLayers, owner.getObjectID(), hit ) == false ||
                      SurfaceSample::resolveHit( manager, *pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;

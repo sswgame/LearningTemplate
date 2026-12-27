@@ -47,7 +47,7 @@ namespace sw
     PhysicsAudioOcclusionQuery::PhysicsAudioOcclusionQuery()
         : _pScene3D{ nullptr }
         , _pScene2D{ nullptr }
-        , _layerMask{ MathUtil::kMaxUInt32 }
+        , _layerMask{ PhysicsQueryFilter::kAllLayers }
     {
     }
 

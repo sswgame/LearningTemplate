@@ -18,7 +18,7 @@ namespace sw
 
     bool ScenePhysicsRaycastQuery::raycast( const float3& from, const float3& to, uint64 ignoreObjectID, WorldRayHit& outHit ) const
     {
-        return raycastLayers( from, to, ignoreObjectID, CharacterHitResult::kAllLayers, outHit );
+        return raycastLayers( from, to, ignoreObjectID, PhysicsQueryFilter::kAllLayers, outHit );
     }
 
     bool ScenePhysicsRaycastQuery::raycastLayers( const float3& from, const float3& to, uint64 ignoreObjectID, uint32 layerMask, WorldRayHit& outHit ) const

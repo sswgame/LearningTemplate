@@ -22,9 +22,12 @@ namespace sw
      */
     struct PhysicsQueryFilter
     {
+        /** @brief 모든 레이어를 보는 `_layerMask` 입니다(유니티 `Physics.AllLayers`). 질의 인자의 `layerMask` 도 이 값을 쓴다. */
+        static constexpr uint32 kAllLayers = MathUtil::kMaxUInt32;
+
         PhysicsBodyHandle _ignoreBody{};        ///< 이 바디는 보지 않는다(쏘는 쪽 자신).
         uint64            _ignoreUserData{ 0 }; ///< 0 이 아니면 사용자 값이 이것인 바디는 모두 보지 않는다(쏘는 오브젝트의 래그돌 뼈와 무기 전부).
-        uint32            _layerMask{ MathUtil::kMaxUInt32 };
+        uint32            _layerMask{ kAllLayers };
         bool              _bIncludeTriggers{ SW_FALSE };
 
         /** @brief 레이어가 마스크에 포함되는지 반환합니다. */
