@@ -240,9 +240,7 @@ namespace sw
                 SRGBColor    color    = bSelf ? _localColor : _otherColor;
                 if ( bPicked )
                     color = _pickedColor;
-                (void)_playerViews.show( manager, _playerPrefab, AbsolutePosition{
-                                                                     float3{ position._x, 0.0f, position._y }
-                },
+                (void)_playerViews.show( manager, _playerPrefab, AbsolutePosition{ float3::fromHorizontal( position ) },
                                          float3{ 1.0f, 1.0f, 1.0f }, 0.0f, color );
             }
             if ( player._bBody && round.canSee( rules, localSeat, player._bodyPosition ) )
@@ -259,9 +257,7 @@ namespace sw
             if ( ( local._taskMask & ~local._doneMask & ( 1u << task ) ) == 0 )
                 continue;
             const float2& site = rules._listTaskPosition[static_cast<size_t>( task )];
-            (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
-                                                               float3{ site._x, 0.0f, site._y }
-            },
+            (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( site ) },
                                     markerScale, 0.0f, _taskColor );
         }
         (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
@@ -274,9 +270,7 @@ namespace sw
                                 markerScale, 0.0f, _localColor );
         for ( const float2& vent : rules._listVentPosition )
         {
-            (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
-                                                               float3{ vent._x, 0.0f, vent._y }
-            },
+            (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( vent ) },
                                     markerScale, 0.0f, _wallColor );
         }
     }

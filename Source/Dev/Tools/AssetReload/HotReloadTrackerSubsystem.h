@@ -160,7 +160,7 @@ namespace sw
         vector<HotReloadTrackerEntry> _listEntry SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _sequenceAllocator   SW_GUARDED_BY( _mutex );
         uint32                                   _arrAttemptCount[kKindCount] SW_GUARDED_BY( _mutex );
-        float64                                  _arrLastElapsedMs[kKindCount] SW_GUARDED_BY( _mutex );
+        Duration                                 _arrLastElapsed[kKindCount] SW_GUARDED_BY( _mutex );
         ModuleReloadPhases _lastModulePhases     SW_GUARDED_BY( _mutex );
         uint32 _failedCount                      SW_GUARDED_BY( _mutex );
     };

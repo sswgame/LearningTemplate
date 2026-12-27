@@ -175,7 +175,7 @@ namespace sw
                 float2                             aim{ static_cast<float32>( FacingDirectionInfo::getStepX( facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( facing ) ) };
                 if ( pTarget != nullptr )
                     aim = pTarget->_position - player;
-                if ( _weapon.throwFrom( hand, float3{ aim._x, 0.0f, aim._y } ) )
+                if ( _weapon.throwFrom( hand, float3::fromHorizontal( aim ) ) )
                     playHaptic( _pWoodHaptic );
             }
             else
@@ -421,7 +421,7 @@ namespace sw
             } );
         }
         vector<uint32> listHeard;
-        _listenMode.update( _listenModeRules, frameTime, bHeld, float3{ player._x, 0.0f, player._y }, listSource, listHeard );
+        _listenMode.update( _listenModeRules, frameTime, bHeld, float3::fromHorizontal( player ), listSource, listHeard );
         _listHeardPosition.clear();
         for ( const ListenModeSource& source : listSource )
         {

@@ -112,7 +112,7 @@ namespace sw
         , _listEntry{}
         , _sequenceAllocator{}
         , _arrAttemptCount{}
-        , _arrLastElapsedMs{}
+        , _arrLastElapsed{}
         , _lastModulePhases{}
         , _failedCount{ 0 }
     {
@@ -214,7 +214,7 @@ namespace sw
     void HotReloadTrackerSubsystem::recordElapsed( HotReloadKind source, Duration elapsed )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _arrLastElapsedMs[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed.toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond );
+        _arrLastElapsed[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed;
     }
 
     void HotReloadTrackerSubsystem::recordModulePhases( const ModuleReloadPhases& phases )
@@ -244,7 +244,7 @@ namespace sw
     float64 HotReloadTrackerSubsystem::getLastElapsedMs( HotReloadKind source ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _arrLastElapsedMs[HotReloadTrackerSubsystemInternal::toIndex( source )];
+        return _arrLastElapsed[HotReloadTrackerSubsystemInternal::toIndex( source )].toKeyUnit( constant::time::kNanosecondsPerMillisecond );
     }
 
     vector<HotReloadTrackerEntry> HotReloadTrackerSubsystem::copyEntries() const
@@ -314,8 +314,8 @@ namespace sw
         _listEntry.clear();
         for ( uint32 index = 0; index < kKindCount; ++index )
         {
-            _arrAttemptCount[index]  = 0;
-            _arrLastElapsedMs[index] = 0.0;
+            _arrAttemptCount[index] = 0;
+            _arrLastElapsed[index]  = Duration{};
         }
         _failedCount      = 0;
         _lastModulePhases = ModuleReloadPhases{};

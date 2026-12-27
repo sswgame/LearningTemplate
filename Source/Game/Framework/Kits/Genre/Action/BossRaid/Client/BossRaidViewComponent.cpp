@@ -220,17 +220,11 @@ namespace sw
         const float32 reach  = BossRaidEncounter::kBossRadius;
         const float2  head   = boss + facing * reach;
         const float2  tail   = boss - facing * reach;
-        (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
-                                                           float3{ boss._x, 0.0f, boss._y }
-        },
+        (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( boss ) },
                                 float3{ kBossScale, kBossScale, kBossScale }, 0.0f, encounter.isCounterWindow() ? _counterColor : _bossColor );
-        (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
-                                                           float3{ head._x, 0.0f, head._y }
-        },
+        (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( head ) },
                                 float3{ kMarkerScale, kBossScale, kMarkerScale }, 0.0f, _counterColor );
-        (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
-                                                           float3{ tail._x, 0.0f, tail._y }
-        },
+        (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( tail ) },
                                 float3{ kMarkerScale, kMarkerScale, kMarkerScale }, 0.0f, _bossColor );
 
         if ( pGimmick == nullptr )
@@ -243,9 +237,7 @@ namespace sw
                 color = arrColor[index];
             else if ( pGimmick->_kind == BossRaidMechanicKind::Position && float2::getDistance( pillar, encounter.getSafeSpot() ) < kPillarScale )
                 color = _safeColor;
-            (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
-                                                               float3{ pillar._x, 0.0f, pillar._y }
-            },
+            (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( pillar ) },
                                     float3{ kPillarScale, kPillarScale, kPillarScale }, 0.0f, color );
         }
     }

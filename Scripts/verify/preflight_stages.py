@@ -23,7 +23,7 @@ from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, read_lines
 from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER
-from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option
+from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
 from common.verify_config import get_machine_slots, read_verify_number
@@ -532,7 +532,7 @@ class LinuxStage(Stage):
     """Linux 빌드 · 단위 · 체인(`linux-verify all`) — 묶음마다가 아니라 모아서 돈다(--no-linux). 끝의 LINUX_FAILED_TESTS= 줄(진 일 · 체인 이름)을 linux 칸에 적고,
     다음 실행은 빌드 뒤 그 일 · 체인만 돈다(`all --only=`)."""
 
-    name = "linux"
+    name = LINUX_STAGE
     time_limit = "_preflightLinuxSeconds"
     last_start = "linux"
     record = "linux"

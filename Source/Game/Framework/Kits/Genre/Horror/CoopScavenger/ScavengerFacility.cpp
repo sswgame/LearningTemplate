@@ -265,7 +265,7 @@ namespace sw
 
     float2 ScavengerFacility::computeTurnedFacing( const hashed_string& areaID, const float2& facing, int32 step ) const
     {
-        const float32 current   = OrientationUtil::computeYaw( float3{ facing._x, 0.0f, facing._y } );
+        const float32 current   = OrientationUtil::computeYaw( float3::fromHorizontal( facing ) );
         float32       bestDelta = MathUtil::kTwoPi;
         float2        best      = facing;
         for ( const AreaLink& link : _graph.getLinks() )
@@ -275,7 +275,7 @@ namespace sw
             const float2 direction = computeDirection( areaID, link._from == areaID ? link._to : link._from );
             if ( direction._x == 0.0f && direction._y == 0.0f )
                 continue;
-            float32 delta = OrientationUtil::computeYaw( float3{ direction._x, 0.0f, direction._y } ) - current;
+            float32 delta = OrientationUtil::computeYaw( float3::fromHorizontal( direction ) ) - current;
             delta         = MathUtil::wrapAngle( step > 0 ? delta : -delta );
             if ( delta <= MathUtil::kLooseEpsilon )
                 delta += MathUtil::kTwoPi; // 지금 보는 쪽은 한 바퀴 뒤다

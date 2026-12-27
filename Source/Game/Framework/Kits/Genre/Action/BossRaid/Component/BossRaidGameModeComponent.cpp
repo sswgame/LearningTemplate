@@ -541,7 +541,7 @@ namespace sw
             }
             const float2& boss   = _encounter.getBossPosition();
             const float2& facing = _encounter.getBossFacing();
-            _hostTrack.observe( BossRaidGameModeComponentInternal::kBossSlot, float3{ boss._x, 0.0f, boss._y }, OrientationUtil::computeYaw( float3{ facing._x, 0.0f, facing._y } ), BossRaidEncounter::kBossSpeed );
+            _hostTrack.observe( BossRaidGameModeComponentInternal::kBossSlot, float3::fromHorizontal( boss ), OrientationUtil::computeYaw( float3::fromHorizontal( facing ) ), BossRaidEncounter::kBossSpeed );
             const size_t local    = static_cast<size_t>( _localMember );
             const uint32 inputAck = bSeated ? snapshot._inputAck : 0u;
             _bInputServed         = inputAck != 0 ? SW_TRUE : SW_FALSE;
