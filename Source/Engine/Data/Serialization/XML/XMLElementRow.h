@@ -191,7 +191,7 @@ namespace sw
     XMLElementReadResult XMLElementReadResult::readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
                                                             const XMLSourceText& source )
     {
-        XMLElementReadResult result{ 0, 0 };
+        XMLElementReadResult result = makeStarted( context );
         for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
         {
             if ( element.isRowElement( node.getName() ) )
@@ -209,7 +209,7 @@ namespace sw
     XMLElementReadResult XMLElementReadResult::validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
                                                               const XMLSourceText& source )
     {
-        XMLElementReadResult result{ 0, 0 };
+        XMLElementReadResult result = makeStarted( context );
         for ( const XMLNode node : parent.children() )
         {
             bool bKnown = false;

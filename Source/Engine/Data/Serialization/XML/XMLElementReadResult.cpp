@@ -10,9 +10,14 @@
 
 namespace sw
 {
+    XMLElementReadResult XMLElementReadResult::makeStarted( const ValidationContext& context )
+    {
+        return XMLElementReadResult{ 0, 0, context.getErrorCount() };
+    }
+
     void XMLElementReadResult::relayTo( ValidationContext& context ) const
     {
-        if ( isClean() == false && context.hasError() == false )
+        if ( isClean() == false && context.getErrorCount() <= _errorCountBefore )
             context.addError( "Xml.ElementReadFailed", "원소 %# 개를 읽지 못했는데 까닭이 적히지 않았다", _failedCount );
     }
 

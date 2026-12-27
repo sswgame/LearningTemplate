@@ -60,18 +60,18 @@ namespace sw
      */
     struct StreamMessageEndpoint::Connection
     {
-        mutex                   _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션을 보호한다.
-        StreamFrameDecoder      _decoder;
-        SecretBuffer            _frameScratch{};      ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
-        unique_ptr<ITLSSession> _tlsSession{};        ///< 있으면 오가는 모든 바이트가 이 세션을 지난다.
-        SecretBuffer            _plainScratch{};      ///< 세션이 복호한 평문. 프레임을 푼 뒤 지운다.
-        vector<uint8>           _cipherScratch{};     ///< 세션이 내놓은 보낼 암호문.
-        SecretBuffer            _compressScratch{};   ///< 보낼 본문의 압축 봉투. 보낸 뒤 지운다.
-        SecretBuffer            _decompressScratch{}; ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
-        NetAddress              _remote{};
-        StreamConnectionHandle  _handle{};
-        atomic<int64>           _roundTripNanoseconds{ constant::invalid_index::kInt64 };
-        atomic<int32>           _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
+        mutex                               _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션을 보호한다.
+        StreamFrameDecoder _decoder         SW_GUARDED_BY( _mutex );
+        SecretBuffer _frameScratch          SW_GUARDED_BY( _mutex ); ///< 보낼 프레임을 만드는 스크래치 버퍼. 보낸 뒤 지운다(로그인 비밀번호 · 티켓이 실린다).
+        unique_ptr<ITLSSession> _tlsSession SW_GUARDED_BY( _mutex ); ///< 있으면 오가는 모든 바이트가 이 세션을 지난다. 만들 때 받는다
+        SecretBuffer _plainScratch          SW_GUARDED_BY( _mutex ); ///< 세션이 복호한 평문. 프레임을 푼 뒤 지운다.
+        vector<uint8> _cipherScratch        SW_GUARDED_BY( _mutex ); ///< 세션이 내놓은 보낼 암호문.
+        SecretBuffer _compressScratch       SW_GUARDED_BY( _mutex ); ///< 보낼 본문의 압축 봉투. 보낸 뒤 지운다.
+        SecretBuffer _decompressScratch     SW_GUARDED_BY( _mutex ); ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
+        NetAddress                          _remote{};
+        StreamConnectionHandle              _handle{};
+        atomic<int64>                       _roundTripNanoseconds{ constant::invalid_index::kInt64 };
+        atomic<int32>                       _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
         /// 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, ReceiveOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         /// 쓰기는 연결 잠금 안이고, 닫힘 콜백(`onStreamClosed`)은 잠금 없이 읽는다 — 그 콜백은 연결 잠금을 쥔 채 전송을 닫는 길에서도 불려 잠금을 잡을 수 없다.
         atomic<StreamCloseReason> _errorReason{ StreamCloseReason::None };
@@ -85,8 +85,15 @@ namespace sw
         uint8                     _bDetached{ SW_FALSE };      ///< `shutdown` 이 표에서 뗐다(연결 잠금 안에서 쓴다). 켜진 뒤로는 설정 · 전송을 짚지 않는다
         uint8                     _bClosedQueued{ SW_FALSE };  ///< 닫힘 사건을 쌓았다. 연결 잠금이 아니라 엔드포인트의 `_inboxMutex` 안에서만 읽고 쓴다
 
-        explicit Connection( int32 maxBodySize )
+        /** @brief 세션 @p tlsSession(평문 연결이면 비었다)은 여기서 받는다 — 만든 뒤에 넣으면 잠금 없는 쓰기이고, 표에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보낼 틈이 생긴다. */
+        Connection( int32 maxBodySize, unique_ptr<ITLSSession> tlsSession )
             : _decoder{ maxBodySize }
+            , _frameScratch{}
+            , _tlsSession{ std::move( tlsSession ) }
+            , _plainScratch{}
+            , _cipherScratch{}
+            , _compressScratch{}
+            , _decompressScratch{}
         {
         }
 
@@ -244,15 +251,13 @@ namespace sw
 
     void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        shared_ptr<Connection> connection = make_shared<Connection>( _settings->_maxFrameBodySize );
-        connection->_streamOpenedTime     = MonotonicClock::now();
+        ITLSContext* const     pTLSContext = _settings->_security._pTLSContext;
+        shared_ptr<Connection> connection  = make_shared<Connection>( _settings->_maxFrameBodySize, pTLSContext != nullptr ? pTLSContext->createSession() : unique_ptr<ITLSSession>{} );
+        connection->_streamOpenedTime      = MonotonicClock::now();
         connection->_pingBucket.initialize( _settings->_maxPingsPerSecond, Duration::fromSeconds( 1 ) / _settings->_maxPingsPerSecond, connection->_streamOpenedTime );
         connection->_handle = handle;
         connection->_remote = remote;
         connection->_origin = origin;
-        // 세션은 테이블에 넣기 전에 만든다. 테이블에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보내지 않게 하기 위해서다.
-        if ( _settings->_security._pTLSContext != nullptr )
-            connection->_tlsSession = _settings->_security._pTLSContext->createSession();
         {
             ScopedLock<mutex> lock{ _tableMutex };
             _mapConnection.insert( handle, connection );
@@ -261,7 +266,7 @@ namespace sw
         }
         const ScopedDeferredLog deferredLog; // 잠금보다 먼저 선언 — 잠금 안의 로그를 잠금을 놓은 뒤에 쓴다
         ScopedLock<mutex>       lock{ connection->_mutex };
-        if ( _settings->_security._pTLSContext == nullptr )
+        if ( pTLSContext == nullptr )
         {
             connection->announceOpenLocked( *this );
             return;

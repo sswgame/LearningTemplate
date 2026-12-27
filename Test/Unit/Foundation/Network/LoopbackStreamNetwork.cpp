@@ -72,14 +72,26 @@ namespace sw
         struct LoopbackNetworkState
         {
             mutable mutex                                   _mutex;
-            vector<LoopbackLink>                            _listLink;
-            IDAllocator<uint32, IDPolicy::Reuse>            _freeLink;
-            unordered_map<uint16, LoopbackStreamTransport*> _mapListener;
-            LoopbackStreamConditions                        _conditions;
-            DeterministicRandom32                           _random;
-            uint16                                          _nextEphemeralPort;
+            vector<LoopbackLink> _listLink                  SW_GUARDED_BY( _mutex );
+            IDAllocator<uint32, IDPolicy::Reuse> _freeLink  SW_GUARDED_BY( _mutex );
+            unordered_map<uint16, LoopbackStreamTransport*> _mapListener SW_GUARDED_BY( _mutex );
+            LoopbackStreamConditions _conditions            SW_GUARDED_BY( _mutex );
+            DeterministicRandom32 _random                   SW_GUARDED_BY( _mutex );
+            uint16 _nextEphemeralPort                       SW_GUARDED_BY( _mutex );
 
-            int32 nextRandomInRange( int32 maxValue ) { return _random.nextInt( 1, maxValue ); } // 1..maxValue
+            /** @brief 난수 씨앗과 첫 임시 포트는 만들 때 정한다 — 만든 뒤에 밖에서 쓰면 잠금 없는 쓰기다. */
+            explicit LoopbackNetworkState( uint32 seed )
+                : _mutex{}
+                , _listLink{}
+                , _freeLink{}
+                , _mapListener{}
+                , _conditions{}
+                , _random{ seed }
+                , _nextEphemeralPort{ LoopbackStreamNetworkTestInternal::kFirstEphemeralPort }
+            {
+            }
+
+            int32 nextRandomInRangeLocked( int32 maxValue ) SW_REQUIRES_LOCK( _mutex ) { return _random.nextInt( 1, maxValue ); } // 1..maxValue
 
             void                   pushEventLocked( LoopbackStreamTransport& transport, LoopbackEvent&& event ) SW_REQUIRES_LOCK( _mutex );
             StreamConnectionHandle allocateSlotLocked( LoopbackStreamTransport& transport ) SW_REQUIRES_LOCK( _mutex );
@@ -448,7 +460,7 @@ namespace sw
                         break;
                     int32 take = queue.getQueuedBytes();
                     if ( _conditions._maxChunkBytes > 0 )
-                        take = MathUtil::min( take, nextRandomInRange( _conditions._maxChunkBytes ) );
+                        take = MathUtil::min( take, nextRandomInRangeLocked( _conditions._maxChunkBytes ) );
                     take = MathUtil::min( take, budget );
                     LoopbackEvent  event{ {}, {}, link._arrHandle[side], StreamCloseReason::None, LoopbackEventKind::Received };
                     StreamSendSpan arrSpan[8];
@@ -496,13 +508,12 @@ namespace sw
 
     struct LoopbackStreamNetwork::State : LoopbackNetworkState
     {
+        using LoopbackNetworkState::LoopbackNetworkState;
     };
 
     LoopbackStreamNetwork::LoopbackStreamNetwork( uint32 seed )
-        : _state{ make_unique<State>() }
+        : _state{ make_unique<State>( seed ) }
     {
-        _state->_random.setSeed( seed );
-        _state->_nextEphemeralPort = LoopbackStreamNetworkTestInternal::kFirstEphemeralPort;
     }
 
     LoopbackStreamNetwork::~LoopbackStreamNetwork() = default;
