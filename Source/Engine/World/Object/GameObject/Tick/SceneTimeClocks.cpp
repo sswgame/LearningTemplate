@@ -80,6 +80,7 @@ namespace sw
         {
             ++clock;
         }
+        SW_ASSERT( clock < kInheritClock ); // 번호는 uint16 이고 끝 값은 "물려받음" 이다
         if ( clock == _listClock.size() )
             _listClock.push_back( Clock{} );
 
@@ -159,7 +160,7 @@ namespace sw
         const bool bRunning = bSplit && hostDeltaTime > GameSeconds{};
         _worldStepCount     = bRunning ? computeStepCount( computeScale( kWorldClock ) ) : 1u;
         _totalStepCount     = _worldStepCount;
-        for ( uint16 index = 0; index < _listClock.size(); ++index )
+        for ( uint16 index = 0; index < getClockCount(); ++index )
         {
             Clock& clock = _listClock[index];
             if ( clock._bUsed == SW_FALSE )
@@ -195,7 +196,7 @@ namespace sw
             ++_extraStepTotal;
 
         _listFrameTime.resize( _listClock.size() );
-        for ( uint16 index = 0; index < _listClock.size(); ++index )
+        for ( uint16 index = 0; index < getClockCount(); ++index )
         {
             Clock& clock = _listClock[index];
             if ( clock._bUsed == SW_FALSE )
@@ -262,7 +263,7 @@ namespace sw
     void SceneTimeClocks::collectFasterClocks( vector<uint16>& outListClock ) const
     {
         outListClock.clear();
-        for ( uint16 index = 0; index < _listClock.size(); ++index )
+        for ( uint16 index = 0; index < getClockCount(); ++index )
         {
             if ( isUsed( index ) && getRelativeScale( index ) > 1.0f )
                 outListClock.push_back( index );

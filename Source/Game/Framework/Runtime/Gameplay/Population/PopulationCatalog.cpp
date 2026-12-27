@@ -43,7 +43,7 @@ namespace sw
             return 0; // 공통 줄이 없는 표의 구역 밖이다 — 아무도 세우지 않는다
         const float32 before = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getBefore(), kind ) );
         const float32 after  = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getAfter(), kind ) );
-        return static_cast<int32>( MathUtil::lerp( before, after, blend.getBlend() ) + 0.5f );
+        return MathUtil::roundToInt<int32>( MathUtil::lerp( before, after, blend.getBlend() ) );
     }
 
     bool PopulationCatalog::hasMember( PopulationKind kind, const hashed_string& zone ) const

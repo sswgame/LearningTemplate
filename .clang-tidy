@@ -103,7 +103,9 @@ Checks: >
   -readability-identifier-naming,
   -readability-non-const-parameter,
   -bugprone-throwing-static-initialization,
-  -readability-avoid-const-params-in-decls
+  -readability-avoid-const-params-in-decls,
+  -readability-trailing-comma,
+  -misc-override-with-different-visibility
 
 CheckOptions:
   # 멤버를 옮기면 쓴 것으로 본다. 이름을 뺀 `T&&` 는 받고 버리는 자리(콜백 서명)다.
@@ -111,6 +113,8 @@ CheckOptions:
   cppcoreguidelines-rvalue-reference-param-not-moved.IgnoreUnnamedParams: true
   # 클래스 안 비범위 열거는 색인 · 비트 상수다(`Parameter` · `Slot`). 이름은 클래스가 가둔다.
   cppcoreguidelines-use-enum-class.IgnoreUnscopedEnumsInClasses: true
+  # `.cpp` 의 리플렉션 형식은 이름 있는 범위에 둔다(아래 "2026-12-27 추가"). 함수 · 변수는 그대로 본다.
+  misc-use-internal-linkage.AnalyzeTypes: false
 
 # 2026-11-12 검사 확대. cppcoreguidelines · modernize · readability · misc · concurrency · portability 는 군째로 켜고,
 # cert · google 은 **별칭이 아닌 것만** 이름으로 켠다(나머지는 위 군의 별칭이라 같은 진단을 두 번 돈다 — 예:
@@ -192,6 +196,23 @@ CheckOptions:
 # -bugprone-throwing-static-initialization        399  (규약) 옛 이름 cert-err58-cpp(LLVM 문서가 별칭으로 적는다)라 bugprone-* 로 다시 켜져 있었다.
 #                                                       예외를 쓰지 않고, 짚는 자리는 정적 등록자(SW_DEV_COMMAND · SW_ASSET_TYPE · SW_AUTOMATION_*)와 정적 표다.
 # -readability-avoid-const-params-in-decls         24  (규약) `const` 는 공짜인 곳 어디든 붙인다(CppStyle) — 선언에 붙인 값 인자 const 를 전부 짚는다.
+#
+# 2026-12-27 추가(건수는 그날 전체 실행의 캐시 3124 TU 에서 파일 · 줄 중복을 뺀 값). 셋이 남은 2421 건의 48 % 였다.
+# -readability-trailing-comma                     572  (규약) 남은 것은 모두 여러 줄 초기화 목록이다(열거 몫 963 은 고쳤다). 끝 쉼표를 넣으면 clang-format 이
+#                                                       원소를 한 줄에 하나씩 세워 표가 풀린다(전부 넣어 보니 897 파일 +3325 / -2108 줄). 검사 옵션은 한 줄 · 여러 줄만
+#                                                       가르고 열거와 초기화 목록을 가르지 못한다(SingleLineCommaPolicy · MultiLineCommaPolicy,
+#                                                       https://clang.llvm.org/extra/clang-tidy/checks/readability/trailing-comma.html). 언리얼 코딩 표준과
+#                                                       Godot 의 `.clang-tidy` 에도 끝 쉼표 규칙은 없다(서식 도구 몫이다).
+# -misc-override-with-different-visibility        214  (규약) 208 건이 protected → public 이고 150 건은 RHI 다. `IRHIDevice` · `IRHICommandContext` 의 protected
+#                                                       `…Native` · `…Internal` 을 백엔드가 public 으로 재정의해 같은 백엔드의 다른 형식이 구체 형식으로 부른다.
+#                                                       나머지는 `.cpp` 안 온라인 키트 26, 컴포넌트 · 게임 모드 훅 32, 좁히는 쪽 6 이다. 언리얼도 재정의의 접근 구역을
+#                                                       맞추지 않는다(protected 인 `AActor::BeginPlay` · `UActorComponent::OnRegister` 를 하위 형식이 구역을 가리지 않고 재정의한다).
+#                                                       다시 켤 때는 `IgnoredFunctions` 에 RHI 두 인터페이스를 넣어 나머지 64 건만 본다.
+# misc-use-internal-linkage 는 켜 두고 형식 분석만 끈다(AnalyzeTypes, 370 건 가운데 형식 363 · 함수 7).
+#                                                       `.cpp` 의 REFLECT 클래스 · 구조체 191 개가 모두 이름 있는 범위에 있다(익명 네임스페이스 안 0 개,
+#                                                       CppStyle.md Helpers: 끝에서 전역 범위로 `.cpp.gen.inl` 을 포함한다). 검사가 이 형식만 빼는 길이 없다.
+#                                                       언리얼의 리플렉션 형식도 이름 있는 범위에 두고 이름으로 겹침을 막는다.
+#                                                       함께 안 보게 되는 것: 리플렉션이 아닌 `.cpp` 형식 약 170 개(에디터 패널 · 서브시스템)와 익명 밖 ENUM 11 개.
 #
 # 켜 두고 남은 경고는 묶음 검증을 막지 않는다 — 바뀐 파일 실행(`--changed`)이 손대는 사람에게 보여 주고 그때 고친다.
 # 오류로 올리는 검사(WarningsAsErrors)는 전체 TU 에서 0 건인 결함 검사만 둔다 — 남은 것이 있는 검사를 올리면 그 파일을 건드린 묶음이 남의 빚으로 진다.
