@@ -89,6 +89,17 @@ namespace sw
             return bInitialized;
         }
 
+        /** @brief 항목이 아직 초기화 전(`Idle`)이면 줄에 넣습니다. */
+        void queueInitializeLocked( const string& key, Material& material ) SW_REQUIRES_LOCK( _mutex )
+        {
+            // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
+            if ( material.getInitState() != AsyncLoadState::Idle )
+                return;
+            material.setInitState( AsyncLoadState::Pending );
+            _listPendingKey.push_back( key );
+            _pendingCount.store( static_cast<uint32>( _listPendingKey.size() ), std::memory_order_release );
+        }
+
         Impl()
             : _entryTable{}
             , _listPendingKey{}
@@ -207,7 +218,7 @@ namespace sw
         _impl->_entryTable.addReference( entry );
         Material* const pMaterial = entry._material.get();
         if ( request == InitRequest::Queue )
-            queueInitializeLocked( key, *pMaterial );
+            _impl->queueInitializeLocked( key, *pMaterial );
         const MaterialQualityLevel qualityLevel = _impl->_qualityLevel;
         const uint32               maxShaderLOD = _impl->_maxShaderLOD;
         lock.unlock();
@@ -329,17 +340,7 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         const auto               it = _impl->_entryTable.find( key );
         if ( it != _impl->_entryTable.end() )
-            queueInitializeLocked( key, *it->second._material );
-    }
-
-    void MaterialCache::queueInitializeLocked( const string& key, Material& material )
-    {
-        // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
-        if ( material.getInitState() != AsyncLoadState::Idle )
-            return;
-        material.setInitState( AsyncLoadState::Pending );
-        _impl->_listPendingKey.push_back( key );
-        _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
+            _impl->queueInitializeLocked( key, *it->second._material );
     }
 
     void MaterialCache::initializePending( IRHIDevice* pDevice, const FrameCountLimit limit )
