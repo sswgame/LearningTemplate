@@ -124,6 +124,9 @@
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
 		<entry key="Death penalty" text="사망 페널티" sourceHash="631878d63c16fcf0" />
+		<entry key="Deliver the crate to the brine market"
+		       text="상자를 소금시장에 배달합니다"
+		       sourceHash="abd77f1944546f5e" />
 		<entry key="Dex" text="도감" sourceHash="e0a35019921b168e" />
 		<entry key="Difficulty" text="난이도" sourceHash="c43eabc5a66b8450" />
 		<entry key="Dirt" text="흙" sourceHash="f4cea57358fc1740" />
@@ -139,6 +142,9 @@
 		<entry key="Draw pile" text="뽑을 더미" sourceHash="73e96b4125f82831" />
 		<entry key="Drawer" text="서랍" sourceHash="cd0ddab5a7a0f930" />
 		<entry key="Driftwood" text="유목" sourceHash="e5f9a1eba176b099" />
+		<entry key="Drive the trike to pier 3 and load the crate"
+		       text="삼륜차를 몰아 3번 잔교에서 상자를 싣습니다"
+		       sourceHash="67321357c36364be" />
 		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
 		<entry key="Dusk Moth" text="땅거미 나방" sourceHash="6a5fe98cf648b21c" />
 		<entry key="Dust the rope for prints" text="밧줄에서 지문 채취" sourceHash="fa382d57840e97c7" />
@@ -172,7 +178,13 @@
 		<entry key="Enough guessing. The court cannot hear you any further."
 		       text="어림짐작은 그만하시오. 더는 들을 수 없소."
 		       sourceHash="20f8162a71a3f872" />
+		<entry key="Errand blown - back to where it began"
+		       text="심부름 실패 - 시작한 자리로 돌아갑니다"
+		       sourceHash="90b19f89fafef8a5" />
 		<entry key="Escaped" text="탈출했습니다" sourceHash="c586f95cd0c57d26" />
+		<entry key="Every errand run - the harbor owes you one"
+		       text="심부름 완수 - 항구가 한 번 빚졌습니다"
+		       sourceHash="171bcd3090087a96" />
 		<entry key="Every room is lit" text="모든 방에 불을 켰습니다" sourceHash="ebb0223331e334bc" />
 		<entry key="Explored %" text="탐색 %" sourceHash="dba317bb17831f87" />
 		<entry key="Extended Magazine" text="확장 탄창" sourceHash="10d92c54f82da56e" />
@@ -410,6 +422,7 @@
 		<entry key="Leather" text="가죽" sourceHash="ae8210eacf072ce6" />
 		<entry key="Leaves" text="나뭇잎" sourceHash="5f1906110e714089" />
 		<entry key="Lever" text="레버" sourceHash="aa8aaa1ad6f05963" />
+		<entry key="Lie low at the net loft" text="그물 다락에 숨습니다" sourceHash="669e60874886bd1b" />
 		<entry key="Life" text="라이프" sourceHash="3cdd76b47fc6df9f" />
 		<entry key="Light Ammo" text="경량 탄약" sourceHash="f3408f7b1fa03c57" />
 		<entry key="Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
@@ -546,6 +559,7 @@
 		<entry key="Scrap value in this weather (%)" text="이 날씨의 고철 값(%)" sourceHash="3b1cc3396f9f0858" />
 		<entry key="Search the marsh for clues" text="늪지에서 단서를 찾으세요" sourceHash="8a4c000f101c09a4" />
 		<entry key="Seated" text="착석" sourceHash="2a87a5f144f4ecc9" />
+		<entry key="Second chances" text="다시 하기" sourceHash="52bcf202913602ec" />
 		<entry key="Seconds to start" text="출발까지(초)" sourceHash="ed5e407701501a9b" />
 		<entry key="Sentry: Well fought. The road is yours."
 		       text="보초: 잘 싸웠다. 이제 지나가도 좋다."
@@ -607,6 +621,9 @@
 		<entry key="Subtitle.ScoutLine" text="능선에 움직임이 있다. 몸을 낮춰." sourceHash="f5effb26f2446842" />
 		<entry key="Support wait" text="지원 대기" sourceHash="8ffdab6cc24c1449" />
 		<entry key="Suppressor" text="소음기" sourceHash="64663ab43ba67c8b" />
+		<entry key="Tail the ledger man - not too close, not too far"
+		       text="장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게"
+		       sourceHash="f3e325576fa8e21d" />
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       text="제안 받기 (J)   더 부르기 (K)"
 		       sourceHash="22b913e96a5e5501" />
@@ -647,6 +664,9 @@
 		<entry key="The drawer holds a small brass key."
 		       text="서랍에 작은 놋쇠 열쇠가 들어 있다."
 		       sourceHash="bc61a544d1afa0b9" />
+		<entry key="The errands slipped away - the harbor moves on without you"
+		       text="심부름을 놓쳤습니다 - 항구는 당신 없이 돌아갑니다"
+		       sourceHash="dbab187e28ecfece" />
 		<entry key="The ghosts won" text="유령에게 졌습니다" sourceHash="ea74586e5481b4f0" />
 		<entry key="The harbor loves this place"
 		       text="항구가 이 식당을 사랑합니다"
@@ -669,6 +689,9 @@
 		<entry key="The print on the rope is the clockmaker's right thumb."
 		       text="밧줄의 지문은 시계공의 오른손 엄지다."
 		       sourceHash="1b514b118b0f33a4" />
+		<entry key="The quay watch is after you - shake them off"
+		       text="부두 감시대가 쫓습니다 - 따돌립니다"
+		       sourceHash="14627ffb4931d6b0" />
 		<entry key="The quiet way worked." text="조용한 방법이 통했습니다." sourceHash="ee20ddb427205dc1" />
 		<entry key="The reagent stays dark: the mark is red clock oil, not blood."
 		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다."
@@ -693,6 +716,12 @@
 		<entry key="Threat warning - areas away" text="위협 경고 - 남은 칸" sourceHash="f0d9a3500ec0fa86" />
 		<entry key="Threaten him." text="을러댄다." sourceHash="1c874ca7c260c1c2" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
+		<entry key="Too close - he will notice you"
+		       text="너무 가깝습니다 - 눈치챕니다"
+		       sourceHash="e4f7e0eae6a0421e" />
+		<entry key="Too far - you are losing him"
+		       text="너무 멉니다 - 놓치고 있습니다"
+		       sourceHash="cabb96447d3821ae" />
 		<entry key="Torch" text="횃불" sourceHash="2333d7e3e52b61c1" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
 		<entry key="Trade with the collector (Y)" text="수집가와 교환 (Y)" sourceHash="554130a69d588b89" />
@@ -726,6 +755,7 @@
 		       text="풀밭을 걸어 야생 몬스터를 만나세요"
 		       sourceHash="a70f2a9658f6b001" />
 		<entry key="Walkie-Talkie" text="무전기" sourceHash="fdb3f71e5fc8f065" />
+		<entry key="Wanted" text="수배" sourceHash="2d7ac9ece7450c4e" />
 		<entry key="Ward Gem" text="수호 보석" sourceHash="5207c8aab5fcdd30" />
 		<entry key="Warden Boots" text="파수꾼 장화" sourceHash="e0e367123aba10cd" />
 		<entry key="Warden Helm" text="파수꾼 투구" sourceHash="a50a769077ba3c78" />

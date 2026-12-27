@@ -116,6 +116,7 @@
 		<entry source="Days left" text="남은 날" />
 		<entry source="Death penalty" text="사망 페널티" />
 		<entry source="Defeated" text="쓰러짐" />
+		<entry source="Deliver the crate to the brine market" text="상자를 소금시장에 배달합니다" />
 		<entry source="Dex" text="도감" />
 		<entry source="Difficulty" text="난이도" />
 		<entry source="Dirt" text="흙" />
@@ -128,6 +129,8 @@
 		<entry source="Draw pile" text="뽑을 더미" />
 		<entry source="Drawer" text="서랍" />
 		<entry source="Driftwood" text="유목" />
+		<entry source="Drive the trike to pier 3 and load the crate"
+		       text="삼륜차를 몰아 3번 잔교에서 상자를 싣습니다" />
 		<entry source="Dubious Food" text="수상한 음식" />
 		<entry source="Dusk Moth" text="땅거미 나방" />
 		<entry source="Dust the rope for prints" text="밧줄에서 지문 채취" />
@@ -156,7 +159,10 @@
 		       text="뒷면에 시계공의 표식이 새겨져 있다. 종루를 여는 열쇠다." />
 		<entry source="Enough guessing. The court cannot hear you any further."
 		       text="어림짐작은 그만하시오. 더는 들을 수 없소." />
+		<entry source="Errand blown - back to where it began" text="심부름 실패 - 시작한 자리로 돌아갑니다" />
 		<entry source="Escaped" text="탈출했습니다" />
+		<entry source="Every errand run - the harbor owes you one"
+		       text="심부름 완수 - 항구가 한 번 빚졌습니다" />
 		<entry source="Every room is lit" text="모든 방에 불을 켰습니다" />
 		<entry source="Explored %" text="탐색 %" />
 		<entry source="Extended Magazine" text="확장 탄창" />
@@ -321,6 +327,7 @@
 		<entry source="Leaves" text="나뭇잎" />
 		<entry source="Left to buy {left} / {limit}" text="남은 구매 {left} / {limit}" />
 		<entry source="Lever" text="레버" />
+		<entry source="Lie low at the net loft" text="그물 다락에 숨습니다" />
 		<entry source="Life" text="라이프" />
 		<entry source="Light Ammo" text="경량 탄약" />
 		<entry source="Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
@@ -463,6 +470,7 @@
 		<entry source="Scrap value in this weather (%)" text="이 날씨의 고철 값(%)" />
 		<entry source="Search the marsh for clues" text="늪지에서 단서를 찾으세요" />
 		<entry source="Seated" text="착석" />
+		<entry source="Second chances" text="다시 하기" />
 		<entry source="Seconds to start" text="출발까지(초)" />
 		<entry source="Sell one {item} (have {amount}) at the typed price"
 		       text="{item} 하나 팔기(보유 {amount}, 입력한 가격)" />
@@ -518,6 +526,8 @@
 		<entry source="Sturdy Stew" text="든든한 스튜" />
 		<entry source="Support wait" text="지원 대기" />
 		<entry source="Suppressor" text="소음기" />
+		<entry source="Tail the ledger man - not too close, not too far"
+		       text="장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게" />
 		<entry source="Take back {item} x{amount}   {price} {currency}" text="회수 {item} x{amount}   {price} {currency}" />
 		<entry source="Take the offer (J)   Ask for more (K)" text="제안 받기 (J)   더 부르기 (K)" />
 		<entry source="Taming Rope" text="길들이기 밧줄" />
@@ -541,6 +551,8 @@
 		       text="피고인은 자정에 가게 랜턴을 가져갔습니다." />
 		<entry source="The doors were shut. Everyone knows it." text="문은 잠겨 있었소. 누구나 아는 일이오." />
 		<entry source="The drawer holds a small brass key." text="서랍에 작은 놋쇠 열쇠가 들어 있다." />
+		<entry source="The errands slipped away - the harbor moves on without you"
+		       text="심부름을 놓쳤습니다 - 항구는 당신 없이 돌아갑니다" />
 		<entry source="The ford is gone after the storm; take the long road past the mill and wait for the bell."
 		       text="폭풍 뒤로 여울이 사라졌습니다. 방앗간을 지나는 먼 길로 가서 종소리를 기다리세요." />
 		<entry source="The ghosts won" text="유령에게 졌습니다" />
@@ -559,6 +571,8 @@
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
 		<entry source="The print on the rope is the clockmaker's right thumb."
 		       text="밧줄의 지문은 시계공의 오른손 엄지다." />
+		<entry source="The quay watch is after you - shake them off"
+		       text="부두 감시대가 쫓습니다 - 따돌립니다" />
 		<entry source="The quiet way worked." text="조용한 방법이 통했습니다." />
 		<entry source="The reagent stays dark: the mark is red clock oil, not blood."
 		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다." />
@@ -579,6 +593,8 @@
 		<entry source="Threat warning - areas away" text="위협 경고 - 남은 칸" />
 		<entry source="Threaten him." text="을러댄다." />
 		<entry source="Time left" text="남은 시간" />
+		<entry source="Too close - he will notice you" text="너무 가깝습니다 - 눈치챕니다" />
+		<entry source="Too far - you are losing him" text="너무 멉니다 - 놓치고 있습니다" />
 		<entry source="Torch" text="횃불" />
 		<entry source="Town square" text="광장" />
 		<entry source="Toxicity" text="독성" />
@@ -612,6 +628,7 @@
 		<entry source="W+4" text="와일드+4" />
 		<entry source="Walk the glade to meet wild monsters" text="풀밭을 걸어 야생 몬스터를 만나세요" />
 		<entry source="Walkie-Talkie" text="무전기" />
+		<entry source="Wanted" text="수배" />
 		<entry source="Ward Gem" text="수호 보석" />
 		<entry source="Warden Boots" text="파수꾼 장화" />
 		<entry source="Warden Helm" text="파수꾼 투구" />

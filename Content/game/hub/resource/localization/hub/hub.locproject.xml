@@ -55,5 +55,10 @@
 				<item>Line</item>
 			</elements>
 		</rule>
+		<rule files=".quests.xml" attribute="text" kind="Text" context="Quest stage text">
+			<elements>
+				<item>Stage</item>
+			</elements>
+		</rule>
 	</assetRules>
 </LocalizationProject>

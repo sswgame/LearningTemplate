@@ -38,24 +38,41 @@ namespace sw
         return MathUtil::min( distance + speed * stepSeconds, length );
     }
 
+    const SplinePath* WalkAndTalkComponent::findWorldPath() const
+    {
+        const GameObjectManager* const pManager    = findManager();
+        const GameObject* const        pPathObject = pManager != nullptr && _path.isValid() ? pManager->resolveGameObject( _path ) : nullptr;
+        const SplineComponent* const   pSpline     = pPathObject != nullptr ? pPathObject->getComponent<SplineComponent>() : nullptr;
+        return pSpline != nullptr && pSpline->getWorldPath().isValid() ? &pSpline->getWorldPath() : nullptr;
+    }
+
+    bool WalkAndTalkComponent::hasArrived() const
+    {
+        const SplinePath* const pPath = findWorldPath();
+        return pPath != nullptr && _distance >= pPath->getLength();
+    }
+
+    void WalkAndTalkComponent::restart()
+    {
+        _distance = 0.0f;
+        _nextLine = 0;
+    }
+
     void WalkAndTalkComponent::step()
     {
         GameObjectManager* const pManager = findMutableManager();
         SceneComponent* const    pSelf    = getOwner().getPrimarySceneComponent();
-        const bool               bCannot  = pManager == nullptr || pSelf == nullptr || _path.isValid() == false;
+        const SplinePath* const  pPath    = findWorldPath();
+        const bool               bCannot  = pManager == nullptr || pSelf == nullptr || pPath == nullptr;
         if ( bCannot )
-            return;
-        const GameObject* const      pPathObject = pManager->resolveGameObject( _path );
-        const SplineComponent* const pSpline     = pPathObject != nullptr ? pPathObject->getComponent<SplineComponent>() : nullptr;
-        if ( pSpline == nullptr || pSpline->getWorldPath().isValid() == false )
             return;
         float32           listenerDistance = 0.0f;
         GameObject* const pListener        = _listener.isValid() ? pManager->resolveGameObject( _listener ) : nullptr;
         if ( pListener != nullptr && pListener->getPrimarySceneComponent() != nullptr )
             listenerDistance = float3::getDistance( pSelf->getWorldPosition(), pListener->getPrimarySceneComponent()->getWorldPosition() );
 
-        _distance                 = computeNextDistance( _distance, _speed, _stepSeconds, listenerDistance, _waitDistance, pSpline->getWorldPath().getLength() );
-        const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( _distance );
+        _distance                 = computeNextDistance( _distance, _speed, _stepSeconds, listenerDistance, _waitDistance, pPath->getLength() );
+        const SplineSample sample = pPath->sampleAtDistance( _distance );
         pSelf->setLocalPosition( sample._position );
         pSelf->setLocalRotation( OrientationUtil::computeEulerFromForwardUp( sample._tangent, float3{ 0.0f, 1.0f, 0.0f } ) );
 
