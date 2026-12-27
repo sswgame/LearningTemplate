@@ -311,7 +311,7 @@
 			</elements>
 		</rule>
 		<!-- 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 글 추정 경고만 끈다.
-		     shortcut: contentrules 의 choices 는 쉼표로 이은 화면 글인데 규칙이 낱말로 나누지 못해 모으지 않는다, 규칙에 목록 나누기가 생기면 Text 로 옮긴다. -->
+		     shortcut: contentrules 의 choiceList 는 쉼표로 이은 화면 글인데 규칙이 낱말로 나누지 못해 모으지 않는다, 규칙에 목록 나누기가 생기면 Text 로 옮긴다. -->
 		<rule files=".bt.xml" attribute="test" type="NotText">
 			<elements>
 				<item>Condition</item>
@@ -322,7 +322,7 @@
 				<item>Chart</item>
 			</elements>
 		</rule>
-		<rule files=".contentrules.xml" attribute="choices" type="NotText">
+		<rule files=".contentrules.xml" attribute="choiceList" type="NotText">
 			<elements>
 				<item>Rule</item>
 			</elements>
