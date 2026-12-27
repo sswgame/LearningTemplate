@@ -450,6 +450,8 @@ namespace sw
         PROPERTY( Transient )
         vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
         PROPERTY( Transient )
+        vector<hashed_string> _listBoneLODUserBone; ///< 마스크를 만든 사용처 본(구독 순서로 이은 것) — 구독이 바뀌어도 이 목록이 같으면 다시 짓지 않는다
+        PROPERTY( Transient )
         SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`getOrCreateMirroredBones`)
         SubscriptionList<>    _boneRequirementSubscriptions;
         PROPERTY( Transient )
@@ -496,7 +498,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
         PROPERTY( Transient )
-        uint8 _bBoneLODDirty : 1; ///< 핵심 본이 바뀌어 마스크를 다시 짓는다
+        uint8 _bBoneLODDirty : 1; ///< 핵심 본 구독이 바뀌었다 — 다음 `refreshBoneLODMasks` 가 본을 다시 모아 견준다
         PROPERTY( Transient )
         uint8                  _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
         [[maybe_unused]] uint8 _reserved         : 6;

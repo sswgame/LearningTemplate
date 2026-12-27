@@ -194,8 +194,8 @@ namespace sw
             weak_ptr<const SkeletonBoneLODMaskSet> _maskSet{};
         };
 
-        /** @brief 입력이 같은 살아 있는 벌입니다. 그 김에 죽은 항목을 지웁니다. */
-        shared_ptr<const SkeletonBoneLODMaskSet> acquireLocked( const Entry& key ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 입력이 같은 살아 있는 벌입니다. 그 김에 죽은 항목을 지웁니다. 사용처 본은 @p key 에 베끼지 않고 @p listUserBone 으로 견줍니다. */
+        shared_ptr<const SkeletonBoneLODMaskSet> acquireLocked( const Entry& key, const vector<hashed_string>& listUserBone ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutex                    _mutex;

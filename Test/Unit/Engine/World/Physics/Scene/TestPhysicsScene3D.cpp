@@ -720,6 +720,87 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
     SW_EXPECT_NEAR( 2.0f, pWalker->getRequestedStepVelocity()._x, 1.0e-4f );
 }
 
+/**
+ * @brief [PhysicsCharacterTest] 서 있는 캐릭터는 Jolt 이동을 건너뛰어도 상태가 그대로이고, 둘레가 바뀌면 다시 돈다 — 디딘 정적 바닥을 옮기면 떨어지고, 순간이동한 스텝에 바로 움직이고, 깨어 있는 바디가 겹치면 밀어낸다
+ * @details 서 있는 캐릭터도 스텝마다 스윕을 돌았다(load/character_move 에서 캐릭터 하나에 20 ~ 24 µs). 건너뛰는 조건(`JoltPhysicsScene::isCharacterResting`)에서
+ *          바닥 대조 · 자리 대조 · 깨어 있는 바디 찾기 가운데 하나가 빠지면 여기서 진다. 속 바디를 꺼 두어 상자와 닿는 것은 캐릭터 이동뿐이다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChange )
+{
+    using Internal                           = TestPhysicsScene3DInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D floor;
+    floor._listShape.push_back( PhysicsShapeDesc3D{} );
+    floor._listShape[0]._type         = PhysicsShapeType3D::Box;
+    floor._listShape[0]._halfExtents  = float3{ 20.0f, 0.5f, 20.0f };
+    floor._position                   = float3{ 0.0f, -0.5f, 0.0f };
+    floor._type                       = PhysicsBodyType::Static;
+    const PhysicsBodyHandle floorBody = pScene->createBody( floor );
+    SW_REQUIRE_TRUE( floorBody.isValid() );
+    PhysicsCharacterDesc3D desc;
+    desc._position                         = float3{ 0.0f, 0.05f, 0.0f };
+    desc._bInnerBody                       = false;
+    const PhysicsCharacterHandle character = pScene->createCharacter( desc );
+    SW_REQUIRE_TRUE( character.isValid() );
+
+    // 수평 요청 없이 아래로만 민다(컨트롤러가 서 있을 때 내는 중력 한 스텝과 같은 꼴).
+    const auto stand = [&pScene, character]( uint32 stepCount )
+    {
+        const PhysicsCharacterMove3D arrMove[] = {
+            {character, float3{ 0.0f, -2.0f, 0.0f }}
+        };
+        for ( uint32 step = 0; step < stepCount; ++step )
+        {
+            pScene->moveCharacters( arrMove, Internal::kFrame );
+            pScene->step( Internal::kFrame );
+        }
+        PhysicsCharacterState3D state{};
+        SW_EXPECT_TRUE( pScene->getCharacterState( character, state ) );
+        return state;
+    };
+    const PhysicsCharacterState3D standing = stand( 30 );
+    SW_REQUIRE_TRUE( standing._bGrounded );
+    SW_EXPECT_TRUE( standing._groundBody == floorBody );
+    const PhysicsCharacterState3D rested = stand( 30 );
+    SW_EXPECT_TRUE( rested._bGrounded );
+    SW_EXPECT_TRUE( rested._groundBody == floorBody );
+    SW_EXPECT_EQUAL( standing._position._x, rested._position._x );
+    SW_EXPECT_EQUAL( standing._position._y, rested._position._y );
+    SW_EXPECT_EQUAL( standing._position._z, rested._position._z );
+    SW_EXPECT_NEAR( 0.0f, rested._velocity.getLength(), 1.0e-6f );
+
+    // 디딘 정적 바닥을 1 m 내리면 따라 떨어진다(바닥 핸들은 그대로 살아 있다).
+    pScene->setBodyTransform( floorBody, float3{ 0.0f, -1.5f, 0.0f }, quaternion{} );
+    const PhysicsCharacterState3D dropped = stand( 60 );
+    SW_EXPECT_TRUE( dropped._bGrounded );
+    SW_EXPECT_NEAR( -1.0f, dropped._position._y, 0.05f );
+
+    // 순간이동한 스텝에 바로 움직인다(자리가 달라졌다).
+    (void)stand( 30 );
+    pScene->setCharacterPosition( character, float3{ 3.0f, 1.0f, 0.0f } );
+    const PhysicsCharacterState3D teleported = stand( 1 );
+    SW_EXPECT_FALSE( teleported._bGrounded );
+    SW_EXPECT_TRUE( teleported._position._y < 1.0f - 0.01f );
+    const PhysicsCharacterState3D landed = stand( 90 );
+    SW_REQUIRE_TRUE( landed._bGrounded );
+
+    // 쉬는 캐릭터에 깨어 있는 상자가 겹치면 캐릭터가 물러나거나 상자를 민다.
+    PhysicsBodyDesc3D crate          = floor;
+    crate._listShape[0]._halfExtents = float3{ 0.2f, 0.2f, 0.2f };
+    crate._position                  = float3{ landed._position._x + 0.5f * desc._radius + 0.2f, landed._position._y + 0.2f, landed._position._z };
+    crate._type                      = PhysicsBodyType::Dynamic;
+    crate._mass                      = 1.0f;
+    const PhysicsBodyHandle crateBody = pScene->createBody( crate );
+    SW_REQUIRE_TRUE( crateBody.isValid() );
+    const PhysicsCharacterState3D pushed = stand( 10 );
+    float3                        cratePosition{};
+    quaternion                    crateRotation{};
+    SW_REQUIRE_TRUE( pScene->getBodyTransform( crateBody, cratePosition, crateRotation ) );
+    SW_EXPECT_TRUE( MathUtil::abs( pushed._position._x - landed._position._x ) + MathUtil::abs( cratePosition._x - crate._position._x ) > 0.02f );
+}
+
 /** @brief [PhysicsCharacterTest] 천장에 머리를 부딪히면 오르던 속도가 끊겨 바로 떨어진다(2D 와 같다). 예전 3D 는 속도가 요청 그대로라 중력이 다 깎을 때까지 천장에 붙어 있었다 */
 SW_TEST_CASE( PhysicsCharacterTest, CeilingStopsTheJump )
 {

@@ -188,6 +188,7 @@ namespace sw
         , _boneLODSkeletonID{}
         , _boneLODMeshContentID{}
         , _listBoneRequirement{}
+        , _listBoneLODUserBone{}
         , _mirrorBoneMap{}
         , _boneRequirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::releaseBoneRequirement, this ) }
         , _boneRequirementIDAllocator{}
@@ -413,27 +414,35 @@ namespace sw
     {
         const IdentityToken revision      = _boneLOD != nullptr ? _boneLOD->getRevision() : IdentityToken{};
         const IdentityToken meshContentID = _skinSourceMesh != nullptr ? _skinSourceMesh->getContentID() : IdentityToken{};
-        const bool          bFresh        = _bBoneLODDirty == SW_FALSE && _boneLODRevision == revision && _boneLODSkeletonID == _skeleton->getContentID() && _boneLODMeshContentID == meshContentID;
-        if ( bFresh )
+        const bool          bSameAssets   = _boneLODRevision == revision && _boneLODSkeletonID == _skeleton->getContentID() && _boneLODMeshContentID == meshContentID;
+        if ( _bBoneLODDirty == SW_FALSE && bSameAssets )
             return;
-        SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표가 바뀐 때만 온다(외형 교체)
+        // 구독이 바뀐 프레임에만 본을 다시 모은다. 같은 본을 다시 낸 구독(외형 조립은 조립마다 소켓 본을 새로 낸다)은 마스크가 같아 짓지 않는다 —
+        // 차림 교체 200 명에서 교체 프레임마다 200 번 다시 지었다(load/appearance_churn, `Task.Animation.boneLODMasks`).
+        if ( _bBoneLODDirty == SW_TRUE )
+        {
+            vector<hashed_string> listUserBone;
+            for ( const BoneRequirement& requirement : _listBoneRequirement )
+            {
+                listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
+            }
+            _bBoneLODDirty = SW_FALSE;
+            if ( bSameAssets && listUserBone == _listBoneLODUserBone )
+                return;
+            _listBoneLODUserBone = std::move( listUserBone );
+        }
+        SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표 · 핵심 본이 바뀐 때만 온다(외형 교체)
         _boneLODRevision      = revision;
         _boneLODSkeletonID    = _skeleton->getContentID();
         _boneLODMeshContentID = meshContentID;
-        _bBoneLODDirty        = SW_FALSE;
         _boneLODMaskSet       = nullptr;
         // 암묵 스켈레톤(외형을 입기 전 · 전용 서버)은 본이 하나라 뺄 것이 없다.
         if ( hasDataSkeleton() == false )
             return;
-        vector<hashed_string> listUserBone;
-        for ( const BoneRequirement& requirement : _listBoneRequirement )
-        {
-            listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
-        }
         // 매니저에 붙기 전의 유닛은 시스템이 없어 혼자 짓는다.
         _boneLODMaskSet = _pAnimationSystem != nullptr
-                            ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), listUserBone, _skeletonPath )
-                            : SkeletonBoneLODMaskCache::build( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), listUserBone, _skeletonPath );
+                            ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _listBoneLODUserBone, _skeletonPath )
+                            : SkeletonBoneLODMaskCache::build( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _listBoneLODUserBone, _skeletonPath );
     }
 
     uint32 SkeletalMeshComponent::getBoneLODMaskCount() const
