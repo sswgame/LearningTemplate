@@ -42,42 +42,49 @@ namespace sw
         bool   _bEnabled{ false };
     };
 
-    /** @brief 시연 명령의 종류입니다. 리플레이 바이트에 실리므로 뒤에만 더한다. */
+    // 시연 명령의 목록이다(이름, 캐릭터 가방이 있어야 하는지). 열거자(`CommerceOp`)와 가방 표(`CommerceDemoComponent::run`)가 여기서 나온다 —
+    // 명령을 더하면 여기 한 줄이고, 그 명령이 하는 일은 `run` 의 갈래에 적는다. 번호가 리플레이 바이트에 실리므로 뒤에만 더한다.
+#define SW_COMMERCE_OP_LIST( X ) \
+    X( Pick, false )             \
+    X( ReturnItem, false )       \
+    X( Checkout, true )          \
+    X( Deposit, false )          \
+    X( Withdraw, false )         \
+    X( Borrow, false )           \
+    X( Repay, false )            \
+    X( BuyTab, false )           \
+    X( StoreItem, true )         \
+    X( TakeItem, true )          \
+    X( SendParcel, true )        \
+    X( ClaimParcel, false )      \
+    X( AcceptJob, false )        \
+    X( DamageCargo, false )      \
+    X( CompleteJob, false )      \
+    X( ListStall, true )         \
+    X( CollectStall, false )     \
+    X( ReclaimStall, true )      \
+    X( AdvanceDay, false )       \
+    X( AuctionList, true )       \
+    X( AuctionBid, false )       \
+    X( AuctionCancel, false )    \
+    X( AuctionClaim, true )      \
+    X( GuildJoin, false )        \
+    X( GuildTurnIn, true )       \
+    X( OpenBox, true )           \
+    X( Transfer, false )         \
+    X( MoveCargo, false )        \
+    X( LoadCargo, false )        \
+    X( Talk, false )
+
+#define SW_COMMERCE_OP_ENUMERATOR( id, bNeedsBag ) id,
+    /** @brief 시연 명령의 종류입니다(`SW_COMMERCE_OP_LIST`). */
     ENUM()
     enum class CommerceOp : uint8
     {
-        Pick = 0,
-        ReturnItem,
-        Checkout,
-        Deposit,
-        Withdraw,
-        Borrow,
-        Repay,
-        BuyTab,
-        StoreItem,
-        TakeItem,
-        SendParcel,
-        ClaimParcel,
-        AcceptJob,
-        DamageCargo,
-        CompleteJob,
-        ListStall,
-        CollectStall,
-        ReclaimStall,
-        AdvanceDay,
-        AuctionList,
-        AuctionBid,
-        AuctionCancel,
-        AuctionClaim,
-        GuildJoin,
-        GuildTurnIn,
-        OpenBox,
-        Transfer,
-        MoveCargo,
-        LoadCargo,
-        Talk,
+        SW_COMMERCE_OP_LIST( SW_COMMERCE_OP_ENUMERATOR )
         Count ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
     };
+#undef SW_COMMERCE_OP_ENUMERATOR
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
     struct CommerceCommand
@@ -216,10 +223,8 @@ namespace sw
     private:
         /** @brief 명령을 바이트로 적어 입구에 넣습니다. 시작 전이거나 입구가 거절하면(재생 중) false 입니다. */
         [[nodiscard]] bool submit( CommerceOp op, const hashed_string& name, int32 first, int32 second, int32 third );
-        /** @brief 입구를 지난 명령을 적용합니다(라이브와 재생이 함께 쓴다). */
+        /** @brief 입구를 지난 명령을 적용합니다(라이브와 재생이 함께 쓴다). 가방이 필요한 명령(`SW_COMMERCE_OP_LIST` 의 둘째 칸)은 캐릭터 가방이 없으면 `NoCharacter` 를 남깁니다. */
         void run( const CommerceCommand& command, const AcceptedGameCommand& accepted );
-        /** @brief 가방이 필요한 명령입니다. 캐릭터 가방이 없으면 `NoCharacter` 를 남깁니다. */
-        void runWithBag( const CommerceCommand& command, Inventory& bag );
         void collectShopKioskRows( const Inventory& bag, const CharacterEquipmentComponent& character );
         void collectStorageKioskRows( const Inventory& bag );
         void collectPostKioskRows( const Inventory& bag );

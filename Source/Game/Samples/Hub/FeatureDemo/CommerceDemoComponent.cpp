@@ -73,6 +73,16 @@ namespace sw
             static constexpr const utf8*     kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
             static constexpr int32           kMaxAuctionListings = 3;
             static constexpr int32           kAuctionHistory     = 16;
+
+            /** @brief 명령마다 캐릭터 가방이 있어야 하는지입니다(목록 `SW_COMMERCE_OP_LIST` 의 둘째 칸, 명령 번호 차례). */
+            static constexpr bool kArrNeedsBag[] = {
+#define SW_COMMERCE_OP_NEEDS_BAG( id, bNeedsBag ) bNeedsBag,
+                SW_COMMERCE_OP_LIST( SW_COMMERCE_OP_NEEDS_BAG )
+#undef SW_COMMERCE_OP_NEEDS_BAG
+            };
+
+            /** @brief @p op 가 캐릭터 가방을 쓰는 명령이면 true 입니다. 명령이 아닌 값(`Count`)은 false 입니다. */
+            static constexpr bool needsBag( CommerceOp op ) { return op < CommerceOp::Count && kArrNeedsBag[static_cast<size_t>( op )]; }
         };
     } // namespace
 
@@ -571,6 +581,19 @@ namespace sw
     {
         _bShelvesDirty = SW_TRUE;
         refreshConditionContext();
+        // 가방을 쓰는 명령은 캐릭터 가방이 없으면 여기서 끝난다. 아래 갈래의 `pBag` 은 그 명령들만 쓰고, 거기서는 늘 있다.
+        Inventory* pBag = nullptr;
+        if ( CommerceDemoComponentInternal::needsBag( command._op ) )
+        {
+            GameObjectManager* const           pManager   = findMutableManager();
+            CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
+            pBag                                          = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
+            if ( pBag == nullptr )
+            {
+                _lastResult = hashed_string( "NoCharacter" );
+                return;
+            }
+        }
         switch ( command._op )
         {
             case CommerceOp::Talk:
@@ -690,23 +713,55 @@ namespace sw
                 break;
             }
             case CommerceOp::Checkout:
-            case CommerceOp::GuildTurnIn:
-            case CommerceOp::OpenBox:
+            {
+                setResult( _basket->checkout( *_shop, _wallet, *pBag ) );
+                break;
+            }
             case CommerceOp::StoreItem:
+            {
+                setResult( _vault->deposit( *pBag, command._first, command._second ) );
+                break;
+            }
             case CommerceOp::TakeItem:
+            {
+                setResult( _vault->withdraw( *pBag, command._first, command._second, command._third ) );
+                break;
+            }
             case CommerceOp::SendParcel:
+            {
+                const bool bCollectOnDelivery = command._third != 0;
+                setResult( _board->send( *pBag, command._first, command._second, _depotName, command._name, _routeDistance, true, bCollectOnDelivery, _wallet ) );
+                break;
+            }
             case CommerceOp::ListStall:
+            {
+                setResult( _stall->list( *pBag, command._first, command._second, command._third ) );
+                break;
+            }
             case CommerceOp::ReclaimStall:
+            {
+                setResult( _stall->reclaim( *pBag ) );
+                break;
+            }
             case CommerceOp::AuctionList:
+            {
+                setResult( _auction->list( hashed_string( CommerceDemoComponentInternal::kPlayerName ), *pBag, _wallet, command._first, 1, command._second, command._third ) );
+                break;
+            }
             case CommerceOp::AuctionClaim:
             {
-                GameObjectManager* const           pManager   = findMutableManager();
-                CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
-                Inventory* const                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
-                if ( pBag == nullptr )
-                    _lastResult = hashed_string( "NoCharacter" );
-                else
-                    runWithBag( command, *pBag );
+                setResult( _auction->claim( hashed_string( CommerceDemoComponentInternal::kPlayerName ), _wallet, *pBag ) );
+                break;
+            }
+            case CommerceOp::GuildTurnIn:
+            {
+                setResult( _guild->turnIn( *pBag, _wallet ) );
+                applyGuildDiscount();
+                break;
+            }
+            case CommerceOp::OpenBox:
+            {
+                runOpenBox( *pBag );
                 break;
             }
             case CommerceOp::Count:
@@ -743,89 +798,6 @@ namespace sw
     bool CommerceDemoComponent::talk()
     {
         return submit( CommerceOp::Talk, hashed_string{}, 0, 0, 0 );
-    }
-
-    void CommerceDemoComponent::runWithBag( const CommerceCommand& command, Inventory& bag )
-    {
-        switch ( command._op )
-        {
-            case CommerceOp::Checkout:
-            {
-                setResult( _basket->checkout( *_shop, _wallet, bag ) );
-                break;
-            }
-            case CommerceOp::StoreItem:
-            {
-                setResult( _vault->deposit( bag, command._first, command._second ) );
-                break;
-            }
-            case CommerceOp::TakeItem:
-            {
-                setResult( _vault->withdraw( bag, command._first, command._second, command._third ) );
-                break;
-            }
-            case CommerceOp::SendParcel:
-            {
-                const bool bCollectOnDelivery = command._third != 0;
-                setResult( _board->send( bag, command._first, command._second, _depotName, command._name, _routeDistance, true, bCollectOnDelivery, _wallet ) );
-                break;
-            }
-            case CommerceOp::ListStall:
-            {
-                setResult( _stall->list( bag, command._first, command._second, command._third ) );
-                break;
-            }
-            case CommerceOp::ReclaimStall:
-            {
-                setResult( _stall->reclaim( bag ) );
-                break;
-            }
-            case CommerceOp::AuctionList:
-            {
-                setResult( _auction->list( hashed_string( CommerceDemoComponentInternal::kPlayerName ), bag, _wallet, command._first, 1, command._second, command._third ) );
-                break;
-            }
-            case CommerceOp::AuctionClaim:
-            {
-                setResult( _auction->claim( hashed_string( CommerceDemoComponentInternal::kPlayerName ), _wallet, bag ) );
-                break;
-            }
-            case CommerceOp::GuildTurnIn:
-            {
-                setResult( _guild->turnIn( bag, _wallet ) );
-                applyGuildDiscount();
-                break;
-            }
-            case CommerceOp::OpenBox:
-            {
-                runOpenBox( bag );
-                break;
-            }
-            case CommerceOp::Pick:
-            case CommerceOp::ReturnItem:
-            case CommerceOp::Deposit:
-            case CommerceOp::Withdraw:
-            case CommerceOp::Borrow:
-            case CommerceOp::Repay:
-            case CommerceOp::BuyTab:
-            case CommerceOp::ClaimParcel:
-            case CommerceOp::AcceptJob:
-            case CommerceOp::DamageCargo:
-            case CommerceOp::CompleteJob:
-            case CommerceOp::CollectStall:
-            case CommerceOp::AdvanceDay:
-            case CommerceOp::AuctionBid:
-            case CommerceOp::AuctionCancel:
-            case CommerceOp::GuildJoin:
-            case CommerceOp::Transfer:
-            case CommerceOp::MoveCargo:
-            case CommerceOp::LoadCargo:
-            case CommerceOp::Talk:
-            case CommerceOp::Count:
-            {
-                break; // 가방이 필요 없는 명령은 `run` 이 처리한다
-            }
-        }
     }
 
     bool CommerceDemoComponent::pick( const hashed_string& itemID, int32 count )
