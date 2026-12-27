@@ -851,7 +851,7 @@ msgctxt "EdClipTrack.TimeSeconds"
 msgid "Time (s)"
 msgstr "시각(초)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.Advanced"
 msgid "Advanced"
 msgstr "고급"
@@ -861,17 +861,17 @@ msgctxt "EdCommon.AlignSelected"
 msgid "Align and distribute the selected objects (select two or more)."
 msgstr "선택한 오브젝트를 정렬하고 분배합니다(둘 이상 선택)."
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.AssetSlotClear"
 msgid "Clear this asset reference."
 msgstr "이 에셋 참조를 비웁니다."
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.AssetSlotDrop"
 msgid "Drag an asset from the Content Browser and drop it here to assign it."
 msgstr "콘텐츠 브라우저에서 에셋을 끌어 여기에 놓으면 지정됩니다."
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.AssetSlotNone"
 msgid "(None / Drop Asset)"
 msgstr "(없음 / 에셋 놓기)"
@@ -931,12 +931,12 @@ msgctxt "EdCommon.CompileGame"
 msgid "Live Coding: compile the SWGame module now and hot-reload it (Ctrl+Alt+F11)"
 msgstr "라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다 (Ctrl+Alt+F11)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.ComponentCardActive"
 msgid "Enable or disable this component."
 msgstr "컴포넌트 활성화/비활성화"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.ComponentCardOptions"
 msgid "More options for this component, including removing it."
 msgstr "컴포넌트 추가 옵션 및 삭제"
@@ -951,42 +951,42 @@ msgctxt "EdCommon.ContentReadOnly"
 msgid "{path} is read-only - Check Out (lock) it in the Content Browser first"
 msgstr "{path} 은(는) 읽기 전용입니다. 먼저 콘텐츠 브라우저에서 Check Out(잠금)하십시오."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdCommon.CurveEditorHint"
 msgid "Click a key to edit it. Right-click to add a key. F fits the view."
 msgstr "키를 클릭하면 편집합니다. 오른쪽 클릭으로 키를 더합니다. F 를 누르면 뷰를 곡선에 맞춥니다."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdCommon.CurveNoKeys"
 msgid "(no keys)"
 msgstr "(키 없음)"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdCommon.CurvePreviewEdit"
 msgid "Click to edit the curve"
 msgstr "클릭하면 곡선을 편집합니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdCommon.DataPathHint"
 msgid "Asset id, or drop an asset"
 msgstr "에셋 id 를 치거나 에셋을 끌어 놓기"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdCommon.DebugHUDNotRunning"
 msgid "Debug HUD is not running"
 msgstr "디버그 HUD 가 실행 중이 아닙니다"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdCommon.DebugHUDNotRunningHost"
 msgid "Debug HUD is not running (Shipping or a test host)."
 msgstr "디버그 HUD 가 실행 중이 아닙니다(Shipping 이거나 테스트 호스트입니다)."
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdCommon.DebugHUDSavedIn"
 msgid "Saved in the engine user settings (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)"
 msgstr "엔진 사용자 설정에 저장됩니다 (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdCommon.DebugHUDShow"
 msgid "Show the in-game Debug HUD in the game view, with the sections chosen below (Ctrl+F3)"
 msgstr "게임 뷰에 디버그 HUD 를 아래에서 고른 섹션과 함께 보입니다 (Ctrl+F3)"
@@ -1007,27 +1007,27 @@ msgctxt "EdCommon.DocumentOpen"
 msgid "Find and open an asset of this type (the same as Quick Open or double-clicking it in the Content Browser)."
 msgstr "이 종류의 에셋을 찾아 엽니다(Quick Open · 콘텐츠 브라우저 더블클릭과 같다)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoLocalSpace"
 msgid "Local space: the gizmo follows the object's rotation. Click to switch to world space."
 msgstr "로컬 공간: 기즈모가 오브젝트의 회전을 따릅니다. 클릭하면 월드 공간으로 바뀝니다."
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoRotate"
 msgid "Rotate: turn the selection around an axis (E)"
 msgstr "회전: 선택한 오브젝트를 축을 중심으로 돌립니다 (E)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoScale"
 msgid "Scale: resize the selection along an axis, or uniformly from the center (R)"
 msgstr "크기: 선택한 오브젝트의 크기를 축 방향이나 중심에서 고르게 바꿉니다 (R)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoTranslate"
 msgid "Translate: move the selection along an axis or plane (W)"
 msgstr "이동: 선택한 오브젝트를 축이나 평면을 따라 옮깁니다 (W)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.GizmoWorldSpace"
 msgid "World space: the gizmo follows the world axes. Click to switch to local space."
 msgstr "월드 공간: 기즈모가 월드 축을 따릅니다. 클릭하면 로컬 공간으로 바뀝니다."
@@ -1043,122 +1043,122 @@ msgctxt "EdCommon.GraphAddNodeTip"
 msgid "Add a node. Right-click the canvas to search, or drag a pin to empty space"
 msgstr "노드를 더합니다. 캔버스를 오른쪽 클릭하면 검색, 핀을 빈 곳으로 끌면 이어서 만듭니다"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphAlign"
 msgid "Align"
 msgstr "정렬"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphAlignCenterX"
 msgid "Align Centers in a Column"
 msgstr "가운데 맞춤(세로 줄)"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphAlignCenterY"
 msgid "Align Centers in a Row"
 msgstr "가운데 맞춤(가로 줄)"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphAlignLeft"
 msgid "Align Left"
 msgstr "왼쪽 맞춤"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphAlignTip"
 msgid "Line up or evenly space the selected nodes"
 msgstr "고른 노드를 한 줄로 맞추거나 간격을 고르게 합니다"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphAlignTop"
 msgid "Align Top"
 msgstr "위 맞춤"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphComment"
 msgid "Comment"
 msgstr "주석"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphCommentHint"
 msgid "Comment title"
 msgstr "주석 제목"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphCommentTip"
 msgid "Add a comment box around the selected nodes, or in the middle of the view. Double-click its title to rename it"
 msgstr "고른 노드를 감싸는 주석 상자를 만듭니다(없으면 보이는 가운데). 제목을 두 번 누르면 이름을 바꿉니다"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphCommentUntitled"
 msgid "Comment"
 msgstr "주석"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphDistributeX"
 msgid "Distribute Horizontally"
 msgstr "가로 간격 고르게"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphDistributeY"
 msgid "Distribute Vertically"
 msgstr "세로 간격 고르게"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphFit"
 msgid "Fit"
 msgstr "맞춤"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphFitTip"
 msgid "Fit every node in view; with nodes selected, go to them (F)"
 msgstr "모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다(F)"
 
-#: Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp
+#: Source/Editor/Shell/Widget/Model/EditorNodeGraphRules.cpp
 msgctxt "EdCommon.GraphLinkBothInputs"
 msgid "Both pins are inputs"
 msgstr "두 핀이 모두 입력입니다"
 
-#: Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp
+#: Source/Editor/Shell/Widget/Model/EditorNodeGraphRules.cpp
 msgctxt "EdCommon.GraphLinkBothOutputs"
 msgid "Both pins are outputs"
 msgstr "두 핀이 모두 출력입니다"
 
-#: Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp
+#: Source/Editor/Shell/Widget/Model/EditorNodeGraphRules.cpp
 msgctxt "EdCommon.GraphLinkSelf"
 msgid "Cannot link a pin to itself"
 msgstr "핀을 자기 자신에 이을 수 없습니다"
 
-#: Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp
+#: Source/Editor/Shell/Widget/Model/EditorNodeGraphRules.cpp
 msgctxt "EdCommon.GraphLinkTypeMismatch"
 msgid "Pin types differ"
 msgstr "핀 형식이 다릅니다"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphMinimap"
 msgid "Minimap"
 msgstr "미니맵"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphMinimapAreaTip"
 msgid "Click or drag to move the view to the nearest node"
 msgstr "누르거나 끌면 가장 가까운 노드로 보기를 옮깁니다"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphMinimapTip"
 msgid "Show or hide the overview of the whole graph"
 msgstr "그래프 전체 축소판을 보이거나 감춥니다"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphNeedThreeNodes"
 msgid "Select three or more nodes"
 msgstr "노드를 셋 이상 고르세요"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphNeedTwoNodes"
 msgid "Select two or more nodes"
 msgstr "노드를 둘 이상 고르세요"
 
-#: Source/Editor/Shell/Widgets/Model/EditorNodeGraphRules.cpp
+#: Source/Editor/Shell/Widget/Model/EditorNodeGraphRules.cpp
 msgctxt "EdCommon.GraphNodeUnreachable"
 msgid "No path from a start node reaches this node - it never runs"
 msgstr "시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다"
@@ -1208,7 +1208,7 @@ msgctxt "EdCommon.MoveRefusedTitle"
 msgid "Move refused"
 msgstr "옮기기 거절"
 
-#: Source/Editor/Shell/Widgets/EditorNetModeCombo.cpp
+#: Source/Editor/Shell/Widget/EditorNetModeCombo.cpp
 msgctxt "EdCommon.NetMode"
 msgid "Net Mode: Standalone plays inside the editor; the other modes launch a separate server and clients (Window > Multiplayer)."
 msgstr "Net Mode — Standalone 은 에디터 안에서 재생하고, 나머지는 서버와 클라이언트를 따로 띄운다 (Window > Multiplayer)"
@@ -1228,7 +1228,7 @@ msgctxt "EdCommon.NetPlayStop"
 msgid "Shut down every process cleanly and, if tracing is on, merge the traces into one file."
 msgstr "모든 프로세스를 정상 종료시키고, 트레이스를 켰으면 한 파일로 합칩니다"
 
-#: Source/Editor/Shell/Widgets/EditorNetModeCombo.cpp
+#: Source/Editor/Shell/Widget/EditorNetModeCombo.cpp
 msgctxt "EdCommon.NetPlayerCount"
 msgid "Number of players: the client count for a dedicated server, or the count including the host for a listen host."
 msgstr "플레이어 수 — 전용 서버면 클라이언트 수, 리슨 호스트면 호스트를 넣은 수"
@@ -1249,7 +1249,7 @@ msgctxt "EdCommon.NoAssetsOfKind"
 msgid "No assets of this kind under Content/."
 msgstr "Content/ 아래에 이 종류의 에셋이 없습니다."
 
-#: Source/Editor/Shell/Widgets/EditorComponentMenu.cpp
+#: Source/Editor/Shell/Widget/EditorComponentMenu.cpp
 msgctxt "EdCommon.NoComponentTypes"
 msgid "No registered component types."
 msgstr "등록된 컴포넌트 타입이 없습니다."
@@ -1259,22 +1259,22 @@ msgctxt "EdCommon.NoDocument"
 msgid "(no document)"
 msgstr "(문서 없음)"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.NoMatches"
 msgid "No matches."
 msgstr "일치하는 항목이 없습니다."
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.NoMatchesForFilter"
 msgid "No matches for \"{filter}\"."
 msgstr "\"{filter}\" 와 일치하는 항목이 없습니다."
 
-#: Source/Editor/Shell/Widgets/EditorComponentMenu.cpp
+#: Source/Editor/Shell/Widget/EditorComponentMenu.cpp
 msgctxt "EdCommon.NoMatchingComponents"
 msgid "No matching components."
 msgstr "일치하는 컴포넌트가 없습니다."
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.NoNodeMatches"
 msgid "No node matches."
 msgstr "일치하는 노드가 없습니다."
@@ -1289,9 +1289,9 @@ msgctxt "EdCommon.NoSavedLayouts"
 msgid "No saved layouts."
 msgstr "저장된 레이아웃이 없습니다."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/DeclaredNameCombo.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/DeclaredNameCombo.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdCommon.NoneChoice"
 msgid "(none)"
 msgstr "(없음)"
@@ -1712,19 +1712,19 @@ msgctxt "EdCommon.SearchAssetsHint"
 msgid "Search assets"
 msgstr "에셋 검색"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.SearchClear"
 msgid "Clear the search text."
 msgstr "검색어를 지웁니다."
 
 #: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
-#: Source/Editor/Shell/Widgets/EditorComponentMenu.cpp
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorComponentMenu.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.SearchHint"
 msgid "Search..."
 msgstr "검색..."
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.SearchNodesHint"
 msgid "Search nodes..."
 msgstr "노드 검색..."
@@ -1784,17 +1784,17 @@ msgctxt "EdCommon.ToolbarOverflow"
 msgid "More toolbar buttons that do not fit in the window width."
 msgstr "창 폭에 들지 않는 나머지 툴바 단추"
 
-#: Source/Editor/Shell/Widgets/EditorNodeGraph.cpp
+#: Source/Editor/Shell/Widget/EditorNodeGraph.cpp
 msgctxt "EdCommon.UnknownPin"
 msgid "Unknown pin"
 msgstr "알 수 없는 핀"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.Vec3AxisDrag"
 msgid "Drag to change the value, or double-click to type a number."
 msgstr "마우스 드래그 또는 더블 클릭으로 값 수정"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdCommon.Vec3AxisReset"
 msgid "Click to reset this axis to its default value."
 msgstr "클릭하여 기본값으로 초기화합니다"
@@ -2118,7 +2118,7 @@ msgctxt "EdField.NearPlane"
 msgid "Near Plane"
 msgstr "가까운 평면"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdField.Opacity"
 msgid "Opacity"
 msgstr "불투명도"
@@ -2298,7 +2298,7 @@ msgctxt "EdFormat.BuiltS"
 msgid "{sW_EDITORICON}  Built ({lastDurationSec}s)"
 msgstr "{sW_EDITORICON}  빌드됨({lastDurationSec}초)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.CallFailed"
 msgid "{method} failed on {failureCount} of {targetCount}: {reason}"
 msgstr "{method} 호출이 {targetCount} 개 중 {failureCount} 개에서 실패했습니다: {reason}"
@@ -2423,7 +2423,7 @@ msgctxt "EdFormat.If"
 msgid "if ({condition})"
 msgstr "조건({condition})"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.InheritsFrom"
 msgid "Inherits from {base}"
 msgstr "{base} 에서 물려받음"
@@ -2453,12 +2453,12 @@ msgctxt "EdFormat.LastError"
 msgid "Last error: {error}"
 msgstr "마지막 오류: {error}"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.LastResult"
 msgid "Last result: {lastInvokeResult}"
 msgstr "마지막 결과: {lastInvokeResult}"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.LastResultTargets"
 msgid "Last result: {lastInvokeResult} ({targetCount} objects)"
 msgstr "마지막 결과: {lastInvokeResult}(오브젝트 {targetCount} 개)"
@@ -2508,7 +2508,7 @@ msgctxt "EdFormat.Nested"
 msgid "Nested: {prefabIndex}"
 msgstr "중첩: {prefabIndex}"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.cpp
 msgctxt "EdFormat.NoInspectorFor"
 msgid "No inspector for {type}"
 msgstr "{type} 에는 인스펙터가 없습니다"
@@ -2533,7 +2533,7 @@ msgctxt "EdFormat.NodesLinks2"
 msgid "(Nodes: {nodeCount}, Links: {linkCount})"
 msgstr "(노드: {nodeCount}, 링크: {linkCount})"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdFormat.NoneInScene"
 msgid "No {type} in this scene"
 msgstr "이 씬에 {type} 이 없습니다"
@@ -2648,7 +2648,7 @@ msgctxt "EdFormat.RootMotion"
 msgid "Root motion: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})"
 msgstr "루트 모션: ({rootMotionTranslationX}, {rootMotionTranslationY}, {rootMotionTranslationZ})"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.RunMethod"
 msgid "Run {method}"
 msgstr "{method} 실행"
@@ -2753,7 +2753,7 @@ msgctxt "EdFormat.TickS"
 msgid "{label} - {sampleCount, plural, one {# tick} other {# ticks}}, {tick} .. {tick2}"
 msgstr "{label} - 틱 {sampleCount}개, {tick} .. {tick2}"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.TooManyArgumentsMax"
 msgid "Too many arguments (max {maxMethodArgCount} in UI)."
 msgstr "인자가 너무 많습니다(UI 는 최대 {maxMethodArgCount}개)."
@@ -2793,7 +2793,7 @@ msgctxt "EdFormat.Unknown"
 msgid "[Unknown {type}]"
 msgstr "[알 수 없음 {type}]"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdFormat.UnsupportedInUI"
 msgid "{label} (unsupported in UI)"
 msgstr "{label}(UI 에서 지원하지 않음)"
@@ -2890,7 +2890,7 @@ msgstr "활성"
 
 #: Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp
 #: Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdLabel.AddKey"
 msgid "Add Key"
 msgstr "키 추가"
@@ -2921,7 +2921,7 @@ msgctxt "EdLabel.AutoScroll"
 msgid "Auto-scroll"
 msgstr "자동 스크롤"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdLabel.AutoTangent"
 msgid "Auto Tangent"
 msgstr "자동 탄젠트"
@@ -2941,7 +2941,7 @@ msgctxt "EdLabel.ClearOnPlay"
 msgid "Clear on Play"
 msgstr "플레이 때 지우기"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.CollapseAll"
 msgid "Collapse All"
 msgstr "모두 접기"
@@ -2961,12 +2961,12 @@ msgctxt "EdLabel.CopyMessage"
 msgid "Copy Message"
 msgstr "메시지 복사"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.CopyPropertyName"
 msgid "Copy Property Name"
 msgstr "프로퍼티 이름 복사"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.CopyValue"
 msgid "Copy Value"
 msgstr "값 복사"
@@ -2986,7 +2986,7 @@ msgctxt "EdLabel.DecodingTexture"
 msgid "Decoding the texture..."
 msgstr "텍스처를 푸는 중..."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdLabel.DeleteKey"
 msgid "Delete Key"
 msgstr "키 지우기"
@@ -3017,12 +3017,12 @@ msgctxt "EdLabel.Erase"
 msgid "Erase"
 msgstr "지우개"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.ExpandAll"
 msgid "Expand All"
 msgstr "모두 펼치기"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdLabel.FitView"
 msgid "Fit View"
 msgstr "화면에 맞추기"
@@ -3138,7 +3138,7 @@ msgctxt "EdLabel.Orthographic"
 msgid "Orthographic"
 msgstr "직교"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.PasteValue"
 msgid "Paste Value"
 msgstr "값 붙여넣기"
@@ -3193,7 +3193,7 @@ msgctxt "EdLabel.RecordWhileHidden"
 msgid "Record while hidden"
 msgstr "숨겨져도 기록"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdLabel.RemoveComponent"
 msgid "Remove component"
 msgstr "컴포넌트 제거"
@@ -3204,7 +3204,7 @@ msgid "Reset Overlays"
 msgstr "겹치기 초기화"
 
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.ResetToDefault"
 msgid "Reset to Default"
 msgstr "기본값으로"
@@ -3244,12 +3244,12 @@ msgctxt "EdLabel.ShowAll"
 msgid "Show All"
 msgstr "모두 보이기"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.ShowAllFunctions"
 msgid "Show All Functions"
 msgstr "모든 함수 보기"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdLabel.ShowDebugHUDCtrlF3"
 msgid "Show Debug HUD (Ctrl+F3)"
 msgstr "디버그 HUD 보이기(Ctrl+F3)"
@@ -3269,7 +3269,7 @@ msgctxt "EdLabel.ShowModifiedPropertiesOnly"
 msgid "Show Modified Properties Only"
 msgstr "바뀐 프로퍼티만 보이기"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.ShowOnlyModifiedProperties"
 msgid "Show Only Modified Properties"
 msgstr "바뀐 프로퍼티만 보이기"
@@ -3435,7 +3435,7 @@ msgctxt "EdSection.Debug"
 msgid "Debug"
 msgstr "디버그"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdSection.DebugHUDSections"
 msgid "Debug HUD sections"
 msgstr "디버그 HUD 구역"
@@ -3455,7 +3455,7 @@ msgctxt "EdSection.EditorSelfTests"
 msgid "Editor Self Tests"
 msgstr "에디터 자체 테스트"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdSection.Events"
 msgid "Events"
 msgstr "이벤트"
@@ -3516,7 +3516,7 @@ msgctxt "EdSection.Layers"
 msgid "Layers"
 msgstr "레이어"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdSection.Layout"
 msgid "Layout"
 msgstr "배치"
@@ -3542,7 +3542,7 @@ msgid "Memory"
 msgstr "메모리"
 
 #: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdSection.Methods"
 msgid "Methods"
 msgstr "메서드"
@@ -3587,7 +3587,7 @@ msgctxt "EdSection.Scenarios"
 msgid "Scenarios"
 msgstr "시나리오"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdSection.Sections"
 msgid "Sections"
 msgstr "구역"
@@ -4097,7 +4097,7 @@ msgstr "활성 장치:"
 
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.Add"
 msgid "Add"
 msgstr "추가"
@@ -4217,7 +4217,7 @@ msgctxt "EdText.BodyPrefabSkeletalMeshOnItsRoot"
 msgid "Body prefab (skeletal mesh on its root)"
 msgstr "몸 프리팹(뿌리에 스켈레탈 메시)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.Broadcast"
 msgid "Broadcast"
 msgstr "방송"
@@ -4242,7 +4242,7 @@ msgctxt "EdText.CinematicNote"
 msgid "Cinematic note"
 msgstr "시네마틱 메모"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.ClearAll"
 msgid "Clear All"
 msgstr "모두 지우기"
@@ -4342,7 +4342,7 @@ msgctxt "EdText.DocumentHasUnsavedChangesSwitchAnyway"
 msgid "This document has unsaved changes. Switch anyway?"
 msgstr "이 문서에 저장하지 않은 변경이 있습니다. 그래도 바꿀까요?"
 
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdText.DonTSave"
 msgid "Don't Save"
 msgstr "저장 안 함"
@@ -4353,7 +4353,7 @@ msgid "Down (receive)"
 msgstr "내려받기(받음)"
 
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdText.Easing"
 msgid "Easing"
 msgstr "이징"
@@ -4458,7 +4458,7 @@ msgctxt "EdText.Impulse"
 msgid "Impulse"
 msgstr "충격"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.InheritsFromTip"
 msgid "Only the values that differ from the parent are written to this file. Setting a value back to the parent's value removes it from the file."
 msgstr "부모와 다른 값만 이 파일에 씁니다. 부모 값으로 되돌리면 파일에서 빠집니다."
@@ -4488,12 +4488,12 @@ msgctxt "EdText.InputReplayRecorderDeterministicQAPlayback"
 msgid "Input Replay Recorder & Deterministic QA Playback"
 msgstr "입력 재생 기록 · 결정적 QA 재생"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdText.Interpolation"
 msgid "Interpolation"
 msgstr "보간"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.Invoke"
 msgid "Invoke"
 msgstr "부르기"
@@ -4610,7 +4610,7 @@ msgctxt "EdText.Open"
 msgid "Open..."
 msgstr "열기..."
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdText.OpenInGameSettingsWindow"
 msgid "Open in-game settings window"
 msgstr "게임 안 설정 창 열기"
@@ -4942,7 +4942,7 @@ msgctxt "EdText.SceneHasUnsavedChangesPlayAnyway"
 msgid "Scene has unsaved changes. Play anyway?"
 msgstr "씬에 저장하지 않은 변경이 있습니다. 그래도 플레이할까요?"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.SelectAll"
 msgid "Select All"
 msgstr "모두 고르기"
@@ -5027,7 +5027,7 @@ msgctxt "EdText.ThisMeshHasOneLevelSetLODRatios"
 msgid "This mesh has one level - set LOD ratios in the import rule and import again."
 msgstr "이 메시는 단계가 하나입니다 — 가져오기 규칙에 LOD 비율을 정하고 다시 가져오세요."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdText.Time"
 msgid "Time"
 msgstr "시간"
@@ -5077,7 +5077,7 @@ msgctxt "EdText.UnsavedChangesExitAnyway"
 msgid "You have unsaved changes. Exit anyway?"
 msgstr "저장하지 않은 변경이 있습니다. 그래도 끝낼까요?"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.UnsupportedFUNCTIONArgsInvokeSkipped"
 msgid "Unsupported FUNCTION args - invoke skipped."
 msgstr "지원하지 않는 FUNCTION 인자 — 부르기를 건너뜁니다."
@@ -5103,7 +5103,7 @@ msgid "Validate"
 msgstr "검사"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EdText.Value"
 msgid "Value"
 msgstr "값"
@@ -5364,7 +5364,7 @@ msgstr "적용"
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
 #: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdVerb.Cancel"
 msgid "Cancel"
 msgstr "취소"
@@ -5373,7 +5373,7 @@ msgstr "취소"
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Clear"
 msgid "Clear"
 msgstr "지우기"
@@ -5387,7 +5387,7 @@ msgid "Delete"
 msgstr "삭제"
 
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Duplicate"
 msgid "Duplicate"
 msgstr "복제"
@@ -5450,7 +5450,7 @@ msgstr "다시 읽기"
 #: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 #: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Remove"
 msgid "Remove"
 msgstr "제거"
@@ -5479,7 +5479,7 @@ msgstr "되돌리기"
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
 #: Source/Editor/Shell/GUI/EditorMenuBar.cpp
 #: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
+#: Source/Editor/Shell/Widget/EditorWidgets.cpp
 msgctxt "EdVerb.Save"
 msgid "Save"
 msgstr "저장"
@@ -5500,62 +5500,62 @@ msgctxt "EdVerb.Undo"
 msgid "Undo"
 msgstr "실행 취소"
 
-#: Source/Editor/Viewport/Model/Visualizers/BillboardVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/BillboardVisualizer.cpp
 msgctxt "EdVisualizer.BillboardLabel"
 msgid "Icons"
 msgstr "아이콘"
 
-#: Source/Editor/Viewport/Model/Visualizers/BillboardVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/BillboardVisualizer.cpp
 msgctxt "EdVisualizer.BillboardTip"
 msgid "Shows components without a mesh (lights, cameras, audio) as icons you can click to select"
 msgstr "빛 · 카메라 · 오디오처럼 메시가 없는 컴포넌트를 아이콘으로 표시하고 눌러 고르게 합니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/BoxCollider2DVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/BoxCollider2DVisualizer.cpp
 msgctxt "EdVisualizer.BoxCollider2DLabel"
 msgid "Col"
 msgstr "충돌"
 
-#: Source/Editor/Viewport/Model/Visualizers/BoxCollider2DVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/BoxCollider2DVisualizer.cpp
 msgctxt "EdVisualizer.BoxCollider2DTip"
 msgid "Shows BoxCollider2D rectangles as wireframe"
 msgstr "BoxCollider2D 사각형을 와이어프레임으로 표시합니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/CameraFrustumVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/CameraFrustumVisualizer.cpp
 msgctxt "EdVisualizer.CameraFrustumLabel"
 msgid "Cam"
 msgstr "카메라"
 
-#: Source/Editor/Viewport/Model/Visualizers/CameraFrustumVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/CameraFrustumVisualizer.cpp
 msgctxt "EdVisualizer.CameraFrustumTip"
 msgid "Shows the frustum of every camera except the active one"
 msgstr "활성 카메라를 제외한 카메라의 프러스텀을 표시합니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/DebugDrawVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/DebugDrawVisualizer.cpp
 msgctxt "EdVisualizer.DebugDrawLabel"
 msgid "Dbg"
 msgstr "디버그"
 
-#: Source/Editor/Viewport/Model/Visualizers/DebugDrawVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/DebugDrawVisualizer.cpp
 msgctxt "EdVisualizer.DebugDrawTip"
 msgid "Shows the lines, spheres, boxes, arrows and text game code put into DebugDrawQueueSubsystem"
 msgstr "게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/NavMeshVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/NavMeshVisualizer.cpp
 msgctxt "EdVisualizer.NavMeshLabel"
 msgid "Nav"
 msgstr "내비"
 
-#: Source/Editor/Viewport/Model/Visualizers/NavMeshVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/NavMeshVisualizer.cpp
 msgctxt "EdVisualizer.NavMeshTip"
 msgid "Shows the polygon edges of the baked navmesh (bake with Build > Bake Navigation)"
 msgstr "베이크한 내비메시의 폴리곤 테두리를 표시합니다(빌드 > 내비게이션 굽기로 굽는다)"
 
-#: Source/Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/PhysicsShapeVisualizer.cpp
 msgctxt "EdVisualizer.PhysicsShapesLabel"
 msgid "Phys"
 msgstr "물리"
 
-#: Source/Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/PhysicsShapeVisualizer.cpp
 msgctxt "EdVisualizer.PhysicsShapesTip"
 msgid "Shows RigidBody and RigidBody2D collision shapes as wireframe (static grey, kinematic blue, dynamic green, trigger yellow)"
 msgstr "RigidBody · RigidBody2D 의 충돌 셰이프를 와이어프레임으로 표시합니다(정적 회색 · 키네마틱 파랑 · 동적 초록 · 트리거 노랑)"
@@ -5580,32 +5580,32 @@ msgctxt "EdVisualizer.RigTargetGizmoTip"
 msgid "Gizmo on the rig target picked in the Rig Debug window; releasing a drag writes the target offset into the rig asset"
 msgstr "리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp
 msgctxt "EdVisualizer.SelectedOnlyLabel"
 msgid "Selected"
 msgstr "선택만"
 
-#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp
 msgctxt "EdVisualizer.SelectedOnlyTip"
 msgid "Skeleton and AI debug drawing covers only the selected objects; off draws every object"
 msgstr "본 · AI 디버그 그림을 고른 오브젝트에만 그립니다. 끄면 모든 오브젝트를 그립니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/SelectionBoundsVisualizer.cpp
 msgctxt "EdVisualizer.SelectionBoundsLabel"
 msgid "Sel"
 msgstr "선택"
 
-#: Source/Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/SelectionBoundsVisualizer.cpp
 msgctxt "EdVisualizer.SelectionBoundsTip"
 msgid "Shows the bounding box of the selected objects in accent-colored lines"
 msgstr "고른 오브젝트의 경계 상자를 강조색 선으로 표시합니다"
 
-#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp
 msgctxt "EdVisualizer.SkeletonLabel"
 msgid "Bones"
 msgstr "본"
 
-#: Source/Editor/Viewport/Model/Visualizers/SkeletonVisualizer.cpp
+#: Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp
 msgctxt "EdVisualizer.SkeletonTip"
 msgid "Shows the bones and sockets of skeletal units in their current pose"
 msgstr "스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
@@ -5661,7 +5661,7 @@ msgctxt "EdWidget.Condition"
 msgid "Condition"
 msgstr "조건"
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EdWidget.Corner"
 msgid "Corner"
 msgstr "모서리"
@@ -7799,12 +7799,12 @@ msgctxt "EditorInputMap.WaitingForInput"
 msgid "Waiting for input..."
 msgstr "입력을 기다리는 중..."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.AddToActions"
 msgid "Pin to the top of the function list (saved)"
 msgstr "함수 목록 맨 위에 고정합니다(저장됨)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.AddToFavorites"
 msgid "Add to Favorites"
 msgstr "즐겨찾기에 추가"
@@ -7824,32 +7824,32 @@ msgctxt "EditorInspector.ApplyToPrefab"
 msgid "Save this object's changes to the source prefab file"
 msgstr "현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedArgumentMismatch"
 msgid "an argument cannot be converted to its parameter type"
 msgstr "인자를 그 인자 형식으로 바꿀 수 없습니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedMissingArgument"
 msgid "an argument without a default value is missing"
 msgstr "기본값이 없는 인자가 빠졌습니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedNotBound"
 msgid "the function is no longer on this type (was the module reloaded?)"
 msgstr "이 타입에 그 함수가 더는 없습니다(모듈을 다시 올렸나요?)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedNullInstance"
 msgid "there is no instance to call it on"
 msgstr "부를 인스턴스가 없습니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedTooManyArguments"
 msgid "more arguments than the function takes"
 msgstr "인자가 함수가 받는 것보다 많습니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.ClearAssetReference"
 msgid "Clear asset reference"
 msgstr "이 에셋 참조를 비웁니다."
@@ -7864,17 +7864,17 @@ msgctxt "EditorInspector.ClearMaterialRemaps"
 msgid "Clear All Remaps"
 msgstr "리맵 모두 지우기"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.DiagnosticMethodTag"
 msgid "Diagnostic"
 msgstr "진단"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.EventBound"
 msgid "(bound)"
 msgstr "(바인딩됨)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.EventUnbound"
 msgid "(unbound)"
 msgstr "바인딩 안 됨"
@@ -7889,7 +7889,7 @@ msgctxt "EditorInspector.ExtractMaterialsTooltip"
 msgid "Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it"
 msgstr "리맵하지 않은 슬롯마다 주인의 materials 폴더에 고칠 수 있는 머티리얼을 만들고 슬롯을 그 머티리얼로 리맵합니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.FavoriteProperty"
 msgid "Favorite property"
 msgstr "즐겨찾기한 프로퍼티"
@@ -7934,58 +7934,58 @@ msgctxt "EditorInspector.MaterialRemap"
 msgid "Materials"
 msgstr "머티리얼"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.MultiCallHint"
 msgid "Calls run on every selected object as one undo step."
 msgstr "선택한 오브젝트 모두에 부르고, 되돌리기는 한 단계입니다."
 
 #: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.MultipleValues"
 msgid "Multiple values"
 msgstr "값이 여러 개입니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NetRoleMethodRunsLocally"
 msgid "The network role is a declaration only: calling it here runs it in this process, not over the network"
 msgstr "네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NetRoleNotRoutedTag"
 msgid "RPC not routed"
 msgstr "RPC 전달 안 됨"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NewElementHint"
 msgid "new element (Enter)"
 msgstr "새 요소 (Enter)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NewKeyHint"
 msgid "new key (Enter)"
 msgstr "새 키 (Enter)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NoCallInEditorMethods"
 msgid "No CallInEditor functions. Turn on Show All Functions in the view options to call the others."
 msgstr "CallInEditor 함수가 없습니다. 나머지를 부르려면 보기 옵션에서 모든 함수 보기를 켜세요."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.NoCatalogRow"
 msgid "(no catalog row for this key in {table})"
 msgstr "({table} 에 이 키의 카탈로그 행이 없습니다)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/DeclaredNameCombo.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/DeclaredNameCombo.cpp
 msgctxt "EditorInspector.NoDeclaredNames"
 msgid "Nothing is declared - add names to *.tags.xml or *.flags.xml"
 msgstr "선언된 이름이 없습니다 - *.tags.xml 또는 *.flags.xml 에 이름을 더하세요"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NoFunctionMethods"
 msgid "No FUNCTION() methods."
 msgstr "FUNCTION() 메서드가 없습니다."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.NoMatchingAssets"
 msgid "No matching assets."
 msgstr "맞는 에셋이 없습니다."
@@ -8005,7 +8005,7 @@ msgctxt "EditorInspector.ObjectName"
 msgid "Unique name of the GameObject (Enter to apply)"
 msgstr "게임오브젝트의 고유 이름 (Enter 키로 적용)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.PickAsset"
 msgid "Pick an asset"
 msgstr "에셋을 고릅니다"
@@ -8020,18 +8020,18 @@ msgctxt "EditorInspector.PresetNameHint"
 msgid "Preset Name..."
 msgstr "프리셋 이름..."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.RemoveFromActions"
 msgid "Unpin from the top of the function list"
 msgstr "함수 목록 맨 위 고정을 풉니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.RemoveFromFavorites"
 msgid "Remove from Favorites"
 msgstr "즐겨찾기에서 제거"
 
 #: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.ResetToDefaultTooltip"
 msgid "Reset to the default value"
 msgstr "기본값으로 되돌립니다"
@@ -8056,18 +8056,18 @@ msgctxt "EditorInspector.SceneInstance"
 msgid "This object is part of another scene placed in this one"
 msgstr "다른 씬을 이 씬에 넣은 인스턴스의 일부입니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/GameObjectReferencePropertyDrawer.cpp
 msgctxt "EditorInspector.SceneRefUnsavedScene"
 msgid "(unsaved scene: save it to reference its objects)"
 msgstr "(저장하지 않은 씬: 저장해야 그 오브젝트를 참조할 수 있습니다)"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.SearchAssetsHint"
 msgid "Search assets..."
 msgstr "에셋 검색..."
 
 #: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.SearchPropertiesHint"
 msgid "Search properties..."
 msgstr "프로퍼티 검색..."
@@ -8082,17 +8082,17 @@ msgctxt "EditorInspector.SelectionGone"
 msgid "Selected object no longer exists."
 msgstr "선택한 오브젝트가 더 이상 없습니다."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.ShowAllFunctionsTooltip"
 msgid "Diagnostic view: also list FUNCTIONs without CallInEditor. They declare no editor safety, so the default list hides them"
 msgstr "진단 보기: CallInEditor 가 없는 FUNCTION 도 보입니다. 에디터 안전을 선언하지 않았으므로 기본 목록에서는 숨깁니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorInspector.ShowInContentBrowser"
 msgid "Show in the Content Browser"
 msgstr "콘텐츠 브라우저에서 보여 줍니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.TransientProperty"
 msgid "Transient property: not saved to disk"
 msgstr "Transient 프로퍼티: 디스크에 저장하지 않습니다"
@@ -8107,7 +8107,7 @@ msgctxt "EditorInspector.Unparent"
 msgid "Detach from the parent object and move to the scene root"
 msgstr "부모 오브젝트와의 연결을 해제하고 씬 루트로 이동합니다"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.ViewOptions"
 msgid "View options: show only modified properties, expand or collapse all sections"
 msgstr "보기 옵션: 바뀐 프로퍼티만 보기, 모든 영역 펼치기 또는 접기"
@@ -10960,42 +10960,42 @@ msgctxt "EditorTip.CameraOrthographic"
 msgid "Use a parallel (non-perspective) projection, as for 2D or isometric views. FOV is ignored while on."
 msgstr "원근 없는 평행 투영을 씁니다(2D · 아이소메트릭 시점). 켜져 있는 동안 FOV 는 무시됩니다."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EditorTip.CurveKeyEasing"
 msgid "The blend curve an Eased key follows to the next key (the same curves as camera and UI blends)."
 msgstr "Eased 키가 다음 키까지 따르는 블렌드 곡선입니다(카메라 · UI 블렌드와 같은 곡선)."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EditorTip.CurveKeyInterpolation"
 msgid "How the curve moves from this key to the next: Constant holds the value, Linear is a straight line, Cubic is a smooth spline."
 msgstr "이 키에서 다음 키까지 곡선이 움직이는 방식입니다. Constant 는 값을 유지하고, Linear 는 직선, Cubic 은 부드러운 스플라인입니다."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EditorTip.CurveKeyTime"
 msgid "When the key sits on the curve's time axis. It stays between its neighbouring keys."
 msgstr "이 키가 곡선의 시간 축에서 놓인 위치입니다. 이웃한 키 사이에만 둘 수 있습니다."
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
+#: Source/Editor/Shell/Widget/EditorCurveEditorState.cpp
 msgctxt "EditorTip.CurveKeyValue"
 msgid "The curve's value at this key."
 msgstr "이 키에서 곡선이 가지는 값입니다."
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EditorTip.DebugHUDCorner"
 msgid "Which screen corner the Debug HUD is anchored to."
 msgstr "디버그 HUD 를 붙여 둘 화면 모서리입니다."
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EditorTip.DebugHUDOpacity"
 msgid "Background opacity of the Debug HUD panels."
 msgstr "디버그 HUD 패널의 배경 불투명도입니다."
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EditorTip.DebugHUDOpenWindow"
 msgid "The same checklist as a runtime UI window (shows in the game view while playing)"
 msgstr "같은 체크리스트를 런타임 UI 창으로 엽니다(플레이 중 게임 뷰에 보입니다)."
 
-#: Source/Editor/Shell/Widgets/EditorDebugHUDControls.cpp
+#: Source/Editor/Shell/Widget/EditorDebugHUDControls.cpp
 msgctxt "EditorTip.DebugHUDSection"
 msgid "Show or hide this section of the in-game Debug HUD. The grey text is the section's registration name."
 msgstr "게임 안 디버그 HUD 의 이 구역을 보이거나 숨깁니다. 회색 글자는 구역의 등록 이름입니다."

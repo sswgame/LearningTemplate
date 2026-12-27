@@ -46,9 +46,9 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"
-#include "Editor/Shell/Widgets/Model/EditorWidgetStateSubsystem.h"
-#include "Editor/Shell/Widgets/PropertyGrid/IPropertyDrawer.h"
-#include "Editor/Shell/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
+#include "Editor/Shell/Widget/Model/EditorWidgetStateSubsystem.h"
+#include "Editor/Shell/Widget/PropertyGrid/IPropertyDrawer.h"
+#include "Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 

@@ -11,7 +11,7 @@
 #include "Editor/Panels/Diagnostics/RenderDebugger/Model/RenderDebuggerViewModel.h"
 
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

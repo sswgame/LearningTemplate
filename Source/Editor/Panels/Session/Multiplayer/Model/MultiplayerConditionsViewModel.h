@@ -13,7 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/System/Config/Net/NetEmulationPresetTable.h"
+#include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

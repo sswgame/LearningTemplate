@@ -17,7 +17,7 @@
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
-#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 namespace sw
 {

@@ -10,7 +10,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoMath.h"

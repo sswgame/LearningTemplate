@@ -10,8 +10,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
-#include "Engine/System/Config/Net/NetSendThrottleSettings.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/Network/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 

@@ -22,8 +22,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
-#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
@@ -32,7 +32,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 

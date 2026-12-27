@@ -14,7 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"

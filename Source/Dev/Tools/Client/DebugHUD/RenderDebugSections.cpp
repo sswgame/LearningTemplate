@@ -21,11 +21,11 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"

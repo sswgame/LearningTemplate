@@ -52,17 +52,17 @@
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
-#include "Engine/Net/Server/IServerService.h"
-#include "Engine/Net/Server/OpsHTTPEndpoint.h"
-#include "Engine/Net/Server/ServerAdminChannel.h"
-#include "Engine/Net/Server/ServerDrain.h"
-#include "Engine/Net/Server/ServerObservability.h"
-#include "Engine/Net/Server/ServiceHealthRegistry.h"
-#include "Engine/Net/Session/NetConnectSecurity.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Server/IServerService.h"
+#include "Engine/Network/Server/OpsHTTPEndpoint.h"
+#include "Engine/Network/Server/ServerAdminChannel.h"
+#include "Engine/Network/Server/ServerDrain.h"
+#include "Engine/Network/Server/ServerObservability.h"
+#include "Engine/Network/Server/ServiceHealthRegistry.h"
+#include "Engine/Network/Session/NetConnectSecurity.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameSelection.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/System/Console/StandardInputCommands.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"
@@ -296,7 +296,7 @@ namespace sw
             context._pServerConfig               = _pServerConfig;
             context._pHealthRegistry             = _observability.getHealthRegistry();
             context._pKitDirectory               = &_kitFolder;
-            // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다. 서버 서비스 문맥은 `Engine/Net/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
+            // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다. 서버 서비스 문맥은 `Engine/Network/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
             engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`). 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.

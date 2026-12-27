@@ -11,9 +11,9 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Net/Server/IServerService.h"
-#include "Engine/Net/Server/ServiceHealthRegistry.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/Network/Server/IServerService.h"
+#include "Engine/Network/Server/ServiceHealthRegistry.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

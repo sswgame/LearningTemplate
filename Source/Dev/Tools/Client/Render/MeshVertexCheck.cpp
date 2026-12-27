@@ -13,7 +13,7 @@
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 namespace sw

@@ -6,7 +6,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

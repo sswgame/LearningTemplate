@@ -28,7 +28,7 @@
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridObjectEdit.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Text/Localization/LocalizedText.h"

@@ -18,7 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/World/Character/Fit/BodySurfacePick.h"
 

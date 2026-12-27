@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Panels/Asset/Catalog/CatalogDomainPanel.h"
-#include "Editor/Shell/Widgets/EditorNodeGraph.h"
+#include "Editor/Shell/Widget/EditorNodeGraph.h"
 
 namespace sw::editor
 {

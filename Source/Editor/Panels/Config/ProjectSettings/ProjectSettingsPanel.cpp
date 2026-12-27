@@ -24,9 +24,9 @@
 #include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorDisplayNameUtil.h"
-#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorDisplayNameUtil.h"
+#include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"

@@ -11,7 +11,7 @@
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"

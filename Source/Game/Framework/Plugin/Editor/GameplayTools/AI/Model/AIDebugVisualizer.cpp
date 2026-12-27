@@ -12,8 +12,8 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"

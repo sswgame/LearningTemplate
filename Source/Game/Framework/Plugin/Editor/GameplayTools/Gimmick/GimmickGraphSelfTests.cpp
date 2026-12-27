@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
-#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

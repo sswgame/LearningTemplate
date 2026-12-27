@@ -18,7 +18,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"

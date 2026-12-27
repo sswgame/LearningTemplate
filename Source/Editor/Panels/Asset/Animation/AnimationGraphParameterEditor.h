@@ -10,7 +10,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 
 namespace sw
 {

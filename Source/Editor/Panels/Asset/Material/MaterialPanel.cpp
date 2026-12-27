@@ -19,9 +19,9 @@
 #include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorDisplayNameUtil.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorDisplayNameUtil.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"

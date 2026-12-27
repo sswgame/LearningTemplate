@@ -34,7 +34,7 @@
 #include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"

@@ -11,7 +11,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 namespace sw
 {

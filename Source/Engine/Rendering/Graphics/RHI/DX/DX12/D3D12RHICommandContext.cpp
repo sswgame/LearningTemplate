@@ -6,7 +6,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 
-#include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"

@@ -13,7 +13,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Net/Session/NetTableID.h"
+#include "Engine/Network/Session/NetTableID.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 

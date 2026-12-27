@@ -20,8 +20,8 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Widgets/EditorDebugHUDControls.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorDebugHUDControls.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"

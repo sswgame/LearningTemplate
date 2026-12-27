@@ -15,7 +15,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 namespace sw
 {

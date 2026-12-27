@@ -16,7 +16,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"

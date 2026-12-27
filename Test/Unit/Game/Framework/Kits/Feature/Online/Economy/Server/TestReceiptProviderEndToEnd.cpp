@@ -18,8 +18,8 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
-#include "Engine/Net/HTTP/HTTPServer.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
+#include "Engine/Network/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/AppleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"

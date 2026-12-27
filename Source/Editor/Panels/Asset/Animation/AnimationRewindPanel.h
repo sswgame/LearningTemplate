@@ -9,7 +9,7 @@
 
 #include "Editor/Panels/Asset/Animation/Model/AnimationRewindViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
-#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
+#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 namespace sw::editor
 {

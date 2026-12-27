@@ -32,7 +32,7 @@ from common.script_command import CommandError
 
 
 # ------------------------------------------------------------------------------
-# 여러 프로세스 네트워크 실행의 ctest 항목 — 이 폴더의 세션 모듈(이 파일 밖 모두)을 훑어 `CTEST_ITEMS` 를 모은다. `generators/cmake_tables.py` 가 그것을 CMake 표로 내고 `Test/Integration/Net/CMakeLists.txt` 가 항목을 만든다.
+# 여러 프로세스 네트워크 실행의 ctest 항목 — 이 폴더의 세션 모듈(이 파일 밖 모두)을 훑어 `CTEST_ITEMS` 를 모은다. `generators/cmake_tables.py` 가 그것을 CMake 표로 내고 `Test/Integration/Network/CMakeLists.txt` 가 항목을 만든다.
 #
 # 모듈마다 `CTEST_ITEMS` 를 반드시 둔다(없으면 구성이 멈춘다) — 판정 명령을 만들고 등록을 잊으면 아무도 돌리지 않아 썩는다(`online-service-session people` 의 거래 단계는 한 번도 통과할 수 없던 기대를 품고 있었다).
 # ------------------------------------------------------------------------------
@@ -487,7 +487,7 @@ class RESPCacheServer(socketserver.ThreadingTCPServer):
 # - 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
 # ------------------------------------------------------------------------------
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
-DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Net)
+DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Network)
 PAIR_SCENARIO_FOLDER = "dev/game/automation/testbed/net_pair"  # 서버 · 클라이언트 짝 세션이 함께 쓰는 시나리오 폴더
 HUB_SERVER_CONFIG = "Config/Server/Online/Hub.json"  # 온라인 서버 세션이 사본을 뜨는 서버 설정(옆 `.online.json` 과 한 벌)
 MATCH_MINIGAME = "shooter3d_match"  # 매치 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임

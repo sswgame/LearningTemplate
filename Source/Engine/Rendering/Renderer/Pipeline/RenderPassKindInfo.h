@@ -23,7 +23,7 @@
 #include "Engine/Base/EngineSharedPCH.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"

@@ -20,7 +20,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
-#include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/Visual/Component/LightComponent.h"

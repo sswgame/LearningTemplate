@@ -6,7 +6,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"

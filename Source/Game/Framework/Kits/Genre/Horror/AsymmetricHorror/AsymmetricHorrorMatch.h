@@ -24,7 +24,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Net/Session/NetTableID.h"
+#include "Engine/Network/Session/NetTableID.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"

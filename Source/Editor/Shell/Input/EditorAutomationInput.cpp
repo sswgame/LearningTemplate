@@ -12,7 +12,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Input/EditorFileDrop.h"
 #include "Editor/Shell/Input/EditorLayoutStability.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

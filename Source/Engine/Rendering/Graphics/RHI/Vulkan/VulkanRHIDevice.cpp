@@ -45,7 +45,7 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/IRenderSurface.h"
-#include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"

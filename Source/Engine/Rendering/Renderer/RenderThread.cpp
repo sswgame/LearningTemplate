@@ -24,7 +24,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"

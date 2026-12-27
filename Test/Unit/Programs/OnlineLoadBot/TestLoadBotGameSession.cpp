@@ -6,8 +6,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -17,7 +17,7 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
-#include "Unit/Engine/Net/Session/LoopbackServerConfig.h"
+#include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotGameSession )
 

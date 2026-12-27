@@ -6,7 +6,7 @@
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

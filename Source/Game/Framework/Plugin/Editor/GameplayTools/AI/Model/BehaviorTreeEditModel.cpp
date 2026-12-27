@@ -8,7 +8,7 @@
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"

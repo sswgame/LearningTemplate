@@ -15,7 +15,7 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Panels/Level/Scene/HierarchyPanel.h"

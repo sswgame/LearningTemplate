@@ -10,7 +10,7 @@
 
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
-#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
+#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 

@@ -18,8 +18,8 @@
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 #include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
-#include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
+#include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 
 namespace sw::editor

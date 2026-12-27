@@ -13,7 +13,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
+#include "Engine/Platform/Input/Device/MicrophoneDevice.h"
 #include "Engine/Platform/Input/Feedback/HapticEffectDef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

@@ -6,7 +6,7 @@
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
-#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 

@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

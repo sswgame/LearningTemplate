@@ -24,7 +24,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Net/Session/NetMessageChannel.h"
+#include "Engine/Network/Session/NetMessageChannel.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 

@@ -64,10 +64,10 @@ class AssetIdentityCasesTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# 에셋 참조 칸 추출 공통 사례(`Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json`) — 파이썬 `extract_references` 가 C++ `AssetReferenceFields::extract` 와
+# 에셋 참조 칸 추출 공통 사례(`Test/Unit/Dev/Engine/Data/Asset/AssetReferenceCases.json`) — 파이썬 `extract_references` 가 C++ `AssetReferenceFields::extract` 와
 # 같은 사례 파일에서 같은 참조(칸 · 줄 · 자리 · 길이 · 경로)를 내는지 본다(C++ 쪽은 `AssetReferenceFieldsTest.SharedCasesMatchThePythonTool`).
 # ------------------------------------------------------------------------------
-REFERENCE_CASES_PATH = Path("Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json")
+REFERENCE_CASES_PATH = Path("Test/Unit/Dev/Engine/Data/Asset/AssetReferenceCases.json")
 
 
 class AssetReferenceCasesTest(unittest.TestCase):

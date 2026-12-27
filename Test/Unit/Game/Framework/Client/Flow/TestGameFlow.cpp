@@ -67,7 +67,7 @@ namespace
     }
 
     /** @brief 돌아간 씬이 활성이 된 자리에서 본 것과 한 것입니다(`GameSceneSubsystem::SceneActivatedFunction`). */
-    struct ReturnProbe
+    struct ReturnTestState
     {
         GameStateSnapshot&   _snapshot;
         const vector<uint8>& _bytes;                ///< 떠나기 전에 찍은 봉투
@@ -336,19 +336,19 @@ SW_TEST_CASE( GameFlowTest, ReplacedSceneContentStartsOnce )
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Minigame" ) );
 
     // 돌아온다 — 찍은 허브를 그 씬이 활성이 된 자리에서 되살린다.
-    ReturnProbe                                      probe{ snapshot, bytes };
-    const GameSceneSubsystem::SceneActivatedFunction restore =SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&probe]( Scene& scene )
+    ReturnTestState                                      returnState{ snapshot, bytes };
+    const GameSceneSubsystem::SceneActivatedFunction restore =SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&returnState]( Scene& scene )
     {
         const PlayStartCountTestComponent* const pDocument = findStartCounter( scene );
         if ( pDocument != nullptr )
-            probe._documentStartCount = pDocument->_startCount;
-        probe._bRestored = probe._snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, probe._bytes.data(), static_cast<uint32>( probe._bytes.size() ) ).has_value();
+            returnState._documentStartCount = pDocument->_startCount;
+        returnState._bRestored = returnState._snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, returnState._bytes.data(), static_cast<uint32>( returnState._bytes.size() ) ).has_value();
     } );
     SW_REQUIRE_TRUE( flow.requestSceneLoad( hubPath, {}, GameSceneSubsystem::kGameplayTravel, restore ) );
     SW_REQUIRE_TRUE( travel() );
-    SW_EXPECT_TRUE( probe._bRestored );
-    SW_REQUIRE_TRUE( probe._documentStartCount.has_value() );
-    SW_EXPECT_EQUAL( 0, *probe._documentStartCount ); // 문서 내용은 시작한 적이 없다
+    SW_EXPECT_TRUE( returnState._bRestored );
+    SW_REQUIRE_TRUE( returnState._documentStartCount.has_value() );
+    SW_EXPECT_EQUAL( 0, *returnState._documentStartCount ); // 문서 내용은 시작한 적이 없다
     Scene* const pReturned = sceneManager.getActiveScene();
     SW_REQUIRE_NOT_NULL( pReturned );
     SW_EXPECT_EQUAL( hubPath, pReturned->getSourcePath() );

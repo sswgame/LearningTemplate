@@ -17,10 +17,10 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Shell/Widgets/EditorNodeGraph.h"
-#include "Editor/Shell/Widgets/EditorNodeGraphID.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
-#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widget/EditorNodeGraph.h"
+#include "Editor/Shell/Widget/EditorNodeGraphID.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

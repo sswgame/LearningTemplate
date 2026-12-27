@@ -3,7 +3,7 @@
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Client/FriendListScreen.h"
 

@@ -21,7 +21,7 @@
             "Source/Core/CommandLine/ArgumentList.xxx",
             "Source/Engine/System/Subsystem/EngineDevArgumentList.xxx",
             "Source/Dev/Tools/DevToolsArgumentList.xxx",
-            "Source/Dev/Engine/Net/HTTP/FileServeArgumentList.xxx",
+            "Source/Dev/Engine/Network/HTTP/FileServeArgumentList.xxx",
             "Source/Host/Server/ServerArgumentList.xxx"
         ],
         "macro": "SW_REGISTER_ARGUMENT",

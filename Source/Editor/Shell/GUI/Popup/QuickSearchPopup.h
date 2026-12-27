@@ -12,7 +12,7 @@
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Shell/GUI/EditorPopup.h"
 #include "Editor/Shell/Input/Model/EditorSearchItem.h"
-#include "Editor/Shell/Widgets/EditorVirtualList.h"
+#include "Editor/Shell/Widget/EditorVirtualList.h"
 
 namespace sw::editor
 {

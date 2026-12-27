@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

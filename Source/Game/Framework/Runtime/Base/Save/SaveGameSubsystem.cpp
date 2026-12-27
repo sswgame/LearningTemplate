@@ -9,7 +9,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 

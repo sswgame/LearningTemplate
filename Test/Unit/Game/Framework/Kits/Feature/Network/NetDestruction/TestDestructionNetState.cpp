@@ -7,7 +7,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 
 #include <limits>
 

@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Editor/Viewport/Model/EditorViewportPickViewModel.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Framework/TestCaseRegistration.h"
 

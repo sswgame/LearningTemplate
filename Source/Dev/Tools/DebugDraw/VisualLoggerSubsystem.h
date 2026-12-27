@@ -26,7 +26,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Rendering/Graphics/Debug/IVisualLogger.h"
+#include "Engine/Rendering/Graphics/Diagnostics/IVisualLogger.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

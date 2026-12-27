@@ -10,7 +10,7 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogValidation.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

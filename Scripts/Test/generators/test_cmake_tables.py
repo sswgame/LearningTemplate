@@ -342,8 +342,8 @@ class EngineLayerTableTest(unittest.TestCase):
                 self.assertLess(self._assign(relative)[relative], self._map_layer["Rendering/Visual"])
 
     def test_folder_key_covers_files_below(self) -> None:
-        layers = self._assign_existing("Diagnostics/Automation/Scenario/AutomationReadiness.h", "Base/Module/EngineABIUtil.h", "Base/Module/EngineABIUtil.cpp")
-        self.assertEqual(layers, {"Diagnostics/Automation/Scenario/AutomationReadiness.h": 5, "Base/Module/EngineABIUtil.h": 0, "Base/Module/EngineABIUtil.cpp": 0})
+        layers = self._assign_existing("Diagnostics/Automation/AutomationReadiness.h", "Base/Module/EngineABIUtil.h", "Base/Module/EngineABIUtil.cpp")
+        self.assertEqual(layers, {"Diagnostics/Automation/AutomationReadiness.h": 5, "Base/Module/EngineABIUtil.h": 0, "Base/Module/EngineABIUtil.cpp": 0})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]

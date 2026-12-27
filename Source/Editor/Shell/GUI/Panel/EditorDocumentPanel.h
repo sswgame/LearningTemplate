@@ -16,7 +16,7 @@
 
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 namespace sw
 {

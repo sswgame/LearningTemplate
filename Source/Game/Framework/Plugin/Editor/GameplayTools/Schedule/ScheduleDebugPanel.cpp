@@ -19,9 +19,9 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
-#include "Editor/Shell/Widgets/EditorTimeline.h"
-#include "Editor/Shell/Widgets/EditorVirtualList.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorTimeline.h"
+#include "Editor/Shell/Widget/EditorVirtualList.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

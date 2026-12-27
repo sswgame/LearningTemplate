@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
+#include "Engine/Platform/Input/Device/MicrophoneDevice.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -4,7 +4,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Binding/UIBindingValue.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"

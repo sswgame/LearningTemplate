@@ -4,7 +4,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"

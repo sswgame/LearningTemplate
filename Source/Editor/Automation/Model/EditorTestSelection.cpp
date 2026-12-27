@@ -11,7 +11,7 @@
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 

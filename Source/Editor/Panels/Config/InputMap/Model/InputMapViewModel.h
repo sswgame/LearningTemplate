@@ -19,7 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
-#include "Editor/Shell/Widgets/Model/EditableAssetPath.h"
+#include "Editor/Shell/Widget/Model/EditableAssetPath.h"
 
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/Map/InputMap.h"

@@ -13,7 +13,7 @@
 
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 

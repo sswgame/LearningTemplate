@@ -16,11 +16,11 @@
 #include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/Style/WidgetStyle.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 

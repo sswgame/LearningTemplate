@@ -12,7 +12,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
-#include "Engine/Net/HTTP/SecureURL.h"
+#include "Engine/Network/HTTP/SecureURL.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

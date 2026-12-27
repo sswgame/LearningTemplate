@@ -12,9 +12,9 @@
     #include "Core/Base/atomic.h"
 
     #include "Engine/Platform/Input/Core/InputKeyTable.h"
-    #include "Engine/Platform/Input/Devices/GamepadDevice.h"
-    #include "Engine/Platform/Input/Devices/KeyboardDevice.h"
-    #include "Engine/Platform/Input/Devices/MouseDevice.h"
+    #include "Engine/Platform/Input/Device/GamepadDevice.h"
+    #include "Engine/Platform/Input/Device/KeyboardDevice.h"
+    #include "Engine/Platform/Input/Device/MouseDevice.h"
     #include "Engine/Platform/Input/Linux/LinuxGamepadBackend.h"
     #include "Engine/Platform/Input/RawInputEvent.h"
     #include "Engine/Platform/Window/GenericWindow.h"

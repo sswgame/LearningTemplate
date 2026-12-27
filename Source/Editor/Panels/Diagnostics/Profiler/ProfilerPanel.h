@@ -19,7 +19,7 @@
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerTimelineViewModel.h"
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
-#include "Editor/Shell/Widgets/Model/EditorTimelineState.h"
+#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 #include "Engine/Diagnostics/Profiling/ProfileKey.h"
 

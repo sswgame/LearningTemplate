@@ -20,10 +20,10 @@
 #include "Engine/UI/Menu/SettingsConfirmScreen.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
-#include "Engine/UI/Widgets/ButtonWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 namespace sw
 {

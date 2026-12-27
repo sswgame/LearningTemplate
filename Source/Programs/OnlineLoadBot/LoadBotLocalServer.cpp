@@ -7,8 +7,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"

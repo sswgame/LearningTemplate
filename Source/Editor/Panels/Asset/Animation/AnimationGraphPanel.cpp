@@ -19,9 +19,9 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Widgets/EditorNodeGraphID.h"
-#include "Editor/Shell/Widgets/EditorVirtualList.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorNodeGraphID.h"
+#include "Editor/Shell/Widget/EditorVirtualList.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"

@@ -4,7 +4,7 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Menu/KeyRebindScreen.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
 

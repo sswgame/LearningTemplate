@@ -15,7 +15,7 @@
 
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h"
-#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 

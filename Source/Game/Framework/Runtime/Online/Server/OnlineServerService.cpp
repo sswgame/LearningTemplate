@@ -8,10 +8,10 @@
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
-#include "Engine/Net/Server/IServerService.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Server/IServerService.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

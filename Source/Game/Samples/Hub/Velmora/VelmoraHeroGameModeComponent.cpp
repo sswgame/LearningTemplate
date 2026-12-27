@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

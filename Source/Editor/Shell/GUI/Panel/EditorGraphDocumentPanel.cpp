@@ -3,7 +3,7 @@
 #include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
 
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Shell/Widgets/EditorNodeGraphID.h"
+#include "Editor/Shell/Widget/EditorNodeGraphID.h"
 
 #include <imgui.h>
 #include <imgui-node-editor/imgui_node_editor.h>

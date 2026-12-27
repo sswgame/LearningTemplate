@@ -15,7 +15,7 @@
 
 #include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h"
-#include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 
 namespace sw
 {

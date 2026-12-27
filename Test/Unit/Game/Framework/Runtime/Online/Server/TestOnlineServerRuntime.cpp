@@ -2,9 +2,9 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
-#include "Engine/Net/Server/ServiceHealthRegistry.h"
+#include "Engine/Network/Server/ServiceHealthRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"

@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Data/Compression/VoiceChatFormat.h"
-#include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
+#include "Engine/Platform/Input/Device/MicrophoneDevice.h"
 
 namespace sw
 {

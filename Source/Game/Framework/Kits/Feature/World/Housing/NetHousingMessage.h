@@ -33,7 +33,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"

@@ -160,7 +160,7 @@ if(TARGET OnlineLoadBot)
 			--report=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.json
 			-log-file=${CMAKE_BINARY_DIR}/Testing/Logs/OnlineLoadBot.localServer.log)
 
-	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)은 `Net.loginConnect.bots`(Test/Integration/Net)가 돌리고, 외부 저장소(`--store-config` — PostgreSQL · RESP)는
+	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)은 `Net.loginConnect.bots`(Test/Integration/Network)가 돌리고, 외부 저장소(`--store-config` — PostgreSQL · RESP)는
 	# 띄울 서비스가 있어야 해 돌리는 항목이 없다. 여기서는 그 인자를 읽고 맞지 않는 짝을 거절하는지 본다(종료 코드가 아니라 거절 글로 판정한다).
 	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json -unattended)
 	sw_add_test(OnlineLoadBot.RejectsTwoTargets LABEL nogpu TIMEOUT 60
@@ -374,7 +374,7 @@ if(SW_CPU_HEAVY_TEST AND list_online_load_test)
 	set_tests_properties(${list_online_load_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 endif()
 
-add_subdirectory(Net)
+add_subdirectory(Network)
 add_subdirectory(Scenario)
 
 # 퍼저(Linux-Fuzz 프리셋만) — 신뢰 경계 파서의 스모크 `Fuzz.<이름>.Smoke`. 임포트 산출물을 읽지 않아 위의 고정 단계를 요구하지 않는다(다른 폴더라 걸리지 않는다).

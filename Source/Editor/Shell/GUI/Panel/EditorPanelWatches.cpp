@@ -13,7 +13,7 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 namespace sw::editor
 {

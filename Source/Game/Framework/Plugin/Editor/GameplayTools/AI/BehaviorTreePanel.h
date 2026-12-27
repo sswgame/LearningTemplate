@@ -15,8 +15,8 @@
 
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
-#include "Editor/Shell/Widgets/EditorNodeGraph.h"
-#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Shell/Widget/EditorNodeGraph.h"
+#include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.h"
 

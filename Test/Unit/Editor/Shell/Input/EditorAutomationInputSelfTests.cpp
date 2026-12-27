@@ -6,7 +6,7 @@
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

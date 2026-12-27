@@ -6,8 +6,8 @@
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"

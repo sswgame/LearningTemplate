@@ -4,7 +4,7 @@
 
 #include "Dev/Tools/Client/Render/RenderDiagnosticsVariables.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 
 #include "Framework/TestCaseRegistration.h"

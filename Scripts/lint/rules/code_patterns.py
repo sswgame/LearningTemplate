@@ -72,12 +72,12 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 # 12. 위젯 밖 DPI 배율 곱: `EditorThemeUtil::getDPIScale(` 을 테마 · 위젯 안(예외 표) 밖에서 부르는 꼴. 크기는 `EditorPx` · `EditorWidth` · `EditorHeight` · `EditorSize` 가
 #    배율을 곱한다. 손으로 곱하면 빠뜨리거나 두 번 곱한다(InputMap 260 px · 목록 폭 200 px 가 배율 없이 남았다).
 #    형식으로 못 막는 까닭: 배율을 정하는 쪽(ImGuiEditor)과 재는 테스트도 같은 공개 함수를 읽어야 하고, 층이 갈려 friend 로 묶을 수 없다.
-# 13. 위젯 밖 크기 인자 ImGui 부르기: 에디터 코드(`/Editor/` 아래)가 `Shell/Widgets` · `Shell/GUI` 밖에서 크기를 맨 float · `ImVec2` 로 받는 ImGui 함수
+# 13. 위젯 밖 크기 인자 ImGui 부르기: 에디터 코드(`/Editor/` 아래)가 `Shell/Widget` · `Shell/GUI` 밖에서 크기를 맨 float · `ImVec2` 로 받는 ImGui 함수
 #    (`SetNextItemWidth` · `PushItemWidth` · `ProgressBar` · `PlotLines` · `PlotHistogram` · `Dummy` · `InvisibleButton` · `Image`)를 직접 부르는 꼴.
 #    `EditorWidth::applyToNextItem` 과 `EditorWidgets::progressBar` · `plotLines` · `plotHistogram` · `dummy` · `invisibleButton` · `image` 가 `EditorWidth` · `EditorSize` 로 받는다.
-#    형식으로 못 막는 까닭: 같은 함수를 `Shell/Widgets` · `Shell/GUI` 의 위젯 파일 여럿(타임라인 · 곡선 · 노드 그래프 · 속성 그리드 · 크롬)이 불러, 파일 하나를 예외로 두는
+#    형식으로 못 막는 까닭: 같은 함수를 `Shell/Widget` · `Shell/GUI` 의 위젯 파일 여럿(타임라인 · 곡선 · 노드 그래프 · 속성 그리드 · 크롬)이 불러, 파일 하나를 예외로 두는
 #    `imgui_calls` 묶음이 아니라 폴더로 가른다.
-# 14. 위젯 공개 헤더의 맨 float 크기: `Shell/Widgets` · `Shell/GUI` 의 헤더(.h)에서 이름이 width · height · size · padding · rounding 으로 끝나는 `float32` 칸 · 인자.
+# 14. 위젯 공개 헤더의 맨 float 크기: `Shell/Widget` · `Shell/GUI` 의 헤더(.h)에서 이름이 width · height · size · padding · rounding 으로 끝나는 `float32` 칸 · 인자.
 #    크기를 받는 설명 구조체 칸과 함수 인자는 `EditorPx` · `EditorWidth` · `EditorHeight` · `EditorSize` 로 받는다. 맨 float 하나는 논리 px · 화면 px · 가중치를 가리지 못해
 #    부르는 곳이 배율을 빠뜨렸다(토스트 둥글기 6 · 검색 오버레이 둥글기 8 · 들여쓰기 12 가 배율 없이 ImGui 로 갔다). 지난 프레임에 잰 값을 든 상태 · 바깥으로 내주는 콜백 인자 ·
 #    글꼴 크기 · 월드 단위처럼 크기 요청이 아닌 칸은 예외 표에 `경로|이름` 과 까닭으로 둔다.
@@ -113,7 +113,7 @@ READ_TEXT_ASSET_PATTERN = re.compile(r"\bAssetIO::readTextAsset\(\s*(\w+)?")
 ENGINE_CHILD_PATTERN = re.compile(r"\bProcessCommand::at\(")
 DPI_SCALE_PATTERN = re.compile(r"\bEditorThemeUtil::getDPIScale\(")
 IMGUI_SIZE_PATTERN = re.compile(r"\bImGui::(SetNextItemWidth|PushItemWidth|ProgressBar|PlotLines|PlotHistogram|Dummy|InvisibleButton|Image|ImageWithBg)\(")
-IMGUI_SIZE_OWNERS = ("Source/Editor/Shell/Widgets/", "Source/Editor/Shell/GUI/")   # 크기 형식을 ImGui 인자로 바꾸는 위젯 · 크롬
+IMGUI_SIZE_OWNERS = ("Source/Editor/Shell/Widget/", "Source/Editor/Shell/GUI/")   # 크기 형식을 ImGui 인자로 바꾸는 위젯 · 크롬
 # 함수 이름(뒤에 `(`)은 아니다 — 잰 값을 돌려주는 `measure…` · `get…Width()` 는 화면 px 를 내준다.
 WIDGET_FLOAT_SIZE_PATTERN = re.compile(r"\bfloat32\s+(_?\w*(?:[Ww]idth|[Hh]eight|[Ss]ize|[Pp]adding|[Rr]ounding))\b(?!\s*\()")
 EDITOR_SCAN_PATTERN = re.compile(r"\bFileUtil::collect(?:Files|Folders)\(\s*((?:sw::)?FileUtil::toDiskPath\(\s*)?([^,]+?)\s*,")
@@ -366,7 +366,7 @@ class HandWrittenPart(RulePart):
         assert violations("Source/A/a.cpp", "(void)index.assign( name.view(), name.getHash() );") == [], "공용 색인으로 넣는 것은 걸리지 않는다"
         sized = "ImGui::ProgressBar( value, ImVec2( -1.0f, 0.0f ) );"
         assert [v[1] for v in violations("Source/Editor/Panels/a.cpp", sized)] == ["Source/Editor/Panels/a.cpp|ProgressBar"]
-        assert violations("Source/Editor/Shell/Widgets/a.cpp", sized) == [] and violations("Source/Engine/a.cpp", sized) == [], "위젯 안 · 에디터 밖은 보지 않는다"
+        assert violations("Source/Editor/Shell/Widget/a.cpp", sized) == [] and violations("Source/Engine/a.cpp", sized) == [], "위젯 안 · 에디터 밖은 보지 않는다"
         floatSize = "struct D { float32 _rounding{ 8.0f }; float32 measureWidth( float32 columns ); void f( float32 maxWidth ); float32 sizeRatio; };"
         assert [v[1] for v in violations("Source/Editor/Shell/GUI/a.h", floatSize)] == ["Source/Editor/Shell/GUI/a.h|_rounding", "Source/Editor/Shell/GUI/a.h|maxWidth"]
         assert violations("Source/Editor/Shell/GUI/a.cpp", floatSize) == [] and violations("Source/Editor/Panels/a.h", floatSize) == [], "위젯 폴더의 헤더만 본다"
@@ -452,9 +452,9 @@ class HandWrittenPart(RulePart):
 # 묶음 → 그 함수를 감싸는 파일(직접 불러도 되는 곳)
 IMGUI_CALL_OWNERS = {
     "input": ("Source/Editor/Shell/Input/EditorInputGUI.cpp", "Source/Editor/Shell/Backend/ImGuiKeyForward.cpp"),
-    "widget": ("Source/Editor/Shell/Widgets/EditorWidgets.cpp",),
+    "widget": ("Source/Editor/Shell/Widget/EditorWidgets.cpp",),
     "chrome": ("Source/Editor/Shell/GUI/EditorChrome.cpp",),   # 묶음 · 끄기 · 들여쓰기를 감싸는 형식(EditorChrome · ScopedEditorChrome)의 파일
-    "nodeGraph": ("Source/Editor/Shell/Widgets/EditorNodeGraph.cpp",),
+    "nodeGraph": ("Source/Editor/Shell/Widget/EditorNodeGraph.cpp",),
 }
 
 # (묶음, 대신 쓸 것, `ImGui::` 함수 이름들)
@@ -1720,7 +1720,7 @@ class LoaderHandReadsPart(RulePart):
 
         for path in ("Source/Engine/Data/Serialization/XML/a.cpp", "Source/Editor/Panels/a.cpp", "Source/Game/Framework/Kits/X/Editor/a.cpp", "Source/Dev/Tools/Cook/a.cpp"):
             assert not self.selects(path), path
-        for path in ("Source/Engine/Audio/a.cpp", "Source/Game/a.h", "Source/Dev/Engine/Net/a.cpp", "Source/Engine/Serialization.cpp"):
+        for path in ("Source/Engine/Audio/a.cpp", "Source/Game/a.h", "Source/Dev/Engine/Network/a.cpp", "Source/Engine/Serialization.cpp"):
             assert self.selects(path), path
         for text, expected in (
                 ('void f( const XMLNode& node ) { use( node.getAttributeText( "id" ) ); }', ["getAttributeText"]),

@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/UI/Widgets/ButtonWidget.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

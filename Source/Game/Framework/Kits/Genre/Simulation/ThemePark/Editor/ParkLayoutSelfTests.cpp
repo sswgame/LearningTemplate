@@ -6,7 +6,7 @@
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"
 

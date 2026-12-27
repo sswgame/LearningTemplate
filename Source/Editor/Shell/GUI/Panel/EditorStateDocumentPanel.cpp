@@ -8,7 +8,7 @@
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Shell/Widgets/EditorWidgets.h"
+#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Data/Content/ContentHash.h"
 

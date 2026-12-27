@@ -9,10 +9,10 @@
 #include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/BorderPanel.h"
+#include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/BorderPanel.h"
-#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 

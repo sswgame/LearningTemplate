@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

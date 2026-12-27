@@ -18,7 +18,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"

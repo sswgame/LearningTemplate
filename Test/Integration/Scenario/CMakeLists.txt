@@ -10,7 +10,7 @@
 #        골든이 백엔드별이라 자식마다 제 골든과 견준다. 이 PC 에서 못 도는 백엔드는 그 백엔드만 건너뛴다.
 # @details 종료 코드는 표 하나(`Config/Build/ProcessExitCodes.json` → `SW_EXIT_CODE_<이름>`)다 — 건너뜀(`SW_EXIT_CODE_Skipped`)은 CTest 의 건너뜀이다. 행렬은 첫 실패 백엔드의 코드를 낸다.
 #          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<게임>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
-#          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhi_swap/` — 네 백엔드가 있는 Windows, `net_pair/` — 여러 프로세스, Test/Integration/Net).
+#          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhi_swap/` — 네 백엔드가 있는 Windows, `net_pair/` — 여러 프로세스, Test/Integration/Network).
 #          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Verify/ManualScenarios.json` 에 둔다.
 #          게임의 하위 폴더 다섯은 자리가 따로다: `showcase/`(Windows 는 게임 체인에 들고, 골든이 없는 Linux 는 `Scenario.<게임>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
 #          `sequence/`(두 번 기동 쌍), `editor/`(편집기 체인 `Scenario.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).

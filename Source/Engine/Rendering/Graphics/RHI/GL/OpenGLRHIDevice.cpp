@@ -12,9 +12,9 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h"
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIStaticSamplerDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -392,7 +392,7 @@ namespace sw
         // GL 에는 자원의 할당 크기를 물을 API 가 없다. 추적기는 서술(버퍼 크기 · 텍스처 서술)로 계산한 논리 크기다.
         getMemoryTracker().setSizeBasis( RHIMemorySizeBasis::Logical );
 
-        // 플랫폼 컨텍스트 생성(WGL · GLX · EGL)은 GL/Platform 이 맡는다. 디바이스는 플랫폼 분기를 갖지 않는다.
+        // 플랫폼 컨텍스트 생성(WGL · GLX · EGL)은 `IOpenGLPlatformContext` 구현(GL/Windows · GL/Linux)이 맡는다. 디바이스는 플랫폼 분기를 갖지 않는다.
         _platformContext = IOpenGLPlatformContext::create( desc._surfaceKind );
         if ( _platformContext == nullptr )
             return false;

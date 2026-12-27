@@ -23,7 +23,7 @@
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 #include "Editor/Shell/Backend/Model/FileDialog.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"

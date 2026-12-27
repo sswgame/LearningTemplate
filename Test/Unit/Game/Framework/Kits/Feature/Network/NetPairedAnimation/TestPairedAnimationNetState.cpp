@@ -5,7 +5,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPairedAnimationNetState )
 

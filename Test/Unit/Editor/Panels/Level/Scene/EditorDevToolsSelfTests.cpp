@@ -32,7 +32,7 @@
 #include "Editor/Panels/Level/Scene/HistoryPanel.h"
 #include "Editor/Panels/Level/Scene/SceneViewPanel.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"

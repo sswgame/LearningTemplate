@@ -22,9 +22,9 @@
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
-#include "Engine/Platform/Input/Devices/KeyboardDevice.h"
-#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/KeyboardDevice.h"
+#include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/Platform/Input/Virtual/VirtualCursor.h"

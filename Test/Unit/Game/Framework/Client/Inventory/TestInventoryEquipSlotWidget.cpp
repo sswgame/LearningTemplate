@@ -1,8 +1,8 @@
 // InventoryEquipSlotWidgetTest — 장비 칸 단추는 들고 있는 칸 값으로 칸을 찾고, 화면이 그 값으로 끼기 · 벗기 명령을 낸다. 위젯 이름 · 패널 순서는 칸을 바꾸지 않는다(nogpu).
 #include "pch.h"
 
-#include "Engine/UI/Widgets/ButtonWidget.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 #include "Game/Framework/Client/Inventory/InventorySlotWidget.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"

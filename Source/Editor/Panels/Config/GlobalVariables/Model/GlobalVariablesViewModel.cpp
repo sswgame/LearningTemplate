@@ -16,7 +16,7 @@
 #include "Editor/Base/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Shell/Widgets/Model/EditorListFilter.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

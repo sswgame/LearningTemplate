@@ -1,9 +1,9 @@
 // UIInputConsumptionTest · UIInputRouterTest — UI 가 쓴 물리 입력이 뗄 때까지 게임에 보이지 않는 규칙, 마지막으로 쓴 장치로 입력 방식을 정하는 규칙(nogpu).
 #include "pch.h"
 
-#include "Engine/Platform/Input/Devices/GamepadDevice.h"
-#include "Engine/Platform/Input/Devices/KeyboardDevice.h"
-#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
+#include "Engine/Platform/Input/Device/KeyboardDevice.h"
+#include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputTriggerEvaluator.h"

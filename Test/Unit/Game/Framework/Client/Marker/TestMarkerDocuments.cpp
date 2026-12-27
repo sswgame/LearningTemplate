@@ -9,8 +9,8 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
-#include "Engine/UI/Widgets/BorderPanel.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/BorderPanel.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 #include "Game/Framework/Client/Marker/DamageNumberComponent.h"
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"

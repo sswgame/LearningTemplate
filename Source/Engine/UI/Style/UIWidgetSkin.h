@@ -15,7 +15,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/UI/Document/UITextAssetCache.h"
-#include "Engine/UI/Widgets/UIBrush.h"
+#include "Engine/UI/Widget/UIBrush.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

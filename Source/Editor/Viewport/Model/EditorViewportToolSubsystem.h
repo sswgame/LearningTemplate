@@ -13,7 +13,7 @@
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
-#include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
+#include "Editor/Viewport/Model/Visualizer/SelectionBoundsVisualizer.h"
 
 namespace sw
 {

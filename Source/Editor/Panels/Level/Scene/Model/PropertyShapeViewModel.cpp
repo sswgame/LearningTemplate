@@ -20,10 +20,10 @@
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/ObjectSnapshot.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
-#include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditRequest.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
+#include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

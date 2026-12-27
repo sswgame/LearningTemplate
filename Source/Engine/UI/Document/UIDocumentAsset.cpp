@@ -20,9 +20,9 @@
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
+#include "Engine/UI/Widget/UserWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
-#include "Engine/UI/Widgets/UserWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectedInstance.h"

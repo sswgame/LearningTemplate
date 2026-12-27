@@ -16,7 +16,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"

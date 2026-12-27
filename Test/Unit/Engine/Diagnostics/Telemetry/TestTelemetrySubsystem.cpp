@@ -6,8 +6,8 @@
 #include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/thread.h"
 
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
-#include "Engine/Net/HTTP/IHTTPClient.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/IHTTPClient.h"
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"

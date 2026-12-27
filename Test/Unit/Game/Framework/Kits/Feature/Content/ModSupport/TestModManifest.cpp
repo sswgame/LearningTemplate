@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Content/Pack/PackHeader.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"

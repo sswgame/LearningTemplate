@@ -7,8 +7,8 @@
 
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
 
 namespace sw
 {

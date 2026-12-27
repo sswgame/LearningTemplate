@@ -9,9 +9,9 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
-#include "Engine/UI/Widgets/ButtonWidget.h"
-#include "Engine/UI/Widgets/CheckBoxWidget.h"
-#include "Engine/UI/Widgets/SliderWidget.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/CheckBoxWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

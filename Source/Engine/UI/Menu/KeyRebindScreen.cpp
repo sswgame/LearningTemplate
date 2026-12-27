@@ -10,7 +10,7 @@
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/UI/Widget/TextWidget.h"
 
 namespace sw
 {

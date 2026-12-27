@@ -53,10 +53,10 @@ Text = 2
 Audio = 6
 "World/Significance" = 6                     # 중요도 단계 배정(월드 코어만 읽는다). 소비하는 애니메이션(7) · 게임이 위에서 include 한다
 "World/TileMap" = 6                          #2D 그림자 가림막(TileMap/Shadow)도 여기다 — 타일맵 외곽선을 읽는다(Godot TileMap 이 가림막을 내는 자리, 유니티 ShadowCaster2D 도 Tilemap 위다)
-"Net/HTTP" = 6                             # HTTP 메시지 · 서버 · 클라이언트 창구와 파일 서버 콘텐츠 원본. 세션(Net/Session)과 서로 include 하지 않는다
-"Net/Session" = 6                          # 게임 세션(NetSessionSubsystem) · 메시지 채널 · 접속 보안
+"Network/HTTP" = 6                             # HTTP 메시지 · 서버 · 클라이언트 창구와 파일 서버 콘텐츠 원본. 세션(Network/Session)과 서로 include 하지 않는다
+"Network/Session" = 6                          # 게임 세션(NetSessionSubsystem) · 메시지 채널 · 접속 보안
 "Gameplay/UserSettings" = 6
-"Net/Server" = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
+"Network/Server" = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
 "World/Replay" = 6                           # 리플레이 형식 · 덩이 · 검증(뒤에 시계 · 원시 입력 트랙) — 원시 입력(3)과 씬(5)을 읽고, 기록기 · 재생기는 GameFramework 가 든다(언리얼 DemoNetDriver · ReplayStreamer 가 Engine 에 있는 자리)
 "Animation/Core" = 6                    # 재생 핵심(시간 커서 · 알림 트랙): 스프라이트 클립(Rendering/Visual/2D/Sprite)과 스켈레탈(7)이 함께 쓴다(언리얼 AnimationCore 모듈이 AnimGraphRuntime 아래에 있는 자리)
 # 7 — 애니메이션 단: 스켈레탈 메시 · 애니메이터와 그것을 따르는 것
