@@ -15,7 +15,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"

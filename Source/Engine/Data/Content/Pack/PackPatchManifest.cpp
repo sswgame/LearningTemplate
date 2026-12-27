@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -319,26 +319,26 @@ namespace sw
         return payload;
     }
 
-    bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPEM, const PackDigest& indexDigest, PackPatchManifest& inOutManifest )
+    bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPEM, const PackDigest& indexDigest, PackPatchManifest& inoutManifest )
     {
         // 서명은 색인 구역의 요약에 건다. 블록 요약이 색인 안에 있어 페이로드도 묶이고, 서명 비용이 팩 크기와 무관하다.
         // 사본에서 만들고 성공해야 넘긴다. 실패한 목록이 "요약만 있고 서명 없는" 꼴(읽기가 거절하는 모양)로 남지 않는다.
-        PackPatchManifest signedManifest = inOutManifest;
+        PackPatchManifest signedManifest = inoutManifest;
         signedManifest._indexSHA256Hex   = HexUtil::encodeBytes( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
         signedManifest._signatureHex.clear();
         if ( PackPatchManifestInternal::hasLineBreakField( signedManifest ) )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchLineBreak", "Pack patch %# -> %# has a line break in a field - it cannot be signed", inOutManifest._fromBuild, inOutManifest._toBuild );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchLineBreak", "Pack patch %# -> %# has a line break in a field - it cannot be signed", inoutManifest._fromBuild, inoutManifest._toBuild );
             return false;
         }
         string signatureHex;
         if ( PackSignature::trySign( provider, privateKeyPEM, makeSigningPayload( signedManifest ), signatureHex ) == false )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchCouldNot", "Pack patch %# -> %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", inOutManifest._fromBuild, inOutManifest._toBuild );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchCouldNot", "Pack patch %# -> %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", inoutManifest._fromBuild, inoutManifest._toBuild );
             return false;
         }
         signedManifest._signatureHex = std::move( signatureHex );
-        inOutManifest                = std::move( signedManifest );
+        inoutManifest                = std::move( signedManifest );
         return true;
     }
 

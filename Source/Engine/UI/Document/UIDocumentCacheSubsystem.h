@@ -12,7 +12,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/UI/Document/UITextAssetCache.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

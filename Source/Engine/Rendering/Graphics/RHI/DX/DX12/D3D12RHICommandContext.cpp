@@ -14,8 +14,8 @@
 #include "Engine/Rendering/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureBlit.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

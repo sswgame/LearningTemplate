@@ -4,9 +4,9 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "shared/effects/vfx_simulate.hlsli"

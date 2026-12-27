@@ -6,7 +6,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 

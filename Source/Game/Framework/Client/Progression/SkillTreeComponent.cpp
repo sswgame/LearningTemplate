@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"

@@ -3,7 +3,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 

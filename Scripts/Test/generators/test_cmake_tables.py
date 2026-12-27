@@ -207,7 +207,7 @@ class EditorLayersModelViewTest(unittest.TestCase):
     def setUp(self) -> None:
         self._folder = tempfile.TemporaryDirectory()
         self._root = Path(self._folder.name)
-        for relative in ("Editor/Common/Workspace/State.h", "Editor/NewLayer/NewView.h", "Editor/NewLayer/Model/NewViewModel.h",
+        for relative in ("Editor/Base/Workspace/State.h", "Editor/NewLayer/NewView.h", "Editor/NewLayer/Model/NewViewModel.h",
                          "Ext/Plugin/PluginView.h", "Ext/Plugin/PluginValue.h"):
             path = self._root / "Source" / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -218,11 +218,11 @@ class EditorLayersModelViewTest(unittest.TestCase):
 
     def _read(self, exempt: dict[str, str], allowed: dict[str, str], **extra: object) -> list[str]:
         data = {"modelLayer": {}, "modelViewExempt": exempt, "modelViewAllowed": allowed, **extra}
-        return read_model_view_guard(data, self._root, ["Common/Workspace", "NewLayer"], ["Ext/Plugin"])[0]
+        return read_model_view_guard(data, self._root, ["Base/Workspace", "NewLayer"], ["Ext/Plugin"])[0]
 
     def test_model_layer_is_not_guarded_and_cannot_be_exempt_too(self) -> None:
-        self.assertEqual(self._read({}, {}, modelLayer={"Common/Workspace": "상태 층"}), ["NewLayer"])
-        for extra in ({"modelLayer": {"Common/Workspace": "상태 층"}, "exempt": {"Common/Workspace": "상태 층"}},
+        self.assertEqual(self._read({}, {}, modelLayer={"Base/Workspace": "상태 층"}), ["NewLayer"])
+        for extra in ({"modelLayer": {"Base/Workspace": "상태 층"}, "exempt": {"Base/Workspace": "상태 층"}},
                       {"modelLayer": {"NewLayer": "까닭"}, "exempt": {}}, {"modelLayer": {"Gone": "까닭"}, "exempt": {}}):
             with self.subTest(extra=extra), self.assertRaises(GeneratorError):
                 self._read(extra["exempt"], {}, modelLayer=extra["modelLayer"])
@@ -232,14 +232,14 @@ class EditorLayersModelViewTest(unittest.TestCase):
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_actual = [layer for layer in data["layer"]]
         list_layer, list_allowed = read_model_view_guard(data, root, list_actual, list_editor_extension_dirs(root))
-        for layer in ("Panels", "Viewport", "Automation", "Common/Backend"):
+        for layer in ("Panels", "Viewport", "Automation", "Shell/Backend"):
             self.assertIn(layer, list_layer)
-        self.assertNotIn("Common/Workspace", list_layer)
-        self.assertNotIn("Editor/Common/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 열지 않는다
+        self.assertNotIn("Base/Workspace", list_layer)
+        self.assertNotIn("Editor/Shell/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 열지 않는다
         self.assertTrue(all("/Model/" not in header for header in list_allowed))
 
     def test_layer_missing_from_table_is_guarded_by_default(self) -> None:
-        self.assertEqual(self._read({"Common/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}), ["NewLayer"])
+        self.assertEqual(self._read({"Base/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}), ["NewLayer"])
 
     def test_exempt_row_for_layer_with_model_folder_is_stale(self) -> None:
         with self.assertRaises(GeneratorError) as context:
@@ -247,7 +247,7 @@ class EditorLayersModelViewTest(unittest.TestCase):
         self.assertIn("Model 폴더", str(context.exception))
 
     def test_exempt_row_for_missing_layer_or_empty_reason_stops(self) -> None:
-        for exempt in ({"Gone": "까닭"}, {"Common/Workspace": ""}):
+        for exempt in ({"Gone": "까닭"}, {"Base/Workspace": ""}):
             with self.subTest(exempt=exempt), self.assertRaises(GeneratorError):
                 self._read(exempt, {})
 
@@ -256,24 +256,24 @@ class EditorLayersModelViewTest(unittest.TestCase):
             self._read({}, {}, modelViewGuard={"layers": ["NewLayer"]})
 
     def test_allowed_outside_guard_stops(self) -> None:
-        for header in ("Editor/Common/Workspace/State.h", "Editor/NewLayer/Model/NewViewModel.h"):
+        for header in ("Editor/Base/Workspace/State.h", "Editor/NewLayer/Model/NewViewModel.h"):
             with self.subTest(header=header), self.assertRaises(GeneratorError):
-                self._read({"Common/Workspace": "상태 층"}, {header: "까닭"})
+                self._read({"Base/Workspace": "상태 층"}, {header: "까닭"})
 
     def test_leaf_header_is_open_and_cannot_be_allowed_too(self) -> None:
         """`[prelude]` 잎 헤더는 Model 가드를 받지 않고 허용 목록에 함께 들며, `[modelViewAllowed]` 에 또 적으면 멈춘다."""
         prelude = {"Editor/NewLayer/NewView.h": "잎 헤더"}
-        list_allowed = read_model_view_guard({"modelLayer": {}, "modelViewExempt": {"Common/Workspace": "상태 층"}, "modelViewAllowed": {}, "prelude": prelude},
-                                             self._root, ["Common/Workspace", "NewLayer"], ["Ext/Plugin"])[1]
+        list_allowed = read_model_view_guard({"modelLayer": {}, "modelViewExempt": {"Base/Workspace": "상태 층"}, "modelViewAllowed": {}, "prelude": prelude},
+                                             self._root, ["Base/Workspace", "NewLayer"], ["Ext/Plugin"])[1]
         self.assertEqual(list_allowed, ["Editor/NewLayer/NewView.h"])
         with self.assertRaises(GeneratorError):
-            self._read({"Common/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}, prelude=prelude)
+            self._read({"Base/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}, prelude=prelude)
 
     def test_extension_header_is_guarded_and_allowed_closure_is_checked(self) -> None:
-        self._read({"Common/Workspace": "상태 층"}, {"Ext/Plugin/PluginValue.h": "값"})
+        self._read({"Base/Workspace": "상태 층"}, {"Ext/Plugin/PluginValue.h": "값"})
         (self._root / "Source/Ext/Plugin/PluginValue.h").write_text('#pragma once\n#include "Ext/Plugin/PluginView.h"\n', encoding="utf-8")
         with self.assertRaises(GeneratorError) as context:
-            self._read({"Common/Workspace": "상태 층"}, {"Ext/Plugin/PluginValue.h": "값"})
+            self._read({"Base/Workspace": "상태 층"}, {"Ext/Plugin/PluginValue.h": "값"})
         self.assertIn("Ext/Plugin/PluginView.h", str(context.exception))
 
 
@@ -378,8 +378,8 @@ class LayerLookupTest(unittest.TestCase):
 
     def test_editor_layer_name(self) -> None:
         self.assertEqual(get_editor_layer_name("x.h"), EDITOR_ROOT_LAYER)
-        self.assertEqual(get_editor_layer_name("Common/x.h"), "Common")
-        self.assertEqual(get_editor_layer_name("Common/GUI/Theme/x.h"), "Common/GUI")
+        self.assertEqual(get_editor_layer_name("Base/x.h"), "Base")
+        self.assertEqual(get_editor_layer_name("Shell/GUI/Theme/x.h"), "Shell/GUI")
         self.assertEqual(get_editor_layer_name("Panels/Profiler/x.h"), "Panels")
 
     def test_core_tests_and_root_sources_take_the_top_layer(self) -> None:

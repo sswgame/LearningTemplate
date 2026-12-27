@@ -10,7 +10,7 @@
 
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/RHIBackend.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"

@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 
 namespace sw

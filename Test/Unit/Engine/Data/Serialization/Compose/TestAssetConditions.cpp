@@ -7,7 +7,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -195,9 +195,9 @@ SW_TEST_CASE( AssetConditionTest, CookedTextResolvesLikeTheSource )
         <Item name="x"><_when _if="target.server" _op="Remove" /></Item>
     </Doc>)";
 
-    const AssetTagSet arrListTags[] = { XTestUtil::makeTags( { "platform.windows", "quality.low" } ), XTestUtil::makeTags( { "platform.windows" } ),
+    const AssetTagSet arrTagSet[] = { XTestUtil::makeTags( { "platform.windows", "quality.low" } ), XTestUtil::makeTags( { "platform.windows" } ),
                                      XTestUtil::makeTags( { "platform.linux", "target.server", "quality.low" } ) };
-    for ( const AssetTagSet& tags : arrListTags )
+    for ( const AssetTagSet& tags : arrTagSet )
     {
         const string cooked = XTestUtil::resolve( kText, AssetTagTiming::Cook, tags );
         SW_REQUIRE_FALSE( cooked.empty() );
@@ -209,7 +209,7 @@ SW_TEST_CASE( AssetConditionTest, CookedTextResolvesLikeTheSource )
         SW_EXPECT_EQUAL( XTestUtil::countChildren( direct, "Item" ), XTestUtil::countChildren( runtime, "Item" ) );
     }
     // 쿠킹 축만 쓴 파일은 쿠킹본에 조건이 남지 않는다.
-    const string cookOnly = XTestUtil::resolve( R"(<Doc a="0"><_when _if="platform.windows" a="w" /></Doc>)", AssetTagTiming::Cook, arrListTags[0] );
+    const string cookOnly = XTestUtil::resolve( R"(<Doc a="0"><_when _if="platform.windows" a="w" /></Doc>)", AssetTagTiming::Cook, arrTagSet[0] );
     SW_EXPECT_EQUAL( static_cast<uint32>( 0 ), XTestUtil::countChildren( cookOnly, DataInheritance::kWhenElement ) );
     SW_EXPECT_EQUAL( string( "w" ), XTestUtil::readRootAttribute( cookOnly, "a" ) );
 }

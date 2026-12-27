@@ -49,11 +49,12 @@ Text = 2
 #        언리얼 PhysicsCore · Engine(메시 · 스켈레탈) → AnimGraphRuntime · ClothingSystem → 게임플레이 플러그인과 같은 방향이다.
 # 6 — 바닥 기능: 서로의 위 단을 모르는 기능
 "Rendering/Visual" = 6                           # 렌더용 씬 컴포넌트: 메시 · 빛 · 프로브 컴포넌트와 LOD · 스트리밍 시스템 — 월드 코어(5)는 이것을 모른다(언리얼 UPrimitiveComponent 는 Engine, 그리는 쪽은 Renderer 로 갈린다). 렌더러(10)가 이것을 읽는다. 2D(스프라이트 · 2D 라이트 · 패럴랙스, 언리얼 Paper2D)는 Rendering/Visual/2D
-"World/Physics" = 6                          # 씬의 바람(World/Physics/Wind)도 여기다 — 천(7) · 식생 · 돛(8)이 읽는 힘의 장이다(언리얼 WindDirectionalSource 가 Engine, Chaos 필드가 물리 쪽에 있는 자리)
+"World/Physics" = 6                          # 씬의 바람(World/Physics/Field 의 WindComponent)도 여기다 — 천(7) · 식생 · 돛(8)이 읽는 힘의 장이다(언리얼 WindDirectionalSource 가 Engine, Chaos 필드가 물리 쪽에 있는 자리)
 Audio = 6
 "World/Significance" = 6                     # 중요도 단계 배정(월드 코어만 읽는다). 소비하는 애니메이션(7) · 게임이 위에서 include 한다
 "World/TileMap" = 6                          #2D 그림자 가림막(TileMap/Shadow)도 여기다 — 타일맵 외곽선을 읽는다(Godot TileMap 이 가림막을 내는 자리, 유니티 ShadowCaster2D 도 Tilemap 위다)
-"Net/Network" = 6
+"Net/HTTP" = 6                             # HTTP 메시지 · 서버 · 클라이언트 창구와 파일 서버 콘텐츠 원본. 세션(Net/Session)과 서로 include 하지 않는다
+"Net/Session" = 6                          # 게임 세션(NetSessionSubsystem) · 메시지 채널 · 접속 보안
 "Gameplay/UserSettings" = 6
 "Net/Server" = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
 "World/Replay" = 6                           # 리플레이 형식 · 덩이 · 검증(뒤에 시계 · 원시 입력 트랙) — 원시 입력(3)과 씬(5)을 읽고, 기록기 · 재생기는 GameFramework 가 든다(언리얼 DemoNetDriver · ReplayStreamer 가 Engine 에 있는 자리)

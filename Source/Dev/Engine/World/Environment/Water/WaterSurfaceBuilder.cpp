@@ -211,9 +211,9 @@ namespace sw
                         {
                             if ( isHole( x, z ) )
                                 continue;
-                            const bool arrBMidPoints[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
+                            const bool arrMidPointHole[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
                             appendStitchedCell( outListVertex, static_cast<float32>( x ) * cell, static_cast<float32>( z ) * cell, static_cast<float32>( x + 1 ) * cell,
-                                                static_cast<float32>( z + 1 ) * cell, arrBMidPoints );
+                                                static_cast<float32>( z + 1 ) * cell, arrMidPointHole );
                         }
                     }
                 }

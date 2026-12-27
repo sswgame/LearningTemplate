@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"
 
 #include "Framework/TestCaseRegistration.h"

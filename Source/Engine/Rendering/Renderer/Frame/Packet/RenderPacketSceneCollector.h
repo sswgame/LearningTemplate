@@ -19,7 +19,7 @@
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/World/Environment/Sky/SkyLightCache.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

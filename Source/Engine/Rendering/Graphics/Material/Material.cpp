@@ -7,8 +7,8 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -31,7 +31,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"

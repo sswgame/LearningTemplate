@@ -30,7 +30,7 @@
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

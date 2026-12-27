@@ -10,8 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 
 namespace sw
 {

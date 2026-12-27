@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"

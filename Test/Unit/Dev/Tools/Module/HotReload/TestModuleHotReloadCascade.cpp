@@ -18,7 +18,7 @@
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "sw/config/ConfigConstants.h"

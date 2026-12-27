@@ -5,9 +5,9 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
@@ -35,7 +35,7 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

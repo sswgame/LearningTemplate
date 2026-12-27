@@ -9,14 +9,14 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/EditorTimeline.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorTimeline.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Data/Content/AssetPaths.h"

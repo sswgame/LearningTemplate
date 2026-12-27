@@ -17,8 +17,8 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -31,10 +31,10 @@
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"

@@ -20,7 +20,7 @@
 #include "Dev/Engine/Diagnostics/Automation/Serialization/AutomationScaleText.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"

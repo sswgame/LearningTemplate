@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
 namespace sw
 {

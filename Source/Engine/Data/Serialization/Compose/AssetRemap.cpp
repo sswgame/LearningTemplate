@@ -12,8 +12,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadRemapHook.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"

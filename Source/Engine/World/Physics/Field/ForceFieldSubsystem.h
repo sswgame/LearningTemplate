@@ -18,7 +18,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "shared/effects/vfx_module_math.hlsli"
 

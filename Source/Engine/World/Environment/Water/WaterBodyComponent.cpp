@@ -9,7 +9,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Registry/RegistrationSlot.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"

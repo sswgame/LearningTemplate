@@ -145,7 +145,7 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
 endif()
 
 # 복합 문자 셰이핑 — HarfBuzz(셰이퍼, MIT) + SheenBidi(전체 UAX #9 수준, Apache 2.0). 엔진 인터페이스(ITextShaper · TextBidi) 뒤에 있고
-# 헤더는 Source/Engine/Text/HarfBuzz · Text/SheenBidi 에서만 include 한다. 켜면 두 패키지가 필수다(못 찾으면 구성이 선다).
+# 헤더는 Source/Engine/Text/Backend 에서만 include 한다. 켜면 두 패키지가 필수다(못 찾으면 구성이 선다).
 # 기본 꺼짐: vcpkg 설치 트리를 워크트리끼리 나눠 쓰므로 패키지는 main 에서 먼저 설치한다. 설치한 뒤 ON 으로 바꾼다.
 option(SW_ENABLE_COMPLEX_TEXT "HarfBuzz + SheenBidi 복합 문자 셰이핑(아랍어 연결형 · 전체 양방향). 끄면 단순 셰이퍼 · 단순 양방향" OFF)
 # 두 패키지는 vcpkg.json 의 선택 기능 `complex-text` 에 있다 — 기능 목록은 아래에서 이 옵션으로 채운다.

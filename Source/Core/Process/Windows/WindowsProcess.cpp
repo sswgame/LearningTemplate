@@ -707,19 +707,19 @@ namespace sw
                     }
                     return;
                 }
-                utf16        arrUnits[3]{};
+                utf16        arrUnit[3]{};
                 const size_t prefixCount   = inoutPendingHigh != 0 ? 1 : 0;
-                arrUnits[0]                = inoutPendingHigh;
-                arrUnits[prefixCount]      = character;
+                arrUnit[0]                 = inoutPendingHigh;
+                arrUnit[prefixCount]       = character;
                 inoutPendingHigh           = 0;
-                const size_t completeCount = StringUtil::findUTF16CompleteLength( arrUnits, prefixCount + 1 );
+                const size_t completeCount = StringUtil::findUTF16CompleteLength( arrUnit, prefixCount + 1 );
                 if ( completeCount < prefixCount + 1 )
-                    inoutPendingHigh = arrUnits[completeCount];
+                    inoutPendingHigh = arrUnit[completeCount];
                 if ( completeCount == 0 )
                     return;
-                arrUnits[completeCount] = L'\0';
-                inoutLine += StringUtil::utf16ToUTF8( arrUnits );
-                echo( hOutput, arrUnits, static_cast<DWORD>( completeCount ) );
+                arrUnit[completeCount] = L'\0';
+                inoutLine += StringUtil::utf16ToUTF8( arrUnit );
+                echo( hOutput, arrUnit, static_cast<DWORD>( completeCount ) );
             }
         };
     } // namespace

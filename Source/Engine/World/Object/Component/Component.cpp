@@ -7,7 +7,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
@@ -21,7 +21,7 @@
 
 #include "sw/config/ScriptReadMembers/Component.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"

@@ -12,7 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 namespace sw
 {

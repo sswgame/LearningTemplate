@@ -7,7 +7,8 @@
         "Utilities": "Util 과 같다",
         "Helper": "Util 과 같다",
         "Helpers": "Util 과 같다",
-        "Misc": "Util 과 같다"
+        "Misc": "Util 과 같다",
+        "Common": "Util 과 같다 — 에디터의 공용 층은 Editor/Base(ImGui 를 모르는 쪽) · Editor/Shell(ImGui 틀)로 풀었다"
     },
     "_layerOnlyFolderNames": {
         "Foundation": "최상위 층(Source/Foundation)만 이 이름을 쓴다. 층 · 모듈의 바닥 폴더는 Base(Core/Base · Engine/Base · Game/Framework/Runtime/Base). include 경로 `Foundation/…` 가 두 자리를 가리키지 않게 한다(NamingCpp 층 낱말)"
@@ -31,7 +32,7 @@
         "World": "Object · Scene · TileMap · Environment · Destruction · Navigation · Replay · Physics(Physics/Cloth) · Character · Significance · Link(링크 너머 세계의 읽기 · 놓기)",
         "Gameplay": "Behavior · Dialogue · Sequencer · Time · UserSettings",
         "Diagnostics": "Profiling · Observability · Telemetry · Automation",
-        "Net": "Network · Server"
+        "Net": "HTTP · Session · Server"
     },
     "_parallelFolderSuffixes": [
         "Core",

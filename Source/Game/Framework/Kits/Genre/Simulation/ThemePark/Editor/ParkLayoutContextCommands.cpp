@@ -7,9 +7,9 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Commands/Scene/EditorGameObjectCommands.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Commands/Scene/EditorGameObjectCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

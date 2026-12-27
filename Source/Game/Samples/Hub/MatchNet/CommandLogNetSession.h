@@ -18,11 +18,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Samples/Hub/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"

@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
@@ -183,7 +183,7 @@ namespace sw
                     }
                     continue;
                 }
-                const bool      bMap    = bContainer && prop._container._wrapper->asMap() != nullptr;
+                const bool      bMap    = bContainer && prop._container._pWrapper->asMap() != nullptr;
                 const JSONValue outSlot = destination.set( XMLFields::getAttributeName( prop ) );
                 if ( field.isArray() )
                     outSlot.setArray();

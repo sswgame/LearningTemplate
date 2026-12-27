@@ -7,7 +7,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/IClock.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -22,7 +22,7 @@
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 

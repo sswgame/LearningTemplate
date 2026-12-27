@@ -12,7 +12,7 @@
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SubLevelSnapshot.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

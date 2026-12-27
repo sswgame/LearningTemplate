@@ -7,8 +7,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 
 #include <cstddef>
 

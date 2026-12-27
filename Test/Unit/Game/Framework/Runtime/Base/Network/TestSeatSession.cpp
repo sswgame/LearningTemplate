@@ -8,7 +8,7 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestSeatSession )

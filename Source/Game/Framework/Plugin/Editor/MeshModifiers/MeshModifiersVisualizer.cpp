@@ -12,10 +12,10 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 

@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

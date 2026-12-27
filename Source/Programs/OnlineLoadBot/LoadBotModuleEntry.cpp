@@ -33,11 +33,11 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"

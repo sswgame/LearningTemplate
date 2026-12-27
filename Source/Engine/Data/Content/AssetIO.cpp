@@ -10,7 +10,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIDKey.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
@@ -19,8 +19,8 @@
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 
 namespace sw
 {

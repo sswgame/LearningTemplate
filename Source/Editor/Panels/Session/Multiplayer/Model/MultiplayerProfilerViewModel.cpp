@@ -1,0 +1,112 @@
+#include "pch.h"
+
+#include "Editor/Panels/Session/Multiplayer/Model/MultiplayerProfilerViewModel.h"
+
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/Time/MonotonicClock.h"
+
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetProfilerHistory.h"
+#include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSessionViewModel.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct MultiplayerProfilerViewModelInternal
+        {
+            /** @brief `netplay.profile` 의 기본 시간(초)입니다. */
+            static constexpr int32 kDefaultProfileSeconds = 3;
+
+            /** @brief 감시 값 `Editor.NetPlayProfilerSamples` — Profiler 시계열에 쌓인 표본 수(모든 프로세스의 합)입니다. */
+            [[nodiscard]] static int32 getSampleCount( const EditorNetPlaySessionSubsystem& session ) { return session.getProfilerHistory().computeSampleCount(); }
+
+            /** @brief 감시 값 `Editor.NetPlayProfilerPeakSentBytesPerSecond` — 시계열에서 한 프로세스가 보인 가장 큰 초당 보낸 바이트입니다. */
+            [[nodiscard]] static float32 getPeakSentBytes( const EditorNetPlaySessionSubsystem& session )
+            {
+                return session.getProfilerHistory().computePeak( EditorNetProfilerChannel::SentBytesPerSecond );
+            }
+
+            /**
+             * @brief `netplay.profile [<초>]` — 그 시간 동안 Profiler 탭처럼 모든 프로세스에 `net.stats` 를 묻고 답을 시계열에 쌓으며 이 프레임을 붙잡습니다.
+             * @details 탭은 보일 때만 묻는다. 시나리오는 탭을 띄우지 않으므로 이 명령으로 같은 일을 한다(`netplay.stats` 와 같은 모양). 감시 값 `Editor.NetPlayProfiler*` 가 결과를 읽는다.
+             */
+            static DevCommandResult runProfile( const vector<string>& listArgument )
+            {
+                int32      seconds                  = kDefaultProfileSeconds;
+                const bool bInvalidProfileArguments = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false;
+                if ( bInvalidProfileArguments )
+                    return DevCommandFailure::invalidArguments();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
+                    return DevCommandFailure::make( "no multiplayer session is running" );
+                EditorNetProfilerHistory& history = pSession->getProfilerHistory();
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]
+                {
+                    history.update( *pSession, MonotonicClock::now() );
+                    return false; // 시한까지 모은다
+                } );
+                return DevCommandReply::okFormat( "netplay profile has %# sample(s) from %# process(es), peak sent %# B/s", history.computeSampleCount(), history.getTrackCount(),
+                                                  static_cast<int64>( history.computePeak( EditorNetProfilerChannel::SentBytesPerSecond ) ) );
+            }
+        };
+    } // namespace
+
+    SW_AUTOMATION_WATCH( editorNetPlayProfilerSamples, "Editor.NetPlayProfilerSamples",
+                         "Samples the multiplayer Profiler tab collected from net.stats reports (every process, netplay.profile collects too)",
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerProfilerViewModelInternal::getSampleCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorNetPlayProfilerPeakSentBytesPerSecond, "Editor.NetPlayProfilerPeakSentBytesPerSecond",
+                         "Highest bytes per second one process of the multiplayer session sent, over the Profiler tab's history",
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerProfilerViewModelInternal::getPeakSentBytes>, Simulation );
+    SW_DEV_COMMAND( NetPlayProfile, "netplay.profile", "netplay.profile [<seconds>]",
+                    "Collect the multiplayer Profiler tab's net.stats history for that many seconds (what the tab does while it is shown)",
+                    &MultiplayerProfilerViewModelInternal::runProfile );
+
+    MultiplayerProfilerViewModel::MultiplayerProfilerViewModel()
+        : _listKindEntryScratch{}
+    {
+    }
+
+    void MultiplayerProfilerViewModel::update()
+    {
+        EditorNetPlaySessionSubsystem& session = MultiplayerSessionViewModel::getSession();
+        session.getProfilerHistory().update( session, MonotonicClock::now() );
+    }
+
+    void MultiplayerProfilerViewModel::gather( optional<int32> targetIndex, bool bAllProcessKinds, bool bSentKinds, MultiplayerProfilerViewState& outState )
+    {
+        const EditorNetProfilerHistory& history = MultiplayerSessionViewModel::getSession().getProfilerHistory();
+        const EditorNetProfilerTrack*   pTrack  = targetIndex.has_value() && *targetIndex >= 0 ? history.findTrack( *targetIndex ) : nullptr;
+        outState._bHasData                      = pTrack != nullptr && pTrack->_series.getCount() > 0 ? SW_TRUE : SW_FALSE;
+        if ( outState._bHasData == SW_FALSE )
+            return;
+        const EditorNetProfilerTrack&  track   = *pTrack;
+        const EditorNetProfilerSample* pLatest = track._series.findLatest();
+        for ( const EditorNetProfilerChannel channel : EnumRange<EditorNetProfilerChannel>{} )
+        {
+            MultiplayerProfilerGraph& graph = outState._arrGraph[channel];
+            track._series.copyChannel( channel, graph._listValue );
+            graph._latest = pLatest != nullptr ? pLatest->_arrValue[channel] : 0.0f;
+            graph._peak   = track._series.computePeak( channel );
+        }
+        _listKindEntryScratch.clear();
+        const NetStatsKindDirection direction = bSentKinds ? NetStatsKindDirection::Sent : NetStatsKindDirection::Received;
+        if ( bAllProcessKinds )
+            history.collectKindEntries( direction, _listKindEntryScratch );
+        else
+            _listKindEntryScratch = track._lastReport.getKindEntries( direction );
+        EditorNetProfilerSample::computeKindShares( _listKindEntryScratch, outState._listKindShare );
+        outState._listReplicaRate = track._listReplicaRate;
+        outState._connectionCount = track._lastReport._connectionCount;
+        outState._sampleCount     = track._series.getCount();
+    }
+
+    void MultiplayerProfilerViewModel::clear()
+    {
+        MultiplayerSessionViewModel::getSession().getProfilerHistory().clear();
+    }
+} // namespace sw::editor

@@ -13,9 +13,9 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"

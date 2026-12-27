@@ -1,0 +1,273 @@
+#include "pch.h"
+
+#include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSessionViewModel.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct MultiplayerSessionViewModelInternal
+        {
+            /** @brief `netplay.start` 의 씬 인자 머리입니다(`scene=game/…/a.scene.xml` 이나 `scene=guid:…`). */
+            static constexpr string_view kSceneArgumentPrefix = "scene=";
+            /** @brief `netplay.wait` 의 기본 시한(초)입니다. */
+            static constexpr int32 kDefaultWaitSeconds = 60;
+
+            /**
+             * @brief 감시 값 `Editor.NetPlayObjectHashReports` — 세션의 프로세스들에게서 받은 `state.objectline` 답의 합입니다.
+             * @details 답은 다른 프로세스에서 비동기로 온다 — 시나리오는 보내기 전 값을 `Store` 하고 바뀔 때까지 기다린다.
+             */
+            [[nodiscard]] static uint32 countObjectHashReports( const EditorNetPlaySessionSubsystem& session )
+            {
+                uint32 reports = 0;
+                for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
+                {
+                    reports += session.getProcessStatus( processIndex )._objectHashReportCount;
+                }
+                return reports;
+            }
+
+            /** @brief `netplay.start [dedicated|listen] [<플레이어 수>] [scene=<에셋 경로>]` — 구성을 고치고 세션을 시작합니다. 씬을 주면 모든 프로세스가 그 씬으로 시작합니다(구성에 남지 않는다). */
+            static DevCommandResult runStart( const vector<string>& listArgument )
+            {
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                if ( pSession == nullptr )
+                    return DevCommandFailure::make( "the editor is not running" );
+                string firstScenePath;
+                if ( MultiplayerSessionViewModel::parseStartArguments( listArgument, pSession->getPlayParams(), firstScenePath ) == false )
+                    return DevCommandFailure::invalidArguments();
+                if ( pSession->start( pSession->getPlayParams(), firstScenePath ) == false )
+                    return DevCommandFailure::make( "multiplayer session did not start (see the log)" );
+                return DevCommandReply::okFormat( "multiplayer session started on UDP port %#", pSession->getPort() );
+            }
+
+            /** @brief `Editor.NetPlayStopping` 의 활동 수 — 끝나 거둔 세션 프로세스 수입니다(하나씩 끝날 때마다 오른다). */
+            [[nodiscard]] static uint64 getStoppingActivity( const GameObjectManager* /*pManager*/ )
+            {
+                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                uint64                               exited   = 0;
+                for ( int32 processIndex = 0; pSession != nullptr && processIndex < pSession->getProcessCount(); ++processIndex )
+                {
+                    exited += pSession->getProcessStatus( processIndex )._bRunning ? 0u : 1u;
+                }
+                return exited;
+            }
+
+            /**
+             * @brief `netplay.stop` — 모두에 정상 종료를 알리고 멈춤을 시작합니다(기다리지 않는다).
+             * @details 끝은 감시 값 `Editor.NetPlayStopping` == 0 이고, 그때 `Multiplayer session stopped` 줄(합친 트레이스 경로)이 남는다.
+             */
+            static DevCommandResult runStop( const vector<string>& /*listArgument*/ )
+            {
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
+                    return DevCommandReply::ok( "no multiplayer session is running" );
+                pSession->requestStop();
+                return DevCommandReply::ok( "multiplayer session stopping (done when Editor.NetPlayStopping is 0)" );
+            }
+
+            /** @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 붙을 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다). */
+            static DevCommandResult runWait( const vector<string>& listArgument )
+            {
+                int32      clientCount             = 0;
+                int32      seconds                 = kDefaultWaitSeconds;
+                const bool bValidClientCount       = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, EditorNetPlayParams::kMaxPlayerCount, clientCount );
+                const bool bInvalidClientArguments = bValidClientCount == false || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds ) == false );
+                if ( bInvalidClientArguments )
+                    return DevCommandFailure::invalidArguments();
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
+                    return DevCommandFailure::make( "no multiplayer session is running" );
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]
+                { return pSession->getConnectedClientCount() >= clientCount; } );
+                return DevCommandReply::okOrFailureFormat( pSession->getConnectedClientCount() >= clientCount, "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount ); // 시한 초과
+            }
+
+            /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
+            static DevCommandResult runServer( const vector<string>& listArgument )
+            {
+                const string                   command  = StringUtil::join( listArgument, " " );
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
+                const bool                     bSent    = pSession != nullptr && pSession->sendServerCommand( command );
+                if ( bSent == false )
+                    return DevCommandFailure::make( "no server to send to" );
+                return DevCommandReply::okFormat( "sent to the server: %#", command );
+            }
+        };
+    } // namespace
+
+    SW_AUTOMATION_WATCH( editorNetPlayProcessCount, "Editor.NetPlayProcessCount", "Processes of the running multiplayer session (server and clients, 0 when stopped)",
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::getProcessCount>, Simulation );
+    // `netplay.stop` 뒤 거두기 · 트레이스 합치기가 아직이면 1 이다(시나리오가 `<WaitUntil>` 로 끝을 기다린다).
+    SW_AUTOMATION_WALL_WATCH( editorNetPlayStopping, "Editor.NetPlayStopping", "1 while a stopped multiplayer session is still reaping its processes and merging traces",
+                              &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::isStopping>, &MultiplayerSessionViewModelInternal::getStoppingActivity,
+                              Simulation );
+    // 활동 수 없음: 답 하나(`state.objectline`)가 오는 사건을 기다린다 — 묻고 답이 올 때까지 셀 진척이 없다.
+    SW_AUTOMATION_WALL_WATCH( editorNetPlayObjectHashReports, "Editor.NetPlayObjectHashReports",
+                              "state.objectline replies received from the session's processes so far (remember it, send the command, wait until it differs)",
+                              &MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerSessionViewModelInternal::countObjectHashReports>, nullptr, Simulation );
+    // 서버를 잃은 클라이언트는 빠진다.
+    SW_AUTOMATION_WATCH( editorNetPlayConnectedClients, "Editor.NetPlayConnectedClients", "Clients of the multiplayer session that logged a connection to the server and have not lost it since",
+                         &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::getConnectedClientCount>, Simulation );
+    SW_DEV_COMMAND( NetPlayStart, "netplay.start", "netplay.start [dedicated|listen] [<players>] [scene=<asset path>]", "Start the editor's multi-process play session",
+                    &MultiplayerSessionViewModelInternal::runStart );
+    SW_DEV_COMMAND( NetPlayStop, "netplay.stop", "netplay.stop", "Stop every process of the multi-process play session and merge their traces",
+                    &MultiplayerSessionViewModelInternal::runStop );
+    SW_DEV_COMMAND( NetPlayWait, "netplay.wait", "netplay.wait <clients> [<seconds>]", "Block until that many clients of the multiplayer session connected",
+                    &MultiplayerSessionViewModelInternal::runWait );
+    SW_DEV_COMMAND( NetPlayServer, "netplay.server", "netplay.server <command...>", "Send a console line (pause, step N, resume, dev commands) to the session's server",
+                    &MultiplayerSessionViewModelInternal::runServer );
+
+    EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
+    {
+        return editor::findSubsystem<EditorNetPlaySessionSubsystem>();
+    }
+
+    EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findRunningSession()
+    {
+        EditorNetPlaySessionSubsystem* pSession = findSession();
+        return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
+    }
+
+    EditorNetPlaySessionSubsystem& MultiplayerSessionViewModel::getSession()
+    {
+        return editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+    }
+
+    bool MultiplayerSessionViewModel::parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inoutParams, string& outScenePath )
+    {
+        // 사본에 모두 읽은 뒤 한 번에 넣는다. 읽으면서 구성을 고치면 뒤 인자가 틀렸을 때 앞 인자의 변경이 다음 Play 구성에 남는다.
+        using Internal             = MultiplayerSessionViewModelInternal;
+        EditorNetPlayParams params = inoutParams;
+        string              scenePath;
+        params._mode = params._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : params._mode;
+        for ( const string& argument : listArgument )
+        {
+            if ( StringUtil::startsWith( argument, Internal::kSceneArgumentPrefix ) )
+            {
+                scenePath = argument.substr( Internal::kSceneArgumentPrefix.size() );
+                if ( scenePath.empty() )
+                    return false;
+                continue;
+            }
+            int32      playerCount          = 0;
+            const bool bPlayerCountArgument = DevCommandRegistrySubsystem::readIntArgument( argument, 1, EditorNetPlayParams::kMaxPlayerCount, playerCount );
+            if ( argument == "dedicated" )
+                params._mode = EditorNetMode::DedicatedServer;
+            else if ( argument == "listen" )
+                params._mode = EditorNetMode::ListenHost;
+            else if ( bPlayerCountArgument )
+                params._clientCount = playerCount;
+            else
+                return false;
+        }
+        inoutParams  = std::move( params );
+        outScenePath = std::move( scenePath );
+        return true;
+    }
+
+    void MultiplayerSessionViewModel::gather( MultiplayerSessionViewState& outState ) const
+    {
+        EditorNetPlaySessionSubsystem& session = getSession();
+        const int32                    count   = session.getProcessCount();
+        outState._listProcess.resize( static_cast<size_t>( count ) );
+        for ( int32 processIndex = 0; processIndex < count; ++processIndex )
+        {
+            const EditorNetPlayProcessStatus& status = session.getProcessStatus( processIndex );
+            MultiplayerProcessRow&            row    = outState._listProcess[static_cast<size_t>( processIndex )];
+            row._label                               = status._label;
+            row._lastLine                            = status._lastLine;
+            row._emulationReport                     = status._emulationReport;
+            row._emulationReportCount                = status._emulationReportCount;
+            row._processID                           = status._processID;
+            row._exitCode                            = status._exitCode;
+            row._bRunning                            = status._bRunning ? SW_TRUE : SW_FALSE;
+            row._bConnected                          = status._bConnected ? SW_TRUE : SW_FALSE;
+        }
+        const EditorNetPlayPresetStore& store = session.getPresetStore();
+        outState._listPresetName.resize( store.getPresets().size() );
+        for ( size_t index = 0; index < store.getPresets().size(); ++index )
+        {
+            outState._listPresetName[index] = store.getPresets()[index]._name;
+        }
+        outState._playParams         = session.getPlayParams();
+        outState._selectedPresetName = store.getSelectedPresetName();
+        outState._mergedTracePath    = session.getMergedTracePath();
+        outState._logSerial          = session.getLogSerial();
+        outState._port               = session.getPort();
+        outState._debugChannelPort   = session.getDebugChannelPort();
+        outState._bRunning           = session.isRunning() ? SW_TRUE : SW_FALSE;
+        outState._bStopping          = session.isStopping() ? SW_TRUE : SW_FALSE;
+    }
+
+    void MultiplayerSessionViewModel::gatherLog( int32 processIndex, vector<EditorNetPlayLogLine>& outListRow ) const
+    {
+        size_t rowCount = 0;
+        for ( const EditorNetPlayLogLine& line : getSession().getLogLines() )
+        {
+            if ( processIndex >= 0 && line._processIndex != processIndex )
+                continue;
+            if ( rowCount == outListRow.size() )
+                outListRow.emplace_back();
+            outListRow[rowCount++] = line; // 있는 줄에 덮어써 글자 저장 공간을 다시 쓴다
+        }
+        outListRow.resize( rowCount );
+    }
+
+    void MultiplayerSessionViewModel::setPlayParams( const EditorNetPlayParams& playParams )
+    {
+        getSession().getPlayParams() = playParams;
+    }
+
+    void MultiplayerSessionViewModel::selectPreset( const string& name )
+    {
+        EditorNetPlaySessionSubsystem& session = getSession();
+        EditorNetPlayPresetStore&      store   = session.getPresetStore();
+        if ( store.selectPreset( name ) )
+            session.getPlayParams() = *store.findSelectedPreset();
+    }
+
+    bool MultiplayerSessionViewModel::savePreset( const string& name )
+    {
+        EditorNetPlaySessionSubsystem& session = getSession();
+        return session.getPresetStore().savePreset( name, session.getPlayParams() );
+    }
+
+    void MultiplayerSessionViewModel::removePreset( const string& name )
+    {
+        (void)getSession().getPresetStore().removePreset( name ); // 실패 이유는 저장소가 오류로 남긴다
+    }
+
+    void MultiplayerSessionViewModel::start()
+    {
+        EditorNetPlaySessionSubsystem& session = getSession();
+        (void)session.start( session.getPlayParams(), string_view{} ); // 실패 이유는 세션이 로그에 남긴다
+    }
+
+    void MultiplayerSessionViewModel::requestStop()
+    {
+        getSession().requestStop();
+    }
+
+    bool MultiplayerSessionViewModel::sendServerCommand( string_view command )
+    {
+        return getSession().sendServerCommand( command );
+    }
+
+    bool MultiplayerSessionViewModel::sendProcessCommand( int32 processIndex, string_view command )
+    {
+        return getSession().sendProcessCommand( processIndex, command );
+    }
+} // namespace sw::editor

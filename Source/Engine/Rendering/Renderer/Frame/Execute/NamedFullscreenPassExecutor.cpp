@@ -9,9 +9,9 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureParameter.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -39,7 +39,7 @@ namespace sw
             static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
             FramePassContext&                              context  = input._context;
             const RenderGraphPassDesc&                     passDesc = input._passDesc;
-            const RenderGraphPassDesc::ResolvedAttachment& target   = input._declaredColor[0];
+            const RenderGraphPassDesc::ResolvedAttachment& target   = input._listDeclaredColor[0];
             const RHIPipelineStateHandle                   pso      = recorder._psoManager.getPassPSO( passDesc );
             if ( pso == nullptr )
             {

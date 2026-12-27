@@ -5,7 +5,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"

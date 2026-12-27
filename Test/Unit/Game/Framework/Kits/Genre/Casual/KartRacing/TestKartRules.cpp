@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "Framework/TestCaseRegistration.h"

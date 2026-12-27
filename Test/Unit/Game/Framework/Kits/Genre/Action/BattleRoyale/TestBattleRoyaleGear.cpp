@@ -13,8 +13,8 @@
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 

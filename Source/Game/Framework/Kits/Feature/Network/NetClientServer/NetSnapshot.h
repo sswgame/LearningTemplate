@@ -9,8 +9,8 @@
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
-#include "Engine/Net/Network/NetTableID.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetTableID.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

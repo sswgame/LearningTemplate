@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"

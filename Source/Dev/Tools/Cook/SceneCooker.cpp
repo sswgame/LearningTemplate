@@ -19,7 +19,7 @@
 #include "Dev/Tools/Cook/SceneHLODMeshCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/CookJob.h"
@@ -32,7 +32,7 @@
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 #include "Engine/Rendering/Visual/LightShadowSettings.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -45,9 +45,9 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"

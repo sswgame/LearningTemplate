@@ -7,9 +7,9 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 namespace sw
 {

@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -26,9 +26,9 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

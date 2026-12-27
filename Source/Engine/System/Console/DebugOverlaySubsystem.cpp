@@ -8,7 +8,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 namespace sw
 {

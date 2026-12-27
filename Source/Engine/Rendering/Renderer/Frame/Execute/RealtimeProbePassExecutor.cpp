@@ -7,7 +7,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"

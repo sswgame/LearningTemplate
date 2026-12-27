@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

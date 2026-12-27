@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
-#include "Engine/Rendering/Graphics/RHI/RHIViewport.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIViewport.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

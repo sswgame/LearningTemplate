@@ -9,9 +9,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -30,7 +30,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
 
 #include <algorithm>
 

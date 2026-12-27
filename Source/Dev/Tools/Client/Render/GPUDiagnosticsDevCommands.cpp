@@ -15,7 +15,7 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"

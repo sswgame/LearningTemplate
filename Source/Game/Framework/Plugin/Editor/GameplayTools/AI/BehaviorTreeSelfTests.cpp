@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.h"
 

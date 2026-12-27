@@ -12,7 +12,7 @@
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"

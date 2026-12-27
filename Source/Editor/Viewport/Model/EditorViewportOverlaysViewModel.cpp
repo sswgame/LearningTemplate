@@ -2,7 +2,7 @@
 
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 namespace sw::editor

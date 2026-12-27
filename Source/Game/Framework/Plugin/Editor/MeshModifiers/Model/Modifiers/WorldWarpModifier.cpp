@@ -9,7 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/AssetWriter.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 

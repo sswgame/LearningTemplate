@@ -8,7 +8,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"

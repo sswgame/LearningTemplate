@@ -10,7 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+#include "Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h"
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 

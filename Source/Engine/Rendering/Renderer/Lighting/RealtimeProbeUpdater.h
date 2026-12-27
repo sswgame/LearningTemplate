@@ -23,8 +23,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"

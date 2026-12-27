@@ -4,7 +4,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 

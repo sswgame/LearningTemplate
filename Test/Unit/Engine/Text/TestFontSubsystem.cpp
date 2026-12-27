@@ -5,7 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"

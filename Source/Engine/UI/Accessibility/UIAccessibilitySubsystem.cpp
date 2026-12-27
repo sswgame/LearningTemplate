@@ -2,8 +2,8 @@
 
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"

@@ -38,7 +38,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

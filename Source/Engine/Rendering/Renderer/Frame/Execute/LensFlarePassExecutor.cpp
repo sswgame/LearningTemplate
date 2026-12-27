@@ -6,7 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
@@ -38,7 +38,7 @@ namespace sw
                 return;
 
             FramePassContext&    context = input._context;
-            const hashed_string& target  = input._declaredColor[0]._attachment;
+            const hashed_string& target  = input._listDeclaredColor[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
             if ( recorder.beginColorPass( context, target, hashed_string{}, recorder.getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
                 return;

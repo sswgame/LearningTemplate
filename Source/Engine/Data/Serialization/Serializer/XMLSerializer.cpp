@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
@@ -520,7 +520,7 @@ namespace sw
                         case PropertyFieldKind::Container:
                         {
                             // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
-                            if ( bSkipsEmpty && prop._container._wrapper->getSize( propValue.get() ) == 0 )
+                            if ( bSkipsEmpty && prop._container._pWrapper->getSize( propValue.get() ) == 0 )
                                 break; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
                             backend.beginMap( prop._name.c_str() );
                             const NestedContainerInfo& shape = prop._container;

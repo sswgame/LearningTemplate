@@ -19,7 +19,7 @@
 #include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Base/WorldOrigin.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

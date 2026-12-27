@@ -1,7 +1,7 @@
 // FrameViewTargetResetTest: 뷰 상태 되돌리기(`FrameViewTarget::resetState`)는 풀 밖의 모든 멤버를 갓 만든 값으로 바꾸고 주소와 풀은 그대로 둔다(nogpu).
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
 #include "Framework/TestCaseRegistration.h"

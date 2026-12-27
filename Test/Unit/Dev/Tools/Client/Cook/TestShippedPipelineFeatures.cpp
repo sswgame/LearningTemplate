@@ -9,7 +9,7 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"

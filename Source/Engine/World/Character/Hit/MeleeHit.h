@@ -20,7 +20,7 @@
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

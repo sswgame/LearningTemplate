@@ -15,14 +15,14 @@
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SocialResponseComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ArmorLayerFragment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ReadableFragment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ArmorLayerFragment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ReadableFragment.h"
 
 namespace sw
 {

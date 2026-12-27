@@ -12,16 +12,16 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/Commands/EditorCommandIDs.h"
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorCommandGUI.h"
-#include "Editor/Common/Widgets/EditorTimeline.h"
-#include "Editor/Common/Widgets/EditorVirtualList.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Base/Commands/EditorCommandIDs.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelWatch.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorCommandGUI.h"
+#include "Editor/Shell/Widgets/EditorTimeline.h"
+#include "Editor/Shell/Widgets/EditorVirtualList.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 

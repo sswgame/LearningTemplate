@@ -13,10 +13,10 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/RescueComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/HordeSpawnerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/RescueComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/SurvivorMeleeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/TrapComponent.h"
 
 namespace sw
 {

@@ -7,8 +7,8 @@
 
 #include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw

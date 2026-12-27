@@ -85,10 +85,10 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
 {
     constexpr uint32 kFirstFrame      = 10;
     constexpr uint32 kArrTimeScale[]  = { 1, 2, 3, 8, 16 };
-    constexpr uint32 kArrSpanFrames[] = { 1, 2, 5, 8, 9, 33 };
+    constexpr uint32 kArrSpanFrame[] = { 1, 2, 5, 8, 9, 33 };
     for ( const uint32 timeScale : kArrTimeScale )
     {
-        for ( const uint32 spanFrames : kArrSpanFrames )
+        for ( const uint32 spanFrames : kArrSpanFrame )
         {
             AutomationStepTimeline run;
             run._frameIndex                  = kFirstFrame;
@@ -130,8 +130,8 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedWaitEndsOnTheSameStepAsOneTimeSp
 {
     constexpr uint32 kArrTimeScale[]     = { 2, 3, 8, 16 };
     constexpr uint32 kArrReadyAfter[]    = { 1, 2, 7, 8, 9, 16, 17, 100 };
-    constexpr uint32 kArrTimeoutFrames[] = { 1, 3, 8, 50, 1000 };
-    for ( const uint32 timeoutFrames : kArrTimeoutFrames )
+    constexpr uint32 kArrTimeoutFrame[] = { 1, 3, 8, 50, 1000 };
+    for ( const uint32 timeoutFrames : kArrTimeoutFrame )
     {
         for ( const uint32 readyAfter : kArrReadyAfter )
         {

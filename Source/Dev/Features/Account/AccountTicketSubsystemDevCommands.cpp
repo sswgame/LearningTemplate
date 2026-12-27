@@ -12,7 +12,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"

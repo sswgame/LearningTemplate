@@ -8,8 +8,8 @@
 
 #include "Core/Container/unordered_set.h"
 
-#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
-#include "Editor/Common/ScopedEditorProfile.h"
+#include "Editor/Base/ScopedEditorProfile.h"
+#include "Editor/Shell/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
@@ -23,7 +23,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 
 namespace sw::editor
 {

@@ -10,7 +10,7 @@
 #    유니티 빌드: TU 내부 도우미는 모두 익명 네임스페이스의 *Internal 구조체로 묶여 있다
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-# 플랫폼 폴더(`Common/Backend/Platform/Windows` · `Linux`)는 구성의 표가 거른다. 층 부분은 모듈 팩토리를 거치지 않아 여기와 층 글롭(아래)에서 거른다.
+# 플랫폼 폴더(`Shell/Backend/Platform/Windows` · `Linux`)는 구성의 표가 거른다. 층 부분은 모듈 팩토리를 거치지 않아 여기와 층 글롭(아래)에서 거른다.
 sw_filter_configuration_sources(list_editor_source)
 set(list_editor_all_source ${list_editor_source})
 
@@ -24,23 +24,23 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 # ImGui 를 모르는 층(`EditorLayers.toml [modelLayer]` → SW_EDITOR_MODEL_LAYERS)과, 뷰 층(Panels · Viewport)의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는
 # imgui 링크가 없는 부분(`*Model`)이 짓는다.
 
-# 층 하나의 소스(`<OUT>Source`). `Common` 은 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(층 판정 `get_editor_layer_name` 과 같은 범위다).
+# 층 하나의 소스(`<OUT>Source`). 묶음 폴더(`SW_EDITOR_GROUP_FOLDERS` — `layer_rules.py` 의 `EDITOR_GROUP_FOLDERS`)는 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(층 판정 `get_editor_layer_name` 과 같은 범위다).
 function(sw_glob_editor_layer_internal LAYER OUT)
 	if(LAYER STREQUAL "<root>")
 		set(layer_prefix "")
 		set(glob_mode "")
-	elseif(LAYER STREQUAL "Common")
-		set(layer_prefix "Common/")
+	elseif(LAYER IN_LIST SW_EDITOR_GROUP_FOLDERS)
+		set(layer_prefix "${LAYER}/")
 		set(glob_mode "")
 	else()
 		set(layer_prefix "${LAYER}/")
 		set(glob_mode RECURSE)
 	endif()
 	sw_glob_source_tree(layer_source ${glob_mode} "${layer_prefix}*.cpp" "${layer_prefix}*.c" "${layer_prefix}*.h" "${layer_prefix}*.hpp")
-	# 짝 `Test/Unit/` 는 RECURSE 만 따라 모은다. 바로 아래 파일만 갖는 `Common` 은 짝 폴더도 바로 아래만 더한다.
+	# 짝 `Test/Unit/` 는 RECURSE 만 따라 모은다. 바로 아래 파일만 갖는 묶음 폴더 층은 짝 폴더도 바로 아래만 더한다.
 	# 배포 구성은 `Test/` 뿌리가 없다(SourceTree.cmake).
-	if(LAYER STREQUAL "Common" AND NOT SW_SHIPPING_BUILD)
-		sw_glob_source_tree(layer_test_source "${SW_UNIT_TEST_ROOT}/Editor/Common/*.cpp")
+	if(LAYER IN_LIST SW_EDITOR_GROUP_FOLDERS AND NOT SW_SHIPPING_BUILD)
+		sw_glob_source_tree(layer_test_source "${SW_UNIT_TEST_ROOT}/Editor/${LAYER}/*.cpp")
 		list(APPEND layer_source ${layer_test_source})
 	endif()
 	sw_filter_configuration_sources(layer_source)
@@ -68,7 +68,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			set(layer_model_source ${editor_layer_${layer_key}Source})
 			set(layer_view_source ${editor_layer_${layer_key}Source})
 			set(layer_model_regex "/(Source|Test/Unit)/Editor/${layer}/([^/]+/)*Model/") # 짝 `Test/Unit/` 의 테스트도 같은 부분으로
-			if(NOT layer STREQUAL "Common")   # Common 은 바로 아래 파일만 가져(하위 폴더는 SW_EDITOR_MODEL_LAYERS 가 코어로 담는다) 여기 Model 폴더가 없다
+			if(NOT layer IN_LIST SW_EDITOR_GROUP_FOLDERS)   # 묶음 폴더 층은 바로 아래 파일만 가져(하위 폴더는 제 층이다) 여기 Model 폴더가 없다
 				list(APPEND list_editor_view_model_regex "${layer_model_regex}")
 			endif()
 			list(FILTER layer_model_source INCLUDE REGEX "${layer_model_regex}")

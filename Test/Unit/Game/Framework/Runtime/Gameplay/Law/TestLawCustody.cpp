@@ -4,8 +4,8 @@
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"

@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Character/Control/LocalPlayerNotificationUtil.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 
 namespace sw
 {

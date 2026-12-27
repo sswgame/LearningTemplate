@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 

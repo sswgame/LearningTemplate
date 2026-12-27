@@ -9,7 +9,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantValues.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameResourceRegistry.h"

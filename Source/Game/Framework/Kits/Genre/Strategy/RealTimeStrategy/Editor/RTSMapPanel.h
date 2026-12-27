@@ -3,7 +3,7 @@
  * @brief RTS Map 패널입니다 — 열린 교전 씬의 지도를 칸 격자로 그리고, 누른 칸에 붓(놓기 · 지우기 · 시작 지점)을 적용합니다.
  */
 #pragma once
-#include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/Model/RTSMapViewModel.h"
 

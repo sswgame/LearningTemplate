@@ -11,7 +11,7 @@
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

@@ -16,7 +16,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"

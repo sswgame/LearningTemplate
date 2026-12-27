@@ -83,7 +83,7 @@ namespace sw
         if ( PathRules::hasServerPrefix( path ) == false )
             return false;
         // 서버 이름이 `.` · `?` 이면 장치 이름 공간(`\\.\PhysicalDrive0` · `\\?\`)이라 파일 경로가 아니다. 받으면 원시 디스크가 쓰기 문까지 간다.
-        // OS 가 돌려준 경로의 `\\?\` 접두는 `WindowsFileSystemInternal::toUTF8` 이 떼므로 이 입구로 오지 않는다.
+        // OS 가 돌려준 경로의 `\\?\` 접두는 `WindowsPlatformFileSystemInternal::toUTF8` 이 떼므로 이 입구로 오지 않는다.
         const bool bDeviceServerName = ( path[2] == '.' || path[2] == '?' ) && ( path.size() == 3 || CharUtil::isPathSeparator( path[3] ) );
         return bDeviceServerName == false;
 #else

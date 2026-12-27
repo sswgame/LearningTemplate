@@ -20,7 +20,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

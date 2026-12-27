@@ -17,9 +17,9 @@
 
 #include "Dev/Tools/Diagnostics/FrameBarrierClient.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 namespace sw
 {

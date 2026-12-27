@@ -12,9 +12,9 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -33,13 +33,13 @@
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/ISceneRenderBinding.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

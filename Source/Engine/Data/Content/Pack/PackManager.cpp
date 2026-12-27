@@ -13,15 +13,15 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw

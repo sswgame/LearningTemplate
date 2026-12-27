@@ -14,10 +14,10 @@
 #include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"

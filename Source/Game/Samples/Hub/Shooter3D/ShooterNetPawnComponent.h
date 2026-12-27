@@ -31,7 +31,7 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
@@ -42,14 +42,14 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
-#include "Game/Samples/Hub/HubNetIDs.h"
-#include "Game/Samples/Hub/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
+#include "Game/Samples/Hub/Net/HubNetIDs.h"
+#include "Game/Samples/Hub/Net/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterMatchState.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

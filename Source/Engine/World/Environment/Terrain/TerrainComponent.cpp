@@ -12,9 +12,9 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

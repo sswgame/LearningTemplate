@@ -29,8 +29,8 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/ReturningWeapon.h"
 #include "Game/Framework/Runtime/Character/Movement/GadgetSlot.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/BarkState.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/CollectibleLog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Collection/CollectibleLog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

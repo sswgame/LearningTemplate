@@ -50,7 +50,7 @@ SW_TEST_CASE( RGB10A2Test, QuantizationClampsAndRounds )
     SW_EXPECT_EQUAL( 767u, middle.getBlue() );  // 767.25 → 767
     SW_EXPECT_EQUAL( 2u, middle.getAlpha() );   // 1.5 → 2
 
-    const sw::float4 arrAlphaSteps[4]{
+    const sw::float4 arrAlphaStep[4]{
         sw::float4{0.0f, 0.0f, 0.0f,  0.0f},
         sw::float4{0.0f, 0.0f, 0.0f, 0.33f},
         sw::float4{0.0f, 0.0f, 0.0f, 0.66f},
@@ -58,7 +58,7 @@ SW_TEST_CASE( RGB10A2Test, QuantizationClampsAndRounds )
     };
     for ( uint32 step = 0; step < 4u; ++step )
     {
-        SW_EXPECT_EQUAL( step, sw::RGB10A2::fromFloat4( arrAlphaSteps[step] ).getAlpha() );
+        SW_EXPECT_EQUAL( step, sw::RGB10A2::fromFloat4( arrAlphaStep[step] ).getAlpha() );
     }
 }
 

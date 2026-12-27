@@ -25,9 +25,9 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillagerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGridObstacle.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

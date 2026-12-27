@@ -26,7 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Samples/Hub/HarborRunner/HarborMissionRules.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

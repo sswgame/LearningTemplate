@@ -23,7 +23,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"

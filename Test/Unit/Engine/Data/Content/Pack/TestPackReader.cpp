@@ -6,8 +6,8 @@
 
 #include "Engine/Data/Content/Pack/PackReader.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 

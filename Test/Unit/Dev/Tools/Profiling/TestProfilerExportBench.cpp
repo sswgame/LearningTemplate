@@ -18,7 +18,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 #include "Framework/TestCaseRegistration.h"

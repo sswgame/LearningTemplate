@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

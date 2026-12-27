@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
@@ -243,10 +243,10 @@ namespace sw
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
     {
         const bool bRequired    = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) || prop._metadata->hasFlag( PropertyMetadataFlag::kRequiredAtRoot );
-        const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._container._wrapper == nullptr;
+        const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._container._pWrapper == nullptr;
         if ( bRequired == false || bNoContainer )
             return false;
-        const IMapContainerWrapper* const pMap = prop._container._wrapper->asMap();
+        const IMapContainerWrapper* const pMap = prop._container._pWrapper->asMap();
         return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다
     }
 

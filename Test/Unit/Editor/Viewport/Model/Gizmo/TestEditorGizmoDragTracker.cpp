@@ -2,9 +2,9 @@
 // 기록(`EditorGizmoViewModel`)은 그룹 드래그 하나가 되돌리기 하나인지 본다.
 #include "pch.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
 SW_TEST_FILE_BEGIN( TestEditorGizmoDragTracker )
 

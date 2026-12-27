@@ -13,7 +13,7 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
@@ -48,11 +48,11 @@
 #include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIStaticSamplerDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
@@ -796,10 +796,10 @@ namespace sw
 
         // 상수 배열이라 정적 초기화에서 할당하지 않는다(vector 였을 때 bugprone-throwing-static-initialization 이 걸렸다).
         // VkInstanceCreateInfo::ppEnabledLayerNames 는 const char* const* 라 배열이 그대로 맞는다(Vulkan 명세 VkInstanceCreateInfo).
-        constexpr const utf8* s_listValidationLayers[] = {
+        constexpr const utf8* kArrValidationLayer[] = {
             "VK_LAYER_KHRONOS_validation" };
 
-        constexpr const utf8* s_listDeviceExtensions[] = {
+        constexpr const utf8* kArrDeviceExtension[] = {
             VK_KHR_SWAPCHAIN_EXTENSION_NAME };
 
         [[maybe_unused]] VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
@@ -856,7 +856,7 @@ namespace sw
         { return vkEnumerateInstanceLayerProperties( pCount, pData ); } ) == false )
             return false;
 
-        for ( const utf8* pLayerName : s_listValidationLayers )
+        for ( const utf8* pLayerName : kArrValidationLayer )
         {
             bool bLayerFound{ false };
             for ( const VkLayerProperties& layerProperties : listAvailableLayer )
@@ -1007,8 +1007,8 @@ namespace sw
 
         if ( _bEnableValidationLayers == SW_TRUE )
         {
-            createInfo.enabledLayerCount   = static_cast<uint32>( SW_COUNT_OF( s_listValidationLayers ) );
-            createInfo.ppEnabledLayerNames = s_listValidationLayers;
+            createInfo.enabledLayerCount   = static_cast<uint32>( SW_COUNT_OF( kArrValidationLayer ) );
+            createInfo.ppEnabledLayerNames = kArrValidationLayer;
         }
         else
         {
@@ -1215,7 +1215,7 @@ namespace sw
         if ( enumerateVk( listAvailableExt, "vkEnumerateDeviceExtensionProperties", [device]( uint32* pCount, VkExtensionProperties* pData )
         { return vkEnumerateDeviceExtensionProperties( device, nullptr, pCount, pData ); } ) == false )
             return false;
-        for ( const utf8* pExtension : s_listDeviceExtensions )
+        for ( const utf8* pExtension : kArrDeviceExtension )
         {
             if ( VulkanRHIUtil::hasExtension( listAvailableExt, pExtension ) )
                 continue;
@@ -1426,7 +1426,7 @@ namespace sw
         createInfo.queueCreateInfoCount = bCopyQueue ? 2u : 1u;
         createInfo.pEnabledFeatures     = &deviceFeatures;
         // VK_EXT_memory_budget 은 선택이다. 있으면 켜서 드라이버의 사용량 · 예산을 읽고(queryGPUMemoryBudgetInternal), 없으면 그 값은 "모름" 이다.
-        vector<const utf8*>           listDeviceExtension( s_listDeviceExtensions, s_listDeviceExtensions + SW_COUNT_OF( s_listDeviceExtensions ) );
+        vector<const utf8*>           listDeviceExtension( kArrDeviceExtension, kArrDeviceExtension + SW_COUNT_OF( kArrDeviceExtension ) );
         vector<VkExtensionProperties> listAvailableExt;
         {
             if ( enumerateVk( listAvailableExt, "vkEnumerateDeviceExtensionProperties", [this]( uint32* pCount, VkExtensionProperties* pData )

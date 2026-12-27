@@ -8,9 +8,9 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
 #include <initializer_list>
 

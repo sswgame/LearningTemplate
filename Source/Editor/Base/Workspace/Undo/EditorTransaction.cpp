@@ -1,0 +1,281 @@
+#include "pch.h"
+
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/StringUtil.h"
+
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct EditorTransactionInternal
+        {
+            /**
+             * @brief 데이터 명령이 오브젝트에 한 일을 에디터 상태에 맞춥니다 — 선택에 입힐 일(지운 오브젝트 빼기 · 되살린 오브젝트 고르기)은 줄에 남기고, 씬을 dirty 로 표시합니다.
+             * @details 선택은 바로 고치지 않는다. 선택은 UI 상태이고 되돌리기 기록 밖이다(`EditorSelectionUpdateQueue`). 이 처리기는 전역 스택에만 걸린다. 전역 스택은 메인 씬
+             *          오브젝트만 받는다(미리보기 씬 것은 창의 스택, `findPreviewScopeOf`).
+             */
+            static void onObjectEdit( const CommandStack::ObjectEditEvent& event )
+            {
+                EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
+                if ( pBindings != nullptr )
+                    pBindings->queueSelectionUpdate( event );
+                // 되돌리기 · 다시 하기가 스택의 판 번호를 옮겨 미저장은 씬 문서가 이미 안다 — 편집 알림만 낸다.
+                EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
+                if ( pWorkspace != nullptr )
+                    pWorkspace->notifySceneEdited();
+            }
+
+            /**
+             * @brief 기록을 스택에 넣고 활성 씬이 바뀌었다고 알립니다. 미저장은 스택의 판 번호가 정한다.
+             * @details 스택이 없거나 명령이 비어도(씬 밖 · 상태를 못 찍음 — 까닭은 만든 쪽이 남겼다) 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneUnsaved`).
+             *          빈 명령은 스택이 받지 않아 판 번호가 그대로라, 여기서 가르지 않으면 편집이 저장 확인 없이 사라진다(언리얼 `UObject::Modify` 는 트랜잭션이 없어도 패키지를 dirty 로 둔다).
+             */
+            static void pushCommand( CommandStack* pStack, CommandStack::Command&& cmd )
+            {
+                if ( pStack == nullptr || cmd._undo.isBound() == false )
+                {
+                    EditorTransaction::markActiveSceneUnsaved();
+                    return;
+                }
+                // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
+                EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
+                if ( pBindings != nullptr )
+                    pBindings->ensureBound( *pStack );
+                pStack->push( std::move( cmd ) );
+                EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
+                if ( pWorkspace != nullptr )
+                    pWorkspace->notifySceneEdited();
+            }
+
+            /** @brief 데이터 단계 한 쌍을 작업 공간 스택에 @p pfnPush 로 올립니다. */
+            static void pushStep( UndoStep undo, UndoStep redo, string_view label, void ( CommandStack::*pfnPush )( CommandStack::Command ) )
+            {
+                // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 되돌리기 기록은 남기지 못하지만 편집 자체는 이미 끝났으므로 로그만 남기고 넘어간다.
+                CommandStack* pStack = editor::findSubsystem<CommandStack>();
+                if ( pStack == nullptr )
+                {
+                    SW_LOG_TRACE_ID( "EditorTransaction.NoCommandStackUndoRecord", "No CommandStack - the undo record '%#' is not kept", string{ label }.c_str() );
+                    return;
+                }
+
+                CommandStack::Command cmd;
+                cmd._label = string{ label };
+                cmd._undo  = std::move( undo );
+                cmd._redo  = std::move( redo );
+                ( pStack->*pfnPush )( std::move( cmd ) );
+            }
+
+            /**
+             * @brief 편집 씬의 작업 공간입니다. 플레이 중이면 nullptr 입니다(활성 씬은 사본이고 Stop 이 되돌린다 — 씬 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버리고, 에셋 파일 기록은 맡겨 둔 내역에 남는다).
+             * @details 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
+             */
+            static EditorWorkspaceSubsystem* findStoppedWorkspace()
+            {
+                if ( EditorPlaySessionSubsystem::isStopped() == false )
+                    return nullptr;
+                return editor::findSubsystem<EditorWorkspaceSubsystem>();
+            }
+
+            /**
+             * @brief @p object 가 미리보기 씬에 살면 그 씬에 묶인 선택(창의 범위)입니다. 메인 씬 오브젝트면 nullptr 입니다.
+             * @details 기록이 갈 스택은 부른 쪽의 포커스가 아니라 오브젝트가 사는 씬이 정한다 — 명령이 창 선택의 오브젝트를 고쳐도 전역 스택 ·
+             *          메인 씬 dirty 로 새지 않는다(창을 닫으면 그 기록도 함께 사라진다, 계획의 되돌리기 어려운 결정 4).
+             */
+            static EditorSelectionSubsystem* findPreviewScopeOf( const GameObject& object )
+            {
+                const GameObjectManager* pManager = object.getManager();
+                if ( pManager == nullptr )
+                    return nullptr;
+                for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
+                {
+                    const Scene* pScene = pSelection->getScene();
+                    if ( pScene != nullptr && pScene->getObjectManager() == pManager )
+                        return pSelection;
+                }
+                return nullptr;
+            }
+
+            /**
+             * @brief 오브젝트 기록을 지을 씬 관리자입니다. 없으면(종료 뒤 · 테스트 · 도구) nullptr 이다.
+             * @details 기록은 못 남겨도 메인 씬 오브젝트면 다음 저장까지 미저장으로 표시하고, 미리보기 씬 오브젝트면 기록하지 못한 까닭을 남긴다(그 창이 문서를 든다).
+             */
+            static SceneSubsystem* findSceneManagerFor( const GameObject& object )
+            {
+                SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+                if ( pSceneManager != nullptr )
+                    return pSceneManager;
+                if ( findPreviewScopeOf( object ) == nullptr )
+                    EditorTransaction::markActiveSceneUnsaved();
+                else
+                    SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerPreviewEdit", "No SceneSubsystem - the edit of '%#' in the preview scene is not recorded", object.getName().c_str() );
+                return nullptr;
+            }
+
+            /**
+             * @brief 그룹(`beginTransaction` …)을 걸 스택들 — 전역 스택과 미리보기 창의 스택입니다.
+             * @details 그룹은 어느 씬의 기록이 들어올지 모른다(기록마다 오브젝트의 씬이 스택을 고른다). 모두에 걸고, 기록이 들지 않은 빈 그룹은 스택이 버린다.
+             */
+            static void collectRecordStacks( vector<CommandStack*>& outListStack )
+            {
+                outListStack.clear();
+                CommandStack* pGlobal = editor::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
+                if ( pGlobal != nullptr )
+                    outListStack.push_back( pGlobal );
+                for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
+                {
+                    CommandStack* pStack = pSelection->findPreviewCommandStack();
+                    if ( pStack != nullptr && pStack != pGlobal )
+                        outListStack.push_back( pStack );
+                }
+            }
+        };
+    } // namespace
+
+    void EditorTransaction::markActiveSceneUnsaved()
+    {
+        EditorWorkspaceSubsystem* const pWorkspace = EditorTransactionInternal::findStoppedWorkspace();
+        if ( pWorkspace != nullptr )
+            pWorkspace->markSceneUnsaved();
+    }
+
+    EditorTransaction::EditorTransaction( string_view label )
+        : _listStack{}
+        , _bCanceled{ SW_FALSE }
+    {
+        EditorTransactionInternal::collectRecordStacks( _listStack );
+        for ( CommandStack* pStack : _listStack )
+        {
+            pStack->beginTransaction( label );
+        }
+    }
+
+    EditorTransaction::~EditorTransaction()
+    {
+        if ( _bCanceled == SW_TRUE )
+            return;
+        for ( CommandStack* pStack : _listStack )
+        {
+            pStack->endTransaction();
+        }
+    }
+
+    void EditorTransaction::cancel()
+    {
+        if ( _bCanceled == SW_TRUE )
+            return;
+        _bCanceled = SW_TRUE;
+        for ( CommandStack* pStack : _listStack )
+        {
+            pStack->cancelTransaction();
+        }
+    }
+
+    void EditorObjectEditBindingSubsystem::ensureBound( CommandStack& stack )
+    {
+        if ( stack.hasObjectEditListener() )
+            return;
+        // 사라진 스택의 구독(무효)은 걷는다 — 미리보기 창을 여닫아도 목록이 자라지 않는다.
+        (void)VectorUtil::removeIf( _listSubscription, []( const Subscription& subscription )
+        { return subscription.isActive() == false; } );
+        _listSubscription.push_back( stack.registerObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) ) );
+    }
+
+    expected<ObjectSnapshot> EditorTransaction::captureSnapshot( const GameObject* pObject )
+    {
+        return ObjectSnapshot::captureSnapshot( pObject );
+    }
+
+    void EditorTransaction::recordModify( GameObject* pObject, const expected<ObjectSnapshot>& before, const expected<ObjectSnapshot>& after,
+                                          string_view label )
+    {
+        if ( pObject == nullptr || pObject->isTransient() )
+            return;
+        if ( before.has_value() == false || after.has_value() == false )
+        {
+            // 찍기가 실패했다(`ObjectSnapshot::captureSnapshot` 이 까닭을 오류로 남겼다). 기록하지 않았다고 미저장에서도 빼면 편집이 저장 확인 없이 사라진다.
+            // 되돌리기는 남기지 못해도 메인 씬 편집은 다음 저장까지 미저장이다. 미리보기 씬은 그 창이 문서를 든다.
+            if ( EditorTransactionInternal::findPreviewScopeOf( *pObject ) == nullptr )
+                EditorTransaction::markActiveSceneUnsaved();
+            return;
+        }
+        if ( before->_xml == after->_xml )
+            return;
+        SceneSubsystem* pSceneManager = EditorTransactionInternal::findSceneManagerFor( *pObject );
+        if ( pSceneManager != nullptr )
+            recordObjectCommand( *pObject, ObjectSnapshot::makeModify( *pSceneManager, *pObject, *before, *after, label ) );
+    }
+
+    void EditorTransaction::recordSiblingOrder( GameObject* pObject, uint32 beforeKey, uint32 afterKey, string_view label )
+    {
+        if ( pObject == nullptr || beforeKey == afterKey )
+            return;
+
+        SceneSubsystem* pSceneManager = EditorTransactionInternal::findSceneManagerFor( *pObject );
+        if ( pSceneManager != nullptr )
+            recordObjectCommand( *pObject, ObjectSnapshot::makeSiblingOrder( *pSceneManager, *pObject, beforeKey, afterKey, label ) );
+    }
+
+    void EditorTransaction::recordObjectCommand( const GameObject& owner, CommandStack::Command command )
+    {
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( owner );
+        if ( pPreviewScope != nullptr )
+        {
+            // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 명령은 기록할 때의 씬 키를 기억해 활성 씬이 바뀌어도 그 미리보기 씬에서 되돌린다(`ObjectSnapshot`).
+            // 미리보기 스택에는 메인 선택을 고치는 처리기(`onObjectEdit`)를 걸지 않는다 — 선택은 되돌리기 기록 밖이다(`EditorSelectionUpdateQueue`).
+            CommandStack* pPreviewStack = pPreviewScope->findPreviewCommandStack();
+            if ( pPreviewStack == nullptr )
+            {
+                SW_LOG_ERROR_ID( "EditorTransaction.NoPreviewStack", "No command stack for the preview scene of '%#' - the edit is not recorded", owner.getName().c_str() );
+                return;
+            }
+            pPreviewStack->push( std::move( command ) );
+            return;
+        }
+
+        // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 기록은 못 남겨도 dirty 는 표시한다.
+        EditorTransactionInternal::pushCommand( editor::findSubsystem<CommandStack>(), std::move( command ) );
+    }
+
+    void EditorTransaction::recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit )
+    {
+        if ( pObject == nullptr )
+            return;
+        // 단계가 비면(상태를 못 찍었거나 씬 밖이다) 기록기가 미저장으로 표시한다 — 생성 · 삭제는 이미 일어났다.
+        SceneSubsystem* pSceneManager = EditorTransactionInternal::findSceneManagerFor( *pObject );
+        if ( pSceneManager != nullptr )
+            recordObjectCommand( *pObject, ObjectSnapshot::makeLifetime( *pSceneManager, pObject, edit, label ) );
+    }
+
+    void EditorTransaction::recordCreation( GameObject* pObject, string_view label )
+    {
+        recordObjectLifetime( pObject, label, ObjectLifetimeEdit::Created );
+    }
+
+    void EditorTransaction::recordDestruction( GameObject* pObject, string_view label )
+    {
+        recordObjectLifetime( pObject, label, ObjectLifetimeEdit::Destroyed );
+    }
+
+    void EditorTransaction::pushSceneStep( UndoStep undo, UndoStep redo, string_view label )
+    {
+        EditorTransactionInternal::pushStep( std::move( undo ), std::move( redo ), label, &CommandStack::pushOutsideDocument ); // 씬 문서를 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneUnsaved`)
+    }
+
+    void EditorTransaction::pushAssetStep( UndoStep undo, UndoStep redo, string_view label )
+    {
+        EditorTransactionInternal::pushStep( std::move( undo ), std::move( redo ), label, &CommandStack::pushAssetEdit );
+    }
+} // namespace sw::editor

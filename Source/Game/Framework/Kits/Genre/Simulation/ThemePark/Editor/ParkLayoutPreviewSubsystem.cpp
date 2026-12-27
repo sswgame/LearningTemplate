@@ -4,9 +4,9 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/IDirectoryWatcher.h"

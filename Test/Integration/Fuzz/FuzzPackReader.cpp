@@ -10,7 +10,7 @@
 
 #include "Engine/Data/Content/Pack/PackReader.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 
 namespace
 {

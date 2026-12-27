@@ -25,7 +25,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

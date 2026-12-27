@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 
 namespace sw
 {

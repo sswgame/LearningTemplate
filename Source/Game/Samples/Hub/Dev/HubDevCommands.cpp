@@ -23,8 +23,8 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Samples/Hub/HubCardTableComponent.h"
-#include "Game/Samples/Hub/HubSimulationComponent.h"
+#include "Game/Samples/Hub/CardTable/HubCardTableComponent.h"
+#include "Game/Samples/Hub/Simulation/HubSimulationComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

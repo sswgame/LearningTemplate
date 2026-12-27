@@ -6,9 +6,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

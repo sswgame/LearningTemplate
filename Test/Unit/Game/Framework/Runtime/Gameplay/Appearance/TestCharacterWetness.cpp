@@ -8,9 +8,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterWetnessComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterWetnessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterWetnessSystem.h"
 
 #include "Framework/TestCaseRegistration.h"

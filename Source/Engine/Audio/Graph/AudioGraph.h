@@ -19,13 +19,13 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Audio/Asset/AudioStreamSource.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Audio/AudioSpatializer.h"
-#include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
 #include "Engine/Audio/DSP/AudioEffect.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 
 namespace sw
 {

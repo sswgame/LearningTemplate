@@ -22,7 +22,7 @@
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

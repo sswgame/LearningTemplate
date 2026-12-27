@@ -19,7 +19,7 @@
 #include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"

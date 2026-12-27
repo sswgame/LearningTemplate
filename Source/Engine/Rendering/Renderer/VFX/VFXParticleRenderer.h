@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/PathTextureSet.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"

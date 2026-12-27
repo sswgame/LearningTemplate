@@ -4,16 +4,16 @@
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/System/Config/ServerConfig.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/StarSkirmish/SkirmishLockstepSession.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
+#include "Unit/Engine/Net/Session/LoopbackServerConfig.h"
 
 SW_TEST_FILE_BEGIN( TestSkirmishLockstepSession )
 

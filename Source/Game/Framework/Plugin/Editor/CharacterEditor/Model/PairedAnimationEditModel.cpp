@@ -9,9 +9,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"

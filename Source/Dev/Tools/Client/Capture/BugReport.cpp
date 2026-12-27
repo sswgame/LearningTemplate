@@ -24,7 +24,7 @@
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -32,7 +32,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

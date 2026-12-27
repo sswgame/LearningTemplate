@@ -13,7 +13,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/Pack/PackHeader.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewHistory.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 namespace sw
 {

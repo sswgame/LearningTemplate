@@ -14,7 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 

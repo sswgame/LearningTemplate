@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

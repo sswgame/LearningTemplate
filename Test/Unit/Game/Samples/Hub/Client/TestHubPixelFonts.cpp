@@ -2,7 +2,7 @@
 #define SW_TEST_INTERNAL // 덮어쓰기 층을 엔진 서비스(`AssetComposition`)에 직접 건다
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"

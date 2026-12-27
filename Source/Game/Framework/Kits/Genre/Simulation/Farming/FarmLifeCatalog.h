@@ -16,7 +16,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

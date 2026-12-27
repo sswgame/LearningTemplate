@@ -3,12 +3,12 @@
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
+#include "Unit/Engine/Net/Session/LoopbackServerConfig.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
 SW_TEST_FILE_BEGIN( TestGameInstance )
@@ -136,26 +136,26 @@ namespace
     {
     public:
         explicit RecordingDevSubsystem( sw::vector<sw::string>& listOrder )
-            : _order{ listOrder }
+            : _listOrder{ listOrder }
         {
         }
-        void update( sw::GameSeconds /*deltaTime*/ ) override { _order.push_back( "devPart" ); }
+        void update( sw::GameSeconds /*deltaTime*/ ) override { _listOrder.push_back( "devPart" ); }
 
     private:
-        sw::vector<sw::string>& _order;
+        sw::vector<sw::string>& _listOrder;
     };
 
     class RecordingDevSubsystemFactory final : public sw::IGameDevSubsystemFactory
     {
     public:
         explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& listOrder )
-            : _order{ listOrder }
+            : _listOrder{ listOrder }
         {
         }
-        [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _order ); }
+        [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _listOrder ); }
 
     private:
-        sw::vector<sw::string>& _order;
+        sw::vector<sw::string>& _listOrder;
     };
 
     /** @brief 지금 게임 범위와 넷 세션의 보안 제공자입니다 — 인스턴스가 서고 진 뒤에 같아야 하는 프로세스 상태다. */

@@ -12,9 +12,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

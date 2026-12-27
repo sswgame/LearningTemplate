@@ -6,7 +6,7 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 namespace sw
 {

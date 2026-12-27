@@ -1,0 +1,78 @@
+#include "pch.h"
+
+#include "Engine/System/Config/Net/NetEmulationPresetTable.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct NetEmulationPresetTableInternal
+        {
+            static constexpr float32 kRatePerPercent = 0.01f;
+        };
+    } // namespace
+
+    NetEmulationConditions NetEmulationPresetDef::makeConditions() const
+    {
+        using Internal = NetEmulationPresetTableInternal;
+        NetEmulationConditions conditions;
+        conditions._latency                 = _latency;
+        conditions._jitter                  = _jitter;
+        conditions._lossRate                = _lossPercent * Internal::kRatePerPercent;
+        conditions._duplicateRate           = _duplicatePercent * Internal::kRatePerPercent;
+        conditions._reorderRate             = _reorderPercent * Internal::kRatePerPercent;
+        conditions._bandwidthBytesPerSecond = _bandwidthKilobytesPerSecond * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+        return conditions;
+    }
+
+    void NetEmulationPresetTable::validate( ValidationContext& context ) const
+    {
+        if ( _listPreset.empty() )
+            context.addError( "Net.PresetTableEmpty", "no presets in <_listPreset>" );
+        for ( size_t presetIndex = 0; presetIndex < _listPreset.size(); ++presetIndex )
+        {
+            const NetEmulationPresetDef& preset = _listPreset[presetIndex];
+            if ( preset._name.empty() )
+            {
+                context.addError( "NetEmulationPresetTable.PresetNoName", "preset %# has no _name", static_cast<int32>( presetIndex ) );
+                continue;
+            }
+            // 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
+            for ( size_t otherIndex = 0; otherIndex < presetIndex; ++otherIndex )
+            {
+                if ( StringUtil::equals( _listPreset[otherIndex]._name, preset._name, TextCase::IgnoreCase ) )
+                    context.addError( "Net.PresetDuplicate", "preset '%#' appears twice", preset._name.c_str() );
+            }
+        }
+    }
+
+    const NetEmulationPresetDef* NetEmulationPresetTable::findPreset( string_view name ) const
+    {
+        return VectorUtil::findIf( _listPreset, [&]( const NetEmulationPresetDef& preset )
+        { return StringUtil::equals( preset._name, name, TextCase::IgnoreCase ); } );
+    }
+
+    bool NetEmulationPresetTable::tryGetConditions( string_view name, NetEmulationConditions& outConditions ) const
+    {
+        const NetEmulationPresetDef* pPreset = findPreset( name );
+        if ( pPreset == nullptr )
+            return false;
+        outConditions = pPreset->makeConditions();
+        return true;
+    }
+
+    string NetEmulationPresetTable::makePresetNames() const
+    {
+        string names;
+        StringUtil::appendJoined( names, _listPreset, ", ", []( const NetEmulationPresetDef& preset ) -> const string&
+        { return preset._name; } );
+        return names;
+    }
+} // namespace sw

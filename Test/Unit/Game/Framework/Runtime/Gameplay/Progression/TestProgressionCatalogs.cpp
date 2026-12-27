@@ -10,11 +10,11 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Collection/AchievementTracker.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 

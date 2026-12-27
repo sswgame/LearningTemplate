@@ -15,7 +15,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/XML/XMLWriter.h"
 #include "Engine/Platform/Input/IInputDevice.h"

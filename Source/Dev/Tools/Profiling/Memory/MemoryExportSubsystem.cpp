@@ -16,7 +16,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
 namespace sw

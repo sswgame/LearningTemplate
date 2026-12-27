@@ -22,7 +22,7 @@
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"

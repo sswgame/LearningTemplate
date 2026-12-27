@@ -6,7 +6,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -17,7 +17,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

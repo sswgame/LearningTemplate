@@ -1,0 +1,42 @@
+#include "pch.h"
+
+#include "Editor/Shell/Widgets/EditorNetModeCombo.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
+
+#include "Engine/Text/Localization/LocalizedText.h"
+
+#include <imgui.h>
+
+namespace sw::editor
+{
+    bool EditorNetModeCombo::draw( EditorNetPlayParams& inoutPlayParams, bool bLocked, const utf8* pMark )
+    {
+        EditorNetPlayParams& playParams = inoutPlayParams;
+        bool                 bChanged   = false;
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bLocked );
+            ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldModeEm" ) ) );
+            if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##NetMode" ), playParams._mode ) )
+                bChanged = true;
+            EditorAutomationTags::record( pMark );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetMode" ) );
+            if ( playParams._mode != EditorNetMode::Standalone )
+            {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth( EditorChrome::measureStepperInput( 2.0f ) ); // -/+ 단추 몫까지(숫자 칸 폭만 주면 숫자가 눌린다)
+                if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##PlayerCount" ), &playParams._clientCount, 1, 1 ) )
+                    bChanged = true;
+                playParams._clientCount = MathUtil::clamp( playParams._clientCount, 1, EditorNetPlayParams::kMaxPlayerCount );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayerCount" ) );
+            }
+        }
+        return bChanged;
+    }
+} // namespace sw::editor

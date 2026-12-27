@@ -9,9 +9,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -22,10 +22,10 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
@@ -604,9 +604,9 @@ namespace sw
             const bool bFullscreenPass = job._pPassDesc != nullptr && RenderPassKindInfo::find( job._pPassDesc->_type ).usesNamedInputs();
             if ( bHasLayout && bFullscreenPass )
             {
-                static const vector<ShaderVariableInfo> kNoMember{};
+                static const vector<ShaderVariableInfo> kListNoMember{};
                 const ShaderBindingSlot* const          pPassCb = pLayout->find( hashed_string( shaderslot::cbname::kPass ) );
-                (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : kNoMember ); // 오류는 남겼다 — 그래도 그린다. 삼항의 값 복사로 PassCB 멤버 목록을 사본으로 만들지 않는다
+                (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : kListNoMember ); // 오류는 남겼다 — 그래도 그린다. 삼항의 값 복사로 PassCB 멤버 목록을 사본으로 만들지 않는다
             }
             if ( job._outputFormat != RHIFormat::Unknown )
             {

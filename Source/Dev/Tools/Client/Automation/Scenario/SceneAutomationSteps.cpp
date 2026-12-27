@@ -21,7 +21,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

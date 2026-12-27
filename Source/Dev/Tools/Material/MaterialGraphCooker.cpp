@@ -21,7 +21,7 @@
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"

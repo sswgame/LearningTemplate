@@ -3,7 +3,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/GUI/EditorUIContextBinder.h"
+#include "Editor/Shell/GUI/EditorUIContextBinder.h"
 
 #include <imgui.h>
 #include <implot.h>

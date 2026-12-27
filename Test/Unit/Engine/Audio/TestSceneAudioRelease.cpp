@@ -8,8 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Audio/AudioMixerDef.h"
-#include "Engine/Audio/AudioSnapshotMixer.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
+#include "Engine/Audio/Mix/AudioSnapshotMixer.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"

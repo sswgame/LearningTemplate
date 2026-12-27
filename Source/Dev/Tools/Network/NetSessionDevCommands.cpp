@@ -5,8 +5,8 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

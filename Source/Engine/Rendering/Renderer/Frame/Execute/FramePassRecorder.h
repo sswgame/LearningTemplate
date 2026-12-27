@@ -18,8 +18,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIConstantBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/HZBOcclusion.h"
 #include "Engine/Rendering/Renderer/Frame/FrameMeshDeformState.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"

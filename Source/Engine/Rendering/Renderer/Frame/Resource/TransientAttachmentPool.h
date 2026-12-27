@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
@@ -67,12 +67,12 @@ namespace sw
 
         /**
          * @brief 첨부 하나의 쉰 프레임 수를 한 프레임 나아가게 합니다. 놓을 때가 되면 true 입니다(그 프레임에 한 번).
-         * @param ioIdleFrames 쉰 프레임 수입니다. 이번 프레임에 쓰였으면 0 으로 돌아간다.
+         * @param inoutIdleFrames 쉰 프레임 수입니다. 이번 프레임에 쓰였으면 0 으로 돌아간다.
          */
-        static constexpr bool advanceIdleFrames( uint32& ioIdleFrames, bool bUsedThisFrame )
+        static constexpr bool advanceIdleFrames( uint32& inoutIdleFrames, bool bUsedThisFrame )
         {
-            ioIdleFrames = bUsedThisFrame ? 0u : ioIdleFrames + 1u;
-            return ioIdleFrames == kIdleFramesBeforeRelease;
+            inoutIdleFrames = bUsedThisFrame ? 0u : inoutIdleFrames + 1u;
+            return inoutIdleFrames == kIdleFramesBeforeRelease;
         }
 
         /** @brief 프레임 크기 하나를 나눗수로 줄인 크기입니다(올림, 최소 1). 나눗수 0 은 1 로 봅니다. */

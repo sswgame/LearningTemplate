@@ -32,10 +32,10 @@ namespace sw
                 return true;
             }
 
-            /** @brief `@<name>(N)` 의 N 을 읽습니다. 맞지 않으면 false 이고 @p ioCursor 는 그대로입니다. */
-            [[nodiscard]] static bool readAttribute( TextCursor& ioCursor, string_view name, uint32& outValue )
+            /** @brief `@<name>(N)` 의 N 을 읽습니다. 맞지 않으면 false 이고 @p inoutCursor 는 그대로입니다. */
+            [[nodiscard]] static bool readAttribute( TextCursor& inoutCursor, string_view name, uint32& outValue )
             {
-                TextCursor cursor = ioCursor;
+                TextCursor cursor = inoutCursor;
                 cursor.skipSpace();
                 if ( cursor.consume( name ) == false )
                     return false;
@@ -51,8 +51,8 @@ namespace sw
                 cursor.skipSpace();
                 if ( cursor.consume( ')' ) == false )
                     return false;
-                outValue = static_cast<uint32>( value );
-                ioCursor = cursor;
+                outValue    = static_cast<uint32>( value );
+                inoutCursor = cursor;
                 return true;
             }
 
@@ -75,35 +75,35 @@ namespace sw
             };
 
             /** @brief `texture_` 뒤 꼬리 @p suffix 의 차원을 채웁니다. 모르는 꼬리면 false 입니다. */
-            [[nodiscard]] static bool readTextureShape( string_view suffix, WebGPUShaderBinding& ioBinding )
+            [[nodiscard]] static bool readTextureShape( string_view suffix, WebGPUShaderBinding& inoutBinding )
             {
                 for ( const TextureShapeRow& row : kArrTextureShape )
                 {
                     if ( row._suffix != suffix )
                         continue;
-                    ioBinding._dimension    = row._dimension;
-                    ioBinding._bMultisample = row._bMultisample;
+                    inoutBinding._dimension    = row._dimension;
+                    inoutBinding._bMultisample = row._bMultisample;
                     return true;
                 }
                 return false;
             }
 
             /** @brief `<a>` · `<a, b>` 꼴의 형식 인자를 읽습니다(둘째는 없어도 된다). 꺾쇠로 열고 닫지 않으면 false 입니다. */
-            [[nodiscard]] static bool readTemplateArguments( TextCursor& ioCursor, string_view& outFirst, string_view& outSecond )
+            [[nodiscard]] static bool readTemplateArguments( TextCursor& inoutCursor, string_view& outFirst, string_view& outSecond )
             {
-                ioCursor.skipSpace();
-                if ( ioCursor.consume( '<' ) == false )
+                inoutCursor.skipSpace();
+                if ( inoutCursor.consume( '<' ) == false )
                     return false;
-                ioCursor.skipSpace();
-                outFirst = ioCursor.readIdentifier();
-                ioCursor.skipSpace();
-                if ( ioCursor.consume( ',' ) )
+                inoutCursor.skipSpace();
+                outFirst = inoutCursor.readIdentifier();
+                inoutCursor.skipSpace();
+                if ( inoutCursor.consume( ',' ) )
                 {
-                    ioCursor.skipSpace();
-                    outSecond = ioCursor.readIdentifier();
-                    ioCursor.skipSpace();
+                    inoutCursor.skipSpace();
+                    outSecond = inoutCursor.readIdentifier();
+                    inoutCursor.skipSpace();
                 }
-                return outFirst.empty() == false && ioCursor.consume( '>' );
+                return outFirst.empty() == false && inoutCursor.consume( '>' );
             }
 
             /** @brief 표본 형식 이름(f32 · i32 · u32)을 읽습니다. 모르는 이름이면 false 입니다. */
@@ -135,13 +135,13 @@ namespace sw
             }
 
             /** @brief 자원 형식(주소 공간 없는 `var`) 하나를 읽습니다. 샘플러 · 텍스처 · 깊이 텍스처 · 저장 텍스처가 아니면 false 입니다. */
-            [[nodiscard]] static bool readHandleType( TextCursor& ioCursor, WebGPUShaderBinding& ioBinding )
+            [[nodiscard]] static bool readHandleType( TextCursor& inoutCursor, WebGPUShaderBinding& inoutBinding )
             {
                 using Kind                 = WebGPUShaderBinding::Kind;
-                const string_view typeName = ioCursor.readIdentifier();
+                const string_view typeName = inoutCursor.readIdentifier();
                 if ( typeName == "sampler" || typeName == "sampler_comparison" )
                 {
-                    ioBinding._kind = typeName == "sampler" ? Kind::Sampler : Kind::ComparisonSampler;
+                    inoutBinding._kind = typeName == "sampler" ? Kind::Sampler : Kind::ComparisonSampler;
                     return true;
                 }
                 constexpr string_view kDepthPrefix   = "texture_depth_";
@@ -151,59 +151,59 @@ namespace sw
                 string_view           second;
                 if ( StringUtil::startsWith( typeName, kDepthPrefix ) )
                 {
-                    ioBinding._kind = Kind::DepthTexture;
-                    return readTextureShape( typeName.substr( kDepthPrefix.size() ), ioBinding );
+                    inoutBinding._kind = Kind::DepthTexture;
+                    return readTextureShape( typeName.substr( kDepthPrefix.size() ), inoutBinding );
                 }
                 if ( StringUtil::startsWith( typeName, kStoragePrefix ) )
                 {
-                    ioBinding._kind        = Kind::StorageTexture;
-                    const bool bRead       = readTextureShape( typeName.substr( kStoragePrefix.size() ), ioBinding ) && readTemplateArguments( ioCursor, first, second ) &&
-                                             readAccess( second, ioBinding._access );
-                    ioBinding._texelFormat = first;
+                    inoutBinding._kind        = Kind::StorageTexture;
+                    const bool bRead          = readTextureShape( typeName.substr( kStoragePrefix.size() ), inoutBinding ) && readTemplateArguments( inoutCursor, first, second ) &&
+                                                readAccess( second, inoutBinding._access );
+                    inoutBinding._texelFormat = first;
                     return bRead;
                 }
                 if ( StringUtil::startsWith( typeName, kTexturePrefix ) == false )
                     return false;
-                ioBinding._kind = Kind::Texture;
-                return readTextureShape( typeName.substr( kTexturePrefix.size() ), ioBinding ) && readTemplateArguments( ioCursor, first, second ) &&
-                       readSampleKind( first, ioBinding._sampleKind );
+                inoutBinding._kind = Kind::Texture;
+                return readTextureShape( typeName.substr( kTexturePrefix.size() ), inoutBinding ) && readTemplateArguments( inoutCursor, first, second ) &&
+                       readSampleKind( first, inoutBinding._sampleKind );
             }
 
             /**
-             * @brief `@binding(N)` 뒤의 선언 `var<공간, 접근> 이름 : 형식` 을 읽어 @p ioBinding 의 종류를 채웁니다. 읽지 못하면 false 입니다.
+             * @brief `@binding(N)` 뒤의 선언 `var<공간, 접근> 이름 : 형식` 을 읽어 @p inoutBinding 의 종류를 채웁니다. 읽지 못하면 false 입니다.
              * @details https://www.w3.org/TR/WGSL/#var-decls — 주소 공간이 없으면 자원(handle)이다. storage 의 접근을 적지 않으면 read 다.
              */
-            [[nodiscard]] static bool readDeclaration( TextCursor& ioCursor, WebGPUShaderBinding& ioBinding )
+            [[nodiscard]] static bool readDeclaration( TextCursor& inoutCursor, WebGPUShaderBinding& inoutBinding )
             {
-                ioCursor.skipSpace();
-                if ( ioCursor.consumeWord( "var" ) == false )
+                inoutCursor.skipSpace();
+                if ( inoutCursor.consumeWord( "var" ) == false )
                     return false;
-                ioCursor.skipSpace();
+                inoutCursor.skipSpace();
                 string_view addressSpace;
                 string_view access;
-                const bool  bHasAddressSpace = ioCursor.peek() == '<';
-                if ( bHasAddressSpace && readTemplateArguments( ioCursor, addressSpace, access ) == false )
+                const bool  bHasAddressSpace = inoutCursor.peek() == '<';
+                if ( bHasAddressSpace && readTemplateArguments( inoutCursor, addressSpace, access ) == false )
                     return false;
-                ioCursor.skipSpace();
-                if ( ioCursor.readIdentifier().empty() )
+                inoutCursor.skipSpace();
+                if ( inoutCursor.readIdentifier().empty() )
                     return false;
-                ioCursor.skipSpace();
-                if ( ioCursor.consume( ':' ) == false )
+                inoutCursor.skipSpace();
+                if ( inoutCursor.consume( ':' ) == false )
                     return false;
-                ioCursor.skipSpace();
+                inoutCursor.skipSpace();
                 if ( bHasAddressSpace == false )
-                    return readHandleType( ioCursor, ioBinding );
+                    return readHandleType( inoutCursor, inoutBinding );
                 if ( addressSpace == "uniform" )
                 {
-                    ioBinding._kind = WebGPUShaderBinding::Kind::UniformBuffer;
+                    inoutBinding._kind = WebGPUShaderBinding::Kind::UniformBuffer;
                     return true;
                 }
                 if ( addressSpace != "storage" )
                     return false;
                 if ( access.empty() || access == "read" )
-                    ioBinding._kind = WebGPUShaderBinding::Kind::ReadOnlyStorageBuffer;
+                    inoutBinding._kind = WebGPUShaderBinding::Kind::ReadOnlyStorageBuffer;
                 else if ( access == "read_write" )
-                    ioBinding._kind = WebGPUShaderBinding::Kind::StorageBuffer;
+                    inoutBinding._kind = WebGPUShaderBinding::Kind::StorageBuffer;
                 else
                     return false;
                 return true;

@@ -75,8 +75,8 @@
 | 고정 스텝 시뮬레이션 돌기 | `for ( const StepSeconds stepTime : _timer.consume( frameTime ) )`(`FixedStepRange`), 수만 쓰면 `getCount()` | Core/Time/FixedStepTimer.h | 스텝 수를 받는 번호 `for` |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(`getElapsed` · `getElapsedSince`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/StepCount.h | `float32 _time += dt`, `-1e9` 마법값, `rebase` |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간 |
-| 프레임 훅이 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/EngineFrameHooks.h | 맨 `float32`, 훅에서 `GameTimeScaleSubsystem` 다시 읽기 |
-| "이번 프레임에 N 까지" 나눠 하는 일의 예산(결정적 실행이면 무제한) | `FrameTimeBudget`(`fromDuration` · `fromMicroseconds`), 개수는 `FrameCountLimit::fromCount`. 나눌 수 없는 일(목록 다시 짓기 · 다시 모으기)을 창마다 예산까지만 하려면 `WindowedTimeBudget::refill`(창의 첫 일은 늘 한다), 에디터의 한 박자 늦어도 되는 갱신은 그 창 · 예산을 전역 변수로 묶은 `EditorRefreshBudget` | Engine/Base/FrameTimeBudget.h · Editor/Common/EditorRefreshBudget.h | 결정적 실행 깃발을 직접 읽어 예산 끄기, `(창 시작, 예산)` 손 묶음, "N 프레임마다" 손 카운터 |
+| 프레임 훅이 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/Frame/EngineFrameHooks.h | 맨 `float32`, 훅에서 `GameTimeScaleSubsystem` 다시 읽기 |
+| "이번 프레임에 N 까지" 나눠 하는 일의 예산(결정적 실행이면 무제한) | `FrameTimeBudget`(`fromDuration` · `fromMicroseconds`), 개수는 `FrameCountLimit::fromCount`. 나눌 수 없는 일(목록 다시 짓기 · 다시 모으기)을 창마다 예산까지만 하려면 `WindowedTimeBudget::refill`(창의 첫 일은 늘 한다), 에디터의 한 박자 늦어도 되는 갱신은 그 창 · 예산을 전역 변수로 묶은 `EditorRefreshBudget` | Engine/Base/Frame/FrameTimeBudget.h · Editor/Base/EditorRefreshBudget.h | 결정적 실행 깃발을 직접 읽어 예산 끄기, `(창 시작, 예산)` 손 묶음, "N 프레임마다" 손 카운터 |
 | 열쇠마다 벽시계 기한(거래 · 재접속 · 티켓 · 재시도)을 들고 된 것만 처리 | `DeadlineQueue<TKey>`(`set` · `setDeadline` · `takeDue`). 결과가 다른 기한은 큐를 나눈다. 기한을 저장소가 판정하는 줄은 `setDeadline` 으로 적는다(`set` 은 시계가 되돌아가면 다시 센다). 예 `MatchQueueLogic` | Core/Container/DeadlineQueue.h | 맵을 틱마다 훑기, `_nextDeadline` 칸 · 손 `deque`, 되돌아간 시계 손 판정. `UnixMilliseconds` 맵. 기한이 저장소에 있는 줄은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 |
 | 읽을 시계를 받아 든다(테스트 `ManualClock`, 운영 단조 시계) | `ClockReference`(`ClockReference::realTime()`), 시한 `Deadline::after` | Core/Time/IClock.h | 운영 시계 정적 접근자, `const IClock*` + nullptr 갈래 |
 | 초당 분수 비율 → 정수 발생, 단위 길이로 센 걸음 | `RateAccumulator`(`add` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기, `while ( x >= 단위 )` |
@@ -97,7 +97,7 @@
 | UTF-8 글자 경계에서 자르기 | `StringUtil::floorToUTF8Boundary` | Core/String/StringUtil.h | 손 10xxxxxx 루프 |
 | 길이를 모르는 글 · 정체성 글(키 · 이름 · 경로 API 의 인자 · 결과) | `StringBuilder` · `string`, `string` 뒤에 서식은 `StringBuilder<>::appendFormatTo` | Core/String/StringBuilder.h | 고정 버퍼 이어 붙이기, `fixed_string` 키 API, `text += builder.view()` |
 | 글 나누기 · 잇기 | `StringUtil`(`forEachToken` · `forEachLine`, 목록이 필요할 때만 `split`, `trySplitOnce` · `trySplitKeyValue` · `join` · `appendJoined`), 경로는 `PathRules::forEachComponent` · `forEachAncestorFolder`. 몸통 `takeToken` | Core/String/StringUtil.h · Core/Path/PathRules.h | 손 파서 · `find` 루프 |
-| 프레임마다 같은 입력으로 현지화 글 포맷(`SW_LOCKEYFORMAT`) · 글 판 | `LocalizedFormatCache<Key>`, 판은 `EditorDataLocalization::getRevision` 하나(엔진 `LocalizationSubsystem::getTextRevision` 을 읽는다) | Editor/Common/Localization/EditorDataLocalization.h | 프레임마다 `SW_LOCKEYFORMAT`, 에디터 전용 함수를 Engine 에 |
+| 프레임마다 같은 입력으로 현지화 글 포맷(`SW_LOCKEYFORMAT`) · 글 판 | `LocalizedFormatCache<Key>`, 판은 `EditorDataLocalization::getRevision` 하나(엔진 `LocalizationSubsystem::getTextRevision` 을 읽는다) | Editor/Base/Localization/EditorDataLocalization.h | 프레임마다 `SW_LOCKEYFORMAT`, 에디터 전용 함수를 Engine 에 |
 | 글자 종류(영문자 · 숫자 · 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` |
 | 코드 상수 이름 키(블랙보드 키 · 애니메이션 파라미터) | `HashedNameLiteral` 을 상속하고 생성자를 `using`, 해시 형식은 `NameHash` | Core/String/Name/hashed_string.h | `_pName` · `_hash` 칸 사본, 별도 해시 별칭 |
 | 손 파서의 글자 커서와 오류의 줄 · 열 | `TextCursor`(`peek` · `consume` · `skipSpace` · `readIdentifier` · `readNumber` · `makeError`) | Core/String/TextCursor.h | 파서마다 위치 칸 · 줄 세기 |
@@ -149,7 +149,7 @@
 | XML 원문에서 태그를 닫는 `>` 찾기 | `XMLDocument::findTagEnd`(따옴표 안 `>` 건너뜀) | Engine/Data/Serialization/XML/XMLDocument.h | 손 따옴표 루프 |
 | XML 원문에서 선언 · 주석 · `<!…>` 건너뛰기 | `XMLDocument::findMarkupEnd`(파이썬 `asset_reference_scan._find_markup_end`) | Engine/Data/Serialization/XML/XMLDocument.h | 첫 `>` 까지 건너뛰기 |
 | XML 자식 돌기(이름 거르기 포함) | `XMLNode::children( 이름 )` → `XMLChildRange` | Engine/Data/Serialization/XML/XMLDocument.h | `findChild` · `findNextSibling` 루프 |
-| 프로퍼티 컨테이너 단계(바깥 → 안) 돌기 | `prop._container.getLevels()` → `NestedContainerLevelRange` | Foundation/Reflection/PropertyInfo.h | `_elementNested` 손 루프 |
+| 프로퍼티 컨테이너 단계(바깥 → 안) 돌기 | `prop._container.getLevels()` → `NestedContainerLevelRange` | Foundation/Reflection/PropertyInfo.h | `_pElementNested` 손 루프 |
 | 가변 길이 정수(LEB128) · ZigZag | `VarIntUtil`(`encodeVarUint64` · `decodeVarUint64` · `encodeZigZag`) | Core/Serialization/VarIntUtil.h | 손 7 비트 루프 |
 | JSON 을 앞에서부터 쓰기(트리 없음) | `JSONWriter`(`beginObject` · `key` · `valueString` · `finish`). 고쳐 가며 만들면 `JSONDocument` | Core/Serialization/JSONWriter.h | 서식으로 JSON 글 잇기 · 손 이스케이프 |
 | 프레임을 넘겨 드는 프로퍼티 참조 | `PropertyHandle`(`of` · `find`) | Foundation/Reflection/PropertyHandle.h | `const PropertyInfo*` 멤버(다시 등록되면 낡는다) |
@@ -192,9 +192,9 @@
 | 스플래시 창 세움 알림 · 리눅스 그리기 상태 | `SplashStartupHandshake`, 리눅스 `LinuxSplashFrame::capture` · `PaintState::capture`. `markReady` · `markFailed` · `waitUntilReported`, 리눅스 `LinuxSplashChannel::PaintState` | Engine/Platform/Window/SplashStartupHandshake.h · Engine/Platform/Window/Linux/LinuxSplashThread.h | 백엔드마다 조건 변수 · 깃발 |
 | 틱 · 콜백 구간이 미룬 일 | `DeferredDelegateQueue`: `GameObjectManager::deferStructuralChange` · `deferHierarchyChange` · `executeOrDeferPostTickOnScene`, 틱 안 `TickContext::deferPostTickOnScene`. 항목은 `Callback` · `ComponentCallback` · `ObjectCallback` · `SceneCallback` variant | Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h | 람다에 매니저 · 핸들 캡처(인라인 40 B 초과), 값 사본 캡처(`shared_ptr<const T>` 로), `isBound` 사슬 |
 | 워커가 한 번 채우고 주인이 가져가는 비동기 결과 | `AsyncLoadResult<TValue>`(`getValueToFill` → `publish`, `Pending` 아니면 `getValue`). 값은 `Ready` · `Failed`, 주인은 `getState`(`AsyncLoadState`) | Core/Concurrency/AsyncLoadResult.h | 손 `atomic<uint8>` 상태 + 값 |
-| 프레임을 넘겨 도는 워커 일 | `SnapshotFrameJob<Input, Output>`(입력은 `launch` 채우기에서만, 값 · `shared_ptr`) | Engine/Base/FrameJob.h | 주인 멤버를 읽는 `FrameJob`, 입력 생포인터 |
-| 프레임 루프(엔진 · App · 서버)의 단계 하나 | `FrameStep<TFrame>` 표 + `FrameStep::run`. 줄을 `of<MemoryTag::…>( &TFrame::단계 )` 로 더한다. 멈추는 단계는 `GameStepFlow` 를 돌려준다 | Engine/Base/EngineFrameHooks.h | 루프 몸통의 맨 호출, 단계 함수의 태그 인자 |
-| 워커에 넘기고 같은 프레임에 기다리는 일 | `FrameJob`(주인의 마지막 멤버, 결과 접근자가 `wait`), 씬 서브시스템은 `findFrameJob`. `launch` · `launchParallel` · `wait` · `finish` | Engine/Base/FrameJob.h | `TaskGroupHandle` + 깃발, 호출처가 부르는 `waitXxx` |
+| 프레임을 넘겨 도는 워커 일 | `SnapshotFrameJob<Input, Output>`(입력은 `launch` 채우기에서만, 값 · `shared_ptr`) | Engine/Base/Frame/FrameJob.h | 주인 멤버를 읽는 `FrameJob`, 입력 생포인터 |
+| 프레임 루프(엔진 · App · 서버)의 단계 하나 | `FrameStep<TFrame>` 표 + `FrameStep::run`. 줄을 `of<MemoryTag::…>( &TFrame::단계 )` 로 더한다. 멈추는 단계는 `GameStepFlow` 를 돌려준다 | Engine/Base/Frame/EngineFrameHooks.h | 루프 몸통의 맨 호출, 단계 함수의 태그 인자 |
+| 워커에 넘기고 같은 프레임에 기다리는 일 | `FrameJob`(주인의 마지막 멤버, 결과 접근자가 `wait`), 씬 서브시스템은 `findFrameJob`. `launch` · `launchParallel` · `wait` · `finish` | Engine/Base/Frame/FrameJob.h | `TaskGroupHandle` + 깃발, 호출처가 부르는 `waitXxx` |
 | 초기화 때 한 번 정하고 읽기만 하는 칸 | `OnceInit<T>`(`set` 한 번, 종료가 `reset`) | Core/Concurrency/OnceInit.h | 평범한 멤버 + "스레드를 띄운 뒤 안 바뀐다" 주석 |
 | 협조 중단 신호 | `StopSource` · `StopToken`(`requestStop` · `isStopRequested`) | Core/Concurrency/StopToken.h | 손 `atomic<bool>` 중단 깃발(깨우기 규약에 묶인 `TaskSubsystem::_bStop` 은 예외) |
 | 기다리는 일(디스크 · 소켓)을 받은 차례로 하는 전용 스레드 | `DedicatedWorker`(`start` · `submit` · `stop`) | Core/Task/DedicatedWorker.h | 손 스레드 + 큐 + 조건 변수 |
@@ -223,7 +223,7 @@
 | 소유자의 주 씬 컴포넌트 · 매니저 · 이름 · id | `Component::findOwnerScene` · `findManager`(읽기) · `findMutableManager`(쓰기, 틱 안은 Debug 에서 멈춤) · `getOwnerName` · `getOwnerObjectID`(`GameObject::getMutableManager`) | Engine/World/Object/Component/Component.h | private 사본, `getOwner().getManager()` 다시 적기, `getPrimarySceneComponent()` 다시 적기, `getObjectManager` 도우미 |
 | 같은 오브젝트의 `SkeletalMeshComponent` 에 건 애니메이션 단계 작업 | `AnimationPhaseTaskLink`(`link` · `unlink` · `onMeshDetached` · `findSkeletalMesh`) | Engine/Animation/Scene/AnimationPhaseTaskLink.h | 손 유닛 포인터 · 구독 |
 | 폰이 디딘 움직이는 바닥 번호 · 기준 자리 | `PawnBasedPosition`(`findFirstRider` 등). `getNumber` · `findX` · `findZ` | Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h | 컴포넌트마다 바닥 칸 |
-| 서버 권위 폰 복제(허브 · 슈터)의 설정 · 서버 · 클라이언트 · 라우터 | `HubPawnNetSettings` · `HubPawnNetSession`(`start` · `stop` · `isLinkLost`). `makeSmoothing` | Game/Samples/Hub/HubPawnNetSession.h | 컴포넌트마다 설정 · `_server` · `_client` |
+| 서버 권위 폰 복제(허브 · 슈터)의 설정 · 서버 · 클라이언트 · 라우터 | `HubPawnNetSettings` · `HubPawnNetSession`(`start` · `stop` · `isLinkLost`). `makeSmoothing` | Game/Samples/Hub/Net/HubPawnNetSession.h | 컴포넌트마다 설정 · `_server` · `_client` |
 | 애니메이터(스켈레탈 · 스프라이트)의 알림 받는 쪽 · 프레임 알림 | `AnimationNotifyDispatch`(`setListener` · `beginFrame` · `getFired` · `dispatch`) | Engine/Animation/IAnimationNotifyListener.h | 손 `AnimationNotifyFrame` 채우기 |
 | 규칙 상태가 카탈로그 · 지갑 · 그래프를 빌릴 때, 판이 열리기 전의 읽기 | 참조를 받는 생성자로만 만든다(실패할 수 있으면 `static optional<T> make`). 주인은 `PROPERTY( CustomState ) optional<Run>`, getter 는 `requireRun()`, 감시는 `find…`. 저장 읽기는 `make` 뒤 `StateIO::optionalValue`, `serializeGameState` 첫머리에 `io.validateFilled( _run )`(`io.check` 는 쓰기에서 통과해 빈 칸 역참조). 결정성 `isDeterministicMade`. 빌리는 상태는 `REFLECT( Abstract )`. 저장 읽기 성공 뒤 `emplace` | Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h | 메서드마다 `_pCatalog == nullptr`, 기본 생성 뒤 `initialize`, 열기 전 0 반환, `REFLECT()`(`$ctor` 가 나온다) |
 | 널일 수 있는 씬의 오브젝트 관리자 | `Scene::findObjectManager( const Scene* )` | Engine/World/Scene/Scene.h | 에디터의 동명 자유 함수 |
@@ -232,7 +232,7 @@
 | 걸음 조우(주기 · 걸음마다 확률 · 걸은 거리 범위) | `StepEncounterRule`(`StepEncounterMode::Period` · `Chance` · `Range`) + 셈 `StepEncounterCounter`(`advance` → `roll` → `markEncounter`). 방식은 데이터가 고른다 | Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h | 키트마다 조우 판정 · 걸음 셈, 새 방식을 키트 옆에 따로 |
 | 방 그래프의 바닥 · 문 표식 | `PrefabViewPool::showAreaFloor` · `showAreaDoor` | Game/Framework/Client/View/PrefabViewPool.h | 뷰마다 크기 셈 |
 | 컴포넌트가 리플렉션 인터페이스를 내보내는 포트 | `XxxPort<TOwner>`(`InterfacePortOwner<TOwner>`), `PROPERTY( Interface = I ) XxxPort<주인> _xxxPort{ *this };` | Foundation/Reflection/ReflectionMacros.h · 각 `I…` 헤더 | 중첩 `Port` 와 오프셋으로 주인 되짚기 |
-| `IItemCollector` 가 가방에 전부 아니면 없음 | `IItemCollector::addItemToBag` · `addStackToBag`(가방 없으면 `NoRoom`) | Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h | 포트마다 자리 검사 + 넣기 |
+| `IItemCollector` 가 가방에 전부 아니면 없음 | `IItemCollector::addItemToBag` · `addStackToBag`(가방 없으면 `NoRoom`) | Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h | 포트마다 자리 검사 + 넣기 |
 | 절대 자리(월드 원점 0 기준)에 씬 컴포넌트 놓기 | `SceneComponent::setZeroOriginPosition`(부모 있으면 로컬) | Engine/World/Object/Component/SceneComponent.h | 손 `getWorldOrigin().toLocal`, `setLocalPosition` 에 손 변환 |
 | 판 끝 승패 소리 · 승리 보상 | `MatchGameModeComponent` 의 `_wonSound` · `_lostSound` · `_winReward`. 결과를 더 내면 `collectExtraResult`(값 `MinigameResultValue::addMoney`). 포트 `IMinigameResultSource` 는 `GameModeComponent` 하나가 갖고 디렉터는 `collectMinigameResult` 만 덮는다 | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 소리 · 보상 칸 · 승패 분기(`finishMatch` 뒤) |
 | 깃발 · 재화 · 수배 · 날짜로 이기고 지는 미니게임 | `MatchGoalGameModeComponent` 의 `_winWhen` · `_loseWhen`, `PlayerConditions::fill` · `ScheduleConditionContext::fillFromClock`, 수배는 `WantedLevelPort` | Game/Framework/Runtime/Gameplay/Match/MatchGoalGameModeComponent.h | 키트 손 승패 판정, 씬마다 판 끝 디렉터 |
@@ -313,7 +313,7 @@
 | 셰이더 멤버 형식 | `ShaderVariableInfo` 의 `_scalar` · `_rows` · `_columns`(표시만 `describeType`) | Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h | 형식 이름 글로 가르기 |
 | GPU 만들기 · 업로드 결과와 실패 기억 | `RHISubmitResult`(`Accepted` · `Busy` · `Rejected`, `mergeSubmitResults`), `RHIRejectedRequestCache<열쇠>` · `RHIBusyRetry`, 장치를 놓으면 `reset`. 재시도는 `canAttempt` · `consumeRetry` | Engine/Rendering/Graphics/Core/RHIFormat.h | `bool` 결과, 손 재시도 표시, `Rejected` 를 프레임마다 다시 |
 | 수면을 누른 물결 | 한 번 고리(발 · 탄 · 강체)는 `SurfaceDeformSubsystem::applyRipple`(CPU), 지나가는 항적 · 거품은 `WaterWakeComponent`(`WaterRippleRenderer` 컴퓨트) | Engine/World/Environment/Surface · Engine/World/Environment/Water | 물 · 키트마다 파동 격자 |
-| GPU 버퍼 되읽기에 요청 때 값 짝짓기 | `AsyncBufferReadbackWithMeta<TMeta>` | Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h | 손 메타 고리(덮인 칸의 옛 메타와 새 바이트가 짝지어진다) |
+| GPU 버퍼 되읽기에 요청 때 값 짝짓기 | `AsyncBufferReadbackWithMeta<TMeta>` | Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h | 손 메타 고리(덮인 칸의 옛 메타와 새 바이트가 짝지어진다) |
 | bindless 등록표 칸 값(버퍼 · 텍스처 · CB 구간) | `RHIBindlessResourceEntry`(`RHIBindlessRegistry<…>`), 잠금 · 표는 `RHIBindlessState`. 뷰 핸들 칸은 이 값을 든다(`BindlessResourceRecord` · `UAVEntry`) | Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h | 백엔드마다 칸 구조체, `getBindlessOwner` 다시 적기 |
 | 엔진 CB 의 bindless 번호 칸 판정 · 키 | `shaderslot::BindlessIndexField::tryParse`(셰이더는 목록 `engine_texture_roles.hlsli` · `engine_structured_buffers.hlsli` 로 편다) | Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h | `endsWith( "Index" )`, 손 `g_<이름>Index` |
 | 엔진 상수 버퍼(FrameCB · ViewCB · PassCB)의 칸 — 셰이더 필드 · 열거자 · 드는 버퍼 | 목록 `engine_constants.hlsli` 의 `X( 형식, 이름 )` 한 줄(`EngineConstant` · `shaderslot::kEngineConstants` · `binding.hlsli` 버퍼 몸통이 펴진다) | Content/engine/resource/shaders/shared/binding/engine_constants.hlsli | 버퍼 몸통의 손 필드, 열거자 · 이름 · 버퍼를 따로 적은 표 |
@@ -322,7 +322,7 @@
 | 엔진 구조 버퍼 — 열거자 · 선언 이름 `g_Sw<이름>` · 칸 · 원소 크기 · PassCB 번호 칸 | 목록 `engine_structured_buffers.hlsli` 의 `X( 이름, 칸, C++ 원소 바이트 )` 한 줄(`EngineStructuredBuffer` · `kEngineStructuredBufferNames` · `kEngineStructuredBufferSlots` · `kGPUStructSizes` 의 줄 · 굽기 검사의 예약 자리 · `binding.hlsli` 의 `g_Sw<이름>Index` 가 펴진다) | Content/engine/resource/shaders/shared/binding/engine_structured_buffers.hlsli | 열거자 · 이름 · 칸 별칭(`k…Buffer`) · 예약 줄 · 크기 줄을 따로 적은 표, 컴파일러가 넣는 번호 칸 매크로 |
 | C++ 테스트 · 엔진 · 셰이더가 함께 읽는 식 | 두 언어 공유 헤더(`shading_math.hlsli` `ShadingMath`, `post_grade_math.hlsli` `PostGradeMath`), 테스트는 공유 식을 바로 부른다 | Content/engine/resource/shaders/shared/**/*_math.hlsli | C++ 로 옮겨 적은 함수 · 테스트 기준 사본 |
 | 그래픽스 PSO 스테이지 구성 | `RHIGraphicsStageShape`(요청이 한 번 판정, `RHICompiledGraphicsStages` 는 RT 수만)(요청 `RHIGraphicsShaderRequest`) | Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h | 같은 칸 두 벌, 백엔드 재판정 |
-| 버퍼 안 한 자리 열쇠(버퍼 + 오프셋) | `RHIBufferOffsetKey` | Engine/Rendering/Graphics/RHI/RHIBufferSlice.h | 손 열쇠 구조체 |
+| 버퍼 안 한 자리 열쇠(버퍼 + 오프셋) | `RHIBufferOffsetKey` | Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h | 손 열쇠 구조체 |
 | 번호 칸(64 초과 가능) 켜짐 표시 · 켜진 칸 돌기 | `RHISlotMask<SlotCount>`(`set` · `reset` · `any` · `forEachSet`), 리소스 칸은 `RHIShaderSlots::Mask` | Engine/Rendering/Graphics/RHI/RHISlotMask.h | `uint64` 마스크 |
 | 펜스 지나 놀고 있는 전송 작업 재사용(DX12 · Vulkan) | `RHITransferJobPool<Job>`(잎 뮤텍스, 회수 콜백에서도 `release`) | Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드 빈 목록 · 잠금 |
 | 간접 드로우를 내는 길 | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드마다 지원 분기 |
@@ -336,18 +336,18 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/EditorNaming.h | 번호 붙이기 루프 |
-| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/config_headers.py` → `sw/config/Editor*.gen.h`) | Editor/Common/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
-| 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Common/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
-| 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Common/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
-| 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |
-| 콘텐츠 · 설정 파일 하나 쓰기 | `AssetWriter{ AssetWriteBaseline }`(고쳐 쓰면 `Captured`: `AssetReadBaseline` 을 읽기 앞에 재고 `acceptRead` · `readText` · `captureLoaded`. 새 산출물만 `None`) | Editor/Common/Asset/AssetWriter.h | 저장 때 기준 새로 재기(바뀐 내용을 덮는다), 저장마다 새 쓰기 문 |
-| 여러 파일 한 번에 쓰기(옮기기 · 참조 · 현지화 · 임포트) | `EditorFileTransaction`(`writeFile`, 끝은 `finish( 다 했나 )` 하나). 결과 `Finish` | Editor/Common/Asset/EditorFileTransaction.h | 차례로 쓰고 중간 실패 방치, 손 `prepareOverwrite` · `commit` · `rollback`, 손 `captureWritten` · `isOpen` |
-| 씬 오브젝트 편집의 길(기록 · 플레이 사본 · 잠금) | `EditorPlaySessionSubsystem::routeSceneEdit` → `EditorSceneEditRoute`(인스펙터는 `PropertyGridObjectEdit::applyObjectEdit`) | Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h | `allowsSceneEdits()` 거짓 = 플레이 중으로 읽고 기록 없이 변경, bool 로 넘기기 |
-| 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Common/Widgets/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
-| 에셋 대상 에디터 명령 만들기 · 부르기 | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Common/Commands/EditorCommandSubsystem.h | 위젯 층 대상 사본 |
-| 미리보기 씬에 피사체 하나 | `editor::spawnPreviewSubject( Scene& )` | Editor/Common/Workspace/EditorSubsystems.h | 패널마다 상수 |
-| ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Common/Widgets/EditorWidgets.h | 손 뺄셈 |
+| 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Base/EditorNaming.h | 번호 붙이기 루프 |
+| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/config_headers.py` → `sw/config/Editor*.gen.h`) | Editor/Base/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
+| 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Shell/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
+| 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Shell/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
+| 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |
+| 콘텐츠 · 설정 파일 하나 쓰기 | `AssetWriter{ AssetWriteBaseline }`(고쳐 쓰면 `Captured`: `AssetReadBaseline` 을 읽기 앞에 재고 `acceptRead` · `readText` · `captureLoaded`. 새 산출물만 `None`) | Editor/Base/Asset/AssetWriter.h | 저장 때 기준 새로 재기(바뀐 내용을 덮는다), 저장마다 새 쓰기 문 |
+| 여러 파일 한 번에 쓰기(옮기기 · 참조 · 현지화 · 임포트) | `EditorFileTransaction`(`writeFile`, 끝은 `finish( 다 했나 )` 하나). 결과 `Finish` | Editor/Base/Asset/EditorFileTransaction.h | 차례로 쓰고 중간 실패 방치, 손 `prepareOverwrite` · `commit` · `rollback`, 손 `captureWritten` · `isOpen` |
+| 씬 오브젝트 편집의 길(기록 · 플레이 사본 · 잠금) | `EditorPlaySessionSubsystem::routeSceneEdit` → `EditorSceneEditRoute`(인스펙터는 `PropertyGridObjectEdit::applyObjectEdit`) | Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h | `allowsSceneEdits()` 거짓 = 플레이 중으로 읽고 기록 없이 변경, bool 로 넘기기 |
+| 그래프 노드의 캔버스 id(삭제 · 되돌리기를 넘어 유지) | `EditorGraphNodeIDTable` | Editor/Shell/Widgets/Model/EditorNodeGraphRules.h | 배열 번호 + 1 |
+| 에셋 대상 에디터 명령 만들기 · 부르기 | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Base/Commands/EditorCommandSubsystem.h | 위젯 층 대상 사본 |
+| 미리보기 씬에 피사체 하나 | `editor::spawnPreviewSubject( Scene& )` | Editor/Base/Workspace/EditorSubsystems.h | 패널마다 상수 |
+| ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Shell/Widgets/EditorWidgets.h | 손 뺄셈 |
 
 ## 개발 · 자동화 · 스크립트
 
@@ -366,7 +366,7 @@
 | CMake 에서 바뀐 때만 파일 쓰기 · 줄 목록 쓰기 | `sw_write_file_if_changed` · `sw_write_lines_if_changed`(목록 파일 · 응답 파일 · 생성 triplet) | cmake/Modules/Config/CMakeUtility.cmake | `string(REPLACE ";" "\n" …)` 뒤 손으로 쓰기, 파일마다 둔 쓰기 래퍼 |
 | 수 전역 변수(int32 · float32)의 범위 | `SW_GLOBAL_VARIABLE_RANGE` · `SW_TEST_GLOBAL_VARIABLE_RANGE`(참조는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE` · `SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE`), 쓰기는 `GlobalRangedValue<T>::trySet`. "끔" 값(0 · -1)은 범위에 넣는다. 범위 형식 `GlobalVariableRange`, `setValue` 도 범위 밖을 거절 | Core/GlobalVariable/GlobalVariableManager.h | 읽는 곳 `clamp`, 범위 변수 대입 · `SW_EXTERN_GLOBAL_VARIABLE` |
 | 내비 비동기 경로 질의 확인 · 떠돌기 설정 | `NavAsyncPathTestState`, `NavWanderSettings`(`request` · `takeResult` · `cancel`) | Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h | 컴포넌트마다 질의 표, 전용 스포너(대신 `-gv_stressTestPrefab`) |
-| 테스트: 결정적 실행 정책 바꿨다 되돌리기 | `test::ScopedDeterministicRunPolicy` | Test/Unit/Engine/Base/ScopedDeterministicRunPolicy.h | 손 저장 · 복원(`SW_REQUIRE_*` 가 끊으면 안 되돌아간다) |
+| 테스트: 결정적 실행 정책 바꿨다 되돌리기 | `test::ScopedDeterministicRunPolicy` | Test/Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h | 손 저장 · 복원(`SW_REQUIRE_*` 가 끊으면 안 되돌아간다) |
 | 테스트: 비공개 리플렉션 칸 읽고 쓰기 | `test::ReflectedFieldRead`([Testing](Testing.md), .cpp 전용 형식은 `getTypeInfo()`). `read` · `readReference` · `write` · `edit`, `StaticType()` 을 못 부를 때 | Test/Unit/Foundation/Reflection/ReflectedFieldRead.h | `requireCodeProperty` + `getValuePointer` |
 | 테스트: 데이터 형식(XML · JSON) 왕복 | `FormatRoundTripTestUtil`(`expectXMLSurvivesRewrite` · `expectJSONSurvivesRewrite`) | Test/Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h | 손 칸 비교 |
 | 테스트: 상태 바이트 왕복 · 결정성 | `StateBytesTestUtil`(`roundTrips` · `readFrom` · `isSame` · `isDeterministic`), 깨진 바이트만 손 `Archive` | Test/Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h | 손 왕복(`writeState` → `readState`) |

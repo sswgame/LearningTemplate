@@ -7,8 +7,8 @@
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

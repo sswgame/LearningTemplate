@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

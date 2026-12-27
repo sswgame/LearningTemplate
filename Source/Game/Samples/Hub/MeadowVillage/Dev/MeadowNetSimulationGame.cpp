@@ -20,7 +20,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 namespace sw

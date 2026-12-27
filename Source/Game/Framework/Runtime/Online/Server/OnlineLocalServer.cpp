@@ -11,7 +11,7 @@
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"

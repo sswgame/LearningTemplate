@@ -27,7 +27,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Lighting/IESProfile.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"

@@ -39,9 +39,9 @@
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 #include "Dev/Tools/Material/MaterialGraphCooker.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -264,8 +264,8 @@ namespace sw
                 }
             };
 
-            /** @brief 쿠커 폴더 @p binFolder 에서 @p manifest 에 없는 파일(바이너리 · 옛 스탬프)을 지우고 수를 @p ioRemovedCount 에 더합니다. 하나라도 못 지우면 false 입니다(그 파일이 남아 판정이 진다). */
-            [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binFolder, const ShaderReflectionLibrary::EntryMap& manifest, uint32& ioRemovedCount )
+            /** @brief 쿠커 폴더 @p binFolder 에서 @p manifest 에 없는 파일(바이너리 · 옛 스탬프)을 지우고 수를 @p inoutRemovedCount 에 더합니다. 하나라도 못 지우면 false 입니다(그 파일이 남아 판정이 진다). */
+            [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binFolder, const ShaderReflectionLibrary::EntryMap& manifest, uint32& inoutRemovedCount )
             {
                 // 매니페스트를 방금 쓴 폴더다 — 목록을 못 읽으면 옛 바이너리가 남아 배포 팩에 실리므로 실패로 센다.
                 vector<AbsolutePath> listFile;
@@ -284,7 +284,7 @@ namespace sw
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                ioRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
+                inoutRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -383,14 +383,14 @@ namespace sw
             /**
              * @brief 요청 하나를 모든 포맷의 작업으로 풀어 `outListTask` 에 더합니다. 소스 파일이 없거나 `shaders` 폴더 밖이면 쿠킹할 수 없으므로 실패로 셉니다(요청은 에셋이 만든 것이라 소스가 있어야 한다).
              */
-            static void planRequest( const ShaderCookRequest& request, const vector<RHIBackend>& listTargetFormat, CookState& ioState, vector<FormatTask>& outListTask )
+            static void planRequest( const ShaderCookRequest& request, const vector<RHIBackend>& listTargetFormat, CookState& inoutState, vector<FormatTask>& outListTask )
             {
                 // 소스는 컴파일러와 같은 해석기로 푼다. 출력은 쿠킹 스테이징의 같은 상대 자리다 — 런타임이 팩에서 읽는 자리와 같은 규칙 하나(`ShaderBinaryLocation`)로 정한다.
                 const ShaderSourceID               source{ request._shaderPath };
-                const expected<ShaderCompileInput> input = ioState._resolver->resolve( source );
+                const expected<ShaderCompileInput> input = inoutState._resolver->resolve( source );
                 if ( input.has_value() == false )
                 {
-                    ++ioState._summary._failedCount;
+                    ++inoutState._summary._failedCount;
                     SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestCannot", "Shader cook request cannot be resolved (%#): %#", request._entryPoint, input.error() );
                     return;
                 }
@@ -404,7 +404,7 @@ namespace sw
                     task._source   = source;
                     task._normPath = input->_source.str();
                     task._format   = backend;
-                    task._outDir   = ioState._cookedDir.join( slot->_binFolder );
+                    task._outDir   = inoutState._cookedDir.join( slot->_binFolder );
                     task._fileName = slot->_fileName;
                     task._outPath  = task._outDir.join( task._fileName );
                     outListTask.push_back( std::move( task ) );
@@ -477,7 +477,7 @@ namespace sw
             /**
              * @brief 작업 결과를 작업 순서(요청 순서 × 포맷 순서)대로 카운터와 매니페스트에 합칩니다. 병렬로 돌았어도 직렬 쿠킹과 같은 순서라 매니페스트의 내용과 카운터가 같습니다.
              */
-            static void mergeResults( const vector<FormatTask>& listTask, vector<FormatResult>& inoutListResult, CookState& ioState )
+            static void mergeResults( const vector<FormatTask>& listTask, vector<FormatResult>& inoutListResult, CookState& inoutState )
             {
                 Duration reflect{};
                 for ( uint32 taskIndex = 0; taskIndex < static_cast<uint32>( listTask.size() ); ++taskIndex )
@@ -486,29 +486,29 @@ namespace sw
                     FormatResult&     result = inoutListResult[taskIndex];
                     reflect += result._reflect;
                     if ( result._bCooked )
-                        ++ioState._summary._cookedCount;
+                        ++inoutState._summary._cookedCount;
                     if ( result._bCompileFailed )
                     {
-                        ++ioState._summary._failedCount;
+                        ++inoutState._summary._failedCount;
                         SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookFailed", "Shader cook failed: %# (%#) -> %#", task._normPath, task._pRequest->_entryPoint, task._outPath.str() );
                     }
 
                     // 새로 쿠킹했든 이미 최신이든 매니페스트에는 항상 넣는다. 같은 바이너리를 만드는 뒤 작업은 이미 든 항목을 건너뛴다.
-                    ShaderReflectionLibrary::EntryMap& manifest = ioState._mapManifest[task._outDir.str()];
+                    ShaderReflectionLibrary::EntryMap& manifest = inoutState._mapManifest[task._outDir.str()];
                     if ( manifest.find( task._fileName ) != manifest.end() )
                         continue;
                     if ( result._pReflection != nullptr )
                     {
-                        ioState._summary._contractViolationCount += result._violationCount;
+                        inoutState._summary._contractViolationCount += result._violationCount;
                         manifest.emplace( task._fileName, std::move( result._pReflection ) );
                     }
                     else if ( result._bUnreadable )
                     {
-                        ++ioState._summary._failedCount;
+                        ++inoutState._summary._failedCount;
                         SW_LOG_ERROR_ID( "ShaderCooker.CookedShaderBinaryCould", "Cooked shader binary could not be read for the reflection manifest: %#", task._outPath.str() );
                     }
                 }
-                ioState._summary._reflect = reflect;
+                inoutState._summary._reflect = reflect;
             }
 
             /**
@@ -647,19 +647,19 @@ namespace sw
              * @details 옛 바이너리를 지우는 것은 쿠커의 일이다: 이 쿠킹은 요청을 모두 훑어 매니페스트를 새로 썼으므로 매니페스트 밖의 바이너리는 어떤 요청도 만들지 않는 것이다
              *          (퍼뮤테이션 해시가 바뀌었거나 셰이더 · 목록 줄이 사라진 것). 남겨 두면 `--verify-shaders` 가 지고 배포 팩에 실린다.
              */
-            static void writeManifests( CookState& ioState )
+            static void writeManifests( CookState& inoutState )
             {
-                for ( const auto& [folderText, manifest] : ioState._mapManifest )
+                for ( const auto& [folderText, manifest] : inoutState._mapManifest )
                 {
                     const AbsolutePath manifestFolder = FileUtil::toDiskPath( folderText ); // 맵 열쇠 글이다(`_outDir`)
                     if ( ShaderReflectionLibrary::save( manifest, manifestFolder ) == false )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.ShaderReflectionManifestCould", "Shader reflection manifest could not be written: %#", folderText );
-                        ++ioState._summary._failedCount;
+                        ++inoutState._summary._failedCount;
                         continue;
                     }
-                    if ( removeUnlistedFiles( manifestFolder, manifest, ioState._summary._removedCount ) == false )
-                        ++ioState._summary._failedCount;
+                    if ( removeUnlistedFiles( manifestFolder, manifest, inoutState._summary._removedCount ) == false )
+                        ++inoutState._summary._failedCount;
                 }
                 engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().clear();
             }

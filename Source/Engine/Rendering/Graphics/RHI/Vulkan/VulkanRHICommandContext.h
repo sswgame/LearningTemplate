@@ -3,7 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 

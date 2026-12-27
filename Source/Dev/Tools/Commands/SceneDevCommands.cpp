@@ -10,8 +10,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -19,11 +19,11 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

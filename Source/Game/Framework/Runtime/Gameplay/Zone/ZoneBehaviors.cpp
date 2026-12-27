@@ -25,7 +25,7 @@
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneBehavior.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledBehavior.h"

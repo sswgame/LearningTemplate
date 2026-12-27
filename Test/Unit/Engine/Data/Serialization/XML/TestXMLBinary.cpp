@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"

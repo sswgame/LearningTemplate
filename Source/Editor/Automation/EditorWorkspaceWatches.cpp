@@ -18,12 +18,12 @@
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"

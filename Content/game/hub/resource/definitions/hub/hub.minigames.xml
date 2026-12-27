@@ -212,12 +212,12 @@
        씬의 타일 레이어 · 대화 러너로 판을 돌린다. 말 걸기(Interact)는 팩 입력 묶음(*.gamesettings.xml 의 input/pixel_town/town.input.xml)이 Space · E 로 묶는다.
        시나리오 automation/pixeltown_talk · pixel_town_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="pixeltown" map="guid:a022cb5ceed46f84dc9d6576fe13181f" entry="SceneSwitch" portalSlot="0" uiTheme="galmuri"/>
-  <!-- 식당 경영 미니게임(항구 식당 — 장을 보고 가격을 정해 이틀 동안 목표 이익을 남긴다) — RestaurantSim 키트. 메뉴 · 손님(*.restaurant.xml)과 레시피(*.recipes.xml)를 게임 기능 RestaurantSim 이 미니게임 범위에 건다.
-       맵의 Director 오브젝트에 RestaurantGameModeComponent → RestaurantCounterComponent(Game_Client_RestaurantSim) → HUD 컨트롤러가 그 순서로 붙는다. 장(definitions/restaurant_sim/market.shops.xml)은 씬 참조다.
+  <!-- 식당 경영 미니게임(항구 식당 — 장을 보고 가격을 정해 이틀 동안 목표 이익을 남긴다) — Restaurant 키트. 메뉴 · 손님(*.restaurant.xml)과 레시피(*.recipes.xml)를 게임 기능 Restaurant 이 미니게임 범위에 건다.
+       맵의 Director 오브젝트에 RestaurantGameModeComponent → RestaurantCounterComponent(Game_Client_Restaurant) → HUD 컨트롤러가 그 순서로 붙는다. 장(definitions/restaurant_sim/market.shops.xml)은 씬 참조다.
        마지막 날의 결산 뒤 목표에 닿았는지로 win · lose 를 정하고 번 이익을 결과 값 money 로 내고 나온다.
        입력은 걷기 공통 레이어(줄 고르기)와 Restaurant 레이어(definitions/restaurant_sim/restaurant.input.xml)만 켠다. 안에서 저장한다(영업 중의 손님 · 주문까지 실린다).
        시나리오 automation/restaurant_sim/restaurant_sim_slice.scenario.xml 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
-  <Minigame name="restaurantsim" map="guid:47387cd0b8c5442883c6dbaa7b1bd108" entry="SceneSwitch" portalSlot="27" saveAllowed="true" features="RestaurantSim" inputContexts="Movement,Restaurant" catalogs="restaurant,recipes"/>
+  <Minigame name="restaurantsim" map="guid:47387cd0b8c5442883c6dbaa7b1bd108" entry="SceneSwitch" portalSlot="27" saveAllowed="true" features="Restaurant" inputContexts="Movement,Restaurant" catalogs="restaurant,recipes"/>
   <!-- 리듬 미니게임(네 레인 한 곡) — Rhythm 키트. 키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 채보 · 음악은 맵의 디렉터 · 뷰가 씬 참조로 받는다.
        판은 맵의 RhythmGameModeComponent 가 돌리고 음악 · 음악 시계 · 입력 · 모습 · HUD 는 같은 오브젝트의 RhythmViewComponent(Game_Client_Rhythm)다. 소리와 함께 흐르는 판이라 저장을 막는다(되살린 판은 음악 위치가 맞지 않는다).
        시나리오 automation/rhythm 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->

@@ -6,11 +6,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureBlit.h"
 #include "Engine/Rendering/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 
 namespace sw

@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <tuple>

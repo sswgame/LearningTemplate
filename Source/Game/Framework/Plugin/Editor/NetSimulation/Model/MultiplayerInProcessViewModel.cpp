@@ -8,8 +8,8 @@
 
 #include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
 

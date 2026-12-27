@@ -13,8 +13,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -26,7 +26,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

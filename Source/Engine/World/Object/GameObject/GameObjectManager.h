@@ -25,8 +25,8 @@
 #include "Engine/World/Object/GameObject/Tick/SceneFrameStep.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

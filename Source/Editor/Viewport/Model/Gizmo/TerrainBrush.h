@@ -92,7 +92,7 @@ namespace sw::editor
          * @details 스무드는 프레임 시작의 높이로 샘플마다 이웃 3 × 3 평균(격자 밖 이웃은 뺀다)을 먼저 모두 구한 뒤 당긴다 — 샘플 순서가 결과를 바꾸지 않는다.
          * @return 바뀐 샘플이 있으면 true 입니다.
          */
-        [[nodiscard]] static bool applyHeight( vector<float32>& inOutListHeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
+        [[nodiscard]] static bool applyHeight( vector<float32>& inoutListHeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
                                                const TerrainBrushParams& params, float32 flattenHeight, float32 deltaTime );
 
         /**
@@ -100,7 +100,7 @@ namespace sw::editor
          * @details 지울 때 그 레이어가 전부였던 샘플은 덮을 레이어가 없으므로 바탕(레이어 0)이 받는다. 바탕 자신이 전부면 지우지 않는다.
          * @return 바뀐 샘플이 있으면 true 입니다.
          */
-        [[nodiscard]] static bool applyLayerWeight( vector<SurfaceLayerWeights>& inOutListWeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
+        [[nodiscard]] static bool applyLayerWeight( vector<SurfaceLayerWeights>& inoutListWeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
                                                     const TerrainBrushParams& params, float32 deltaTime );
 
         /**

@@ -15,8 +15,8 @@
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

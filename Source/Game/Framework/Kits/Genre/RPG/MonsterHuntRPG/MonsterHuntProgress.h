@@ -8,7 +8,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

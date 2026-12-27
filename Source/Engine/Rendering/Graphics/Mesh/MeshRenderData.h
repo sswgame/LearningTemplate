@@ -11,7 +11,7 @@
 
 #include "Engine/Rendering/Graphics/Mesh/MeshletSet.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 
 namespace sw
 {

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/UI/Interface/IEngineUI.h"
 #include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"

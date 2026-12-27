@@ -5,7 +5,7 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/ScopedAssertCapture.h"

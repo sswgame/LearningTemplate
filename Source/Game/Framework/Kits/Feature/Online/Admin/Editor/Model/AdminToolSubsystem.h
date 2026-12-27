@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/AdminToolConnection.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/Model/IAdminCommandProvider.h"

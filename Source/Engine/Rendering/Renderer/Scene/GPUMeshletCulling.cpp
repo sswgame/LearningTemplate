@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 
 namespace sw

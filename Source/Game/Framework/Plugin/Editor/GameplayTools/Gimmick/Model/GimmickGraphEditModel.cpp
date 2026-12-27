@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"

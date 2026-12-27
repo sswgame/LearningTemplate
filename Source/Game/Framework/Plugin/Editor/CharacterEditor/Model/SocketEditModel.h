@@ -15,7 +15,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
+#include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/World/Character/Socket/SocketSet.h"
 

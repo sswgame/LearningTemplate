@@ -5,8 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
 #include "Host/GameHost/GameHostLoop.h"

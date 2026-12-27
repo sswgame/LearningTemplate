@@ -20,7 +20,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 

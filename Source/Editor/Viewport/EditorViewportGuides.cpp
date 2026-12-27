@@ -11,9 +11,9 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"

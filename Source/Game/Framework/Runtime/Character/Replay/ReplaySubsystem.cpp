@@ -9,9 +9,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/QuitRequestSubsystem.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -22,8 +22,8 @@
 #include "Engine/World/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
@@ -36,8 +36,8 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Network/DevOnlineExtension.h"
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

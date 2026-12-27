@@ -103,14 +103,14 @@ namespace sw
         auto [params, bRead] = XMLFields::readProperties<SkeletonBoneLODRootParams>( root, context );
         if ( bRead == false )
             return false;
-        for ( const SkeletonBoneLODCoreBone& bone : params._coreBones )
+        for ( const SkeletonBoneLODCoreBone& bone : params._listCoreBone )
         {
             _listCoreBone.push_back( bone._name );
         }
-        for ( size_t levelIndex = 0; levelIndex < params._levels.size(); ++levelIndex )
+        for ( size_t levelIndex = 0; levelIndex < params._listLevel.size(); ++levelIndex )
         {
-            const SkeletonBoneLODLevel& level = params._levels[levelIndex];
-            if ( levelIndex > 0 && level._maxScreenSize >= params._levels[levelIndex - 1]._maxScreenSize )
+            const SkeletonBoneLODLevel& level = params._listLevel[levelIndex];
+            if ( levelIndex > 0 && level._maxScreenSize >= params._listLevel[levelIndex - 1]._maxScreenSize )
             {
                 context.addError( "SkeletonBoneLOD.BoneLODLevelMax", "level %# max_screen_size %# must be smaller than the previous level's", levelIndex, level._maxScreenSize );
                 return false;
@@ -124,7 +124,7 @@ namespace sw
                 return false;
             }
         }
-        _listLevel = std::move( params._levels );
+        _listLevel = std::move( params._listLevel );
         return context.hasError() == false; // 이름의 빈 철자(Xml.EmptyNameSpelled)도 읽기를 멈춘다
     }
 

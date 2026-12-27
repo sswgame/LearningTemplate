@@ -16,11 +16,11 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetPaths.h"
 
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 

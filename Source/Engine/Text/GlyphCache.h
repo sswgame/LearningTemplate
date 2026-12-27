@@ -17,7 +17,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
 
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphAtlas.h"
 

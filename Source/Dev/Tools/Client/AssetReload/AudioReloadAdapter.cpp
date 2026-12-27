@@ -10,7 +10,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Content/AssetID.h"

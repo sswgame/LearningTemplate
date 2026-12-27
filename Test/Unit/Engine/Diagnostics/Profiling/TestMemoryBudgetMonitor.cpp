@@ -3,7 +3,7 @@
 
 #include "Core/Diagnostics/MemoryProfiler.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"

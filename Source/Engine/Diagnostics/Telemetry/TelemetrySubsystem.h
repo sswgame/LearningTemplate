@@ -20,9 +20,9 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 #include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"

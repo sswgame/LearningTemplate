@@ -8,8 +8,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Visual/2D/SpriteInstanceBatch.h"

@@ -14,8 +14,8 @@
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 
-#include "Engine/Base/EngineFrameHooks.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"

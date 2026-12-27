@@ -13,9 +13,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
@@ -41,8 +41,8 @@
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
-#include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

@@ -3,14 +3,14 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"

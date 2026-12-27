@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 

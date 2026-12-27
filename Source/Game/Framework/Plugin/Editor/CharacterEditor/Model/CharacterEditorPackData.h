@@ -17,7 +17,7 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

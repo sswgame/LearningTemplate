@@ -19,8 +19,8 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvivalState.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"

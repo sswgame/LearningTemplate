@@ -28,7 +28,7 @@ namespace
         {
             TaskNode* pNode = pool.allocate();
             pNode->_name.assign( name );
-            pNode->_parentStage = pStage;
+            pNode->_pParentStage = pStage;
             pNode->_bScheduled.store( true, std::memory_order_release );
             return pNode;
         }

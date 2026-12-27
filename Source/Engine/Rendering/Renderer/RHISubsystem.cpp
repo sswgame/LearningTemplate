@@ -6,9 +6,9 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Diagnostics/CrashHandler.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsEngineHandlers.h"
@@ -20,7 +20,7 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 namespace sw
 {

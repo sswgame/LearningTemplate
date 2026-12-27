@@ -24,8 +24,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 
 #include "shared/gpu/gpu_message_ids.hlsli"

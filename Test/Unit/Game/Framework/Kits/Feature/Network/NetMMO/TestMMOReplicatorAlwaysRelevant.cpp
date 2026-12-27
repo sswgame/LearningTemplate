@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

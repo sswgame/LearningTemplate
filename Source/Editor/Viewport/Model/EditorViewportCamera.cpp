@@ -10,11 +10,11 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Input/Model/EditorShortcutMap.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorCamera.h"
+#include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"

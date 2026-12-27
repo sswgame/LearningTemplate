@@ -231,10 +231,10 @@ endif()
 # ------------------------------------------------------------------------------
 # 애니메이션 압축(ACL · RTM, 헤더만). 헤더는 `Animation/Codec/ACL/` 에서만 include 한다 — 코덱 인터페이스(`IAnimationCodec.h`) 뒤에 감춘다.
 target_link_libraries(Engine PRIVATE acl)
-# OGG Vorbis 디코드(stb_vorbis, 헤더만). `Audio/AudioVorbisDecoder.cpp` 한 곳에서만 include 한다.
+# OGG Vorbis 디코드(stb_vorbis, 헤더만). `Audio/Asset/AudioVorbisDecoder.cpp` 한 곳에서만 include 한다.
 # 그 파일은 유니티 묶음에서 뺀다 — stb_vorbis 의 짧은 매크로(`L` · `C` · `R` · `CHECK` …)와 전역 정적 함수가 뒤에 묶인 TU 로 샌다.
 target_link_libraries(Engine PRIVATE stb)
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Audio/AudioVorbisDecoder.cpp" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Audio/Asset/AudioVorbisDecoder.cpp" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 # 메시 단순화 · 메시렛 경계(meshoptimizer). include 는 조립 캐릭터 LOD(`World/Character/Fit/CharacterLODSettings.cpp`)와 메시렛 경계
 # (`Rendering/Graphics/Mesh/MeshletSet.cpp`) 두 곳뿐이다(에디터 임포터도 같은 라이브러리).
 target_link_libraries(Engine PRIVATE meshoptimizer)
@@ -254,12 +254,12 @@ target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
 # 내비메시 백엔드 — Recast & Detour(정적 라이브러리, 굽기 · 질의 · 군중). 헤더는 World/Navigation/Recast 에서만 include 한다(INavMesh · INavCrowd 뒤).
 target_link_libraries(Engine PRIVATE recastnavigation)
-# 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/FreeType 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
+# 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/Backend 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
 target_link_libraries(Engine PRIVATE freetype)
 # 음성 대화 코덱 — libopus(BSD). 헤더는 Data/Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다.
 find_package(Opus CONFIG REQUIRED)
 target_link_libraries(Engine PRIVATE Opus::opus)
-# 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/HarfBuzz · Text/SheenBidi 에서만 include 한다.
+# 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/Backend 에서만 include 한다.
 # 구현 소스는 늘 GLOB 에 들고 `SW_TEXT_COMPLEX_SHAPING` 이 없으면 빈 TU 다(Tracy 와 같은 방식). 켜면 두 패키지가 필수다(ThirdParty/harfbuzz · sheenbidi).
 if(SW_ENABLE_COMPLEX_TEXT)
 	target_link_libraries(Engine PRIVATE harfbuzz sheenbidi)

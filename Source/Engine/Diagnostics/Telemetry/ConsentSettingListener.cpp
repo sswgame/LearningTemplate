@@ -9,7 +9,7 @@ namespace sw
     AppliedSettingListener::AppliedSettingListener( const utf8* pSettingID )
         : _subscription{}
         , _pSettings{ nullptr }
-        , _settingID{ pSettingID }
+        , _pSettingID{ pSettingID }
     {
     }
 
@@ -28,13 +28,13 @@ namespace sw
 
     void AppliedSettingListener::onSettingEvent( const UserSettingEvent& event )
     {
-        if ( event.hasAppliedValueChange( hashed_string( _settingID ) ) )
+        if ( event.hasAppliedValueChange( hashed_string( _pSettingID ) ) )
             refresh();
     }
 
     void AppliedSettingListener::refresh()
     {
         if ( _pSettings != nullptr )
-            onAppliedValue( _pSettings->getAppliedValue( hashed_string( _settingID ) ) );
+            onAppliedValue( _pSettings->getAppliedValue( hashed_string( _pSettingID ) ) );
     }
 } // namespace sw

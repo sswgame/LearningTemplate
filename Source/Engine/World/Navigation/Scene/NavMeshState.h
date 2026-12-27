@@ -21,7 +21,7 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavClusterGraph.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
@@ -33,7 +33,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

@@ -30,10 +30,10 @@
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

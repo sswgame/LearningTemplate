@@ -15,8 +15,8 @@
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"

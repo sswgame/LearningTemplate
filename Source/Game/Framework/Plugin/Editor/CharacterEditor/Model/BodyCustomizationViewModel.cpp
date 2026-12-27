@@ -17,13 +17,13 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearancePartDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterBodyProfileCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/ItemVisualCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 namespace sw::editor
@@ -253,12 +253,12 @@ namespace sw::editor
         const BodyDataElementKey arrPath[] = {
             BodyDataElementKey{ "Axis", "name", string( channel.c_str() ) }
         };
-        const BodyDataAttribute arrValues[] = {
+        const BodyDataAttribute arrValue[] = {
             BodyDataAttribute{    "min", Internal::formatFloat( kNewAxisMin )},
             BodyDataAttribute{    "max", Internal::formatFloat( kNewAxisMax )},
             BodyDataAttribute{"default",        Internal::formatFloat( 0.0f )}
         };
-        return shapes.setAttributes( arrPath, arrValues );
+        return shapes.setAttributes( arrPath, arrValue );
     }
 
     bool BodyCustomizationViewModel::declareUnsupported( BodyDataEditModel& shapes, const hashed_string& channel )

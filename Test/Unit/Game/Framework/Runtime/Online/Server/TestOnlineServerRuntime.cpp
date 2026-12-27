@@ -2,7 +2,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 

@@ -7,13 +7,13 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Common/Backend/DrawSnapshotHandoff.h"
-#include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
-#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
-#include "Editor/Common/GUI/Panel/EditorPanelDump.h"
-#include "Editor/Common/GUI/Theme/EditorFontSetup.h"
-#include "Editor/Common/ScopedEditorProfile.h"
-#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
+#include "Editor/Base/ScopedEditorProfile.h"
+#include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
+#include "Editor/Shell/Backend/DrawSnapshotHandoff.h"
+#include "Editor/Shell/Backend/EditorDrawDataSnapshot.h"
+#include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelDump.h"
+#include "Editor/Shell/GUI/Theme/EditorFontSetup.h"
 
 struct ImDrawData;
 

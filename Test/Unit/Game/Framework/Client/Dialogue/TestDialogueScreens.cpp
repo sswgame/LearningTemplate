@@ -5,7 +5,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

@@ -287,11 +287,11 @@ class LayerGridTest(unittest.TestCase):
             "Core/Math/Vec3.h": "Core.Runtime",
             "Programs/ReflectionParser/Main.cpp": "Core.Runtime",
             "Foundation/Network/Socket.h": "Foundation.Runtime",
-            "Foundation/File/AsyncFileIOSubsystem.h": "Foundation.Runtime",
+            "Foundation/AsyncFile/AsyncFileIOSubsystem.h": "Foundation.Runtime",
             "Core/File/FileUtil.h": "Core.Runtime",
             "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
             "Engine/System/Module/ReflectionSubsystem.h": "Engine.Runtime",
-            "Foundation/Object/GameObjectHandle.h": "Foundation.Runtime",
+            "Foundation/Base/GameObjectHandle.h": "Foundation.Runtime",
             "Dev/Engine/Diagnostics/Automation/X.h": "Engine.Dev",
             "Dev/Tools/Console/X.h": "Engine.Dev",
             "Editor/Panels/X.h": "Engine.Editor",
@@ -466,7 +466,7 @@ class LayerBoundaryTest(unittest.TestCase):
                 self.require_denied("EngineLayers.layer11", path, header)
         self.require_passed("Source/Engine/System/Launch/Fake.cpp", header)
         self.require_denied("GameFrameworkLayers.layer5", "Source/Game/Framework/Runtime/Base/Fake.cpp", self.pick("GameFrameworkLayers.layer5"))
-        self.require_denied("EditorLayers.layer8", "Source/Editor/Common/Fake.cpp", self.pick("EditorLayers.layer8"))
+        self.require_denied("EditorLayers.layer8", "Source/Editor/Base/Fake.cpp", self.pick("EditorLayers.layer8"))
 
     def test_core_layer_follows_named_headers_but_not_its_generated_pch(self) -> None:
         header = self.pick("CoreLayers.layer11")
@@ -475,7 +475,7 @@ class LayerBoundaryTest(unittest.TestCase):
         self.require_passed("Source/Core/Base/Fake.cpp", "pch.h", **through)
 
     def test_editor_leaf_header_is_open_to_every_layer(self) -> None:
-        self.require_passed("Source/Editor/Common/Fake.cpp", "Editor/Common/Workspace/EditorSubsystems.h")
+        self.require_passed("Source/Editor/Base/Fake.cpp", "Editor/Base/Workspace/EditorSubsystems.h")
 
     def test_folder_guard_applies_to_compiled_files_of_the_folder(self) -> None:
         self.require_denied("EngineLayers.folderGuard:World/Physics", "Source/Engine/World/Physics/Fake.cpp", MONOTONIC_CLOCK)
@@ -485,7 +485,7 @@ class LayerBoundaryTest(unittest.TestCase):
     def test_model_does_not_see_views(self) -> None:
         header = self.pick("EditorLayers.modelView")
         self.require_denied("EditorLayers.modelView", "Source/Editor/Panels/Fake/Model/Fake.cpp", header)
-        allowed = "Editor/Common/GUI/Panel/EditorPanel.h"
+        allowed = "Editor/Shell/GUI/Panel/EditorPanel.h"
         self.require_passed("Source/Editor/Panels/Fake/Model/Fake.cpp", allowed)
         # 연 헤더 자신이 층 경계에 걸리지 않게 같은 층(또는 아래)의 View 헤더를 끌어오게 한다
         layer = self.layers.find_module_layer(f"Source/{allowed}")[2]
@@ -500,7 +500,7 @@ class LayerBoundaryTest(unittest.TestCase):
                 self.require_denied("EditorLayers.modelView", model, "<ImGui>", include)
         bridge = "Editor/Panels/Fake/Model/Bridge.h"
         self.require_denied("EditorLayers.modelView", model, "<ImGui>", bridge, **{f"Source/{bridge}": ["imgui.h"]})
-        self.require_denied("EditorLayers.modelView", "Source/Editor/Common/Commands/Fake.cpp", "<ImGui>", "imgui.h")
+        self.require_denied("EditorLayers.modelView", "Source/Editor/Base/Commands/Fake.cpp", "<ImGui>", "imgui.h")
         extension = "Game/Framework/Plugin/Editor/GameplayTools"
         self.require_denied(f"{extension}.modelView", f"Source/{extension}/Fake/Model/Fake.cpp", "<ImGui>", "imgui.h")
         self.require_passed("Source/Editor/Panels/Fake/Fake.cpp", "imgui.h")
@@ -508,7 +508,7 @@ class LayerBoundaryTest(unittest.TestCase):
     def test_view_does_not_see_the_model_unless_exempt(self) -> None:
         header = GAME_OBJECT
         self.require_denied("EditorLayers.panelView", "Source/Editor/Panels/Fake/Fake.cpp", header)
-        for path in ("Source/Editor/Common/Fake.cpp", "Test/Unit/Editor/Panels/Fake.cpp", "Source/Editor/Fake.cpp"):
+        for path in ("Source/Editor/Base/Fake.cpp", "Test/Unit/Editor/Panels/Fake.cpp", "Source/Editor/Fake.cpp"):
             with self.subTest(path=path):
                 self.require_passed(path, header)
 

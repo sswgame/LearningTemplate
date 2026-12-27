@@ -7,7 +7,7 @@
 
 #include "Dev/Engine/System/Config/GameAutoplay.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -22,7 +22,7 @@
 
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

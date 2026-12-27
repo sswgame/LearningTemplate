@@ -2,8 +2,8 @@
 
 #include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
 
-#include "Engine/Rendering/Graphics/RHI/ConstantBufferPagePool.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/ConstantBufferPagePool.h"
 
 namespace sw
 {

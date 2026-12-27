@@ -9,9 +9,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Window/SplashSubsystem.h"

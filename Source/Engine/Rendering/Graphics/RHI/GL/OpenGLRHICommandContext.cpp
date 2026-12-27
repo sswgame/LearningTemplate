@@ -7,14 +7,14 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureBlit.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include <glad/gl.h>
@@ -287,22 +287,22 @@ namespace sw
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
         const uint32     colorCount = beginInfo.getBoundColorCount();
-        RHITextureHandle arrColorHandles[kMaxColorAttachments]{};
+        RHITextureHandle arrColorHandle[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
-            arrColorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
+            arrColorHandle[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
         }
 
         bool       bDepthOnly         = ( bBindColor == false );
-        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && arrColorHandles[0] != kRHIBackBufferTexture;
+        const bool bSingleColorTarget = bDepthOnly == false && colorCount == 1 && arrColorHandle[0] != kRHIBackBufferTexture;
         if ( bSingleColorTarget )
         {
-            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( arrColorHandles[0] );
+            const OpenGLRHIDevice::OpenGLTextureRecord* pColorRecord = _pDevice->resolveTexture( arrColorHandle[0] );
             if ( pColorRecord != nullptr && pColorRecord->_bDepthStencil != SW_FALSE )
                 bDepthOnly = true;
         }
 
-        const RHITextureHandle sizedTarget = bBindColor ? arrColorHandles[0] : beginInfo._depthTarget;
+        const RHITextureHandle sizedTarget = bBindColor ? arrColorHandle[0] : beginInfo._depthTarget;
         if ( sizedTarget != nullptr && sizedTarget != kRHIBackBufferTexture )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
@@ -314,16 +314,16 @@ namespace sw
         // 프레임버퍼는 합성 FBO 하나로만 만든다. 만들지 못하면 텍스처별 FBO 로 대신하지 않고 멈춘다 — 대신하면 깊이 · 나머지 컬러 첨부가
         // 조용히 빠진 채 그려진다(다른 백엔드도 패스를 열지 못한 대상에는 그리지 않는다).
         GLuint     fbo{ 0 };
-        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && arrColorHandles[0] != kRHIBackBufferTexture;
+        const bool bUseColorComposite = bBindColor && bDepthOnly == false && colorCount > 0 && arrColorHandle[0] != kRHIBackBufferTexture;
         const bool bDepthAsColor      = bSingleColorTarget && bDepthOnly; // 깊이 텍스처를 컬러 자리로 건 경우 — 그 텍스처를 깊이 첨부로 쓴다
         if ( bUseColorComposite )
         {
-            fbo = _pDevice->ensureCompositeFboMrt( arrColorHandles, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
+            fbo = _pDevice->ensureCompositeFboMrt( arrColorHandle, beginInfo._arrColorTargetSlice, beginInfo._arrColorTargetMip, colorCount, beginInfo._depthTarget,
                                                    beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
         }
         else if ( bDepthAsColor )
         {
-            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, arrColorHandles[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
+            fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, arrColorHandle[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
         }
         else if ( bBindColor == false && bHasDepth )
         {
@@ -336,7 +336,7 @@ namespace sw
 
         const bool bOffscreenRequested = bUseColorComposite || bDepthAsColor || ( bBindColor == false && bHasDepth );
         if ( bOffscreenRequested && fbo == 0 )
-            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", arrColorHandles[0].getPacked(), beginInfo._depthTarget.getPacked() );
+            reportFatalError( "GL render pass could not build its framebuffer (color0 %#, depth %#) - invalid attachment or incomplete FBO", arrColorHandle[0].getPacked(), beginInfo._depthTarget.getPacked() );
 
         glBindFramebuffer( GL_FRAMEBUFFER, fbo );
 
@@ -374,12 +374,12 @@ namespace sw
             {
                 if ( colorCount > 1 )
                 {
-                    GLenum arrDrawBuffers[kMaxColorAttachments]{};
+                    GLenum arrDrawBuffer[kMaxColorAttachments]{};
                     for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
                     {
-                        arrDrawBuffers[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
+                        arrDrawBuffer[attachmentIndex] = GL_COLOR_ATTACHMENT0 + attachmentIndex;
                     }
-                    glDrawBuffers( static_cast<GLsizei>( colorCount ), arrDrawBuffers );
+                    glDrawBuffers( static_cast<GLsizei>( colorCount ), arrDrawBuffer );
                 }
                 else
                 {

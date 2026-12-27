@@ -7,8 +7,8 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -29,10 +29,10 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -249,10 +249,10 @@ namespace sw::editor
         , _bodySelectedSection{}
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
-        , _pickObjectScratch{}
-        , _pickPartScratch{}
-        , _pickSurfaceScratch{}
-        , _outlineSurfaceScratch{}
+        , _listPickObjectScratch{}
+        , _listPickPartScratch{}
+        , _listPickSurfaceScratch{}
+        , _listOutlineSurfaceScratch{}
         , _socketResolveError{}
         , _socketFrame{ make_unique<SocketPreviewPose>() }
         , _thumbnailCapturePreset{}
@@ -278,8 +278,8 @@ namespace sw::editor
 
     void CharacterPreviewViewModel::releasePickSurfaces()
     {
-        _pickSurfaceScratch.clear();
-        _outlineSurfaceScratch.clear();
+        _listPickSurfaceScratch.clear();
+        _listOutlineSurfaceScratch.clear();
     }
 
     void CharacterPreviewViewModel::startSectionPicking()
@@ -565,14 +565,14 @@ namespace sw::editor
     {
         using Internal = CharacterPreviewViewModelInternal;
         collectPickObjects( pScene, body );
-        _state._pickVertexCount = Internal::countPickVertices( _pickObjectScratch );
+        _state._pickVertexCount = Internal::countPickVertices( _listPickObjectScratch );
         EditorVisualizerLine highlight{};
         highlight._colorRole = EditorVisualizerColorRole::SelectionOutline;
         // 드라이브가 고른 구간 · 고른 구간을 윤곽으로 긋는다(지금 포즈 — 집기와 같다). CPU 스키닝은 표시한 구간이 있는 오브젝트의, 긋는 정점만 한다.
         size_t         usedCount = 0;
         vector<uint32> listCorner;
         vector<uint8>  listVertexMask;
-        for ( const GameObject* pObject : _pickObjectScratch )
+        for ( const GameObject* pObject : _listPickObjectScratch )
         {
             const Mesh* pMesh = Internal::findPickMesh( *pObject );
             if ( pMesh == nullptr )
@@ -586,7 +586,7 @@ namespace sw::editor
                 if ( vertex < listVertexMask.size() )
                     listVertexMask[vertex] = 1;
             }
-            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _outlineSurfaceScratch, usedCount );
+            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _listOutlineSurfaceScratch, usedCount );
             if ( pSurface == nullptr )
                 continue;
             for ( size_t first = 0; first + 2u < listCorner.size(); first += 3u )
@@ -604,25 +604,25 @@ namespace sw::editor
                 }
             }
         }
-        _outlineSurfaceScratch.resize( usedCount );
+        _listOutlineSurfaceScratch.resize( usedCount );
         if ( _bBodyPickShown == SW_TRUE )
             EditorVisualizerGeometryUtil::appendCross( _state._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
     }
 
     void CharacterPreviewViewModel::collectPickObjects( Scene* pScene, const GameObject& body )
     {
-        _pickObjectScratch.clear();
-        _pickObjectScratch.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
+        _listPickObjectScratch.clear();
+        _listPickObjectScratch.push_back( &body ); // 몸이 첫 오브젝트다 — 피부 층 배치는 이것만 본다
         const CharacterAppearanceComponent* pAppearance = body.getComponent<CharacterAppearanceComponent>();
         const GameObjectManager*            pManager    = Scene::findObjectManager( pScene );
         if ( pAppearance == nullptr || pManager == nullptr )
             return;
-        pAppearance->collectPartObjects( _pickPartScratch );
-        for ( const GameObjectHandle& handle : _pickPartScratch )
+        pAppearance->collectPartObjects( _listPickPartScratch );
+        for ( const GameObjectHandle& handle : _listPickPartScratch )
         {
             const GameObject* pPart = pManager->resolveGameObject( handle );
             if ( pPart != nullptr )
-                _pickObjectScratch.push_back( pPart );
+                _listPickObjectScratch.push_back( pPart );
         }
     }
 
@@ -707,9 +707,9 @@ namespace sw::editor
         if ( pBody == nullptr )
             return;
         collectPickObjects( pScene, *pBody );
-        vector<BodySurfacePick>& listSurface = _pickSurfaceScratch;
+        vector<BodySurfacePick>& listSurface = _listPickSurfaceScratch;
         size_t                   usedCount   = 0;
-        for ( const GameObject* pObject : _pickObjectScratch )
+        for ( const GameObject* pObject : _listPickObjectScratch )
         {
             BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, Internal::findPickMesh( *pObject ), {}, listSurface, usedCount );
             if ( pSurface != nullptr )

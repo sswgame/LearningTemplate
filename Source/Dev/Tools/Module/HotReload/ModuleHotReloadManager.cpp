@@ -29,8 +29,8 @@
 #include "Dev/Tools/Module/HotReload/ModuleLibraryPatch.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/EngineABIDigest.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

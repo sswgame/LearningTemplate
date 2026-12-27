@@ -2,9 +2,9 @@
 
 #include "Editor/EditorModuleUnloadSubsystem.h"
 
-#include "Editor/Common/EditorExtensionRegistration.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Scene/EditorDefaultObjectSubsystem.h"
+#include "Editor/Base/EditorExtensionRegistration.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 #include "Editor/EditorBuiltinSubsystems.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"

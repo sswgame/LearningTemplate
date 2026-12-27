@@ -7,12 +7,12 @@
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"

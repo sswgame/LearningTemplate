@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/InfectedComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"

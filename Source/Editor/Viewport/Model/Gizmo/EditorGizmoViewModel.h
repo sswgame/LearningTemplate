@@ -11,12 +11,12 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Workspace/View/GizmoOperation.h"
+#include "Editor/Base/Workspace/View/GizmoOperation.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

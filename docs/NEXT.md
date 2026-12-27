@@ -17,13 +17,7 @@
 
 ## 2. 개명 · 구조 정리
 
-- 함수 · 형식 이름을 한 번에 바꾼다. code-simplifier 앞에 끝낸다.
-- `Source` · `Test` 폴더 이동(개명 뒤 `move-source`):
-  - 나눌 곳: `Audio` → Mix · Voice · Spatial · Asset, `Base` → Subsystem · Frame, `System/Config` → Pack · Net, `Scene` → Streaming, `RHI` → Resource · Command · Pipeline, `Editor/Panels` → Asset · Diagnostics · Level · Session · Settings, `Dev` → 영역별, `Engine/Net/Network` → `Net/HTTP` · `Net/Session`(include 방향 먼저), 게임의 `Appearance` → Catalog · Component, `Inventory` → Shop · Currency · Item, `Progression` → Collection · Growth · Reputation, `Match` → HideSeek · BombMission, `Samples/Hub` → Net · Simulation · CardTable · Shooter3D · Component.
-  - `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 FolderLayout · EditorLayers · `editor_layers.py` · `layer_rules.py` 를 함께 고친다.
-  - `Foundation/File` → `Foundation/AsyncFile`.
-  - 합칠 곳: `Data/Compression` → `Foundation/Compression`(CMake 압축 라이브러리 연결 먼저), `Foundation/Object` → Base, 글꼴 백엔드 넷 → `Text/Backend`, `Physics/Wind` → Field, `QuickSlot` → Inventory, `Frame/Screen` → PostProcess, `Stealth` · `Survival` 의 `Component/` 펴기.
-- 개명 · 폴더 이동 준비: `naming-words` 기준선의 RestaurantSim 3 줄을 키트 폴더 이동과 함께 고친다(`RestaurantSimulation` 은 기존 이름과 겹친다). 파일 배정은 세션 보고 `reports/rename-plan.md`.
+- `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
 - `LoopbackNetworkState` 의 칸과 `StreamMessageEndpoint::Connection` 의 디코더 · 스크래치 · TLS 세션 칸에 `SW_GUARDED_BY` 를 붙인다.

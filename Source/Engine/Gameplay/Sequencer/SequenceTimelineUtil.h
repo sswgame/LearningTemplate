@@ -16,7 +16,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

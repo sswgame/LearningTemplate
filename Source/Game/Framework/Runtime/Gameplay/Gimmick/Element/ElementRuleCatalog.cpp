@@ -265,7 +265,7 @@ namespace sw
     bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
         auto [params, bValid]          = XMLFields::readProperties<ElementMaterialParams>( child, context );
-        const optional<int32> material = addMaterial( params._id, params._flags );
+        const optional<int32> material = addMaterial( params._id, params._listFlag );
         if ( material.has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", params._id.c_str() );

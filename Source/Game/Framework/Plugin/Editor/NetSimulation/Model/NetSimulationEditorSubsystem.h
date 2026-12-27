@@ -17,7 +17,7 @@
 #include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 #include "Dev/Game/Network/NetSimulation/NetSimulationHarness.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationPreviewSceneSource.h"
 

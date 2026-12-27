@@ -6,12 +6,12 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 

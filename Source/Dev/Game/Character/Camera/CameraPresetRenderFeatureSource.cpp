@@ -6,7 +6,7 @@
 #include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"

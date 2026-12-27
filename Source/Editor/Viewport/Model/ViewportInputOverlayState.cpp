@@ -5,7 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"

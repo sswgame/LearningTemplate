@@ -5,7 +5,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"

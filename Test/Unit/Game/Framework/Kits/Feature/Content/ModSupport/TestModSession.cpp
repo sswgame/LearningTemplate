@@ -12,7 +12,7 @@
 #include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -23,7 +23,7 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
-#include "Engine/System/Config/PackStorageSettings.h"
+#include "Engine/System/Config/Pack/PackStorageSettings.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
@@ -32,7 +32,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"

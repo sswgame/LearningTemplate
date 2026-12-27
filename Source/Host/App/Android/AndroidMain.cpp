@@ -16,13 +16,13 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Net/Network/FileServe/FileServeContentSource.h"
+#include "Engine/Net/HTTP/FileServe/FileServeContentSource.h"
 #include "Engine/Platform/Window/Android/AndroidWindow.h"
 
 #include "Host/App/AppEntry.h"
 
-#include "Foundation/File/Android/AndroidAssetFileReader.h"
-#include "Foundation/File/BundledContentFileSource.h"
+#include "Foundation/AsyncFile/Android/AndroidAssetFileReader.h"
+#include "Foundation/AsyncFile/BundledContentFileSource.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <android_native_app_glue.h>

@@ -9,9 +9,9 @@
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
 
 namespace sw

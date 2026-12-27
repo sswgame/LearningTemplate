@@ -256,16 +256,16 @@ namespace sw
 
         HashedStringPoolStorage::Entry* const pEntry = storage._entryTable.getOrCreate( newIndex ); // 청크가 없으면 풀 메모리 태그로 만든다
 
-        const value_type* internedString = storage.allocateString( str, length );
-        const uint32      nameIndex      = bKnownName ? knownNameIndex : newIndex;
-        pEntry->_pStr                    = internedString;
-        pEntry->_stringLength            = length;
-        pEntry->_hash                    = hash;
-        pEntry->_comparisonIndex         = nameIndex;
+        const value_type* pInternedString = storage.allocateString( str, length );
+        const uint32      nameIndex       = bKnownName ? knownNameIndex : newIndex;
+        pEntry->_pStr                     = pInternedString;
+        pEntry->_stringLength             = length;
+        pEntry->_hash                     = hash;
+        pEntry->_comparisonIndex          = nameIndex;
 
         storage._entryCount.store( newIndex + 1, std::memory_order_release );
 
-        const HashedStringPoolStorage::StringKey internedKey{ hash, internedString, length };
+        const HashedStringPoolStorage::StringKey internedKey{ hash, pInternedString, length };
         shard._mapExactKeyToIndex.emplace( internedKey, newIndex );
         if ( bKnownName == false )
             shard._mapKeyToIndex.emplace( internedKey, newIndex );

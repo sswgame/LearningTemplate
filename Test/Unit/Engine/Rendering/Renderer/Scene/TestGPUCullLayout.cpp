@@ -1,7 +1,7 @@
 // GPUCullLayoutTest — 컬링 슬롯들이 나눠 쓰는 버퍼의 구간(`GPUCullLayout`)이 겹치지 않고 빈틈없이 이어지는지 봅니다(nogpu).
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 

@@ -12,8 +12,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
-#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Shell/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"

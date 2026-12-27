@@ -12,8 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
-#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
+#include "Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 

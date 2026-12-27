@@ -17,8 +17,8 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

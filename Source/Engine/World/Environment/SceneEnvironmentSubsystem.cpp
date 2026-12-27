@@ -5,8 +5,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -17,7 +17,7 @@
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 
 namespace sw
 {

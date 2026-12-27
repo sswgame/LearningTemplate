@@ -19,7 +19,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"

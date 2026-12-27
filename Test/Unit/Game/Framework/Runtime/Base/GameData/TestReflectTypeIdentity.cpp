@@ -37,7 +37,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 

@@ -1,7 +1,7 @@
 // PhysicsScene2DJointTest — Box2D 백엔드 입구의 관절 · 바디 · 캐릭터 값 검사, 바디 수, 질의 핸들의 세대. 디바이스 없음(nogpu).
 #include "pch.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/IPhysicsScene.h"

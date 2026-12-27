@@ -3,7 +3,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/World/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 

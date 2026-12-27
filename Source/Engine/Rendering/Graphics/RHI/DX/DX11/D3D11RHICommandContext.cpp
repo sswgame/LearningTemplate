@@ -8,15 +8,15 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Rendering/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureBlit.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

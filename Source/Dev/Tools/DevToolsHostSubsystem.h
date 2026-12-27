@@ -13,7 +13,7 @@
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
-#include "Engine/Base/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 
 namespace sw

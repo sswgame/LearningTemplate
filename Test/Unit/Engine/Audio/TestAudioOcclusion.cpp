@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Audio/AudioRoomGraph.h"
+#include "Engine/Audio/Spatial/AudioRoomGraph.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
 
 #include "Framework/TestCaseRegistration.h"

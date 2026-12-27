@@ -15,8 +15,8 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/PackStorageSettings.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Pack/PackStorageSettings.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"

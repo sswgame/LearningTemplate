@@ -10,11 +10,11 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHITransferTicket.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 

@@ -3,13 +3,13 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Audio/AudioBinauralFilter.h"
+#include "Engine/Audio/Spatial/AudioBinauralFilter.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClipData.h"
-#include "Engine/Audio/AudioDownmix.h"
-#include "Engine/Audio/AudioPCM.h"
-#include "Engine/Audio/AudioPanDirection.h"
+#include "Engine/Audio/Asset/AudioClipData.h"
+#include "Engine/Audio/Mix/AudioDownmix.h"
+#include "Engine/Audio/Asset/AudioPCM.h"
+#include "Engine/Audio/Spatial/AudioPanDirection.h"
 #include "Engine/Audio/AudioSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"

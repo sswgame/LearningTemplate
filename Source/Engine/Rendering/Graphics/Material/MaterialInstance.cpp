@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -18,7 +18,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"

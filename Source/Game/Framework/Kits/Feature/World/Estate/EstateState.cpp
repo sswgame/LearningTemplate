@@ -7,9 +7,9 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
 namespace sw
 {

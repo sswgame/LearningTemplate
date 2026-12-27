@@ -14,7 +14,7 @@
 
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

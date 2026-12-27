@@ -22,7 +22,7 @@
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

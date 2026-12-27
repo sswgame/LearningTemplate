@@ -25,10 +25,10 @@ void fillPublishedOrder( const vector<uint32>& listSlot, GPUInstanceOrder& outOr
 }
 
 /** @brief 지난 발행본 @p listPublished 에 바뀐 구간만 올린 결과가 지금 목록과 같으면 true 입니다(렌더 스레드의 업로드를 흉내 낸다). @p outListRange 에 구간을 담습니다. */
-bool isSameAfterRangeUpload( const vector<uint32>& listPublished, GPUInstanceOrder& ioOrder, vector<GPUInstanceDirtyRange>& outListRange )
+bool isSameAfterRangeUpload( const vector<uint32>& listPublished, GPUInstanceOrder& inoutOrder, vector<GPUInstanceDirtyRange>& outListRange )
 {
-    ioOrder.takeChanges( outListRange );
-    return test::GPUTestBatch::isSameAfterRanges( listPublished, ioOrder.getSlots(), outListRange );
+    inoutOrder.takeChanges( outListRange );
+    return test::GPUTestBatch::isSameAfterRanges( listPublished, inoutOrder.getSlots(), outListRange );
 }
 
 /** @brief 차례 버퍼를 올리는 `GPUScene` 에 스냅샷을 먹입니다. 배치 하나가 모든 차례를 담고 메시 · 머티리얼은 없습니다. */
@@ -146,12 +146,12 @@ SW_TEST_CASE( GPUBatchMembershipPatchTest, KeyChangedSlotMovesToItsNewBatch )
 SW_TEST_CASE( GPUBatchMembershipPatchTest, ArrivalHistoryDoesNotChangeOrder )
 {
     using Util    = test::GPUTestBatch;
-    auto enterOne = []( vector<GPUMeshBatch>& ioListBatch, GPUInstanceOrder& ioOrder, uint32 slot )
+    auto enterOne = []( vector<GPUMeshBatch>& inoutListBatch, GPUInstanceOrder& inoutOrder, uint32 slot )
     {
         GPUBatchMembershipPatch patch;
         patch.reset( 5u );
         patch.addEnter( 0u, slot );
-        patch.rewriteOrder( ioListBatch.data(), 1u, 1u, ioOrder );
+        patch.rewriteOrder( inoutListBatch.data(), 1u, 1u, inoutOrder );
     };
     vector<GPUMeshBatch> listBatch{ Util::make( 0u, 1u ) };
     GPUInstanceOrder     order;

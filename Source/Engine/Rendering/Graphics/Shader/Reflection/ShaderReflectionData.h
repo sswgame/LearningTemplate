@@ -6,7 +6,7 @@
 #include "Core/Base/expected.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Rendering/Graphics/RHI/RHIThreadGroupSize.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIThreadGroupSize.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

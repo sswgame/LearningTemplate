@@ -15,9 +15,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/Selection/ListSelection.h"
-#include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/Selection/ListSelection.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
@@ -25,7 +25,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

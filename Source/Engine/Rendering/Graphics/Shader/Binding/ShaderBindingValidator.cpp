@@ -12,7 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -217,9 +217,9 @@ namespace sw
                 outList.push_back( std::move( reflected ) );
             }
 
-            static void report( vector<ShaderBindingValidator>* pOutIssue, string_view shaderLabel, const string& resource, string&& message, uint32& ioCount )
+            static void report( vector<ShaderBindingValidator>* pOutIssue, string_view shaderLabel, const string& resource, string&& message, uint32& inoutCount )
             {
-                ++ioCount;
+                ++inoutCount;
                 SW_LOG_ERROR_ID( "ShaderBindingValidator.ContractViolated", "[Binding contract] %# - %#: %#", string( shaderLabel ).c_str(), resource.c_str(), message.c_str() );
                 if ( pOutIssue != nullptr )
                 {

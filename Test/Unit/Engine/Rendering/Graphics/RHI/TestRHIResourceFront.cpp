@@ -7,10 +7,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Rendering/Graphics/RHI/RHIConstantBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHIGeometryBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIGeometryBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"

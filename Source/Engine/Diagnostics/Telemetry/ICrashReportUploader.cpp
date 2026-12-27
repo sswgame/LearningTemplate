@@ -4,8 +4,8 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Net/Network/HTTPMessageParser.h"
-#include "Engine/Net/Network/IHTTPClient.h"
+#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Net/HTTP/IHTTPClient.h"
 
 namespace sw
 {

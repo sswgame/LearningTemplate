@@ -13,9 +13,9 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Audio/AudioMixer.h"
-#include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
+#include "Engine/Audio/Mix/AudioMixer.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

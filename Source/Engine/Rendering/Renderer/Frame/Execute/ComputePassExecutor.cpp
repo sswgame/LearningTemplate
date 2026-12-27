@@ -9,8 +9,8 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureParameter.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
@@ -42,7 +42,7 @@ namespace sw
             };
             FramePassContext&                          context  = input._context;
             const RenderGraphPassDesc&                 passDesc = input._passDesc;
-            const hashed_string&                       target   = input._declaredColor[0]._attachment;
+            const hashed_string&                       target   = input._listDeclaredColor[0]._attachment;
             ComputePipeline                            pipeline;
             const TransientAttachmentPool::Attachment* pOutput = nullptr;
             if ( recorder.tryGetComputeOutput( input, pipeline, pOutput ) == false )
@@ -112,7 +112,7 @@ namespace sw
                 push( bBound ? static_cast<uint32>( cmd.bindComputeTextureParameter( RHITextureParameter::makeMaterialSlot( ordinal ), srv ) ) : constant::invalid_index::kUint32 );
                 ++ordinal;
             };
-            const RenderGraphPassDesc::ResolvedAttachment& target = input._declaredColor[0];
+            const RenderGraphPassDesc::ResolvedAttachment& target = input._listDeclaredColor[0];
             if ( target._historyResource.empty() == false )
             {
                 const RHITextureSRVIndex historySRV = recorder.transitionOutputHistoryForRead( context, passDesc );

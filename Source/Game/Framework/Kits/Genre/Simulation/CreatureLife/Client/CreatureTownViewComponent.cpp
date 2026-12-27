@@ -22,9 +22,9 @@
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

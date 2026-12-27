@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Base/Config/EditorPaths.h"
 
 namespace sw::editor
 {

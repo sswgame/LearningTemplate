@@ -1,0 +1,87 @@
+// SceneStreamingLoadQueueTest — 씬 스트리밍 로드 큐(`collectLoadQueue`): 아직 오르지 않은 조각을 줄 차례(우선순위 → 거리)로 우선순위 · 거리 · 단계와 함께 내고, 다 오르면 빈다.
+#include "pch.h"
+
+#include "Core/Container/span.h"
+
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/World/Scene/SceneTestNode.h"
+
+SW_TEST_FILE_BEGIN( TestSceneStreamingLoadQueue )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 10 m 셀 (0,0) · (5,0) 에 상자 하나씩이고 프레임마다 씬 오브젝트 하나만 짓는 스트리밍 문서입니다(셀 0 에 HLOD 대리 — 파일 id 100). */
+    SceneDocument makeDocument()
+    {
+        SceneDocument doc{};
+        doc._name                                        = "Queue";
+        doc._sceneSettings._bStreaming                   = true;
+        doc._sceneSettings._cellGrid._cellSize           = 10.0f;
+        doc._sceneSettings._cellGrid._loadingRadius      = 6.0f;
+        doc._sceneSettings._unloadMargin                 = 0.0f;
+        doc._sceneSettings._maxCellLoadsPerFrame         = 8;
+        doc._sceneSettings._addToWorldBudgetMicroseconds = 1u;
+        doc._bValid                                      = true;
+        for ( const int32 x : { 0, 5 } )
+        {
+            SceneDocument::StreamingCell cell{};
+            cell._cell = StreamingCellCoord{ x, 0 };
+            StringBuilder<constant::buffer::kMax32> name;
+            name.appendFormat( "Crate%#", static_cast<int64>( x ) );
+            StringBuilder<constant::buffer::kMax32> position;
+            position.appendFormat( "%#,0,5", static_cast<int64>( x * 10 + 5 ) );
+            cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( x ) + 1, name.view(), position.view() ) );
+            if ( x == 0 )
+            {
+                SceneDocument::GameObjectNode proxy{};
+                proxy._fileID      = 100;
+                proxy._name        = "HLOD_0_0";
+                proxy._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"HLOD_0_0\" _bActive=\"true\" _bAlwaysLoaded=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject>";
+                cell._hlodFileID   = proxy._fileID;
+                doc._listGameObjectNode.push_back( std::move( proxy ) );
+            }
+            doc._listStreamingCell.push_back( std::move( cell ) );
+        }
+        return doc;
+    }
+} // namespace
+
+/** @brief [SceneStreamingLoadQueueTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리 수도 조각의 단계를 따른다 */
+SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder )
+{
+    const test::ScopedDeterministicRunPolicy policy{ false }; // 프레임마다 끝내기가 켜져 있으면 예산 없이 모두 짓는다
+    Scene                                    scene{ "Queue" };
+    SW_REQUIRE_TRUE( scene.instantiate( makeDocument() ) );
+    SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
+    const StreamingSource    arrSource[] = {
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
+        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
+    };
+    SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
+    streaming.update( GameSeconds{ 0.0f } ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
+
+    vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
+    streaming.collectLoadQueue( listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_TRUE( listEntry[0]._cell == ( StreamingCellCoord{ 0, 0 } ) );
+    SW_EXPECT_TRUE( listEntry[0]._priority == Priority::Low );
+    SW_EXPECT_EQUAL( 0.0f, listEntry[0]._distance );
+    SW_EXPECT_TRUE( listEntry[0]._state == StreamingCellState::Ready );
+    SW_EXPECT_EQUAL( 1u, streaming.getHLODCount() );
+    SW_EXPECT_EQUAL( 1u, streaming.getShownHLODCount() );
+
+    streaming.update( GameSeconds{ 0.0f } );
+    streaming.collectLoadQueue( listEntry );
+    SW_EXPECT_TRUE( listEntry.empty() );
+    SW_EXPECT_EQUAL( 0u, streaming.getShownHLODCount() );
+}
+
+SW_TEST_FILE_END()

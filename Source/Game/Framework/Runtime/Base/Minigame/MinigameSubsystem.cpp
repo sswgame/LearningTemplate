@@ -12,7 +12,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
@@ -21,7 +21,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Config/EngineConfig.h"

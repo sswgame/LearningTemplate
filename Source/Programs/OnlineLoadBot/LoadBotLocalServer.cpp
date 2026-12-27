@@ -5,10 +5,10 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"

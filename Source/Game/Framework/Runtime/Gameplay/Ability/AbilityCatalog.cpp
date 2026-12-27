@@ -98,13 +98,13 @@ namespace sw
                 outModifier._backingAttribute             = params._backing; // 아래에서 AttributeBased 일 때 필수로 확인한다
                 outModifier._setByCallerName              = params._name;    // 아래에서 SetByCaller 일 때 필수로 확인한다
                 outModifier._bFromSource                  = StringUtil::equals( params._from, "Target" ) ? SW_FALSE : SW_TRUE;
-                if ( params._table.size() > kMaxLevelTableCount )
+                if ( params._listTableValue.size() > kMaxLevelTableCount )
                 {
                     context.addError( "AbilityCatalog.EffectModifierInvalidTable", "이펙트 '%#' 의 '%#' 모디파이어 table 이 %# 칸이라 상한 %# 을 넘는다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str(),
-                                      static_cast<uint32>( params._table.size() ), kMaxLevelTableCount );
+                                      static_cast<uint32>( params._listTableValue.size() ), kMaxLevelTableCount );
                     return false;
                 }
-                outModifier._scalableMagnitude._listValue = std::move( params._table );
+                outModifier._scalableMagnitude._listValue = std::move( params._listTableValue );
 
                 // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
                 const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;

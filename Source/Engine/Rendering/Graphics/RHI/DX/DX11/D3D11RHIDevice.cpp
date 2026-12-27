@@ -15,9 +15,9 @@
 #include "Engine/Rendering/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIStaticSamplerDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStaticSamplerDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

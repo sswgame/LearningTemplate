@@ -1,0 +1,140 @@
+// 문서 패널 자동 저장 사본의 디스크 규칙과 쓰기 잡입니다.
+#include "pch.h"
+
+#include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+
+#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+
+#include "Engine/Data/Content/AssetIndex.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct EditorDocumentAutosaveWriteJobInternal
+        {
+            static constexpr const utf8* kTextSuffix = ".autosave.txt";
+            static constexpr const utf8* kMetaSuffix = ".meta";
+
+            static AbsolutePath makeFolder( const AbsolutePath& sessionFolder ) { return sessionFolder.join( EditorDocumentAutosaveEntry::kFolderName ); }
+            static AbsolutePath makePath( const AbsolutePath& sessionFolder, string_view documentPath, string_view suffix )
+            {
+                return makeFolder( sessionFolder ).join( EditorAutosaveCommands::makeSlotName( documentPath ) ).appendSuffix( suffix );
+            }
+        };
+    } // namespace
+
+    bool EditorDocumentAutosaveEntry::write( const AbsolutePath& sessionFolder ) const
+    {
+        using Internal = EditorDocumentAutosaveWriteJobInternal;
+        if ( _documentPath.empty() )
+            return false;
+        const AbsolutePath textPath = Internal::makePath( sessionFolder, _documentPath, Internal::kTextSuffix );
+        if ( FileUtil::writeFile( textPath, _text ).has_value() == false )
+            return false;
+        const EditorAutosaveMeta meta{ AssetIndex::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash, FileUtil::getCurrentFileWriteTime() };
+        if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), meta.makeText() ).has_value() == false )
+        {
+            (void)FileUtil::tryRemoveFile( textPath ); // 메타 없는 사본은 어디 것인지 모른다
+            return false;
+        }
+        return true;
+    }
+
+    void EditorDocumentAutosaveEntry::remove( const AbsolutePath& sessionFolder, string_view documentPath )
+    {
+        using Internal = EditorDocumentAutosaveWriteJobInternal;
+        if ( sessionFolder.empty() || documentPath.empty() )
+            return;
+        for ( const utf8* pSuffix : { Internal::kTextSuffix, Internal::kMetaSuffix } )
+        {
+            const AbsolutePath path = Internal::makePath( sessionFolder, documentPath, pSuffix );
+            if ( FileUtil::exists( path ) )
+                (void)FileUtil::tryRemoveFile( path );
+        }
+    }
+
+    void EditorDocumentAutosaveEntry::scan( const vector<AbsolutePath>& listSessionFolder, string_view projectRoot, expected<uint64> ( *computeSourceHash )( const EditorDocumentAutosaveEntry& entry ),
+                                            vector<EditorDocumentAutosaveEntry>& outListEntry )
+    {
+        using Internal = EditorDocumentAutosaveWriteJobInternal;
+        outListEntry.clear();
+        const ComparableDiskPath projectKey = PathUtil::makeComparableDiskPath( projectRoot ); // 사본마다 견주는 고정 쪽은 한 번 접는다
+        for ( const AbsolutePath& sessionFolder : listSessionFolder )
+        {
+            vector<AbsolutePath> listFile;
+            if ( FileUtil::collectFiles( Internal::makeFolder( sessionFolder ), "", listFile, ScanDepth::TopOnly ) == false )
+                continue; // 문서 사본이 없는 세션이다
+            for ( const AbsolutePath& file : listFile )
+            {
+                if ( StringUtil::endsWith( file.str(), Internal::kMetaSuffix ) == false )
+                    continue;
+                string metaText;
+                if ( FileUtil::readTextFile( file, metaText ).has_value() == false )
+                    continue;
+                const EditorAutosaveMeta    meta = EditorAutosaveMeta::read( metaText );
+                EditorDocumentAutosaveEntry entry{};
+                entry._documentReference                      = meta._sourceReference;
+                const expected<AssetReferenceTarget> document = AssetIndex::readReferenceText( entry._documentReference );
+                entry._documentPath                           = document.has_value() ? document->_path : entry._documentReference;
+                entry._panelID                                = meta._panelID;
+                entry._projectRoot                            = meta._projectRoot;
+                entry._sourceContentHash                      = meta._sourceContentHash;
+                entry._savedTicks                             = meta._savedTicks;
+                entry._textAbs                                = file.removeExtension().appendSuffix( Internal::kTextSuffix );
+                if ( entry._documentPath.empty() || FileUtil::exists( entry._textAbs ) == false )
+                    continue; // 짝이 없는 메타 — 복구할 글이 없다
+                entry._refusal = meta.findRefusal( projectKey, "document", document.has_value(), computeSourceHash( entry ) );
+                outListEntry.push_back( std::move( entry ) );
+            }
+        }
+    }
+
+    bool EditorDocumentAutosaveEntry::isCopyOf( string_view documentPath ) const
+    {
+        // `makePath( 세션 폴더, … )` 와 견주는 것과 같다 — 세션 폴더는 이 사본의 할아버지라 사본 폴더 이름과 파일 이름만 뷰로 견준다(항목마다 경로 셋을 짓지 않는다).
+        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
+        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), EditorDocumentAutosaveWriteJobInternal::kTextSuffix );
+        const string_view folderName = PathUtil::getFileNamePart( PathUtil::getFolderPart( _textAbs.str() ) );
+        return folderName == string_view( EditorDocumentAutosaveEntry::kFolderName ) && PathUtil::getFileNamePart( _textAbs.str() ) == fileNameBuilder.view();
+    }
+
+    string EditorDocumentAutosaveEntry::makeFileID( string_view absolutePath )
+    {
+        string relative;
+        return PathUtil::tryMakePathUnderRoot( ProcessRoots::get()._project.str(), absolutePath, relative ) ? relative : PathUtil::normalizeSeparators( absolutePath );
+    }
+
+    optional<AbsolutePath> EditorDocumentAutosaveEntry::resolveFileID( string_view fileID )
+    {
+        return AbsolutePath::tryResolve( fileID, ProcessRoots::get()._project );
+    }
+
+    bool EditorDocumentAutosaveEntry::readText( string& outText ) const
+    {
+        return FileUtil::readTextFile( _textAbs, outText ).has_value();
+    }
+
+    optional<vector<EditorDocumentAutosaveEntry>> EditorDocumentAutosaveBatch::writeAll( const EditorDocumentAutosaveBatch& batch, const StopToken& /*stopToken*/ )
+    {
+        vector<EditorDocumentAutosaveEntry> listWritten;
+        for ( const EditorDocumentAutosaveEntry& entry : batch._listEntry )
+        {
+            if ( entry.write( batch._sessionFolder ) == false )
+            {
+                SW_LOG_WARNING_ID( "EditorDocumentAutosave.CopyFailed", "Autosave: could not write a copy of document '%#'", entry._documentPath );
+                continue;
+            }
+            EditorDocumentAutosaveEntry written = entry;
+            written._text                       = string{}; // 게임 스레드는 id · 해시 · 낸 패널만 읽는다
+            listWritten.push_back( std::move( written ) );
+        }
+        return listWritten;
+    }
+} // namespace sw::editor

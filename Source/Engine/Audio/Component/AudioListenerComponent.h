@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

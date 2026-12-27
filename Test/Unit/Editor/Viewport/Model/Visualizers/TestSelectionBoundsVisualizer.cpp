@@ -2,9 +2,9 @@
 
 #define SW_TEST_INTERNAL // `ScopedDeterministicRunPolicy` 가 엔진 서비스를 직접 쓴다
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 #include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
 
@@ -14,8 +14,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
-#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestSelectionBoundsVisualizer )
 

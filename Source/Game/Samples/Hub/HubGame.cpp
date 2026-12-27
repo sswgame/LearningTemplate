@@ -24,7 +24,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Net/Network/NetMessageChannel.h"
+#include "Engine/Net/Session/NetMessageChannel.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 
@@ -38,8 +38,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
-#include "Game/Samples/Hub/HubPawnReplicationComponent.h"
-#include "Game/Samples/Hub/IHubServer.h"
+#include "Game/Samples/Hub/Net/HubPawnReplicationComponent.h"
+#include "Game/Samples/Hub/Net/IHubServer.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"

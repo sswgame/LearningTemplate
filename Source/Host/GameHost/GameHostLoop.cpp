@@ -9,12 +9,12 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IModuleCompiler.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"

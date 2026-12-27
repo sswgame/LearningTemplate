@@ -1,0 +1,444 @@
+#include "pch.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Spatial/GridTopology.h"
+
+#include "Engine/Text/Backend/MSDFShape.h"
+#include "Engine/Text/IFontRasterizer.h"
+#include "Engine/Text/ITextShaper.h"
+
+#include <ft2build.h>
+#include <freetype/freetype.h>
+#include <freetype/ftmodapi.h>
+#include <freetype/ftoutln.h>
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief FreeType 의 할당을 엔진 할당기로 돌리는 콜백입니다(`FT_MemoryRec_`). */
+        struct FreeTypeMemory
+        {
+            static void* allocate( FT_Memory /*pMemory*/, FT_Long size ) { return Memory::allocate( static_cast<size_t>( size ) ); }
+            static void  free( FT_Memory /*pMemory*/, void* pBlock ) { Memory::free( pBlock ); }
+            static void* reallocate( FT_Memory /*pMemory*/, FT_Long /*oldSize*/, FT_Long newSize, void* pBlock ) { return Memory::reallocate( pBlock, static_cast<size_t>( newSize ) ); }
+        };
+
+        /** @brief 26.6 고정소수점을 픽셀로 바꿉니다. */
+        float32 fromFixed26Dot6( FT_Pos value )
+        {
+            return static_cast<float32>( value ) / 64.0f;
+        }
+
+        /** @brief FreeType 윤곽을 훑으며 `MSDFShape` 로 옮기는 상태입니다(`FT_Outline_Decompose` 의 사용자 값). */
+        struct FreeTypeOutlineBuilder
+        {
+            MSDFShape* _pShape{ nullptr };
+            float2     _current{};
+
+            static float2 toPoint( const FT_Vector* pVector ) { return float2{ fromFixed26Dot6( pVector->x ), fromFixed26Dot6( pVector->y ) }; }
+
+            static int32 moveTo( const FT_Vector* pTo, void* pUser )
+            {
+                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                builder._pShape->_listContour.emplace_back();
+                builder._current = toPoint( pTo );
+                return 0;
+            }
+            static int32 lineTo( const FT_Vector* pTo, void* pUser )
+            {
+                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                MSDFEdge                edge{};
+                edge._kind        = MSDFEdgeKind::Linear;
+                edge._arrPoint[0] = builder._current;
+                edge._arrPoint[1] = toPoint( pTo );
+                builder.appendEdge( edge, edge._arrPoint[1] );
+                return 0;
+            }
+            static int32 conicTo( const FT_Vector* pControl, const FT_Vector* pTo, void* pUser )
+            {
+                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                MSDFEdge                edge{};
+                edge._kind        = MSDFEdgeKind::Quadratic;
+                edge._arrPoint[0] = builder._current;
+                edge._arrPoint[1] = toPoint( pControl );
+                edge._arrPoint[2] = toPoint( pTo );
+                builder.appendEdge( edge, edge._arrPoint[2] );
+                return 0;
+            }
+            static int32 cubicTo( const FT_Vector* pControl1, const FT_Vector* pControl2, const FT_Vector* pTo, void* pUser )
+            {
+                FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
+                MSDFEdge                edge{};
+                edge._kind        = MSDFEdgeKind::Cubic;
+                edge._arrPoint[0] = builder._current;
+                edge._arrPoint[1] = toPoint( pControl1 );
+                edge._arrPoint[2] = toPoint( pControl2 );
+                edge._arrPoint[3] = toPoint( pTo );
+                builder.appendEdge( edge, edge._arrPoint[3] );
+                return 0;
+            }
+            void appendEdge( const MSDFEdge& edge, const float2& end )
+            {
+                _pShape->_listContour.back()._listEdge.push_back( edge );
+                _current = end;
+            }
+        };
+
+        /** @brief 윤곽의 진행 방향을 뒤집습니다(간선 순서와 간선 안의 점 순서). */
+        void reverseContour( MSDFContour& inoutContour )
+        {
+            VectorUtil::reverse( inoutContour._listEdge );
+            for ( MSDFEdge& edge : inoutContour._listEdge )
+            {
+                std::reverse( edge._arrPoint, edge._arrPoint + MSDFEdge::getPointCount( edge._kind ) );
+            }
+        }
+    } // namespace
+
+    /**
+     * @class FreeTypeRasterizer
+     * @brief FreeType 로 면을 열고 SDF 를 래스터화합니다. SDF 는 FreeType 2.11+ 의 `sdf` 렌더러(윤곽에서 정확한 거리)입니다.
+     * @details 헤더가 없다. 밖에서는 `IFontRasterizer::createDefault()` 로만 본다(FreeType 타입이 이 파일 밖으로 새지 않는다).
+     */
+    class FreeTypeRasterizer final : public IFontRasterizer
+    {
+    public:
+        FreeTypeRasterizer()
+            : _faceMutex{}
+            , _mapFace{}
+            , _memory{ nullptr, &FreeTypeMemory::allocate, &FreeTypeMemory::free, &FreeTypeMemory::reallocate }
+            , _pLibrary{ nullptr }
+            , _faceIDAllocator{}
+            , _spreadPx{ 0 }
+        {
+        }
+
+        ~FreeTypeRasterizer() override { shutdown(); }
+
+        FreeTypeRasterizer( const FreeTypeRasterizer& )            = delete;
+        FreeTypeRasterizer& operator=( const FreeTypeRasterizer& ) = delete;
+
+        [[nodiscard]] bool initialize()
+        {
+            FT_Library     pLibrary = nullptr;
+            const FT_Error error    = FT_New_Library( &_memory, &pLibrary );
+            if ( error != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FreeTypeInitializationFailedError", "[Text] FreeType initialization failed (error %#)", static_cast<int32>( error ) );
+                return false;
+            }
+            // `FT_Init_FreeType` 이 하던 두 단계다. 제 할당기로 만든 라이브러리는 모듈을 스스로 올린다.
+            // 출처: https://freetype.org/freetype2/docs/reference/ft2-module_management.html#ft_add_default_modules
+            FT_Add_Default_Modules( pLibrary );
+            FT_Set_Default_Properties( pLibrary );
+            _pLibrary = pLibrary;
+            return true;
+        }
+
+        void shutdown()
+        {
+            for ( [[maybe_unused]] auto& [faceID, entry] : _mapFace )
+            {
+                FT_Done_Face( entry._pFace );
+            }
+            _mapFace.clear();
+            if ( _pLibrary != nullptr )
+            {
+                FT_Done_Library( _pLibrary ); // `FT_New_Library` 의 짝 — `FT_Done_FreeType` 은 할당기 기록까지 풀려 한다
+                _pLibrary = nullptr;
+            }
+        }
+
+        FontFaceID loadFace( FontFaceBytes source, string_view debugName ) override
+        {
+            FaceEntry entry{};
+            entry._source                     = std::move( source );
+            const uint32            faceIndex = entry._source._faceIndex;
+            const span<const uint8> bytes     = entry._source.getBytes();
+            FT_Face                 pFace     = nullptr;
+            const FT_Error          error     = FT_New_Memory_Face( _pLibrary, bytes.data(), static_cast<FT_Long>( bytes.size() ), static_cast<FT_Long>( faceIndex ), &pFace );
+            if ( error != 0 || pFace == nullptr )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedOpenFontFace", "[Text] Failed to open font face '%#' (index %#, FreeType error %#)", debugName, faceIndex, static_cast<int32>( error ) );
+                return kInvalidFontFaceID;
+            }
+            if ( FT_IS_SCALABLE( pFace ) == 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FontFaceNoOutlines", "[Text] Font face '%#' has no outlines; only scalable fonts are supported", debugName );
+                FT_Done_Face( pFace );
+                return kInvalidFontFaceID;
+            }
+            entry._pFace      = pFace;
+            entry._unitsPerEm = static_cast<float32>( pFace->units_per_EM );
+            // cmap 은 면을 열 때 표로 옮긴다. 글자마다 면을 만지지 않아 조회가 잠금 없이 여러 스레드에서 돈다.
+            FT_UInt  charGlyph = 0;
+            FT_ULong codepoint = FT_Get_First_Char( pFace, &charGlyph );
+            while ( charGlyph != 0 )
+            {
+                entry._mapGlyphIndex.emplace( static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) );
+                codepoint = FT_Get_Next_Char( pFace, codepoint, &charGlyph );
+            }
+            entry._glyphCount      = static_cast<uint32>( pFace->num_glyphs );
+            entry._arrMetrics      = make_unique<GlyphMetrics[]>( entry._glyphCount );
+            entry._arrMetricsReady = make_unique<atomic<uint8>[]>( entry._glyphCount );
+            const FontFaceID faceID{ _faceIDAllocator.allocate() };
+            _mapFace[faceID] = std::move( entry );
+            return faceID;
+        }
+
+        unique_ptr<ITextShaper> createShaper() const override { return ITextShaper::createDefault(); }
+
+        bool rasterizeMSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
+        {
+            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params, "MSDF", outBitmap );
+            if ( pSlot == nullptr )
+                return false;
+            if ( pSlot->format != FT_GLYPH_FORMAT_OUTLINE )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.GlyphNoOutlineMSDF", "[Text] Glyph %# has no outline - MSDF needs vector outlines", glyphIndex );
+                return false;
+            }
+            if ( pSlot->outline.n_points == 0 )
+                return true; // 공백이라 전진만 있다
+
+            MSDFShape              shape{};
+            FreeTypeOutlineBuilder builder{ &shape, float2{} };
+            FT_Outline_Funcs       funcs{};
+            funcs.move_to  = &FreeTypeOutlineBuilder::moveTo;
+            funcs.line_to  = &FreeTypeOutlineBuilder::lineTo;
+            funcs.conic_to = &FreeTypeOutlineBuilder::conicTo;
+            funcs.cubic_to = &FreeTypeOutlineBuilder::cubicTo;
+            if ( FT_Outline_Decompose( &pSlot->outline, &funcs, &builder ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedReadOutlineGlyph", "[Text] Failed to read the outline of glyph %# for MSDF", glyphIndex );
+                return false;
+            }
+            // MSDF 는 안쪽이 간선 왼쪽이어야 한다. TrueType 윤곽은 안쪽이 오른쪽(시계 방향)이라 뒤집는다. PostScript 윤곽은 이미 왼쪽이다.
+            if ( FT_Outline_Get_Orientation( &pSlot->outline ) == FT_ORIENTATION_TRUETYPE )
+            {
+                for ( MSDFContour& contour : shape._listContour )
+                {
+                    reverseContour( contour );
+                }
+            }
+            MSDFShape::colorEdges( shape );
+
+            FT_BBox box{};
+            FT_Outline_Get_CBox( &pSlot->outline, &box );
+            const int32 spread = static_cast<int32>( params._spreadPx );
+            const int32 left   = GridTopology::floorToCoordinate( fromFixed26Dot6( box.xMin ) ) - spread;
+            const int32 right  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.xMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            const int32 bottom = GridTopology::floorToCoordinate( fromFixed26Dot6( box.yMin ) ) - spread;
+            const int32 top    = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( fromFixed26Dot6( box.yMax ) ), -GridTopology::kMaxCoordinate, GridTopology::kMaxCoordinate ) + spread;
+            MSDFParams  msdfParams{};
+            msdfParams._width   = static_cast<uint32>( right - left );
+            msdfParams._height  = static_cast<uint32>( top - bottom );
+            msdfParams._origin  = float2{ static_cast<float32>( left ), static_cast<float32>( top ) };
+            msdfParams._rangePx = static_cast<float32>( spread );
+            MSDFShape::computeBitmap( shape, msdfParams, outBitmap._bytes );
+            outBitmap._width     = msdfParams._width;
+            outBitmap._height    = msdfParams._height;
+            outBitmap._bearingPx = float2{ static_cast<float32>( left ), static_cast<float32>( top ) };
+            return true;
+        }
+
+        void unloadFace( FontFaceID face ) override
+        {
+            auto iter = _mapFace.find( face );
+            if ( iter == _mapFace.end() )
+                return;
+            FT_Done_Face( iter->second._pFace );
+            _mapFace.erase( iter );
+        }
+
+        bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr )
+                return false;
+            const FT_Face pFace            = pEntry->_pFace;
+            const float32 inverseEm        = 1.0f / pEntry->_unitsPerEm;
+            outMetrics._ascender           = static_cast<float32>( pFace->ascender ) * inverseEm;
+            outMetrics._descender          = static_cast<float32>( pFace->descender ) * inverseEm;
+            outMetrics._lineGap            = static_cast<float32>( pFace->height - pFace->ascender + pFace->descender ) * inverseEm;
+            outMetrics._underlinePosition  = static_cast<float32>( pFace->underline_position ) * inverseEm;
+            outMetrics._underlineThickness = static_cast<float32>( pFace->underline_thickness ) * inverseEm;
+            return true;
+        }
+
+        optional<uint32> findGlyphIndex( FontFaceID face, uint32 codepoint ) const override
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr )
+                return nullopt;
+            const auto iter = pEntry->_mapGlyphIndex.find( codepoint ); // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
+            if ( iter == pEntry->_mapGlyphIndex.end() )
+                return nullopt;
+            return iter->second;
+        }
+
+        bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr || glyphIndex >= pEntry->_glyphCount )
+                return false;
+            // `FT_Load_Glyph` 는 값 몇 개를 얻으려고 윤곽까지 읽는다. 단순 셰이퍼가 글자마다 부르므로 글리프마다 한 번만 읽고 둔다(Slate 글리프 캐시 · TextMeshPro 글리프 표와 같다).
+            atomic<uint8>& ready = pEntry->_arrMetricsReady[glyphIndex];
+            if ( ready.load( std::memory_order_acquire ) == SW_TRUE )
+            {
+                outMetrics = pEntry->_arrMetrics[glyphIndex];
+                return true;
+            }
+            // 면은 한 번에 한 스레드만 쓴다. 출처: https://freetype.org/freetype2/docs/reference/ft2-face_creation.html#ft_face
+            ScopedLock<mutex> lock{ _faceMutex };
+            // 크기 없이 폰트 단위로 읽어 em 비율로 나눈다. 래스터 크기와 무관한 배치 값이다.
+            if ( FT_Load_Glyph( pEntry->_pFace, glyphIndex, FT_LOAD_NO_SCALE | FT_LOAD_NO_HINTING ) != 0 )
+                return false;
+            const FT_Glyph_Metrics& metrics = pEntry->_pFace->glyph->metrics;
+            const float32           inverse = 1.0f / pEntry->_unitsPerEm;
+            outMetrics._bearing             = float2{ static_cast<float32>( metrics.horiBearingX ) * inverse, static_cast<float32>( metrics.horiBearingY ) * inverse };
+            outMetrics._size                = float2{ static_cast<float32>( metrics.width ) * inverse, static_cast<float32>( metrics.height ) * inverse };
+            outMetrics._advance             = static_cast<float32>( metrics.horiAdvance ) * inverse;
+            if ( ready.load( std::memory_order_relaxed ) == SW_FALSE ) // 잠금 안에서 한 번만 적는다 — 게시한 값은 다시 쓰지 않는다
+            {
+                pEntry->_arrMetrics[glyphIndex] = outMetrics;
+                ready.store( SW_TRUE, std::memory_order_release );
+            }
+            return true;
+        }
+
+        float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const override
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr || FT_HAS_KERNING( pEntry->_pFace ) == 0 )
+                return 0.0f; // 플래그는 면을 연 뒤 바뀌지 않는다(대부분의 글꼴은 kern 표가 없어 여기서 끝난다)
+            ScopedLock<mutex> lock{ _faceMutex };
+            FT_Vector         delta{};
+            if ( FT_Get_Kerning( pEntry->_pFace, leftGlyph, rightGlyph, FT_KERNING_UNSCALED, &delta ) != 0 )
+                return 0.0f;
+            return static_cast<float32>( delta.x ) / pEntry->_unitsPerEm;
+        }
+
+        const FontFaceBytes* findFaceBytes( FontFaceID face ) const override
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            return pEntry != nullptr ? &pEntry->_source : nullptr;
+        }
+
+        bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
+        {
+            const FT_GlyphSlot pSlot = loadScaledGlyph( face, glyphIndex, params, "SDF", outBitmap );
+            if ( pSlot == nullptr )
+                return false;
+            const bool bEmptyOutline = pSlot->format == FT_GLYPH_FORMAT_OUTLINE && pSlot->outline.n_points == 0;
+            if ( bEmptyOutline )
+                return true; // 공백이라 전진만 있다
+            applySpread( params._spreadPx );
+            const FT_Error error = FT_Render_Glyph( pSlot, FT_RENDER_MODE_SDF );
+            if ( error != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FTRenderGlyphSDF", "[Text] FT_Render_Glyph(SDF) failed for glyph %# (error %#) - is the FreeType 'sdf' module built?", glyphIndex, static_cast<int32>( error ) );
+                return false;
+            }
+            const FT_Bitmap& bitmap = pSlot->bitmap;
+            outBitmap._width        = bitmap.width;
+            outBitmap._height       = bitmap.rows;
+            outBitmap._bearingPx    = float2{ static_cast<float32>( pSlot->bitmap_left ), static_cast<float32>( pSlot->bitmap_top ) };
+            outBitmap._bytes.resize( static_cast<size_t>( bitmap.width ) * bitmap.rows );
+            // pitch 가 음수(아래 → 위 행)여도 맞게 행마다 시작 주소를 계산한다.
+            for ( uint32 row = 0; row < bitmap.rows; ++row )
+            {
+                const uint8* pSource = bitmap.buffer + static_cast<int64>( row ) * bitmap.pitch;
+                Memory::copy( outBitmap._bytes.data() + static_cast<size_t>( row ) * bitmap.width, pSource, bitmap.width );
+            }
+            return true;
+        }
+
+    private:
+        struct FaceEntry
+        {
+            FontFaceBytes _source{};           ///< FreeType 가 읽는 동안 살아 있어야 하는 파일 바이트(메모리 면)와 면 번호
+            FT_Face       _pFace{ nullptr };   ///< 면 핸들입니다.
+            float32       _unitsPerEm{ 1.0f }; ///< 폰트 단위에서 em 비율로 바꾸는 값입니다.
+            uint32        _glyphCount{ 0 };    ///< 아래 두 배열의 길이(면의 글리프 수)
+            // 코드 포인트 → 글리프 번호(.notdef 제외). `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
+            unordered_map<uint32, uint32> _mapGlyphIndex{};
+            unique_ptr<GlyphMetrics[]>    _arrMetrics{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
+            unique_ptr<atomic<uint8>[]>   _arrMetricsReady{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
+        };
+
+        const FaceEntry* findEntry( FontFaceID face ) const
+        {
+            const auto iter = _mapFace.find( face );
+            return iter != _mapFace.end() ? &iter->second : nullptr;
+        }
+
+        /**
+         * @brief 면 @p face 의 글리프 @p glyphIndex 를 @p params 의 픽셀 크기로 힌팅 없이 읽은 슬롯입니다. @p outBitmap 은 전진만 든 빈 글리프로 둡니다(공백은 그대로 끝).
+         * @return 면이 없거나 읽지 못하면 오류를 남기고 nullptr 입니다(`IFontRasterizer` 의 약속. `GlyphCache` 는 실패를 기억해 다시 부르지 않는다).
+         */
+        FT_GlyphSlot loadScaledGlyph( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, const utf8* pMode, SDFGlyphBitmap& outBitmap )
+        {
+            const FaceEntry* pEntry = findEntry( face );
+            if ( pEntry == nullptr )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.UnknownFace", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다 - 열지 않은 면이다", glyphIndex, pMode );
+                return nullptr;
+            }
+            const FT_Face pFace = pEntry->_pFace;
+            if ( FT_Set_Pixel_Sizes( pFace, 0, params._pixelSize ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedSetPixelSize", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다 - 픽셀 크기 %# 를 정할 수 없다", glyphIndex, pMode, params._pixelSize );
+                return nullptr;
+            }
+            if ( FT_Load_Glyph( pFace, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP ) != 0 )
+            {
+                SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedLoadGlyph", "[Text] 글리프 %# 를 %# 용으로 읽지 못했다", glyphIndex, pMode );
+                return nullptr;
+            }
+            const FT_GlyphSlot pSlot = pFace->glyph;
+            outBitmap._advancePx     = fromFixed26Dot6( pSlot->advance.x );
+            outBitmap._bytes.clear();
+            outBitmap._width     = 0;
+            outBitmap._height    = 0;
+            outBitmap._bearingPx = float2{};
+            return pSlot;
+        }
+
+        /** @brief `sdf`(윤곽) · `bsdf`(비트맵 대체) 렌더러의 거리 폭을 @p spreadPx 로 맞춥니다. 라이브러리 전역 속성이라 값이 바뀔 때만 다시 겁니다. */
+        void applySpread( uint32 spreadPx )
+        {
+            if ( spreadPx == _spreadPx )
+                return;
+            FT_Int spread = static_cast<FT_Int>( spreadPx );
+            (void)FT_Property_Set( _pLibrary, "sdf", "spread", &spread );
+            (void)FT_Property_Set( _pLibrary, "bsdf", "spread", &spread );
+            _spreadPx = spreadPx;
+        }
+
+    private:
+        mutable mutex                        _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
+        unordered_map<FontFaceID, FaceEntry> _mapFace;
+        FT_MemoryRec_                        _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
+        FT_Library                           _pLibrary;
+        IDAllocator<uint32>                  _faceIDAllocator;
+        uint32                               _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
+    };
+
+    unique_ptr<IFontRasterizer> IFontRasterizer::createDefault()
+    {
+        unique_ptr<FreeTypeRasterizer> rasterizer = make_unique<FreeTypeRasterizer>();
+        if ( rasterizer->initialize() == false )
+            return nullptr;
+        return rasterizer;
+    }
+} // namespace sw

@@ -15,7 +15,7 @@
 
 SW_TEST_FILE_BEGIN( TestReflectionDisplayMeta )
 
-// ReflectionDisplayMetaTest — 표시 메타(단위 · 슬라이더 범위 · HDR 색 · 여러 줄 · 파일 필터)와 C 고정 배열 프로퍼티. 편집 조건 판정은 편집기 쪽(Test/Unit/Editor/Panels/Inspector/Model)이 본다.
+// ReflectionDisplayMetaTest — 표시 메타(단위 · 슬라이더 범위 · HDR 색 · 여러 줄 · 파일 필터)와 C 고정 배열 프로퍼티. 편집 조건 판정은 편집기 쪽(Test/Unit/Editor/Panels/Level/Inspector/Model)이 본다.
 
 /**
  * @brief [ReflectionDisplayMetaTest] 단위는 같은 차원끼리 바뀌고, `"150 cm"` 같은 글을 저장 단위로 읽는다
@@ -52,9 +52,9 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
     const sw::PropertyInfo* pSlot = pType->findProperty( "_arrSlot" );
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_REQUIRE_TRUE( pSlot->_bIsContainer == SW_TRUE );
-    SW_REQUIRE_NOT_NULL( pSlot->_container._wrapper );
-    SW_REQUIRE_NOT_NULL( pSlot->_container._wrapper->asSequence() );
-    SW_EXPECT_TRUE( pSlot->_container._wrapper->asSequence()->isFixedSize() );
+    SW_REQUIRE_NOT_NULL( pSlot->_container._pWrapper );
+    SW_REQUIRE_NOT_NULL( pSlot->_container._pWrapper->asSequence() );
+    SW_EXPECT_TRUE( pSlot->_container._pWrapper->asSequence()->isFixedSize() );
 
     sw::DisplayMetaSubject source;
     source._arrSlot[0]  = 7;

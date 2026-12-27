@@ -15,10 +15,10 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
-#include "Game/Samples/Hub/HubNetMessageRange.h"
+#include "Game/Samples/Hub/Net/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

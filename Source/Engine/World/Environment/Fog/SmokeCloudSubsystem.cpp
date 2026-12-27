@@ -8,8 +8,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
 
 namespace sw
 {

@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 namespace sw
 {

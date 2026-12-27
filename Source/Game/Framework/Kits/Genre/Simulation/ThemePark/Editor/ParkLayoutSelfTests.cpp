@@ -4,8 +4,8 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.h"

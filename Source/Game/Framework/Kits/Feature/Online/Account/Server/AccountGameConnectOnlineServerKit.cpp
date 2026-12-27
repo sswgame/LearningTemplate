@@ -3,8 +3,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Net/Network/NetConnectSecurity.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetConnectSecurity.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountConnectAuthenticator.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"

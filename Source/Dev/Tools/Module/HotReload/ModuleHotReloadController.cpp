@@ -16,8 +16,8 @@
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IModuleCompiler.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"

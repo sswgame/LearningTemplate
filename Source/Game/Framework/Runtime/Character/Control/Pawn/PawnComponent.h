@@ -21,7 +21,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
-#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <utility>

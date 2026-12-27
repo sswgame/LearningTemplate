@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/World/Object/Component/BlendVolumeComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 

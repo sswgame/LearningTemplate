@@ -7,7 +7,7 @@
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 

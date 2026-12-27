@@ -861,8 +861,8 @@ namespace sw
 
     const vector<RTSUnitID>& RTSSelection::getGroup( int32 group ) const
     {
-        static const vector<RTSUnitID> kEmptyGroup{};
-        return 0 <= group && group < kGroupCount ? _arrGroup[group] : kEmptyGroup;
+        static const vector<RTSUnitID> kListEmptyGroup{};
+        return 0 <= group && group < kGroupCount ? _arrGroup[group] : kListEmptyGroup;
     }
 
     bool RTSSelection::isSelected( RTSUnitID unitID ) const

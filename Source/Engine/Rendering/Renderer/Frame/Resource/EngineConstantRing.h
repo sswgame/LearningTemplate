@@ -28,9 +28,9 @@
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Rendering/Graphics/RHI/ConstantBufferSlotAllocator.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/ConstantBufferSlotAllocator.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

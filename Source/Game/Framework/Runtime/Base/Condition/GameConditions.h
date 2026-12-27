@@ -15,7 +15,7 @@
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

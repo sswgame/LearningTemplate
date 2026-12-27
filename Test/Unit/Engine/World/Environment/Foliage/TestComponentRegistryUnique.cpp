@@ -3,7 +3,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 

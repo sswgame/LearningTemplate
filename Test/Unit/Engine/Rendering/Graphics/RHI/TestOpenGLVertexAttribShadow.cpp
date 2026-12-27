@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLVertexAttribShadow.h"
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 

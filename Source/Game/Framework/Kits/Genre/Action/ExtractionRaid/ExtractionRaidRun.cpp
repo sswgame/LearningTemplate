@@ -8,7 +8,7 @@
 #include "Core/Math/Radians.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/VisionConeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/VisionConeComponent.h"
 
 namespace sw
 {

@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Client/Macro/GameMacroEditorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
-#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/QuickSlotComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

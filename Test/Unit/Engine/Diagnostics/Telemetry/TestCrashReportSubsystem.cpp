@@ -6,9 +6,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Net/Network/HTTPMessageParser.h"
-#include "Engine/Net/Network/IHTTPClient.h"
-#include "Engine/Net/Network/SecureURL.h"
+#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Net/HTTP/IHTTPClient.h"
+#include "Engine/Net/HTTP/SecureURL.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"

@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearancePartDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/ItemVisualCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

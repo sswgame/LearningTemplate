@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/CampSupplyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/CampSupplyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

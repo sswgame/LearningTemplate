@@ -1,7 +1,7 @@
 /**
  * @file IFontRasterizer.h
  * @brief 폰트 래스터라이저 계약을 정의합니다. 폰트 바이트를 면으로 열고, 메트릭, 글리프 번호, 커닝을 답하고, 글리프를 SDF 로 래스터화합니다.
- * @details 구현은 FreeType 하나(`Text/FreeType/`)이고, 테스트는 결정적인 가짜 구현을 쓴다. 스레드: 게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크에서만 부른다(FreeType 라이브러리
+ * @details 구현은 FreeType 하나(`Text/Backend/FreeTypeRasterizer.cpp`)이고, 테스트는 결정적인 가짜 구현을 쓴다. 스레드: 게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크에서만 부른다(FreeType 라이브러리
  *          객체는 스레드 안전하지 않다). 셰이핑은 이 계약이 아니라 `ITextShaper` 가 한다(HarfBuzz 를 그 자리에 끼운다).
  */
 #pragma once

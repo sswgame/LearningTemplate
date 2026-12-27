@@ -8,8 +8,8 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

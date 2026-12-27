@@ -22,8 +22,8 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
@@ -31,8 +31,8 @@
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"

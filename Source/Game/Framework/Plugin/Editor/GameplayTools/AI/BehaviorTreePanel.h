@@ -13,10 +13,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
-#include "Editor/Common/Widgets/EditorNodeGraph.h"
-#include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
+#include "Editor/Shell/Widgets/EditorNodeGraph.h"
+#include "Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.h"
 

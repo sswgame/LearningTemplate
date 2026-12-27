@@ -7,7 +7,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Net/Network/HTTPServer.h"
+#include "Engine/Net/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/LoopbackPKCELoginClient.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"

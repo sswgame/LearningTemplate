@@ -21,7 +21,7 @@
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigCharacterInput.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

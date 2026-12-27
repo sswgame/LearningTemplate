@@ -2,8 +2,8 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw

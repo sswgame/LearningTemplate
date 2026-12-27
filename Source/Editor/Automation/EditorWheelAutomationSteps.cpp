@@ -14,7 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
 #include "Editor/Automation/EditorScenarioStepValidation.h"
-#include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 namespace sw::editor
 {

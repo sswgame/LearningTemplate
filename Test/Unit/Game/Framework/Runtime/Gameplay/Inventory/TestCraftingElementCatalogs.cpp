@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 

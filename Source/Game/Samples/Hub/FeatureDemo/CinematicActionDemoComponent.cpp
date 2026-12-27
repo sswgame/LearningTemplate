@@ -23,8 +23,8 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthCorpseComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthCorpseComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
 namespace sw
 {

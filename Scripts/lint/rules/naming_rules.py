@@ -767,7 +767,7 @@ class NamingWordsRule(LintRule):
         assert real.find_scope_problems() == []
         assert len(NameTable(dict(table, _words={"a": ["lease"], "b": []}, _scopedWords={"lease": {"paths": [], "hint": "h"}})).find_scope_problems()) == 1
         for name, path, bad_path in (("CookLedger", "Source/Game/Framework/Runtime/Online/a.h", "Source/Dev/Tools/a.h"),
-                                     ("AssetFootprint", "Source/Game/Framework/a.h", "Source/Editor/Common/a.h"),
+                                     ("AssetFootprint", "Source/Game/Framework/a.h", "Source/Editor/Base/a.h"),
                                      ("MatchLease", "Source/Game/Framework/Kits/Feature/Online/a.h", "Source/Core/a.h")):
             assert real.find_word_problem("type", name, path) is None, (name, path)
             assert real.find_word_problem("type", name, bad_path) is not None, (name, bad_path)

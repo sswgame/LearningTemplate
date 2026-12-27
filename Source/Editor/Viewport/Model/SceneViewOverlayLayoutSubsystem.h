@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayLayout.h"
 
 namespace sw::editor

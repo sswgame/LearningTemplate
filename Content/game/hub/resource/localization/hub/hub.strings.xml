@@ -1946,52 +1946,52 @@
 		</entry>
 		<entry key="HubCard.Blue" source="B">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Card" source="{color}{value}">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.DrawTwo" source="+2">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Green" source="G">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Red" source="R">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Reverse" source="V">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Skip" source="S">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Wild" source="W">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.WildDrawFour" source="W+4">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Yellow" source="Y">
 			<origins>
-				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/CardTable/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubIsland.BrowseFirst" source="Pick a shared island first">

@@ -13,7 +13,7 @@
 
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleLoaderSubsystem.h"
 

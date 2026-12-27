@@ -30,7 +30,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

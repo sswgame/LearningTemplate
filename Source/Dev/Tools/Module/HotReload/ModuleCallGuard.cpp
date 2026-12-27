@@ -6,7 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <csetjmp>

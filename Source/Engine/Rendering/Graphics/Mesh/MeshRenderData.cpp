@@ -5,12 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 
 namespace sw
 {

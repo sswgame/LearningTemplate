@@ -4,14 +4,14 @@
 
 #include "Core/Math/Ray.h"
 
-#include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/ScopedEditorProfile.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Base/ScopedEditorProfile.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"

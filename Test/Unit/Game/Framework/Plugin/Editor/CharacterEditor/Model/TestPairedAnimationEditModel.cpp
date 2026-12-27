@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
 

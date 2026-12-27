@@ -7,12 +7,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/EditorAssetIndex.h"
-#include "Editor/Common/Asset/LipSyncImporter.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
+#include "Editor/Base/Asset/EditorAssetIndex.h"
+#include "Editor/Base/Asset/LipSyncImporter.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"

@@ -12,7 +12,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Rendering/Graphics/View/DisplayOutputDesc.h"

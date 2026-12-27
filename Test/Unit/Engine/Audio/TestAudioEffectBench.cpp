@@ -12,7 +12,7 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioMixerDef.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/DSP/AudioEffect.h"
 
 #include "Framework/TestCaseRegistration.h"

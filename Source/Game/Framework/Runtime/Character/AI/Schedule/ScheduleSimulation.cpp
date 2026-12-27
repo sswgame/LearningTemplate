@@ -520,8 +520,8 @@ namespace sw
 
     const vector<ScheduleSegment>& ScheduleSimulation::getPlan( int32 npcIndex ) const
     {
-        static const vector<ScheduleSegment> s_empty;
-        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listSegment : s_empty;
+        static const vector<ScheduleSegment> s_listEmpty;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listSegment : s_listEmpty;
     }
 
     int32 ScheduleSimulation::getPlanDay( int32 npcIndex ) const
@@ -542,8 +542,8 @@ namespace sw
 
     const vector<ScheduleSimulation::Interruption>& ScheduleSimulation::getInterruptions( int32 npcIndex ) const
     {
-        static const vector<Interruption> s_empty;
-        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listInterruption : s_empty;
+        static const vector<Interruption> s_listEmpty;
+        return VectorUtil::isValidIndex( _listNPC, npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listInterruption : s_listEmpty;
     }
 
     bool ScheduleSimulation::isAppointmentMet( const hashed_string& appointmentID ) const

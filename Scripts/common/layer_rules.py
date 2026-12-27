@@ -28,12 +28,13 @@ from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_p
 # - Engine · GameFramework(`Runtime`) · Core: 키는 모듈 폴더 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 키가 이긴다.
 # - Core 는 `[layer]` 와 `[sublayer]` 를 한 표로 읽고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다. 바로 아래 헤더는 층이 없다. 단위 테스트는 `Test/` 에 있어 표가 다루지 않는다(Core CMake 가 맨 위 부분으로 짓는다).
 #   Core 의 CMake 는 이 판정을 다시 짓지 않고 생성기가 낸 `CoreLayers.cmake` 를 읽는다.
-# - Editor: 층 이름은 `Common/<하위>`(Common 바로 아래 파일은 `Common`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>` 이다.
+# - Editor: 층 이름은 묶음 폴더(`EDITOR_GROUP_FOLDERS`)의 `<묶음>/<하위>`(묶음 바로 아래 파일은 `<묶음>`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>` 이다.
 # - 층 격자(`LayerGrid.toml`): Source 의 C++ 파일마다 칸(높이 · 종류)을 가장 긴 `[cell]` 접두로 정한다. 런타임 모듈 안 `Dev/` · 키트 `Editor/` 는
 #   개발 폴더 표(`DevFolders.json`)를 읽어 종류를 올린다. 린트 `layers` 의 `grid` 갈래와 `move-source` 가 쓴다.
 # ------------------------------------------------------------------------------
 EDITOR_ROOT_LAYER = "<root>"
-EDITOR_COMMON_FOLDER = "Common"
+#: 층을 `<묶음>/<하위 폴더>` 단위로 나누는 에디터 최상위 폴더. 묶음을 더하면 여기 한 줄이고 CMake 는 생성기가 낸 `SW_EDITOR_GROUP_FOLDERS` 로 받는다.
+EDITOR_GROUP_FOLDERS = ("Base", "Shell")
 #: 표마다 있어야 하는 절. 빈 절도 표에 적는다(쓰는 쪽이 `.get(절, {})` 로 빠진 절을 삼키지 않게).
 REQUIRED_SECTIONS = {"Core": ("layer", "sublayer"), "Editor": ("layer", "prelude")}
 #: 표마다 층을 매기는 모듈 폴더(`Source/` 기준). 린트 `layers` · 가드 생성기 · `move-source` 가 함께 쓴다.
@@ -93,9 +94,9 @@ def get_editor_layer_name(relative: str) -> str:
     list_part = relative.split("/")
     if len(list_part) == 1:
         return EDITOR_ROOT_LAYER
-    if list_part[0] != EDITOR_COMMON_FOLDER:
+    if list_part[0] not in EDITOR_GROUP_FOLDERS:
         return list_part[0]
-    return EDITOR_COMMON_FOLDER if len(list_part) == 2 else f"{EDITOR_COMMON_FOLDER}/{list_part[1]}"
+    return list_part[0] if len(list_part) == 2 else f"{list_part[0]}/{list_part[1]}"
 
 
 GRID_FILE = "Scripts/common/LayerGrid.toml"
@@ -267,9 +268,9 @@ class LayerBoundaryRules:
         layer_name = get_editor_layer_name(inside)
         if layer_name == EDITOR_ROOT_LAYER:   # 셸 파일은 EditorModule 이 짓는다 — View · Model 가드가 없다
             return []
-        if layer_name in table["modelLayer"] or (b_model_folder and layer_name != EDITOR_COMMON_FOLDER):
+        if layer_name in table["modelLayer"] or (b_model_folder and layer_name not in EDITOR_GROUP_FOLDERS):
             return [EDITOR_MODEL_VIEW]
-        # 층 이름 줄은 그 층의 파일만, 나머지 줄은 경로 아래 파일이다(`Common` 줄이 `Common/GUI` 층까지 열지 않는다).
+        # 층 이름 줄은 그 층의 파일만, 나머지 줄은 경로 아래 파일이다(`Base` 줄이 `Base/Workspace` 층까지 열지 않는다).
         b_exempt = any(layer_name == entry if entry in table["layer"] else inside == entry or inside.startswith(entry + "/") for entry in table["panelViewExempt"])
         return [] if is_test_path(path) or b_exempt else [EDITOR_PANEL_VIEW]
 

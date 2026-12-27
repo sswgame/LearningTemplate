@@ -15,8 +15,8 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Module/HostEntry.h"
 
-#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 

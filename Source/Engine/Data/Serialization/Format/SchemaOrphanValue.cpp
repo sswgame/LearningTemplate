@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -73,12 +73,12 @@ namespace sw
                     if ( pPropPointer == nullptr )
                         return ReflectVisitFlow::Continue;
                     const NestedContainerInfo& shape = prop._container;
-                    if ( shape._wrapper != nullptr )
+                    if ( shape._pWrapper != nullptr )
                     {
                         if ( bConstruct )
-                            shape._wrapper->constructEmpty( pPropPointer );
+                            shape._pWrapper->constructEmpty( pPropPointer );
                         else
-                            shape._wrapper->destroyContainer( pPropPointer );
+                            shape._pWrapper->destroyContainer( pPropPointer );
                         return ReflectVisitFlow::Continue;
                     }
                     if ( const ScratchValueOps* pOps = findScratchOps( prop._typeName ) )

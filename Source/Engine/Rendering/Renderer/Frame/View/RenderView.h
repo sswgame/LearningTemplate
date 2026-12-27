@@ -10,7 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIConstantBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"

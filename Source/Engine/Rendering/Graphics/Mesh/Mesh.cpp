@@ -18,7 +18,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cache/AssetCache.h"
@@ -31,7 +31,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
-#include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 
 #include "shared/surface/impostor_math.hlsli"
 

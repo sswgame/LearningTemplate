@@ -38,8 +38,8 @@
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHIGeometryBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIGeometryBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSpanPool.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

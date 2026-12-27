@@ -10,11 +10,11 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
-#include "Engine/Audio/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Audio/AudioEventLibrary.h"
+#include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Audio/AudioMixerDef.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 

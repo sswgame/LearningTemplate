@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutViewModel.h"
 

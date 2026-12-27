@@ -8,9 +8,9 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

@@ -3,7 +3,7 @@
  * @brief 에디터 안에서 프레임을 돌며 도는 테스트(에디터 자체 테스트)를 Core 실행기(`test::TestRunner`)로 돌립니다. 언리얼 Automation(latent command), 유니티 PlayMode 테스트 자리입니다.
  *
  * @details 패널, 위젯, 도킹처럼 에디터 범위와 ImGui 프레임이 모두 있어야 재현되는 동작을 테스트한다. 케이스는 자기가 다루는 층을 비춘 `Test/Unit/Editor/<층>/` 의 .cpp 에서
- *          `SW_EDITOR_SELF_TEST`(`Editor/Common/EditorSelfTestCase.h`) 한 줄로 등록한다. 에디터 화면이 필요한 보통 케이스(`SW_TEST_CASE( …, ._tags = "editorApp" )`)도 같은 실행에서 돈다.
+ *          `SW_EDITOR_SELF_TEST`(`Editor/Base/EditorSelfTestCase.h`) 한 줄로 등록한다. 에디터 화면이 필요한 보통 케이스(`SW_TEST_CASE( …, ._tags = "editorApp" )`)도 같은 실행에서 돈다.
  *          실행은 시나리오 단계 `<EditorSelfTest filter>` 와 Test Runner 창이 건다. 실행기는 제 스레드에서 돌고(`test::HostFrameTestRun`), 케이스 본문은
  *          `ImGuiEditor::updateUI` 가 패널을 그린 뒤 프레임마다 부르는 `runFrame` 안에서 한 단계씩 돈다.
  *          결과는 실행기의 케이스 줄 꼴(`[       OK ] <이름>`, `[  FAILED  ] <이름> - <이유>`)로 로그에 남기고, 끝에 끝 줄 `EDITOR_TEST_RESULT=<결과> run=… failed=… skipped=…`(`test::TestResultLine`)을 남긴다.

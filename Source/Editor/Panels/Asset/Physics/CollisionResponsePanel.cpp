@@ -1,0 +1,223 @@
+/**
+ * @file CollisionResponsePanel.cpp
+ * @brief 충돌 응답 창(물리 설정 `physics_settings.xml`)입니다 — 프로필 × 채널 응답 격자를 보고 칸을 눌러 막음 · 겹침 · 무시를 돌리며, 그 결과인 프로필 쌍 응답 표를 봅니다.
+ * @details 언리얼 Project Settings > Collision(프리셋 · 채널 표) 자리다. 상태와 명령은 `CollisionResponseEditModel`(ImGui 없음)이 들고, 되돌리기는 문서 패널의 원문 단계다.
+ *          연 문서가 없으면 프로젝트의 물리 설정(`CollisionResponseEditModel::getProjectDocumentPath`)을 연다 — 이 표는 프로젝트에 하나다. 채널 · 프로필을 더하고 지우는 일은 카탈로그 편집기다.
+ */
+#include "pch.h"
+
+#include "Core/Base/TypeAliases.h"
+
+#include "Editor/Base/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Panels/Asset/Physics/Model/CollisionResponseEditModel.h"
+#include "Editor/Shell/GUI/EditorChrome.h"
+#include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
+#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Widgets/EditorWidgets.h"
+
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Physics/PhysicsSettings.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+
+#include <imgui.h>
+
+namespace sw::editor
+{
+    /** @class CollisionResponsePanel @brief 파일 머리말 참고. */
+    class CollisionResponsePanel : public EditorDocumentPanel
+    {
+    private:
+        static constexpr int32 kMaxTableColumn  = 64; ///< ImGui 표 열의 상한 — 채널 · 프로필은 32 이하라 넘지 않는다
+        static constexpr int32 kNameColumnCount = 1;  ///< 표 맨 앞의 프로필 이름 열
+
+    public:
+        /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
+        static constexpr const utf8* kPanelID = "collision_responses";
+
+        CollisionResponsePanel();
+
+        const utf8* getPanelTitle() const override { return "Collision Responses"; }
+
+        const CollisionResponseEditModel& getModel() const { return _model; }
+
+    protected:
+        void               drawDocumentContent() override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        bool               canAcceptDocumentPath( string_view assetPath ) const override;
+        string             captureDocumentText() const override { return _model.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+
+    private:
+        ToolAssetLoadResult loadDocument( string_view path ) override;
+
+        /** @brief 프로필 × 채널 격자입니다. 칸을 누르면 다음 응답으로 돌린다. 채널 기본을 쓰는 칸은 흐리게 보인다. */
+        void drawResponseGrid();
+        /** @brief 프로필 쌍의 결과 응답(약한 쪽)입니다 — 읽기만 한다. */
+        void drawPairTable();
+
+    private:
+        CollisionResponseEditModel _model;
+        vector<EditorTableColumn>  _listTableColumn;    ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
+        uint8                      _bOpenRequested : 1; ///< 연 문서가 없어 프로젝트 물리 설정을 한 번 열었다
+        [[maybe_unused]] uint8     _reserved       : 7;
+    };
+
+    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponse );
+
+    CollisionResponsePanel::CollisionResponsePanel()
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )
+        , _model{}
+        , _listTableColumn{}
+        , _bOpenRequested{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
+    }
+
+    bool CollisionResponsePanel::canAcceptDocumentPath( string_view assetPath ) const
+    {
+        return AssetRefBase::isPathOfTarget( assetPath, PhysicsSettings::kAssetType );
+    }
+
+    ToolAssetLoadResult CollisionResponsePanel::loadDocument( string_view path )
+    {
+        return loadModelDocument( _model, path );
+    }
+
+    bool CollisionResponsePanel::saveDocument( AssetWriter& writer )
+    {
+        return saveModelDocument( _model, writer ); // 까닭은 상태 줄에 있다
+    }
+
+    void CollisionResponsePanel::drawDocumentContent()
+    {
+        updateFocusedDocument();
+        // 이 표는 프로젝트에 하나다 — 고른 문서가 없으면 프로젝트의 물리 설정을 연다(다른 물리 설정 파일은 열기 막대로).
+        const bool bHasDocument = getLoadedAssetPath().empty() == false || getMatchingFocusedPath().empty() == false;
+        if ( bHasDocument == false && _bOpenRequested == SW_FALSE )
+        {
+            _bOpenRequested = SW_TRUE;
+            requestOpenDocument( CollisionResponseEditModel::getProjectDocumentPath() );
+        }
+        ensureDocumentLoaded();
+        drawDocumentOpenBar( "collisionResponses" );
+
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "collisionResponses", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
+        }
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "collisionResponses", nullptr );
+
+        if ( isDocumentLoaded() )
+        {
+            drawResponseGrid();
+            ImGui::Spacing();
+            drawPairTable();
+        }
+        EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
+    }
+
+    void CollisionResponsePanel::drawResponseGrid()
+    {
+        const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
+        const int32            columnCount     = static_cast<int32>( physicsSettings._listChannel.size() ) + kNameColumnCount;
+        ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "ResponsesTitle", "Responses by profile and channel" ) );
+        EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorCollision", "ResponsesTip",
+                                                "Click a cell to cycle Block, Overlap and Ignore. Two bodies use the weaker of the responses they give each other. Dim cells use the channel default." ) );
+        constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
+        if ( columnCount > kMaxTableColumn )
+            return;
+        _listTableColumn.clear();
+        _listTableColumn.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
+        for ( const CollisionChannelDef& channel : physicsSettings._listChannel )
+        {
+            _listTableColumn.push_back( EditorTableColumn{ channel._name.c_str() } );
+        }
+        {
+            const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionResponses", _listTableColumn, kFlags, EditorSize::inherit() );
+            if ( table.isOpen() == false )
+                return;
+            const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
+            for ( uint32 profileIndex = 0; profileIndex < physicsSettings._listProfile.size(); ++profileIndex )
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( physicsSettings._listProfile[profileIndex]._name.c_str() );
+                for ( uint32 channelIndex = 0; channelIndex < physicsSettings._listChannel.size(); ++channelIndex )
+                {
+                    ImGui::TableNextColumn();
+                    bool bClicked{};
+                    bool bReset{};
+                    bool bHovered{};
+                    {
+                        const ScopedEditorID idScope( static_cast<int32>( profileIndex * static_cast<uint32>( kMaxTableColumn ) + channelIndex ) );
+                        const bool           bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
+                        {
+                            ScopedEditorStyle textColor;
+                            if ( bDefault )
+                                textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
+                            bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                        }
+                        bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
+                        bHovered = ImGui::IsItemHovered();
+                        EditorAutomationTags::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
+                    }
+                    if ( bClicked )
+                        (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다
+                    else if ( bReset )
+                        (void)_model.resetResponse( profileIndex, channelIndex );
+                    // R13 — 칸 위 Ctrl+C · Ctrl+V 는 응답 이름을 복사 · 붙인다. 응답으로 읽히지 않는 클립보드는 붙이지 않는다.
+                    if ( bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::PropertyCopyValue ) )
+                        ImGui::SetClipboardText( getEnumName( _model.getResponse( profileIndex, channelIndex ) ) );
+                    CollisionResponse pasted     = CollisionResponse::Block;
+                    const utf8* const pClipboard = bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::PropertyPasteValue ) ? ImGui::GetClipboardText() : nullptr;
+                    if ( pClipboard != nullptr && CollisionResponseEditModel::parseResponse( pClipboard, pasted ) )
+                        (void)_model.setResponse( profileIndex, channelIndex, pasted );
+                }
+            }
+        }
+        EditorAutomationTags::record( "collisionResponses.grid" );
+    }
+
+    void CollisionResponsePanel::drawPairTable()
+    {
+        const PhysicsSettings& physicsSettings = _model.getPhysicsSettings();
+        const CollisionLayers& layers          = _model.getCollisionLayers();
+        const int32            count           = static_cast<int32>( physicsSettings._listProfile.size() );
+        const int32            columns         = count + kNameColumnCount;
+        ImGui::TextUnformatted( SW_LOCTEXT( "EditorCollision", "PairsTitle", "Resulting response between profiles" ) );
+        constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollX | ImGuiTableFlags_BordersInnerH;
+        if ( physicsSettings._listProfile.empty() || columns > kMaxTableColumn )
+            return;
+        _listTableColumn.clear(); // 응답 격자 표는 그 함수 안에서 닫혔다 — 같은 저장 공간을 다시 쓴다
+        _listTableColumn.push_back( EditorTableColumn{ SW_LOCTEXT( "EditorCollision", "Profile", "Profile" ) } );
+        for ( const CollisionProfileDef& profile : physicsSettings._listProfile )
+        {
+            _listTableColumn.push_back( EditorTableColumn{ profile._name.c_str() } );
+        }
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##CollisionPairs", _listTableColumn, kFlags, EditorSize::inherit() );
+        if ( table.isOpen() == false )
+            return;
+        for ( int32 row = 0; row < count; ++row )
+        {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted( physicsSettings._listProfile[static_cast<size_t>( row )]._name.c_str() );
+            for ( int32 column = 0; column < count; ++column )
+            {
+                ImGui::TableNextColumn();
+                const CollisionResponse response = layers.getResponse( static_cast<uint8>( row ), static_cast<uint8>( column ) );
+                if ( response == CollisionResponse::Ignore )
+                    EditorThemeUtil::textMuted( LocalizedText::findEnum( response ) );
+                else
+                    ImGui::TextUnformatted( LocalizedText::findEnum( response ) );
+            }
+        }
+    }
+} // namespace sw::editor

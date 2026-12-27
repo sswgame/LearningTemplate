@@ -25,7 +25,7 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
@@ -39,8 +39,8 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PackConfig.h"
-#include "Engine/System/Config/PackStorageSettings.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Engine/System/Config/Pack/PackStorageSettings.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"

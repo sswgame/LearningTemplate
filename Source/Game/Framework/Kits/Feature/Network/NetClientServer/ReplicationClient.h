@@ -13,7 +13,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
-#include "Engine/Net/Network/NetTableID.h"
+#include "Engine/Net/Session/NetTableID.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"

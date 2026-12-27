@@ -129,12 +129,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        vector<hashed_string> _days{};
-        PROPERTY()
-        vector<hashed_string> _seasons{};
-        PROPERTY()
-        vector<hashed_string> _weathers{};
+        PROPERTY( Name = "days" )
+        vector<hashed_string> _listDay{};
+        PROPERTY( Name = "seasons" )
+        vector<hashed_string> _listSeason{};
+        PROPERTY( Name = "weathers" )
+        vector<hashed_string> _listWeather{};
         PROPERTY( Name = "daysOfSeason" )
         vector<ScheduleDayRange> _listDayOfSeason{};
         PROPERTY( Name = "weeks" )
@@ -151,10 +151,10 @@ namespace sw
         vector<DayPhase> _listPhase{};
         PROPERTY()
         string _flags{};
-        PROPERTY()
-        vector<string> _tags{};
-        PROPERTY()
-        vector<string> _notTags{};
+        PROPERTY( Name = "tags" )
+        vector<string> _listTag{};
+        PROPERTY( Name = "notTags" )
+        vector<string> _listNotTag{};
         PROPERTY()
         optional<int32> _minAffinity{};
         PROPERTY()

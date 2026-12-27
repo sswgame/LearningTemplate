@@ -6,7 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/GoodsDisplayComponent.h"
 
 namespace sw
 {

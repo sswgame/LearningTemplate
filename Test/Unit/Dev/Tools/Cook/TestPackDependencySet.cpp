@@ -18,11 +18,11 @@
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/PackConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
@@ -94,18 +94,18 @@ namespace
         }
 
         /** @brief 글 에셋 하나를 담을 수 있는 파일로 더합니다. */
-        static void addText( PackDependencyFiles& ioFiles, MemorySource& ioSource, const string& assetID, string text )
+        static void addText( PackDependencyFiles& inoutFiles, MemorySource& inoutSource, const string& assetID, string text )
         {
-            ioFiles._uniquePackable.insert( assetID );
-            ioFiles._uniqueExisting.insert( assetID );
-            ioSource._mapText.try_emplace( assetID, std::move( text ) );
+            inoutFiles._uniquePackable.insert( assetID );
+            inoutFiles._uniqueExisting.insert( assetID );
+            inoutSource._mapText.try_emplace( assetID, std::move( text ) );
         }
 
         /** @brief 글이 없는 파일 하나를 담을 수 있는 파일로 더합니다. */
-        static void addBinary( PackDependencyFiles& ioFiles, const string& assetID )
+        static void addBinary( PackDependencyFiles& inoutFiles, const string& assetID )
         {
-            ioFiles._uniquePackable.insert( assetID );
-            ioFiles._uniqueExisting.insert( assetID );
+            inoutFiles._uniquePackable.insert( assetID );
+            inoutFiles._uniqueExisting.insert( assetID );
         }
 
         static constexpr const utf8* kSettingsGUID = "000000000000000000000000000000a1";
@@ -115,33 +115,33 @@ namespace
          * @brief 게임 `game/x` 하나와 그 설정(필수 데이터 @p requiredData 줄), 두 팩 매니페스트를 둡니다.
          * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/definitions/catalogs/common.items.xml`)과 외형 폴더(`definitions/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
          */
-        static void addGame( PackDependencyFiles& ioFiles, MemorySource& ioSource, string_view requiredData )
+        static void addGame( PackDependencyFiles& inoutFiles, MemorySource& inoutSource, string_view requiredData )
         {
-            ioFiles._listGameDomain.push_back( "game/x" );
+            inoutFiles._listGameDomain.push_back( "game/x" );
             StringBuilder<constant::buffer::kMax512> text;
             text.appendFormat( "<GameSettings startMap=\"game/x/maps/a.scene.xml\">%#</GameSettings>", requiredData );
-            addText( ioFiles, ioSource, "game/x/data/gamesettings.xml", string( text.view() ) );
+            addText( inoutFiles, inoutSource, "game/x/data/gamesettings.xml", string( text.view() ) );
             StringBuilder<constant::buffer::kMax512> gameManifest;
             gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data kind="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
-            addText( ioFiles, ioSource, "game/x/x.pack.xml", string( gameManifest.view() ) );
+            addText( inoutFiles, inoutSource, "game/x/x.pack.xml", string( gameManifest.view() ) );
             StringBuilder<constant::buffer::kMax512> commonManifest;
             commonManifest.appendFormat( R"(<ContentPack><Data kind="items" asset="%#"/><Data kind="appearance" folder="definitions/appearance"/></ContentPack>)", kItemsGUID );
-            addText( ioFiles, ioSource, "common/common.pack.xml", string( commonManifest.view() ) );
-            ioSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
-            ioSource._mapGUID.try_emplace( kItemsGUID, "common/definitions/catalogs/common.items.xml" );
+            addText( inoutFiles, inoutSource, "common/common.pack.xml", string( commonManifest.view() ) );
+            inoutSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
+            inoutSource._mapGUID.try_emplace( kItemsGUID, "common/definitions/catalogs/common.items.xml" );
         }
 
         static constexpr const utf8* kOtherSettingsGUID = "000000000000000000000000000000a2";
 
         /** @brief 둘째 게임 `game/y` 와 그 설정(시작 맵 `game/y/maps/b.scene.xml`), 게임 매니페스트를 둡니다. 게임 팩에 매니페스트가 없으면 고르기가 오류로 멈춘다. */
-        static void addOtherGame( PackDependencyFiles& ioFiles, MemorySource& ioSource )
+        static void addOtherGame( PackDependencyFiles& inoutFiles, MemorySource& inoutSource )
         {
-            ioFiles._listGameDomain.push_back( "game/y" );
-            addText( ioFiles, ioSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
+            inoutFiles._listGameDomain.push_back( "game/y" );
+            addText( inoutFiles, inoutSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
             StringBuilder<constant::buffer::kMax512> manifest;
             manifest.appendFormat( R"(<ContentPack><Data kind="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
-            addText( ioFiles, ioSource, "game/y/y.pack.xml", string( manifest.view() ) );
-            ioSource._mapGUID.try_emplace( kOtherSettingsGUID, "game/y/data/gamesettings.xml" );
+            addText( inoutFiles, inoutSource, "game/y/y.pack.xml", string( manifest.view() ) );
+            inoutSource._mapGUID.try_emplace( kOtherSettingsGUID, "game/y/data/gamesettings.xml" );
         }
     };
     using Util = PackDependencyTestUtil;
@@ -167,28 +167,28 @@ namespace
             return rules;
         }
 
-        static void addField( PackCookRules& ioRules, const utf8* pField, const utf8* pKind )
+        static void addField( PackCookRules& inoutRules, const utf8* pField, const utf8* pKind )
         {
-            PackEntryIDField& field = ioRules._listEntryIDField.emplace_back();
+            PackEntryIDField& field = inoutRules._listEntryIDField.emplace_back();
             field._field            = pField;
             field._kind             = pKind;
         }
 
         /** @brief 쓰는 프리셋 Farmer(외형 body_farmer → 부모 body_base) · 안 쓰는 Knight 를 둡니다. @p requiredData 는 게임 설정의 줄입니다. */
-        static void addCatalogs( PackDependencyFiles& ioFiles, Util::MemorySource& ioSource, string_view requiredData, const utf8* pExtraMapText )
+        static void addCatalogs( PackDependencyFiles& inoutFiles, Util::MemorySource& inoutSource, string_view requiredData, const utf8* pExtraMapText )
         {
-            Util::addGame( ioFiles, ioSource, requiredData );
-            Util::addText( ioFiles, ioSource, "game/x/maps/a.scene.xml", pExtraMapText );
-            Util::addText( ioFiles, ioSource, "common/definitions/appearance/appearance.characterpresets.xml",
+            Util::addGame( inoutFiles, inoutSource, requiredData );
+            Util::addText( inoutFiles, inoutSource, "game/x/maps/a.scene.xml", pExtraMapText );
+            Util::addText( inoutFiles, inoutSource, "common/definitions/appearance/appearance.characterpresets.xml",
                            R"(<CharacterAppearanceCatalog><CharacterAppearance id="Farmer" body="body_farmer"/><CharacterAppearance id="Knight" body="body_knight"/></CharacterAppearanceCatalog>)" );
-            Util::addText( ioFiles, ioSource, "common/definitions/appearance/appearance.itemvisuals.xml", R"(<ItemVisualCatalog>
+            Util::addText( inoutFiles, inoutSource, "common/definitions/appearance/appearance.itemvisuals.xml", R"(<ItemVisualCatalog>
   <ItemVisual id="body_base"><Part mesh="common/models/base.mesh"/></ItemVisual>
   <ItemVisual id="body_farmer" _base="body_base"><Part mesh="common/models/farmer.mesh"/></ItemVisual>
   <ItemVisual id="body_knight"><Part mesh="common/models/knight.mesh"/></ItemVisual>
 </ItemVisualCatalog>)" );
             for ( const utf8* pMesh : { "common/models/base.mesh", "common/models/farmer.mesh", "common/models/knight.mesh" } )
             {
-                Util::addBinary( ioFiles, pMesh );
+                Util::addBinary( inoutFiles, pMesh );
             }
         }
     };

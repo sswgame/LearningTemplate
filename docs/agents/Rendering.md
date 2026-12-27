@@ -106,7 +106,7 @@
 
 ## 머티리얼 그래프
 
-그래프는 `.hlsl` 과 `.gen.material` 을 생성하고 그 뒤는 손으로 쓴 머티리얼과 같다. 그래프 코드는 DevTools `Material/`(배포에 없음), 편집기는 `Panels/Material/`.
+그래프는 `.hlsl` 과 `.gen.material` 을 생성하고 그 뒤는 손으로 쓴 머티리얼과 같다. 그래프 코드는 DevTools `Material/`(배포에 없음), 편집기는 `Panels/Asset/Material/`.
 
 ### 생성물
 

@@ -23,7 +23,7 @@
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

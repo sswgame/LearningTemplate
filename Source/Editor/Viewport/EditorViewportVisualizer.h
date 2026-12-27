@@ -9,8 +9,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Editor/Common/Config/EditorIconName.h"
-#include "Editor/Common/EditorExtensionRegistration.h"
+#include "Editor/Base/Config/EditorIconName.h"
+#include "Editor/Base/EditorExtensionRegistration.h"
 
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 

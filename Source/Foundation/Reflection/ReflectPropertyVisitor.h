@@ -208,7 +208,7 @@ namespace sw
                 return pStruct != nullptr ? visitObject<TObject>( *pStruct, pValue, visitor, depth + 1 ) : ReflectVisitFlow::Continue;
             }
             if ( _params._bIntoContainers == SW_TRUE )
-                return prop._container._wrapper != nullptr ? visitContainer<TObject>( pValue, prop._container, visitor, depth ) : ReflectVisitFlow::Continue;
+                return prop._container._pWrapper != nullptr ? visitContainer<TObject>( pValue, prop._container, visitor, depth ) : ReflectVisitFlow::Continue;
             const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
             const TypeInfo*                  pElement  = pSequence != nullptr ? prop.resolveElementTypes( getRegistry() ).findStructType() : nullptr;
             if ( pElement == nullptr )
@@ -221,20 +221,20 @@ namespace sw
         template <typename TObject, typename TVisitor>
         ReflectVisitFlow visitContainer( TObject* pContainer, const NestedContainerInfo& shape, TVisitor& visitor, const uint32 depth ) const
         {
-            if ( pContainer == nullptr || shape._wrapper == nullptr )
+            if ( pContainer == nullptr || shape._pWrapper == nullptr )
                 return ReflectVisitFlow::Continue;
-            const TypeInfo* pElement = shape._elementNested == nullptr ? getRegistry().findStructType( shape._elementTypeName ) : nullptr;
-            if ( shape._elementNested == nullptr && pElement == nullptr )
+            const TypeInfo* pElement = shape._pElementNested == nullptr ? getRegistry().findStructType( shape._elementTypeName ) : nullptr;
+            if ( shape._pElementNested == nullptr && pElement == nullptr )
                 return ReflectVisitFlow::Continue;
             const auto visitElement = [this, &shape, pElement, &visitor, depth]( TObject* pElementValue )
             {
-                return shape._elementNested != nullptr ? visitContainer<TObject>( pElementValue, *shape._elementNested, visitor, depth )
-                                                       : visitObject<TObject>( *pElement, pElementValue, visitor, depth + 1 );
+                return shape._pElementNested != nullptr ? visitContainer<TObject>( pElementValue, *shape._pElementNested, visitor, depth )
+                                                        : visitObject<TObject>( *pElement, pElementValue, visitor, depth + 1 );
             };
-            const ISequenceContainerWrapper* pSequence = shape._wrapper->asSequence();
+            const ISequenceContainerWrapper* pSequence = shape._pWrapper->asSequence();
             if ( pSequence != nullptr )
                 return visitSequenceElements( *pSequence, pContainer, visitElement );
-            const IMapContainerWrapper* pMap = shape._wrapper->asMap();
+            const IMapContainerWrapper* pMap = shape._pWrapper->asMap();
             if ( pMap == nullptr )
                 return ReflectVisitFlow::Continue;
             // 맵 순회는 중간에 끊을 수 없어 멈춘 뒤의 항목은 건너뛰기만 한다.
@@ -353,7 +353,7 @@ namespace sw
                 const TypeInfo* pStruct = findStruct( prop._typeName );
                 return pStruct != nullptr && typeHoldsLeaf( *pStruct ) ? ReflectVisitFlow::Continue : ReflectVisitFlow::SkipChildren;
             }
-            if ( prop._container._wrapper == nullptr )
+            if ( prop._container._pWrapper == nullptr )
                 return ReflectVisitFlow::SkipChildren;
             const NestedContainerInfo& shape = prop._container;
             if ( shapeHoldsLeaf( shape ) == false )
@@ -372,20 +372,20 @@ namespace sw
          */
         bool remapContainer( void* pContainer, const NestedContainerInfo& shape, bool& outbVisitInside )
         {
-            const bool bHasContainer = pContainer != nullptr && shape._wrapper != nullptr;
+            const bool bHasContainer = pContainer != nullptr && shape._pWrapper != nullptr;
             if ( bHasContainer == false || shapeHoldsLeaf( shape ) == false )
                 return true;
-            const ISequenceContainerWrapper* pSequence = shape._wrapper->asSequence();
+            const ISequenceContainerWrapper* pSequence = shape._pWrapper->asSequence();
             if ( pSequence != nullptr )
                 return remapSequence( pContainer, *pSequence, shape, outbVisitInside );
-            const IMapContainerWrapper* pMap = shape._wrapper->asMap();
+            const IMapContainerWrapper* pMap = shape._pWrapper->asMap();
             return pMap == nullptr || remapMap( pContainer, *pMap, shape, outbVisitInside );
         }
 
         bool remapSequence( void* pContainer, const ISequenceContainerWrapper& sequence, const NestedContainerInfo& shape, bool& outbVisitInside )
         {
             const size_t elementCount = sequence.getSize( pContainer );
-            const bool   bLeafElement = shape._elementNested == nullptr && shape._elementTypeName == _leafTypeName;
+            const bool   bLeafElement = shape._pElementNested == nullptr && shape._elementTypeName == _leafTypeName;
             if ( sequence.allowsInPlaceElementWrite() == false )
             {
                 // 원소가 곧 정렬 · 해시 키인 set 이다. 잎 원소는 옮긴 값으로 빼고 다시 넣고, 잎을 품은 원소(구조체 · 컨테이너)는 고칠 수 없다.
@@ -422,12 +422,12 @@ namespace sw
                 }
                 return true;
             }
-            if ( shape._elementNested == nullptr )
+            if ( shape._pElementNested == nullptr )
                 return true; // 구조체 원소는 걷기가 내려간다
             bool bAllRemapped = true;
             for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
             {
-                bAllRemapped = remapContainer( sequence.getElement( pContainer, elementIndex ), *shape._elementNested, outbVisitInside ) && bAllRemapped;
+                bAllRemapped = remapContainer( sequence.getElement( pContainer, elementIndex ), *shape._pElementNested, outbVisitInside ) && bAllRemapped;
             }
             return bAllRemapped;
         }
@@ -436,13 +436,13 @@ namespace sw
         {
             // 값부터 제자리에서 바꾼다(잎, 중첩 컨테이너). 구조체 값은 걷기가 내려간다.
             bool bAllRemapped = true;
-            if ( shape._elementNested != nullptr || shape._elementTypeName == _leafTypeName )
+            if ( shape._pElementNested != nullptr || shape._elementTypeName == _leafTypeName )
             {
                 map.forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [this, &shape, &bAllRemapped, &outbVisitInside]( const void*, void* pValue )
                 {
-                    if ( shape._elementNested != nullptr )
+                    if ( shape._pElementNested != nullptr )
                     {
-                        bAllRemapped = remapContainer( pValue, *shape._elementNested, outbVisitInside ) && bAllRemapped;
+                        bAllRemapped = remapContainer( pValue, *shape._pElementNested, outbVisitInside ) && bAllRemapped;
                         return;
                     }
                     TLeaf* pLeaf = static_cast<TLeaf*>( pValue );
@@ -517,7 +517,7 @@ namespace sw
         {
             if ( shape._elementTypeName == _leafTypeName || shape._keyTypeName == _leafTypeName )
                 return true;
-            if ( shape._elementNested != nullptr && shapeHoldsLeaf( *shape._elementNested ) )
+            if ( shape._pElementNested != nullptr && shapeHoldsLeaf( *shape._pElementNested ) )
                 return true;
             const TypeInfo* pElement = findStruct( shape._elementTypeName );
             const TypeInfo* pKey     = findStruct( shape._keyTypeName );
@@ -551,7 +551,7 @@ namespace sw
             {
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    bHolds = prop._container._wrapper != nullptr && shapeHoldsLeaf( prop._container );
+                    bHolds = prop._container._pWrapper != nullptr && shapeHoldsLeaf( prop._container );
                 }
                 else
                 {

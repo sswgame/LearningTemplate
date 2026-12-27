@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 
 namespace sw
 {

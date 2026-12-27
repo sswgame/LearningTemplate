@@ -134,7 +134,6 @@
     "should"
   ],
   "_keep": {
-    "RestaurantSim": "있던 키트 폴더 이름(금지 명사 Sim 의 예외) — 파일 이름까지 함께 바꾸는 개명은 따로 한다. 폴더에 파일을 더할 때마다 지지 않게 둔다",
     "DummyType": "리플렉션 테스트의 형식 이름 표본(열거형 끝말 kind 규칙의 예외)",
     "LayoutScalarType": "C++ 수 형식(int32 · float32 …)을 가리킨다 — 값의 갈래가 아니라 형식이다(kind 규칙의 예외)",
     "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",
@@ -8387,7 +8386,7 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Engine/Animation/Rig",
         "Source/Engine/World/Physics",
-        "Source/Engine/System/Config/ServerConfig.h",
+        "Source/Engine/System/Config/Net/ServerConfig.h",
         "Source/Game/Framework/Runtime/Gameplay/Vehicle",
         "Source/Game/Framework/Kits/Genre/Casual/KartRacing",
         "Source/Game/Framework/Kits/Genre/Action/BattleRoyale",
@@ -8625,7 +8624,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8639,7 +8638,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8652,7 +8651,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8665,7 +8664,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8678,7 +8677,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8691,7 +8690,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8704,7 +8703,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8713,8 +8712,8 @@
       "paths": [
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Samples",
-        "Source/Editor/Panels/Profiler",
-        "Source/Editor/Panels/Animation",
+        "Source/Editor/Panels/Diagnostics/Profiler",
+        "Source/Editor/Panels/Asset/Animation",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
@@ -8726,8 +8725,8 @@
       "paths": [
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Samples",
-        "Source/Editor/Panels/Profiler",
-        "Source/Editor/Panels/Animation",
+        "Source/Editor/Panels/Diagnostics/Profiler",
+        "Source/Editor/Panels/Asset/Animation",
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
         "Source/Game/Framework/Plugin/Editor/MeshModifiers",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp",
@@ -8759,7 +8758,7 @@
         "Source/Game/Samples",
         "Source/Dev/Tools/Client/Render",
         "Source/Dev/Tools/Profiling/Memory",
-        "Source/Editor/Panels/RenderDebugger",
+        "Source/Editor/Panels/Diagnostics/RenderDebugger",
         "Source/Programs/ReflectionParser/Config"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
@@ -8775,7 +8774,7 @@
         "Source/Game/Samples",
         "Source/Dev/Tools/Client/Render",
         "Source/Dev/Tools/Profiling/Memory",
-        "Source/Editor/Panels/RenderDebugger",
+        "Source/Editor/Panels/Diagnostics/RenderDebugger",
         "Source/Programs/ReflectionParser/Config"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
@@ -8928,7 +8927,7 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Net/Server",
-        "Test/Unit/Engine/System/Config/TestServerConfig.cpp",
+        "Test/Unit/Engine/System/Config/Net/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/Module/HotReload/ModuleLibraryPatch.cpp",
@@ -8939,7 +8938,7 @@
         "Source/Dev/Tools/Client/Cook/ShaderBatchCooker.cpp",
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
-        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp",
         "Test/Unit/Engine/Data/Content/TestMountedDiskDomain.cpp"
       ],
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
@@ -8950,7 +8949,7 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Net/Server",
-        "Test/Unit/Engine/System/Config/TestServerConfig.cpp",
+        "Test/Unit/Engine/System/Config/Net/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/Module/HotReload/ModuleLibraryPatch.cpp",
@@ -8961,7 +8960,7 @@
         "Source/Dev/Tools/Client/Cook/ShaderBatchCooker.cpp",
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
-        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Editor/Panels/Session/BugReport/Model/BugReportViewModel.cpp",
         "Test/Unit/Engine/Data/Content/TestMountedDiskDomain.cpp"
       ],
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"

@@ -2,7 +2,7 @@
 
 #include "Engine/Platform/Input/Map/GameInputView.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 
 namespace sw

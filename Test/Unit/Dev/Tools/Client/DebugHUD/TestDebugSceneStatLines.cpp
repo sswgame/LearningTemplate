@@ -15,7 +15,7 @@
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 
 #include "Engine/Audio/AudioPublishedState.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"

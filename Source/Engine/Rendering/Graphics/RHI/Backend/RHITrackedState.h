@@ -13,7 +13,7 @@
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 
 namespace sw
 {

@@ -7,8 +7,8 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/Interface/IEngineAudio.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -17,8 +17,8 @@
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

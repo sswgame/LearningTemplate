@@ -16,7 +16,7 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Net/Network/NetTableID.h"
+#include "Engine/Net/Session/NetTableID.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"

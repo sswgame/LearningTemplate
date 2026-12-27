@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Base/IFrameBarrier.h"
+#include "Engine/Base/Frame/IFrameBarrier.h"
 
 namespace sw
 {

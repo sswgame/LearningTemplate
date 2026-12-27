@@ -12,9 +12,9 @@
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
+#include "Engine/World/Physics/Field/WindComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/World/Physics/Wind/WindComponent.h"
 
 namespace sw
 {

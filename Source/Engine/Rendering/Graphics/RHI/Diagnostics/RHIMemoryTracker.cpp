@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

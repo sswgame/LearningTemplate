@@ -15,10 +15,10 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/EngineSubsystemRegistration.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
@@ -39,8 +39,8 @@
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw

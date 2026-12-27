@@ -11,7 +11,7 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartySeriesState.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"

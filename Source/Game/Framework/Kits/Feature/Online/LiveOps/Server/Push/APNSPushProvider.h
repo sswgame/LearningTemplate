@@ -21,7 +21,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Net/Network/HTTPMessageParser.h"
+#include "Engine/Net/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 

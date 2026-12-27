@@ -3,7 +3,7 @@
 
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"

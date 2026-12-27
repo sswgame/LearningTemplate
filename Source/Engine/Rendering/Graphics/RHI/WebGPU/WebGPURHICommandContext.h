@@ -6,8 +6,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRecordingBindings.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRecordingBindings.h"
 #include "Engine/Rendering/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/WebGPU/WebGPURHIUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"

@@ -10,15 +10,15 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/Net/Server/OpsHTTPEndpoint.h"
 #include "Engine/Net/Server/ServerFrameHistory.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
-#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/Net/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

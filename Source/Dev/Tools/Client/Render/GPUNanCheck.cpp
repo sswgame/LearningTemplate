@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 

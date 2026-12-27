@@ -8,7 +8,7 @@
 
 #include "Dev/Tools/DevToolsVariables.h"
 
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 
 namespace sw
 {

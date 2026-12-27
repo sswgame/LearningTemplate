@@ -8,8 +8,8 @@
 
 #include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 
-#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
-#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"

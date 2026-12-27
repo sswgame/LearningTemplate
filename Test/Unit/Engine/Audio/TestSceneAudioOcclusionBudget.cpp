@@ -7,10 +7,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

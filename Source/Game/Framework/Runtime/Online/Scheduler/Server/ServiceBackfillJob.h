@@ -61,7 +61,7 @@ namespace sw
     private:
         ServicePeriodicJob _job; ///< 주기 없이 예약 회차(`holdRun`)와 남은 것 잇기(`request`)로만 돈다
         ServiceScheduler*  _pScheduler;
-        const utf8*        _jobID;
+        const utf8*        _pJobID;
         uint8              _bDone; ///< 이 서버가 끝 표지를 봤다
     };
 } // namespace sw

@@ -5,8 +5,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Shell/GUI/Panel/EditorPreviewPanel.h"
+#include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 

@@ -44,7 +44,7 @@ namespace sw
     private:
         Subscription           _subscription; ///< 설정 변경 통보 구독(`link` ~ `unlink`)
         UserSettingsSubsystem* _pSettings;
-        const utf8*            _settingID;
+        const utf8*            _pSettingID;
     };
 
     /**

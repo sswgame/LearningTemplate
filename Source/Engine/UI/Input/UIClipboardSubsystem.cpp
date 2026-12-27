@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 
-#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 namespace sw
 {

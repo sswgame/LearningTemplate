@@ -14,8 +14,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
-#include "Engine/Rendering/Graphics/RHI/RHITransferTicket.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2DAssetType.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

@@ -11,7 +11,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Math/PackedValues.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 namespace sw
 {

@@ -26,7 +26,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/Component/InfectedComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/InfectedComponent.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

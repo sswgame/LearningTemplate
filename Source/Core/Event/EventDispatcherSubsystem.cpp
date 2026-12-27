@@ -9,7 +9,7 @@
 namespace sw
 {
     EventBase::EventBase()
-        : _next{ nullptr }
+        : _pNext{ nullptr }
     {
     }
 
@@ -70,7 +70,7 @@ namespace sw
             if ( list._pHead == nullptr )
                 continue;
             if ( pTail != nullptr )
-                pTail->_next = list._pHead;
+                pTail->_pNext = list._pHead;
             else
                 pHead = list._pHead;
             pTail = list._pTail;
@@ -86,7 +86,7 @@ namespace sw
         // `processEvents` 는 브로드캐스트 뒤에, `discardQueuedEvents` · `clear()` · 소멸자는 여기서 이 일을 한다.
         while ( pHead != nullptr )
         {
-            EventBase* pNext = pHead->_next;
+            EventBase* pNext = pHead->_pNext;
             pHead->~EventBase();
             pHead = pNext;
         }
@@ -151,7 +151,7 @@ namespace sw
                     if ( pMulticast != nullptr )
                         pMulticast->broadcast( *pEvent );
 
-                    EventBase* pNextEvent = pEvent->_next;
+                    EventBase* pNextEvent = pEvent->_pNext;
                     pEvent->~EventBase();
                     pEvent = pNextEvent;
                 }

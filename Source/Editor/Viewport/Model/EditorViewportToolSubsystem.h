@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"

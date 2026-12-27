@@ -39,8 +39,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/GraphCommentBox.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

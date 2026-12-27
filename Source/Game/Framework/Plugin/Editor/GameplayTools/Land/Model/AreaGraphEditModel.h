@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+#include "Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h"
 
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 

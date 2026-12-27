@@ -14,7 +14,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
+#include "Editor/Panels/Asset/Catalog/Model/CatalogFileSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

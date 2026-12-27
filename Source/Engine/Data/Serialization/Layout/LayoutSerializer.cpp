@@ -11,7 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Layout/LayoutFieldCodec.h"
 #include "Engine/Data/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Data/Serialization/Layout/LayoutSchemaMigration.h"

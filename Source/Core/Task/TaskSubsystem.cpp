@@ -1429,8 +1429,8 @@ namespace sw
 
             BLOCK( "Update Stage" )
             {
-                TaskGroup* pStage        = pCompleted->_parentStage;
-                pCompleted->_parentStage = nullptr;
+                TaskGroup* pStage         = pCompleted->_pParentStage;
+                pCompleted->_pParentStage = nullptr;
                 if ( pStage != nullptr )
                 {
                     const uint64 joinBefore = pStage->_join.finish( 1 );

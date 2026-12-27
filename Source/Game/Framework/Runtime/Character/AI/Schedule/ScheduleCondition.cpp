@@ -223,9 +223,9 @@ namespace sw
         // 이 함수의 판정은 문맥에 적고 끝에서 낸다.
         const auto [params, bParamsRead] = XMLFields::readProperties<ScheduleConditionParams>( node, context, &Internal::acceptAnyName );
         bool bValid                      = bParamsRead;
-        Internal::warnUnknownNames( params._days, conditionSchema._listWeekday, "day", "Schedule.DayUnknown", context, ownerName );
-        Internal::warnUnknownNames( params._seasons, conditionSchema._listSeason, "season", "Schedule.SeasonUnknown", context, ownerName );
-        Internal::warnUnknownNames( params._weathers, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", context, ownerName );
+        Internal::warnUnknownNames( params._listDay, conditionSchema._listWeekday, "day", "Schedule.DayUnknown", context, ownerName );
+        Internal::warnUnknownNames( params._listSeason, conditionSchema._listSeason, "season", "Schedule.SeasonUnknown", context, ownerName );
+        Internal::warnUnknownNames( params._listWeather, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", context, ownerName );
 
         // 계절의 날은 1 부터 366 까지, 주는 1 부터 53 까지다.
         vector<int32> listDayOfSeason;
@@ -266,7 +266,7 @@ namespace sw
             if ( entry._expr.isEmpty() == false )
                 _listClause.push_back( std::move( entry ) );
         };
-        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::getViews( params._days ) );
+        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::getViews( params._listDay ) );
         const vector<string> listDayOfSeasonText = Internal::numbersToText( listDayOfSeason );
         addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( listDayOfSeasonText ) );
         const vector<string> listWeekText = Internal::numbersToText( listWeek );
@@ -302,8 +302,8 @@ namespace sw
         };
         addAffinityBound( minAffinity, CompareOp::GreaterEqual );
         addAffinityBound( maxAffinity, CompareOp::LessEqual );
-        addCall( ScheduleConditionClause::Season, "season", Internal::getViews( params._seasons ) );
-        addCall( ScheduleConditionClause::Weather, "weather", Internal::getViews( params._weathers ) );
+        addCall( ScheduleConditionClause::Season, "season", Internal::getViews( params._listSeason ) );
+        addCall( ScheduleConditionClause::Weather, "weather", Internal::getViews( params._listWeather ) );
         vector<string_view> listPhaseName;
         listPhaseName.reserve( params._listPhase.size() );
         for ( const DayPhase phase : params._listPhase )
@@ -331,11 +331,11 @@ namespace sw
 
         ScheduleConditionClauseExpr tags;
         tags._clause = ScheduleConditionClause::Tags;
-        for ( const string& token : params._tags )
+        for ( const string& token : params._listTag )
         {
             appendCall( tags, "tag", { token }, false );
         }
-        for ( const string& token : params._notTags )
+        for ( const string& token : params._listNotTag )
         {
             appendCall( tags, "tag", { token }, true );
         }

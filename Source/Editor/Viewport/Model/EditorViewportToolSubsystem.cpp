@@ -4,7 +4,7 @@
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/ScopedEditorProfile.h"
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 namespace sw::editor

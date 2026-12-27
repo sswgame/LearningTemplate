@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSlotRequest.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
 
 namespace sw::test
 {

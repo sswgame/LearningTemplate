@@ -18,7 +18,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/Interface/IMonoAudioDecoder.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
-#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
