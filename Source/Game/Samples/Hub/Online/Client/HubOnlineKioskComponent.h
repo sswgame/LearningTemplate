@@ -70,9 +70,9 @@ namespace sw
         FUNCTION( Category = "Online Counter Row", Tooltip = "Send the amount to the shown recipient of index argument, collected on delivery" )
         bool sendCashOnDelivery( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Put the amount into the shared stash" )
-        bool stashAdd( const hashed_string& id, int32 argument );
+        bool stashAdd( const hashed_string& id, int32 argument ) const;
         FUNCTION( Category = "Online Counter Row", Tooltip = "Take the amount from the shared stash" )
-        bool stashTake( const hashed_string& id, int32 argument );
+        bool stashTake( const hashed_string& id, int32 argument ) const;
         FUNCTION( Category = "Online Counter Row", Tooltip = "Expand the shared stash" )
         bool stashExpand( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Online Counter Row", Tooltip = "Create the guild named by the counter" )

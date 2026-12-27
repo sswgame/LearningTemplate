@@ -44,13 +44,13 @@ namespace sw
     /** @brief 값 하나를 쓰는 자리입니다. 서술자 칸의 오프셋 · 값 타입 식 · 원소마다의 범위를 담습니다. */
     struct LayoutSchemaSite
     {
-        const ParsedPropertyInfo* _pProp;
+        const ParsedPropertyInfo* _pProp{ nullptr };
         string                    _ownerFqn;   ///< 이 값을 멤버로 가진 타입입니다(비트필드 접근 함수가 씁니다). 원소면 비어 있습니다
         string                    _offsetExpr; ///< 바로 위 묶음 기준 오프셋 식입니다(`offsetof( ::sw::Foo, _x )`, 원소는 `0`)
         string                    _typeExpr;   ///< 값의 C++ 타입 식입니다(`decltype( ::sw::Foo::_x )`, 원소는 `::sw::LayoutElementType< … >`)
         vector<LayoutSchemaBound> _listMin;    ///< 하나면 모든 원소에, 수학 타입 원소 수만큼이면 원소마다 씁니다
         vector<LayoutSchemaBound> _listMax;
-        uint8                     _bBitField;
+        uint8                     _bBitField{ SW_FALSE };
     };
 
     /** @brief 서술자 칸 하나입니다. 자식이 있으면 표를 펼 때 그 첫 칸 번호(묶음이면 개수도)를 `_call` 뒤에 붙입니다. */
@@ -131,7 +131,7 @@ namespace sw
     class LayoutSchemaGenerator
     {
     public:
-        LayoutSchemaGenerator( const ParsedHeader& header, const string& sourceFilePath );
+        LayoutSchemaGenerator( const ParsedHeader& header, string sourceFilePath );
 
         /** @brief 타입마다 적격 판정 · 서술자 칸을 만듭니다. 생성 오류가 있으면 모두 알리고 false 입니다. */
         [[nodiscard]] bool makePlan();

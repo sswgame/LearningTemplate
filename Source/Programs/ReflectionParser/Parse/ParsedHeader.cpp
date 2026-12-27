@@ -17,9 +17,6 @@ namespace sw
         {
             ParsedRangeTerm& term = listTerm.emplace_back();
             term._text            = part;
-            term._number          = 0.0;
-            term._kind            = RangeTermKind::Invalid;
-            term._bNegate         = SW_FALSE;
             if ( StringUtil::parseDouble( part, term._number ) )
             {
                 term._kind = RangeTermKind::Number;
@@ -86,6 +83,16 @@ namespace sw
         , _unit{}
         , _listCustomMeta{}
         , _bHidden{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    ParsedRangeTerm::ParsedRangeTerm() noexcept
+        : _text{}
+        , _name{}
+        , _number{ 0.0 }
+        , _kind{ RangeTermKind::Invalid }
+        , _bNegate{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

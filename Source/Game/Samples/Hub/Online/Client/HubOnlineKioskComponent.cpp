@@ -635,7 +635,7 @@ namespace sw
         return true;
     }
 
-    bool HubOnlineKioskComponent::stashAdd( const hashed_string& /*id*/, int32 /*argument*/ )
+    bool HubOnlineKioskComponent::stashAdd( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
         OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
@@ -645,7 +645,7 @@ namespace sw
         return true;
     }
 
-    bool HubOnlineKioskComponent::stashTake( const hashed_string& /*id*/, int32 /*argument*/ )
+    bool HubOnlineKioskComponent::stashTake( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
         OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;

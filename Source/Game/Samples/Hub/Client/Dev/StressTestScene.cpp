@@ -1740,9 +1740,10 @@ namespace sw
                     continue;
                 const float32 phase = static_cast<float32>( index ) * _settings._wavePhaseStep.radians();
                 const float32 wave  = MathUtil::sin( _benchElapsed + phase );
+                const uint32  row   = index / side;
                 const float3  position{ origin + static_cast<float32>( index % side ) * _settings._cubeSpacing,
                                         wave * _settings._waveHeight,
-                                        origin + static_cast<float32>( index / side ) * _settings._cubeSpacing };
+                                        origin + static_cast<float32>( row ) * _settings._cubeSpacing };
                 const float32 scale = _settings._waveScaleMin + _settings._waveScaleRange * MathUtil::abs( wave );
                 _listInstanceBatch[index % variantCount]->setWorld(
                     index / variantCount, float4x4::makeTrs( position, float3{ 0.0f, 0.0f, 0.0f }, float3{ scale, scale, scale } ) );
@@ -1768,9 +1769,10 @@ namespace sw
             _listTransformWrite.emplace_back();
             SceneTransformWrite& write = _listTransformWrite.back();
             write._handle              = _listBenchMesh[index].untyped();
+            const uint32 row           = index / side;
             write.setValue( SceneTransformPage::kLocalPosition, float3{ origin + static_cast<float32>( index % side ) * _settings._cubeSpacing,
                                                                         wave * _settings._waveHeight,
-                                                                        origin + static_cast<float32>( index / side ) * _settings._cubeSpacing } );
+                                                                        origin + static_cast<float32>( row ) * _settings._cubeSpacing } );
             // 회전은 컴퓨트가 만듭니다(instance_animation.hlsl). 시드 해시가 인스턴스마다 속도와 방향을 다르게 정해 줍니다
             // (속도가 하나면 큐브가 몇천 개여도 한 덩어리처럼 보입니다). CPU 가 여기서 회전을 다시 쓰면 GPU 가 쓴 값을
             // 다음 업로드가 덮어써서 다시 균일해집니다. 그래서 회전은 CPU 가 건드리지 않습니다.

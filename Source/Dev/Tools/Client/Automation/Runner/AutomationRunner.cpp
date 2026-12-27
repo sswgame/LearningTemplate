@@ -222,7 +222,7 @@ namespace sw
             _renderStablePause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
     }
 
-    void AutomationRunner::finishAppearDither()
+    void AutomationRunner::finishAppearDither() const
     {
         GameObjectManager* const pManager = findActiveObjectManager();
         if ( pManager != nullptr )
