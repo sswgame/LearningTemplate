@@ -78,6 +78,8 @@ namespace sw
         , _gunPrevious{ 0.0f, 0.0f, 0.0f }
         , _gunBeforePrevious{ 0.0f, 0.0f, 0.0f }
         , _gunSampleCount{ 0 }
+        , _gunRest{ 0.0f, 0.0f, 0.0f }
+        , _appliedGunKick{ 0.0f }
         , _replicatedPose{}
         , _bYawReady{ SW_FALSE }
         , _bStrideErrorShown{ SW_FALSE }
@@ -91,6 +93,17 @@ namespace sw
     {
         Component::onBeginPlay();
         _mapClipFootSpeed.clear(); // 클립을 다시 읽었을 수 있다(핫 리로드)
+        // 정하지 않은 슬롯의 가중치는 1 이다 — 플레이어가 이어지기 전(틱이 값을 넣기 전)의 몸이 다 밀린 손으로 서지 않게 한다.
+        PoseModifierComponent* const pRig = getOwner().getComponent<PoseModifierComponent>();
+        if ( pRig != nullptr )
+            pRig->setSlotWeight( _gunKickSlot, 0.0f );
+    }
+
+    void ShooterViewComponent::placeAtFeet( const AbsolutePosition& feet )
+    {
+        SceneComponent* const pScene = findOwnerScene();
+        if ( pScene != nullptr )
+            pScene->setZeroOriginPosition( feet._value );
     }
 
     void ShooterViewComponent::setPlayer( GameObject* pPlayer )
@@ -123,7 +136,7 @@ namespace sw
         {
             // 묶인 리그에 그 슬롯을 쓰는 노드가 없으면 데이터 오류다 — 슬롯 가중치는 아무 노드에도 닿지 않고 머리가 보이거나 두 손 무기를 권총 자세로 든다.
             const RigInstance& instance = pRig->getRigInstance();
-            for ( const hashed_string& slot : { _firstPersonHeadSlot, _twoHandHoldSlot } )
+            for ( const hashed_string& slot : { _firstPersonHeadSlot, _twoHandHoldSlot, _gunKickSlot } )
             {
                 bool bFound = instance.isInitialized() == false;
                 for ( uint32 nodeIndex = 0; bFound == false && nodeIndex < instance.getNodeCount(); ++nodeIndex )
@@ -214,24 +227,41 @@ namespace sw
         }
     }
 
-    void ShooterViewComponent::sampleGunJerk( bool bMoving )
+    optional<float3> ShooterViewComponent::findGunInBody() const
     {
-        const SceneComponent* pScene     = findOwnerScene();
-        const GameObject*     pGun       = findWeaponObject();
-        const SceneComponent* pGunScene  = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
-        const bool            bGunPlaced = pScene != nullptr && pGunScene != nullptr;
-        if ( bMoving == false || bGunPlaced == false )
+        const SceneComponent* pScene    = findOwnerScene();
+        const GameObject*     pGun      = findWeaponObject();
+        const SceneComponent* pGunScene = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
+        if ( pScene == nullptr || pGunScene == nullptr )
+            return nullopt;
+        return float3::transform( pGunScene->getWorldPosition(), pScene->getWorldMatrix().inverse() );
+    }
+
+    void ShooterViewComponent::sampleGunJerk( const optional<float3>& gun, bool bMoving )
+    {
+        if ( bMoving == false || gun.has_value() == false )
         {
             _gunSampleCount = 0;
             _gunJerkMax     = 0.0f;
             return;
         }
-        const float3 gun = float3::transform( pGunScene->getWorldPosition(), pScene->getWorldMatrix().inverse() );
         if ( _gunSampleCount >= 2 )
-            _gunJerkMax = MathUtil::max( _gunJerkMax, ( gun - _gunPrevious * 2.0f + _gunBeforePrevious ).getLength() );
+            _gunJerkMax = MathUtil::max( _gunJerkMax, ( *gun - _gunPrevious * 2.0f + _gunBeforePrevious ).getLength() );
         _gunBeforePrevious = _gunPrevious;
-        _gunPrevious       = gun;
+        _gunPrevious       = *gun;
         ++_gunSampleCount;
+    }
+
+    void ShooterViewComponent::sampleGunKickTravel( const optional<float3>& gun )
+    {
+        if ( gun.has_value() == false || _appliedGunKick <= 0.0f )
+        {
+            _gunKickTravel = 0.0f;
+            if ( gun.has_value() )
+                _gunRest = *gun;
+            return;
+        }
+        _gunKickTravel = ( *gun - _gunRest ).getLength();
     }
 
     void ShooterViewComponent::onTick( TickContext& context )
@@ -255,10 +285,13 @@ namespace sw
             pose._bAlive           = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
             pose._bOnGround        = pPlayer->isOnGround() ? SW_TRUE : SW_FALSE;
             pose._bTwoHanded       = pPlayer->getWeapon( pPlayer->getWeaponIndex() ).getDef()._bTwoHanded;
+            pose._gunKick          = pPlayer->computeGunKick();
         }
-        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
-        const float32     step = stepTime.count();
-        sampleGunJerk( _locomotion.getDirection() != LocomotionDirection::Idle );
+        const GameSeconds      stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
+        const float32          step = stepTime.count();
+        const optional<float3> gun  = findGunInBody();
+        sampleGunJerk( gun, _locomotion.getDirection() != LocomotionDirection::Idle );
+        sampleGunKickTravel( gun );
 
         // 몸은 발 자리에 서서 보는 쪽을 본다(KayKit 은 +Z 가 앞).
         // 시점이 한 프레임에 크게 돌아도(마우스 휙 · 표적 바꾸기) 몸은 각속도 상한으로 따라간다.
@@ -310,7 +343,12 @@ namespace sw
         // 권총도 같은 층을 쓴다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
         const bool             bTwoHanded = pose._bTwoHanded == SW_TRUE;
         PoseModifierComponent* pRig       = getOwner().getComponent<PoseModifierComponent>();
+        // 반동은 총을 쥔 손에 건다 — 총은 그 손의 소켓에 붙어 따라가고, 리그의 뒤 노드가 받치는 손을 총에 다시 붙인다. 1인칭은 시점 총이 밀리고(플레이어가 카메라에 넣는다) 두 손이 그 소켓을 따라간다.
+        _appliedGunKick = bUpperBodyFree ? MathUtil::clamp( pose._gunKick, 0.0f, 1.0f ) : 0.0f;
         if ( pRig != nullptr )
+        {
             pRig->setSlotWeight( _twoHandHoldSlot, bTwoHanded ? _aimWeight : 0.0f );
+            pRig->setSlotWeight( _gunKickSlot, _appliedGunKick );
+        }
     }
 } // namespace sw

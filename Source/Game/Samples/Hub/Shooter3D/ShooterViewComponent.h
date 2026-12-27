@@ -37,6 +37,7 @@ namespace sw
         float32          _yaw{ 0.0f };                  ///< 보는 요(라디안)
         float32          _timeSinceShot{ MathUtil::kMaxFloat };
         uint32           _hitReactionCount{ 0 };
+        float32          _gunKick{ 0.0f }; ///< 총이 반동으로 밀린 정도(0 ~ 1, `ShooterPlayerComponent::computeGunKick`). 남의 몸은 발사 시각을 복제하지 않아 0 이다
         uint8            _bAlive{ SW_TRUE };
         uint8            _bOnGround{ SW_TRUE };
         uint8            _bTwoHanded{ SW_FALSE };
@@ -45,8 +46,10 @@ namespace sw
     /**
      * @class ShooterViewComponent
      * @brief 몸 프리팹(`prefabs/player_body.prefab.xml` — 스킨드 메시 · 애니메이터 · 외형과 같은 오브젝트)의 컴포넌트입니다. 플레이어가 세우고 `setPlayer` 로 잇습니다.
-     * @details `TickGroup::PostPhysics` 에서 플레이어(`DuringPhysics` 에서 움직인 뒤)의 발 · 보는 요 · 수평 속도 · 땅 위 · 사격 · 맞음 · 쓰러짐을 읽기만 하고
-     *          자기 오브젝트에만 씁니다. 그래프(`animation/ubc/adventurer.animgraph.xml`) 파라미터는 `Move`(0 서기 · 1 걷기 · 2 달리기 · 3 뒷걸음 · 4 왼쪽 ·
+     * @details `TickGroup::DuringPhysics` 의 Main 모드(그 그룹의 병렬 틱이 끝난 뒤 — 플레이어가 움직인 뒤)에서 플레이어의 발 · 보는 요 · 수평 속도 · 땅 위 · 사격 · 맞음 · 쓰러짐을 읽기만 하고
+     *          자기 오브젝트에만 씁니다. 애니메이션 단계 앞이라 몸 자리 · 파라미터 · 리그 슬롯이 같은 프레임의 포즈에 든다 — 리그가 월드에 고정한 대상(1인칭 시점 총의 소켓)을
+     *          몸의 이번 프레임 자리로 푼다. 사격의 손 반동은 리그 슬롯 `_gunKickSlot`(총을 쥔 손을 총열 뒤로 미는 IK 노드)에 플레이어의 반동 정도를 가중치로 넣는다 —
+     *          총은 그 손의 소켓에 붙어 따라가고 받치는 손은 총의 소켓을 따라간다(언리얼의 손 IK 대상에 거는 절차 반동). 그래프(`animation/ubc/adventurer.animgraph.xml`) 파라미터는 `Move`(0 서기 · 1 걷기 · 2 달리기 · 3 뒷걸음 · 4 왼쪽 ·
      *          5 오른쪽 옆걸음 · 6 공중) · `Hit`(트리거) · `Dead` · `AimWeight` · `ShootWeight` 입니다. 상체는 그래프 데이터의 레이어 둘(`Aim` · `Shoot`,
      *          마스크 `animation/masks/upper_body.bonemask.xml`)이 덮고, 이 컴포넌트는 두 가중치 파라미터만 씁니다 — 겨눈 자세는 늘, 쏘는 동작은 막 쏜 동안.
      *          맞음 · 쓰러짐 동안은 가중치를 내려 온몸 클립이 보이게 합니다. 이동 방향은 히스테리시스 +
@@ -65,7 +68,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 플레이어(DuringPhysics)가 움직인 뒤에 읽는다.
+        /// 애니메이션 단계 앞 그룹이다. 물리 뒤 그룹에서 몸을 옮기면 그 프레임의 포즈는 지난 자리의 몸으로 풀려 있어, 시점 총을 잡은 손이 몸이 한 프레임에 간 만큼 총에서 벗어난다(`SceneFrameStep`).
+        static constexpr TickGroup kTickGroup = TickGroup::DuringPhysics;
 
         explicit ShooterViewComponent( GameObject& owner );
         ~ShooterViewComponent() override = default;
@@ -90,6 +94,11 @@ namespace sw
          *          리그나 슬롯이 없으면 오류로 알린다(머리를 숨기지 못하면 눈이 머리 안에 있다).
          */
         void setFirstPerson( bool bFirstPerson );
+        /**
+         * @brief 몸을 발 자리 @p feet 에 다시 둡니다(틱 밖 · 게임 스레드). 네트 걸음(`ShooterPlayerComponent::stepNetCommand`)은 이 몸의 틱 뒤에 발을 옮기므로 플레이어가 부릅니다.
+         * @details 애니메이션 단계 앞에 몸이 이번 프레임 자리에 있어야 한다(`kTickGroup`).
+         */
+        void placeAtFeet( const AbsolutePosition& feet );
 
         /** @brief 보폭 워핑 노드에 마지막으로 넣은 배율입니다(1 = 클립 그대로). 리그가 묶이기 전에는 없다. */
         FUNCTION( Watch = "Shooter.StrideScale", Tooltip = "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound" )
@@ -107,8 +116,12 @@ namespace sw
         float32 computeLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction );
         /** @brief 보폭 워핑 노드에 배율과 모델 공간 이동 방향(+Z 앞, +X 오른쪽)을 넣습니다. */
         void applyStrideWarping( float32 strideScale, const float2& localVelocity );
-        /** @brief 지난 프레임에 그려진 몸 무기 위치(몸 공간)로 2 차 차분을 쌓습니다. 몸 자리를 이번 프레임 값으로 옮기기 전에 불러야 둘이 같은 프레임이다. */
-        void sampleGunJerk( bool bMoving );
+        /** @brief 지난 프레임에 그려진 몸 무기 위치(몸 공간)입니다. 몸 자리를 이번 프레임 값으로 옮기기 전에 불러야 둘이 같은 프레임이다. 든 무기가 없거나 아직 조립 전이면 없다. */
+        optional<float3> findGunInBody() const;
+        /** @brief 몸 무기 위치 @p gun(`findGunInBody`)로 2 차 차분을 쌓습니다. */
+        void sampleGunJerk( const optional<float3>& gun, bool bMoving );
+        /** @brief 몸 무기 위치 @p gun 이 반동 전 자리에서 간 거리(`_gunKickTravel`)를 잽니다. 지난 프레임에 넣은 반동이 0 이면 그 자리가 기준이 된다. */
+        void sampleGunKickTravel( const optional<float3>& gun );
 
     private:
         PROPERTY( Category = "Avatar", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent this body follows" )
@@ -141,6 +154,8 @@ namespace sw
         hashed_string _thirdPersonHandsSlot{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Two Hand Hold Slot", Tooltip = "Rig weight slot of the IK node that puts the right hand at the shouldered two-handed hold; on while aiming a two-handed weapon" )
         hashed_string _twoHandHoldSlot{};
+        PROPERTY( Required, Category = "Avatar", DisplayName = "Gun Kick Slot", Tooltip = "Rig weight slot of the IK node that pushes the gun hand back along the barrel; its weight is the recoil kick of the last shot" )
+        hashed_string _gunKickSlot{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Stride Node", Tooltip = "StrideWarping node of this body's pose modifier rig that takes the rest of the speed matching" )
         hashed_string _strideNode{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Look Source Object", Tooltip = "Object name of the rig target the player object is bound to (its camera drives the look-at)" )
@@ -179,6 +194,14 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunJerkMax", Units = m,
                   Tooltip = "Largest frame-to-frame second difference of the first shooter body's weapon position in body space during the current walk (m; 0 while standing)" )
         float32 _gunJerkMax{ 0.0f };
+        PROPERTY( Transient )
+        float3 _gunRest; ///< 반동이 없던 마지막 프레임의 몸 무기 위치(몸 공간)
+        PROPERTY( Transient )
+        float32 _appliedGunKick; ///< 지난 틱에 리그 슬롯에 넣은 반동 — 지금 읽는 몸 무기 위치는 그 값으로 푼 포즈의 것이다
+        // 몸 무기는 총을 쥔 손의 소켓에 붙어 있어 이 거리가 곧 반동으로 손이 간 거리다(1인칭은 손이 시점 총을 따라가므로 시점 총이 밀린 거리). 감시 값만 읽어 getter 없이 올린다.
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunKickTravel", Units = m,
+                  Tooltip = "How far recoil has moved the first shooter body's weapon (the hand holding it) from where it rested before the shot, in body space (m; 0 without a kick)" )
+        float32 _gunKickTravel{ 0.0f };
         PROPERTY( Transient )
         ShooterAvatarPose _replicatedPose; ///< 남의 몸이면 따르는 자세(`_bReplicated`)
         PROPERTY( Transient )

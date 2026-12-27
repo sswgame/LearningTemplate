@@ -369,10 +369,36 @@ namespace sw
                 outValue = static_cast<float64>( largest );
                 return true;
             }
+
+            /// 손이 총을 쥐는 자리쯤의 몸 공간 점(발 위 높이 · 몸 앞 거리, m). 몸이 옮겨진 거리와 돈 각을 한 값으로 본다.
+            static constexpr float32 kHandProbeHeight = 1.3f;
+            static constexpr float32 kHandProbeAhead  = 0.4f;
+
+            /**
+             * @brief 첫 몸이 이번 프레임에 리그를 푼 뒤 옮겨진 거리(m)입니다 — 몸 앞의 한 점(`kHandProbeHeight` · `kHandProbeAhead`)을 리그가 받은 월드와 지금 월드로 옮겨 잰다.
+             * @details `Shooter.HandReachError` 는 리그 안(모델 공간)의 값이라 0 이어도, 리그를 푼 뒤 몸이 옮겨지면 그려진 손은 월드에 고정한 대상(1인칭 시점 총의 소켓)에서 그만큼 벗어난다.
+             *          0 이어야 그려진 손이 총에 닿아 있다. 리그가 묶이지 않았으면 프로브가 없는 것으로 보고한다.
+             */
+            [[nodiscard]] static bool readBodyPoseDrift( const ShooterViewComponent& avatar, float64& outValue )
+            {
+                const PoseModifierComponent* pRig      = avatar.getOwner().getComponent<PoseModifierComponent>();
+                const SceneComponent*        pScene    = avatar.getOwner().getPrimarySceneComponent();
+                const bool                   bRigBound = pRig != nullptr && pRig->isRigReady();
+                if ( bRigBound == false || pScene == nullptr )
+                    return false;
+                const float3 probe{ 0.0f, kHandProbeHeight, kHandProbeAhead };
+                const float3 solved = float3::transform( probe, pRig->getPreparedWorldMatrix() );
+                const float3 drawn  = float3::transform( probe, pScene->getWorldMatrix() );
+                outValue            = static_cast<float64>( float3::getDistance( solved, drawn ) );
+                return true;
+            }
         };
     } // namespace
 
     SW_AUTOMATION_COMPONENT_WATCH( shooterHandReachError, "Shooter.HandReachError",
                                    "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
                                    ShooterViewComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterBodyPoseDrift, "Shooter.BodyPoseDrift",
+                                   "Distance the first shooter body moved after its rig was solved this frame (m; 0 = the drawn hands sit where the rig put them on the view gun), absent until the rig is bound",
+                                   ShooterViewComponent, &ShooterAvatarWatchInternal::readBodyPoseDrift, Simulation );
 } // namespace sw
