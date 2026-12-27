@@ -148,9 +148,22 @@ namespace sw
             _listRefusedProgressFile.push_back( name );
     }
 
+    void PlayerStatsSubsystem::refuseProgress( const GameModeComponent& gameMode )
+    {
+        const string_view fileName = findProgressFileName( gameMode );
+        if ( fileName.empty() == false )
+            recordProgressRead( fileName, false );
+    }
+
     void PlayerStatsSubsystem::discardRefusedProgress( const GameModeComponent& gameMode )
     {
         (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( findProgressFileName( gameMode ) ) );
+    }
+
+    void PlayerStatsSubsystem::discardRefusedStats()
+    {
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( kStatsCloudFile ) );
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( kAchievementsCloudFile ) );
     }
 
     string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )

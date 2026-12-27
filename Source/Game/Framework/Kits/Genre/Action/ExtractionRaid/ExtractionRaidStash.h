@@ -96,9 +96,9 @@ namespace sw
         /** @brief 가방에 든 것과 낀 장비를 합친 개수입니다(출격에 건 것 전부). 끼고 벗어도 그대로이고 주워야 늡니다. */
         int32 countCarriedItems() const;
 
-        /** @brief 보관함을 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)에서 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 읽었는데 틀렸으면 오류를 남기고 false 입니다(그 파일은 덮어쓰지 않는다). */
-        [[nodiscard]] bool load( const GameModeComponent& gameMode );
-        /** @brief 보관함을 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */
+        /** @brief 보관함을 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)에서 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 둡니다. 읽지 못했거나 틀렸으면 오류를 남기고 그대로 두며, 그 파일은 이 실행의 `save` 가 덮지 않습니다(`PlayerStatsSubsystem` 이 기억한다). */
+        void load( const GameModeComponent& gameMode );
+        /** @brief 보관함을 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면(이 실행이 거절한 파일 포함) 경고를 남깁니다. */
         void save( const GameModeComponent& gameMode ) const;
 
         /** @brief 보관함 · 가방 · 낀 장비 · 잠금을 씁니다. 아이템 카탈로그와 장비 칸 구성은 생성자가 받은 것이라 싣지 않습니다. 읽은 장비 가운데 지금 칸에 낄 수 없는 것은 가방으로 갑니다. */

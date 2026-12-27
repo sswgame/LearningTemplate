@@ -117,7 +117,7 @@ namespace sw
         void settle( SurvivorsPhase before );
         /** @brief 저장한 계정 진행을 지금 판에 얹습니다. */
         void openProgress();
-        /** @brief 계정 진행을 파일에 씁니다(읽기를 거절한 파일은 덮지 않는다). */
+        /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
         void saveProgress() const;
         void stepAutoPlay( GameSeconds frameTime );
 
@@ -143,9 +143,7 @@ namespace sw
         PROPERTY( Transient )
         float2 _move;
         PROPERTY( Transient )
-        uint8 _bReady : 1;
-        PROPERTY( Transient )
-        uint8                  _bKeepProgress : 1;
-        [[maybe_unused]] uint8 _reserved      : 6;
+        uint8                  _bReady   : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

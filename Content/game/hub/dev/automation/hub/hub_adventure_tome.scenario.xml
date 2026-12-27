@@ -6,6 +6,7 @@
 <Scenario name="game.hub.adventure_tome" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="stats.reset"/>
+	<DevCommand line="stats.discard_unreadable"/> <!-- 지난 실행의 통계 · 업적 파일을 지금 값으로 덮는다(읽지 못한 파일이었어도) -->
 	<DevCommand line="teleport Player -7 0.05 -7"/>
 	<WaitUntil watch="Tome.PagesShown" atLeast="1" timeoutFrames="60"/>
 	<Expect watch="Tome.Found" equals="0"/>

@@ -65,14 +65,20 @@ namespace sw
 
         /** @brief 플랫폼의 모아 둔 쓰기를 내보냅니다. 게임 인스턴스가 프레임마다 부릅니다. */
         void update();
-        /** @brief 통계와 푼 업적을 플랫폼 클라우드 파일로 씁니다. 실패하면 false 입니다(경고). */
+        /** @brief 통계와 푼 업적을 플랫폼 클라우드 파일로 씁니다. 실패하면 false 입니다(경고). 이 실행이 읽지 못한 파일은 `discardRefusedStats` 전에는 쓰지 않습니다. */
         bool save();
+        /**
+         * @brief 이 실행이 읽지 못했거나 틀려서 거절한 통계 · 업적 파일(`stats.bin` · `achievements.bin`)을 버리기로 합니다 — 다음 `save` 가 지금 값으로 덮습니다.
+         * @details 진행 파일의 `discardRefusedProgress` 와 같은 자리다. 부르지 않으면 그 파일은 실행마다 거절되고 통계 · 업적이 저장되지 않는다.
+         *          사용자가 그 기록을 버리기로 했을 때만 부른다 — 되돌릴 수 없는 버리기라 저장 길에 섞지 않고 따로 부르는 입구로 둔다(Steam `ISteamUserStats::ResetAllStats` 와 같은 자리, 기억).
+         */
+        void discardRefusedStats();
         // 진행 파일은 상태 형식(`SW_DECLARE_STATE_IO`)으로만 쓰고 읽는다 — 바이트를 받는 입구는 private 이라 손으로 짠 글을 넣을 수 없다.
         // 파일 이름은 디렉터의 씬 칸(`GameModeComponent::getProgressFile`)에서만 온다 — 이름 글을 받는 입구도 private 이라 키트가 상수 이름을 적을 수 없다
         // (키트 상수면 같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다).
         /**
          * @brief 상태 @p state 를 판 @p gameMode 의 진행 파일로 씁니다. 플랫폼이 서지 않았거나 이름이 틀리거나(`findProgressFileName`) 실을 수 없으면 false 입니다.
-         * @details 이 실행이 읽지 못한 파일(`readProgress` 가 false)도 쓰지 않고 false 다 — 새 빌드가 남겼거나 고칠 수 있는 파일을 빈 진행으로 덮지 않는다.
+         * @details 이 실행이 거절한 파일(`readProgress` 가 false 였거나 키트가 `refuseProgress` 로 알렸다)도 쓰지 않고 false 다 — 새 빌드가 남겼거나 고칠 수 있는 파일을 빈 진행으로 덮지 않는다.
          *          키트마다 "읽었나" 깃발을 들지 않게 여기 한 곳이 기억한다(`readStateFile`). 사용자가 진행을 일부러 비울 때는 `discardRefusedProgress` 뒤에 쓴다.
          */
         template <typename TState>
@@ -91,7 +97,13 @@ namespace sw
             const string_view fileName = findProgressFileName( gameMode );
             return fileName.empty() == false && readStateFile( fileName, inoutState );
         }
-        /** @brief 판 @p gameMode 의 읽지 못한 진행 파일을 버리기로 합니다 — 다음 `writeProgress` 가 그 파일을 덮습니다. 사용자가 진행을 일부러 비울 때만 부릅니다. */
+        /**
+         * @brief 판 @p gameMode 의 진행 파일을 거절한 것으로 적습니다 — 이 실행의 `writeProgress` 가 그 파일을 덮지 않습니다.
+         * @details 바이트는 읽혔지만(`readProgress` 가 true) 키트의 데이터와 맞지 않아 쓰지 않기로 한 판정(강화 카탈로그에 없는 랭크, 판에 없는 시설의 NPC)을 받는 입구다.
+         *          상태 검사가 거절한 파일은 `readProgress` 가 스스로 적으므로 부르지 않는다.
+         */
+        void refuseProgress( const GameModeComponent& gameMode );
+        /** @brief 판 @p gameMode 의 거절한 진행 파일을 버리기로 합니다 — 다음 `writeProgress` 가 그 파일을 덮습니다. 사용자가 진행을 일부러 비울 때만 부릅니다. */
         void discardRefusedProgress( const GameModeComponent& gameMode );
         /**
          * @brief 판 @p gameMode 의 진행 파일 이름입니다. 칸이 비었거나, 클라우드 슬롯 이름 규칙 밖이거나, 통계 · 업적 파일 이름이면 오류(`PlayerStatsSubsystem.ProgressFileInvalid`)를 남기고 빈 글입니다.
@@ -177,6 +189,6 @@ namespace sw
         optional<PlayerStats>             _stats;        ///< 카탈로그가 열려 있는 동안만 있다. 다시 읽힌 카탈로그는 새로 만든다
         optional<AchievementTracker>      _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
         Subscription                      _unlockSubscription;
-        vector<string>                    _listRefusedProgressFile; ///< 이 실행이 읽기를 거절한 진행 파일 이름 — `writeProgress` 가 덮지 않는다
+        vector<string>                    _listRefusedProgressFile; ///< 이 실행이 거절한 파일 이름(진행 파일 · 통계 · 업적) — `writeStateFile` 이 덮지 않는다
     };
 } // namespace sw

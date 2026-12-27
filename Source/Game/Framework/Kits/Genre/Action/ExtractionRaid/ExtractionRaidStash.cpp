@@ -161,13 +161,11 @@ namespace sw
         return count;
     }
 
-    bool ExtractionRaidStash::load( const GameModeComponent& gameMode )
+    void ExtractionRaidStash::load( const GameModeComponent& gameMode )
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->readProgress( gameMode, _vault ) )
-            return true;
-        SW_LOG_ERROR_ID( "ExtractionRaid.StashRefused", "[ExtractionRaid] 보관함 파일 '%#' 을 읽지 못했습니다 - 빈 보관함으로 열고 파일은 그대로 둡니다", string( gameMode.getProgressFile() ).c_str() );
-        return false;
+        if ( pStats != nullptr && pStats->readProgress( gameMode, _vault ) == false )
+            SW_LOG_ERROR_ID( "ExtractionRaid.StashRefused", "[ExtractionRaid] 보관함 파일 '%#' 을 읽지 못했습니다 - 빈 보관함으로 열고 파일은 그대로 둡니다", string( gameMode.getProgressFile() ).c_str() );
     }
 
     void ExtractionRaidStash::save( const GameModeComponent& gameMode ) const

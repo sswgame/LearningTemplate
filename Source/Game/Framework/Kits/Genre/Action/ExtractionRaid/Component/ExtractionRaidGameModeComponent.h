@@ -107,8 +107,6 @@ namespace sw
         ExtractionRaidRun& requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 빈 보관함으로 새 판을 만듭니다(상태 복원 · 보관함 초기화). 만들지 못하면 빈 값입니다. */
         [[nodiscard]] optional<ExtractionRaidRun> makeEmptyRun() const;
-        /** @brief 보관함을 진행 파일에 씁니다. 읽지 못한 파일은 덮어쓰지 않습니다. */
-        void saveStash() const;
 
     private:
         PROPERTY( Required, Category = "Data", DisplayName = "Item Data", Tooltip = "Item catalog of the stash and the bag: names, stack sizes and values" )
@@ -128,8 +126,5 @@ namespace sw
         optional<ExtractionRaidRun> _run; ///< 비어 있으면 열리지 않은 판이다
         PROPERTY( Transient )
         ExtractionRaidCommand _command;
-        PROPERTY( Transient )
-        uint8                  _bKeepStashFile : 1; ///< 보관함 파일을 읽었거나 없었다. 읽지 못한 파일이면 쓰지 않는다
-        [[maybe_unused]] uint8 _reserved       : 7;
     };
 } // namespace sw

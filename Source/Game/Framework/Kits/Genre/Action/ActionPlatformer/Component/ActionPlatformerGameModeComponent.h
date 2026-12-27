@@ -313,7 +313,7 @@ namespace sw
         void updateRogueChoice();
         /** @brief 갈림길 판을 준비 단계로 열고 저장한 계정 진행을 얹습니다. */
         void openRogue( const ActionRogueDef& def );
-        /** @brief 계정 진행을 파일에 씁니다(읽기를 거절한 파일은 덮지 않는다). */
+        /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
         void saveRogueProgress() const;
         /** @brief 컷신을 넘깁니다. 공격을 누르면 건너뛴다. 보는 동안 세상은 멈춘다. */
         void updateCutscene( float32 deltaTime );
@@ -467,9 +467,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bGrappleHeldLastFrame : 1;
         PROPERTY( RuntimeState )
-        uint8 _bFireHeldLastStep : 1;
-        PROPERTY( Transient )
-        uint8                  _bKeepRogueProgress : 1;
-        [[maybe_unused]] uint8 _reserved           : 4;
+        uint8                  _bFireHeldLastStep : 1;
+        [[maybe_unused]] uint8 _reserved          : 5;
     };
 } // namespace sw

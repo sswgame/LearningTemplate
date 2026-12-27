@@ -41,9 +41,13 @@ namespace sw
 
         /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
         [[nodiscard]] bool isAllowed( const RunUpgradeCatalog& catalog ) const;
-        /** @brief 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)을 읽습니다. 파일이 없으면 그대로 두고 true, 이름이 틀렸거나 읽었는데 틀렸으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode );
-        /** @brief 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */
+        /**
+         * @brief 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)을 읽습니다. 파일이 없으면 그대로 둡니다.
+         * @details 이름이 틀렸거나, 읽지 못했거나, 읽었는데 @p catalog 와 맞지 않으면(`isAllowed`) 오류를 남기고 그대로 둡니다. 그 파일은 이 실행의 `save` 가 덮지 않습니다 —
+         *          거절은 `PlayerStatsSubsystem` 이 기억하므로 디렉터가 "읽었나" 깃발을 들지 않는다.
+         */
+        void load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode );
+        /** @brief 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면(이 실행이 거절한 파일 포함) 경고를 남깁니다. */
         void save( const GameModeComponent& gameMode ) const;
     };
 } // namespace sw
