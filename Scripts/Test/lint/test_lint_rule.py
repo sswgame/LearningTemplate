@@ -335,7 +335,7 @@ HEAD = {"_comment": "테스트 표"}
 class TablePathTest(unittest.TestCase):
     def test_rule_id_becomes_pascal_case(self) -> None:
         self.assertEqual("Scripts/lint/tables/CodePatterns.json", get_table_path("code-patterns"))
-        self.assertEqual("Scripts/lint/tables/MagicLiteralsBaseline.json", get_table_path("magic-literals", "Baseline"))
+        self.assertEqual("Scripts/lint/tables/DevMacrosBaseline.json", get_table_path("dev-macros", "Baseline"))
         self.assertEqual("Scripts/lint/tables/NamingWordsBannedNames.json", get_table_path("naming-words", "BannedNames"))
 
 

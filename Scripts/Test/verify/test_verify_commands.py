@@ -550,8 +550,8 @@ class VerifyRecordTest(unittest.TestCase):
         # build 의 하위 일(preflight_run `_is_step_covered`) — 저장소 목록으로. 린트 기준선만 바뀐 커밋은 통과한 빌드를 다시 돌지 않는다(2026-11-30 3f83874e94)
         list_real = read_verify_list("_nonInputPaths", get_project_root())
         record = {"build.Ninja-Release": "a" * 40}
-        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/MagicLiteralsBaseline.json"], list_real)[0]
-        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
+        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/DevMacrosBaseline.json"], list_real)[0]
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Scripts/lint/tables/DevMacrosBaseline.json", "Source/a.cpp"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Build/ContentFolders.json"], list_real)[0], "구성이 생성 헤더를 짓는 표다"
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/resource/credits.md", "Test/Integration/README.md"], list_real)[0], "문서는 어느 폴더든 입력이 아니다"

@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/literal_rules.py
 
-수를 기준선으로 묶는 래칫 규칙 — 매직 리터럴(`magic-literals`), 배포 분기 매크로(`dev-macros`).
+숫자 · 매크로 수를 보는 규칙 — 매직 리터럴(`magic-literals`, 0 을 지킨다), 배포 분기 매크로(`dev-macros`, 기준선 래칫).
 """
 
 from __future__ import annotations
@@ -20,25 +20,21 @@ from lint.lint_rule import Baseline, LintRule, SourceFile
 
 
 # ------------------------------------------------------------------------------
-# 숫자 리터럴 래칫. `Source` 의 C++ 에서 `-1` · 실수 · 두 자리 이상 정수 · 16진수를 모아 어디에 있는지(생성물 · 테스트 · 표 줄 · 리플렉션 메타 ·
+# 숫자 리터럴 규칙. `Source` 의 C++ 에서 `-1` · 실수 · 두 자리 이상 정수 · 16진수를 모아 어디에 있는지(생성물 · 테스트 · 표 줄 · 리플렉션 메타 ·
 # 이름 붙은 정의 · 형식 번호 · 일반 코드)로 나눈다. 정본 규칙은 `docs/agents/CppStyle.md Constants`.
 #
-# 왜 래칫인가. 리터럴 하나가 매직인지는 형식이 가르지 못한다(`0.5f` 는 절반이고 `0.35f` 는 튜닝이다). 그래서 모든 줄을 막지 않고, 일반 코드
-# (`code` 장소)에서 흔한 수학 값이 아닌 리터럴의 파일마다 종류별 수를 기준선(`Scripts/lint/tables/MagicLiteralsBaseline.json`)에 두고:
-# - 수가 기준선보다 늘면 커밋이 멈춘다 — 새 값에 이름을 붙이거나(`XxxInternal::k…`) 데이터(PROPERTY · 카탈로그)로 옮긴다.
-# - 수가 줄면 기준선도 같이 낮춰야 커밋이 선다(`--ratchet` 이 낮추기만 한다) — 옮긴 자리에 다시 리터럴이 들어오지 못한다.
-# - 기준선을 올리는 길은 `--accept <파일…>` 하나다(통합에서 합친 브랜치가 규칙 전 코드를 가져올 때). diff 에 그대로 보인다.
+# 리터럴 하나가 매직인지는 형식이 가르지 못한다(`0.5f` 는 절반이고 `0.35f` 는 튜닝이다). 그래서 일반 코드(`code` 장소)에서 흔한 수학 값이 아닌
+# 리터럴을 줄마다 막는다 — 새 값에 이름을 붙이거나(`XxxInternal::k…`) 데이터(PROPERTY · 카탈로그)로 옮긴다.
+# 기준선은 없다(사용자 결정 2026-12-28): 남은 1181 개를 0 으로 줄인 뒤 표를 지웠다. 파일마다의 허용 수를 두면 그 수만큼 다시 쌓인다.
+# 잘못 세는 꼴은 표에 올리지 않고 아래 판정(장소 · 흔한 값)을 고치고 `--self-check` 사례를 더한다.
 #
 # 세지 않는 것(오탐 유형은 `--self-check` 가 고정한다): 테스트 · 생성물 · 리플렉션 메타 · 표 줄 · 이름 붙은 정의 · 형식 번호 · 컴파일 단언 · 등록 문장 장소,
 # 흔한 수학 값(`COMMON_FLOAT` — 0 · 1 · 2 · 0.5), 모든 비트 마스크(`0xFF…`), 비트 이동 폭(`<< 16`), 뜻이 산술 · 운영체제 계약인 `-1`(방향 · 파일 기술자).
 #
-#     py -3 -m Scripts lint magic-literals                    # 래칫 검사(저장소 전체)
-#     py -3 -m Scripts lint magic-literals --ratchet          # 줄어든 파일의 기준선을 낮춘다(올리지 않는다)
-#     py -3 -m Scripts lint magic-literals --accept <파일…>   # 그 파일의 기준선을 지금 수로(올리는 유일한 길)
+#     py -3 -m Scripts lint magic-literals --all              # 저장소 전체
 #     py -3 -m Scripts lint magic-literals --self-check
 # ------------------------------------------------------------------------------
-MAGIC_LITERAL_GROWN_ADVICE = "이름 붙은 상수(XxxInternal · 소유 타입)나 데이터(PROPERTY · 카탈로그)로 옮긴다"
-MAGIC_LITERAL_KINDS = ("minus-one", "float", "integer", "hex")
+MAGIC_LITERAL_ADVICE = "이름 붙은 상수(XxxInternal · 소유 타입)나 데이터(PROPERTY · 카탈로그)로 옮긴다"
 
 # 단항 `-1`(뺄셈 `x - 1` 은 아니다): 앞이 여는 괄호 · 쉼표 · 대입 · 비교 · return · 삼항 · 중괄호 · 논리 연산(`&& -1 <= x`)이다.
 MINUS_ONE = re.compile(r"(?:(?<=[(,=<>?:{\[])|(?<=&&)|(?<=\|\|)|(?<=return)|(?<=\breturn ))\s*-\s*1\b(?![.\deEfFxX'])")
@@ -71,14 +67,14 @@ TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
 FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\[[^\]]*\]\s*)*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
 # 에디터 자체 테스트의 파일 이름 꼴(docs/agents/NamingCpp.md `<대상>SelfTests.cpp`)이다. `Source` 아래에 있어도 입력값 · 기대값을 적는 테스트다.
 SELF_TEST_SUFFIX = "SelfTests.cpp"
-# 래칫이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값 · 컴파일 단언 · 등록 문장은 이미 이름이나 표가 뜻을 말한다.
+# 규칙이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값 · 컴파일 단언 · 등록 문장은 이미 이름이나 표가 뜻을 말한다.
 COUNTED_PLACE = "code"
-# 스크립트가 짓는 C++ 데이터 표(이름 꼬리 `.generated.` 로 가르지 않는다 — 그 이름의 손 파일이 래칫을 비켜 간다). 생성기를 더하면 여기에 적는다.
+# 스크립트가 짓는 C++ 데이터 표(이름 꼬리 `.generated.` 로 가르지 않는다 — 그 이름의 손 파일이 규칙을 비켜 간다). 생성기를 더하면 여기에 적는다.
 GENERATED_DATA_FILES = frozenset({"Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl"})   # Scripts/assets/make_ltc_table.py
 # 흔한 수학 값 — 0 · 1 · 2 · 절반은 이름이 뜻을 더하지 않는다(`kHalf = 0.5f` 는 별칭이다). 0.25 · 10 · 100 은 넣지 않는다: 튜닝과 섞인다.
 COMMON_FLOAT = frozenset({0.0, 1.0, 2.0, 0.5})
 ALL_BITS_HEX = re.compile(r"0[xX](?:F|f)+[uUlL]*$")
-# `-1` 줄의 뜻 — 위에서부터 처음 맞는 줄이 이긴다. 참이면 산술 · 외부 계약(운영체제 · C API, 부호 · 방향)이라 래칫이 세지 않고, 거짓이면 표지라 센다.
+# `-1` 줄의 뜻 — 위에서부터 처음 맞는 줄이 이긴다. 참이면 산술 · 외부 계약(운영체제 · C API, 부호 · 방향)이라 세지 않고, 거짓이면 표지라 센다.
 MINUS_ONE_RULES: tuple[tuple[bool, re.Pattern[str]], ...] = (
     (True, re.compile(r"\b\w*(?:Fd|fd|FD|Descriptor)\w*\s*(?:\[\d\])?\s*(?:=|==|!=|\{)\s*-\s*1\b|MultiByteToWideChar|WideCharToMultiByte")),   # os-contract
     (False, re.compile(r"\bk[A-Z]\w*\s*(?:=|\{)\s*-\s*1\b")),   # named-sentinel
@@ -99,10 +95,11 @@ MINUS_ONE_RULES: tuple[tuple[bool, re.Pattern[str]], ...] = (
 class LiteralRow:
     """리터럴 하나입니다."""
 
+    line: int      # 1 부터 세는 줄 번호
     kind: str      # minus-one · float · hex · integer
     value: str
     place: str     # generated · test · reflection-meta · static-assert · named-definition · registration · format · table-row · field-default · code
-    common: bool   # 흔한 수학 값 · 모든 비트 마스크 · 비트 이동 폭 · 산술 `-1` — 래칫이 세지 않는다
+    common: bool   # 흔한 수학 값 · 모든 비트 마스크 · 비트 이동 폭 · 산술 `-1` — 세지 않는다
 
     @property
     def counted(self) -> bool:
@@ -196,7 +193,7 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
         place = _classify_place(file.path, line, in_call, statement_place)
 
         def add_row(kind: str, value: str, common: bool) -> None:
-            list_row.append(LiteralRow(kind, value, place, common))
+            list_row.append(LiteralRow(index + 1, kind, value, place, common))
 
         for _ in MINUS_ONE.finditer(line):
             add_row("minus-one", "-1", _is_arithmetic_minus_one(file.lines[index]))   # 뜻은 주석까지 본다(`// 무제한`)
@@ -212,36 +209,31 @@ def _find_literals(file: SourceFile) -> list[LiteralRow]:
     return list_row
 
 
-# --- 래칫 ------------------------------------------------------------------------------------------
+# --- 규칙 ------------------------------------------------------------------------------------------
 
-def _count_magic_literal_kinds(file: SourceFile) -> dict[str, int]:
-    """래칫이 세는 종류별 수입니다(0 인 종류는 적지 않는다 — 기준선 JSON 이 짧고 diff 가 읽힌다)."""
-    counter = collections.Counter(row.kind for row in _find_literals(file) if row.counted)
-    return {kind: counter[kind] for kind in MAGIC_LITERAL_KINDS if counter[kind] > 0}
+def _list_magic_literals(file: SourceFile) -> list[list[object]]:
+    """이름 없이 일반 코드에 놓인 리터럴의 `[줄 번호, 종류, 값]` 입니다(inspect 캐시가 JSON 으로 든다)."""
+    return [[row.line, row.kind, row.value] for row in _find_literals(file) if row.counted]
 
 
 class MagicLiteralsRule(LintRule):
     id = "magic-literals"
-    group = "래칫"
-    blocks = "일반 코드의 이름 없는 숫자 리터럴이 파일마다 늘어남"
+    group = "모양"
+    blocks = "일반 코드의 이름 없는 숫자 리터럴"
     why_not_type = "리터럴이 매직인지는 형식이 가르지 못한다"
-    tables = ("Baseline",)
     caches_inspect = True
 
     roots = CODE_ROOTS
     suffixes = ENGINE_CPP_SUFFIXES
     skip_parts = SKIP_THIRD_PARTY
 
-    def inspect(self, file: SourceFile) -> dict[str, int]:
-        return _count_magic_literal_kinds(file)
+    def inspect(self, file: SourceFile) -> list[list[object]]:
+        return _list_magic_literals(file)
 
-    def evaluate(self, scope: LintScope, found: Mapping[str, dict[str, int]]) -> list[str]:
-        """늘었으면 이름 붙이기를, 줄었으면 기준선 낮추기를 요구한다(옮긴 파일은 옛 경로의 기준선을 잇는다). 없는 파일의 기준선은 저장소 전체일 때만 센다."""
-        baseline = Baseline.load(self.root, self.id)
-        list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), MAGIC_LITERAL_KINDS, lambda _: MAGIC_LITERAL_GROWN_ADVICE, self.id) if list_path else []
-        return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
-
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[list[object]]]) -> list[str]:
+        """리터럴마다 한 줄이다. 허용 수가 없어 하나도 통과하지 못한다."""
+        return [f"{path}:{line}: [{kind}] {value} — {MAGIC_LITERAL_ADVICE}"
+                for path in scope.list_file if self.selects(path) for line, kind, value in found.get(path, ())]
 
     def self_check(self) -> None:
         arr_case: tuple[tuple[str, bool], ...] = (
@@ -267,7 +259,9 @@ class MagicLiteralsRule(LintRule):
         assert _classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
         assert _classify_place("Source/Engine/Foo.cpp", "SW_EDITOR_POPUP( A, 300 );") == "code", "a macro statement is a registration only at namespace scope"
 
-        # 래칫이 세지 않는 오탐 유형 — 하나씩 고정한다.
+        assert _list_magic_literals(SourceFile("Source/Sample.cpp", "int32 a = 0;\nx = speed * 0.35f;\n")) == [[2, "float", "0.35f"]], "a counted literal carries its line"
+
+        # 세지 않는 오탐 유형 — 하나씩 고정한다.
         def counted_values(code: str) -> list[str]:
             return [row.value for row in _find_literals(SourceFile("Source/Sample.cpp", code)) if row.counted]
 
@@ -328,7 +322,7 @@ class MagicLiteralsRule(LintRule):
 # - `dev-only-function`: 코드의 `SW_DEV_ONLY_FUNCTION`(정의하는 `#define` 줄은 세지 않는다)
 #
 # 개발 기능은 매크로로 배포에서 접지 않고 배포에 들지 않는 Dev 모듈(EngineDev · DevTools · GameFrameworkDev, 표의 `Dev/` 폴더)로 옮긴다(docs/agents/CppStyle.md "Build configuration switches").
-# 옮기기 전까지 수가 기준선(`Scripts/lint/tables/DevMacrosBaseline.json`)보다 늘면 커밋이 멈추고, 줄면 `--ratchet` 으로 낮춘다(`magic-literals` 와 같은 `Baseline` 형식).
+# 옮기기 전까지 수가 기준선(`Scripts/lint/tables/DevMacrosBaseline.json`)보다 늘면 커밋이 멈추고, 줄면 `--ratchet` 으로 낮춘다(`Baseline` 형식).
 # `#if SW_DO_CHECKS` 와 `SW_PROFILE_*` 는 세지 않는다. 핫 경로에서 지우는 검사 · 계측이라 매크로로 남긴다(언리얼 `DO_CHECK` · `STATS` 자리).
 #
 # Dev · Editor 종류 판정은 `Config/Build/DevFolders.json` 하나를 읽는다(배포가 짓지 않는 자리와 같은 표). 경로를 여기 다시 적지 않는다.

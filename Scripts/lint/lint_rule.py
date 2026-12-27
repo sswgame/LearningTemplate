@@ -49,7 +49,7 @@ def get_banned_new_name(advice: str) -> str | None:
 # 예전에는 규칙 모듈마다 표 읽기 · "까닭이 비었다" · 낡은 예외 · 기준선 래칫을 손으로 다시 짜, 표 모양이 규칙마다 달라졌다(목록 · 사전 · `_why` · `_reason`).
 #
 # 경로: 규칙 id 하나에 표 하나 — `Scripts/lint/tables/<규칙 id 의 PascalCase>.json`(`code-patterns` → `CodePatterns.json`). 경로는 `get_table_path` 만 짓는다.
-# 기계가 통째로 다시 쓰는 표는 같은 머리에 종류를 붙인 다른 파일이다(`MagicLiteralsBaseline.json` · `NamingWordsBannedNames.json`) — 사람이 까닭을 적는
+# 기계가 통째로 다시 쓰는 표는 같은 머리에 종류를 붙인 다른 파일이다(`DevMacrosBaseline.json` · `NamingWordsBannedNames.json`) — 사람이 까닭을 적는
 # 예외와 `--ratchet` 이 다시 쓰는 수를 한 파일에 두면 갈래마다 병합이 부딪힌다(ESLint 설정과 `eslint-suppressions.json`, PHPStan `phpstan-baseline.neon` 이 나눈 것과 같다).
 #
 # 머리: 모든 표는 `_comment`(무엇을 담고 누가 읽는가) 하나를 머리로 두고, 칸 키는 모두 `_` 접두 camelCase 다 — 읽을 때 형식이 확인한다.

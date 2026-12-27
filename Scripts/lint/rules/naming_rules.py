@@ -558,7 +558,7 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 #   `naming-census` 가 개념마다 동의어 수를 낸다.
 #
 # 기준선(`Scripts/lint/tables/NamingWordsBaseline.json`): 파일 → 판정 종류(`term:Tier` · `word:spec` 처럼 판정과 막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름은
-# 기준선에 두고 새 이름만 멈춘다(magic-literals 와 같은 래칫). 기준선에 없는 파일 · 종류는 0 이라, 이미 0 인 판정은 예전처럼 모두 실패다. 줄면 `--ratchet`, 올리는 것은 통합의 `--accept` 뿐이다.
+# 기준선에 두고 새 이름만 멈춘다(dev-macros 와 같은 래칫). 기준선에 없는 파일 · 종류는 0 이라, 이미 0 인 판정은 예전처럼 모두 실패다. 줄면 `--ratchet`, 올리는 것은 통합의 `--accept` 뿐이다.
 #
 # `py -3 -m Scripts lint naming-words [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 # ------------------------------------------------------------------------------

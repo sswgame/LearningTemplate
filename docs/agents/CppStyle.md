@@ -67,7 +67,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Constants
 
-한 의미는 한 곳에만 둔다. 이름 없는 리터럴은 린트 `magic-literals` 래칫이 막는다.
+한 의미는 한 곳에만 둔다. 이름 없는 리터럴은 린트 `magic-literals` 가 막는다(기준선 없이 0 을 지킨다 — 사용자 결정 2026-12-28).
 
 | 쓰는 곳 | 둘 곳 |
 | --- | --- |
@@ -86,7 +86,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
   - 게임이 남기는 형식(`StateFormatDesc`)과 리플렉션 타입의 판(`REFLECT( Version )`)은 배포 전 0 이고 바이트가 바뀌어도 올리지 않는다(보관하는 옛 파일이 없다). 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정).
   - 다시 만들 수 있는 파생 데이터의 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDesc::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
-- **래칫**(`Scripts/lint/tables/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
+- **린트 `magic-literals`**: 기준선이 없다 — 일반 코드의 이름 없는 리터럴은 하나도 통과하지 못한다. 이름을 붙이거나 데이터로 옮긴다. 잘못 세는 꼴은 규칙의 판정을 고치고 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Build/ProcessExitCodes.json` 한 곳 + 생성기.
 - 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 시간은 `GameSeconds` · `RealSeconds` · `StepSeconds`(`Core/Time/TimeSeconds.h`). 리플렉션 `Duration` 칸(값 · 컨테이너 원소)은 `PROPERTY( Units = ns | us | ms | s | min | h )` 로 데이터 · 인스펙터의 수가 무슨 단위인지 적는다(없으면 파서 오류, 언리얼 `ForceUnits`). 칸 이름 · 데이터 키에는 단위 낱말(`Seconds` · `Ms` …)을 붙이지 않는다(파서 오류 `ERRORPROPERTYDurationNameUnit`). 같은 클래스의 다른 칸과 겹치면 뜻으로 가른다(`_holdTime` · `_attackCooldownDuration`).
 
