@@ -24,13 +24,8 @@
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
 - `StreamMessageEndpoint::Connection` 의 `_bReceivePaused` · `_bLocalClosing` · `_bDetached` · `_pingBucket` 에 잠금 계약(`SW_GUARDED_BY`)을 붙인다.
-- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄이고 `CommonStructures.md` 를 맞춘다:
-  - `WatchRule` · `TamerComponent::Action`(`serialized_rename.py` 의 `_read_members` 와 리플렉션 파서가 매크로 안 `PROPERTY` 를 읽게 한다)
-  - `RHIBackendInfo.h` 의 플랫폼 `#elif` 3 곳
-  - `PawnComponent::findOwnerButton` 호출(버튼 이름과 번호를 함께 든 반사 값 형식)
-  - `MaterialPacking.cpp` 의 크기 → 셰이더 타입 갈래
-  - 열거와 표를 따로 적는 곳, CMake 명단, 띠 구조 버퍼, 손 표 단언, `kFeaturePassTable`, `XMLCatalog` 키트의 카탈로그 원소
-- 리플렉션 칸 밖에서 끝 표식 `Count` 를 "없음" 으로 쓰는 곳을 `optional` 로 바꾼다: 멤버 9 곳, 모르는 버튼을 `Count` 로 돌려주는 조회 함수 7 개(목록은 `af4bb42be7b` 본문의 남은 것).
+- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다: 열거와 표를 따로 적고 `EnumArray::makeKeyed` 로 맞추는 표 191 곳(104 파일) · CMake 명단 · 띠 구조 버퍼 · `XMLCatalog` 키트의 카탈로그 원소.
+- 끝 표식 `Count` 를 돌려주는 장치 배치 조회 5 개(`GamepadDevice.cpp` · `EvdevGamepadLayout.cpp` · `InputKeyTable.cpp` · `InputKeyTableWin32.cpp` · `InputSubsystemX11.cpp`)를 `optional` 반환으로 바꾼다(표를 버튼이 있는 줄만 든 꼴로).
 - 진행 파일: 카탈로그 거절(`RunAccountProgress::isAllowed`)을 서브시스템이 받게 하고 디렉터 셋의 손 깃발(`_bKeepProgress` · `_bKeepRogueProgress` · `_bKeepStashFile`)을 지운다. 읽지 못했거나 틀린 `stats.bin` · `achievements.bin` 을 버리는 입구를 둔다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
@@ -41,7 +36,7 @@
 ## 3. 게임
 
 - 1인칭 총 위치를 팔 길이에 맞춰 당기고 `ubc.bodyshape.xml` 의 `Arm.Length` 짧은 쪽을 0.97 에서 0.94 로 되돌린다(`shooter_3d_body_shape_hands` 의 `HandReachError` 한도 0.03 은 그대로).
-- 허브로 돌아올 때마다 1.4 초 멈춘다(게임 모드 시작 · 내비메시 굽기가 두 번 돈다). 원인을 없앤다.
+- 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 허브 월드 미니게임으로 게임 추가: 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight · SD건담 G 제네레이션 이터널 식. 조사 → 키트 대조 → 설계 → 구현. 이름 · 그림 · 음악은 새로 만든다.
 - 게임 요소를 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더)별로 구현한다. 기능마다 단위 테스트 · 콘텐츠 · 시나리오를 만든다.
@@ -103,6 +98,8 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
+- 확장 지점을 목록 하나로 줄인 것을 본다: 리플렉션 생성(`AutomationExpectParams` 의 비교 칸 · 번호 칸이 사라진 컴포넌트 29 개 · `RenderPipelineFeature`), GCC · emcc · NDK 의 `RHIPlatformBackendTable`, `MaterialPackingTest.ShaderTypeFromReflection` · `CharacterPrediction` · `MountPrediction` · `MovementRewind` · `VehicleInput` · `AutomationStepArgsTest` · `PartyComponentTest` · `SubsystemSimulationStateTest` · `EditorUICommandQueueSubsystemTest`, 길들이기 · 탈것 · 상호작용 시나리오, Vulkan 골든, 부하 시나리오의 이동 스코프(걸음마다 버튼 이름을 찾는 비용).
+- 허브 복귀를 본다: `GameFlowTest.ReplacedSceneContentStartsOnce`, `ctest -R Scenario.hub`(복귀 한 번에 `WesternGameMode.Opened` 와 내비메시 굽기가 한 줄씩인지).
 - 가방 명령이 반사 함수로 바뀐 것을 본다: `InventoryCommandTest` · `RemoteCallTest` · `AppearanceReplayKeyTest` · `EquipmentEffectsTest` · `ItemWorkshopTest` · `ShopPurchaseTest` · `InventoryEquipSlotWidgetTest` · `CraftingTest`, 시나리오 `inventory*`(특히 `inventory_replay_read_only`) · `shop_offline` · `crafting` 의 기록 → 재생 구간, 명령 함수의 반사 호출기(`optional<열거>` 반환 · `string_view` 인자), 염색 · 줍기 뒤의 외형 · 넘친 아이템 처리.
 - 로그라이트 · 플래그 선언을 본다: `RunUpgradeCatalogTest` · `ActionRogueRunTest` · `FlagTableTest` · `GameFlagsTest`, `Scenario.game.mask_relay`, `FlagName.h` 의 `ENUM()` 반사 생성.
 - 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
