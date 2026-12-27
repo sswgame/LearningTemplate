@@ -820,10 +820,13 @@
 		<entry source="{issueCount} problems" text="問題 {issueCount} 個" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
+		<entry source="{name} (cursed for {rooms} rooms)" text="{name}({rooms}部屋のあいだ呪い)" />
+		<entry source="{name} ({price} gold)" text="{name}(金貨 {price})" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
 		<entry source="{name} - {nodesCount} nodes, {wiresCount} wires, {issueCount} problems"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
+		<entry source="{name} x{count}" text="{name} x{count}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"
 		       text="{name}: カット {cutTriangleCount}/{triangleCount}({cutRatio}%)、頂点 {movedVertexCount} 個移動、最大押し出し {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
@@ -840,6 +843,7 @@
 		       text="スロット {slotsCount} 個、セット {setsCount} 個、プリセット {presetsCount} 個" />
 		<entry source="{slotsCount} slots, {setsCount} sets, {presetsCount} presets"
 		       text="スロット {slotsCount} 個、セット {setsCount} 個、プリセット {presetsCount} 個" />
+		<entry source="{slot}. {choice}" text="{slot}. {choice}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 		<entry source="{title}  ({count, plural, one {# pending request} other {# pending requests}})"

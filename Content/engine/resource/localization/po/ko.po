@@ -14,6 +14,26 @@ msgctxt "-1s"
 msgid "-1s"
 msgstr "-1초"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceCursed"
+msgid "{name} (cursed for {rooms} rooms)"
+msgstr "{name} ({rooms}개 방 동안 저주)"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoicePrice"
+msgid "{name} ({price} gold)"
+msgstr "{name} (금화 {price})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.ChoiceSlot"
+msgid "{slot}. {choice}"
+msgstr "{slot}. {choice}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.FoodCount"
+msgid "{name} x{count}"
+msgstr "{name} x{count}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"

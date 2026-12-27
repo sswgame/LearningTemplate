@@ -839,6 +839,8 @@
 		<entry source="{issueCount} problems" text="문제 {issueCount}개" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
+		<entry source="{name} (cursed for {rooms} rooms)" text="{name} ({rooms}개 방 동안 저주)" />
+		<entry source="{name} ({price} gold)" text="{name} (금화 {price})" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - 노드 {nodesCount}개, 선 {wiresCount}개, 문제 {issueCount}개" />
 		<entry source="{name} - {nodesCount} nodes, {wiresCount} wires, {issueCount} problems"
@@ -849,6 +851,7 @@
 		<entry source="{name} has no usable move!" text="{name}에게는 쓸 수 있는 기술이 없다!" />
 		<entry source="{name} used {move}!" text="{name}의 {move}!" />
 		<entry source="{name} used {move}! ({damage} dmg)" text="{name}의 {move}! ({damage} 피해)" />
+		<entry source="{name} x{count}" text="{name} x{count}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"
 		       text="{name}: 자름 {cutTriangleCount}/{triangleCount}({cutRatio}%), 정점 {movedVertexCount}개 옮김, 최대 밀기 {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
@@ -864,6 +867,7 @@
 		       text="칸 {slotsCount}개, 세트 {setsCount}개, 프리셋 {presetsCount}개" />
 		<entry source="{slotsCount} slots, {setsCount} sets, {presetsCount} presets"
 		       text="칸 {slotsCount}개, 세트 {setsCount}개, 프리셋 {presetsCount}개" />
+		<entry source="{slot}. {choice}" text="{slot}. {choice}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 		<entry source="{title}  ({count, plural, one {# pending request} other {# pending requests}})"
