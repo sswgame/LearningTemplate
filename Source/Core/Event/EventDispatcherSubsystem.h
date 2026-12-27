@@ -122,7 +122,7 @@ namespace sw
         template <typename T>
         void push( const T& event ) { push<T>( getDefaultChannel(), event ); }
 
-        /** @brief 지정한 채널 큐에 넣고, processEvents 때 넣은 차례로 브로드캐스트합니다. */
+        /** @brief 큐에 넣고, processEvents 때 넣은 차례로 브로드캐스트합니다. 차례는 채널을 가리지 않는다 — 다른 채널에 먼저 넣은 이벤트가 먼저 나간다. */
         template <typename T>
         void push( hashed_string channel, const T& event )
         {
@@ -143,12 +143,12 @@ namespace sw
 
             T* pQueuedEvent = sw_placement_new( pMemory ) T( std::move( eventCopy ) );
 
-            ChannelEventList& list = _mapChannelQueue[channel];
-            if ( list._pTail != nullptr )
-                list._pTail->_pNext = pQueuedEvent;
+            if ( _queue._pTail != nullptr )
+                _queue._pTail->_pNext = pQueuedEvent;
             else
-                list._pHead = pQueuedEvent;
-            list._pTail = pQueuedEvent;
+                _queue._pHead = pQueuedEvent;
+            _queue._pTail = pQueuedEvent;
+            _listQueuedChannel.push_back( channel );
         }
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
@@ -197,7 +197,7 @@ namespace sw
         void assertBusThread() const;
 
         /**
-         * @brief 큐에 남은 이벤트를 채널 큐에서 떼어 사슬 하나(`EventBase::_pNext`)로 넘깁니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
+         * @brief 큐에 남은 이벤트 사슬(`EventBase::_pNext`)을 떼어 넘깁니다. `_queueSpinLock` 을 잡은 채로 부르십시오.
          * @details 소멸자는 여기서 부르지 않는다 — 떼어 낸 쪽이 잠금을 놓은 뒤 `destroyEvents` 로 부른다(소멸자가 다시 `push` 해도 잠금을 다시 잡지 않는다).
          */
         [[nodiscard]] EventBase* detachQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
@@ -216,10 +216,10 @@ namespace sw
         };
 
         /**
-         * @brief 채널 하나의 대기 이벤트 사슬입니다(넣은 차례, `EventBase::_pNext` 로 잇는다).
+         * @brief 대기 이벤트 사슬입니다(넣은 차례, `EventBase::_pNext` 로 잇는다).
          * @details 넣기 · 꺼내기 · 세기가 모두 `_queueSpinLock` 안이라 원자값이 아니다. 꼬리를 들어 꺼낸 뒤 뒤집지 않는다.
          */
-        struct ChannelEventList
+        struct QueuedEventList
         {
             EventBase* _pHead{ nullptr };
             EventBase* _pTail{ nullptr };
@@ -251,15 +251,21 @@ namespace sw
          *          한쪽만 고친 날 디스패치가 이미 사라진 멀티캐스트를 부르게 됩니다.
          */
         unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _mapChannelDispatchTable SW_GUARDED_BY( _busSpinLock );
-        unordered_map<hashed_string, ChannelEventList> _mapChannelQueue                      SW_GUARDED_BY( _queueSpinLock );
+        /**
+         * @brief 모든 채널의 대기 이벤트 한 줄과, 이벤트마다의 채널(같은 차례)입니다.
+         * @details 채널마다 줄을 따로 두면 채널 사이의 차례가 채널 표의 순회 순서(처음 넣은 채널부터)가 되어, 다른 채널에 먼저 넣은 이벤트가 뒤에 나갔다.
+         *          언리얼 · Godot 의 미룬 호출 큐(`MessageQueue`)처럼 넣은 차례 하나로 나눈다.
+         */
+        QueuedEventList _queue                   SW_GUARDED_BY( _queueSpinLock );
+        vector<hashed_string> _listQueuedChannel SW_GUARDED_BY( _queueSpinLock );
 
         /**
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.
          * @details `isBusThread` 가 배포본에서도 묻습니다 — 다른 스레드가 읽으므로 원자값입니다.
          */
         atomic<thread::id> _busThreadID;
-        /// `processEvents` 가 꺼낸 채널마다의 사슬(버스 스레드만 만진다). 프레임마다 새로 할당하지 않게 칸을 남겨 둔다
-        vector<pair<hashed_string, EventBase*>> _listDispatchChannel;
+        /// `processEvents` 가 꺼낸 이벤트마다의 채널(버스 스레드만 만진다). 큐의 목록과 맞바꿔 프레임마다 새로 할당하지 않는다
+        vector<hashed_string> _listDispatchChannel;
 
         LinearAllocator     _arrFrameAllocator[2] SW_GUARDED_BY( _queueSpinLock );
         vector<MemoryBlock> _arrListOverflowAllocation[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다
