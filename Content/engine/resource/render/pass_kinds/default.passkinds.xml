@@ -9,7 +9,8 @@
 
 	이름으로 C++ 를 가리키는 칸(없는 이름은 로드 오류):
 	  `_listRule`          파이프라인 로드가 이 종류의 패스에 거는 규칙(`RenderPassRule`) — 검증 코드가 종류 이름을 견주지 않고 이 칸을 읽는다
-	  `_executor`          실행 원형 — 실행기의 원형 표(`FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`)가 함수로 푼다. 적지 않은 뷰 패스는 깃발 `GenericFullscreen` 이 일반 풀스크린 원형을 고른다
+	  `_executor`          실행 원형 — 원형의 .cpp 가 등록부에 올린 이름이다(`ViewPassExecutorRegistration` · `FramePassExecutorRegistration`, 새 원형은 `<원형>PassExecutor.cpp` 하나). 적지 않은 뷰 패스는 깃발 `GenericFullscreen` 이 일반 풀스크린 원형을 고른다
+	  `_computeImplementationConstant` 컴퓨트 구현(`_execution="GraphicsOrCompute"`)이 루트 상수로 받는 효과 값의 엔진 상수(`EngineConstant`) — 그 줄만, 꼭 적는다
 	  `_defaultShader`     엔진 기본 에셋(`EngineDefaultAssets`)의 셰이더 칸 이름 — 파이프라인 XML 이 `_shaderPath` 를 비웠을 때 쓴다
 	  `_computeShader`     엔진 컴퓨트 셰이더 형식 이름(GPUCullShader.h, 등록 `SW_COMPUTE_SHADER`) — 그 형식의 매개변수 표로 PSO 를 만든다
 	  `_diagnosticRequest` 진단 정책의 스위치(`RenderDiagnosticSwitch`) — 켠 실행에서만 PSO 를 만든다
@@ -190,6 +191,7 @@
 		                    _scope="RepeatableView"
 		                    _execution="GraphicsOrCompute"
 		                    _defaultShader="_shaderPostBloom"
+		                    _computeImplementationConstant="BloomParams"
 		                    _passDefine="SW_PASS_BLOOM_DOWNSAMPLE=1"
 		                    _flags="HasInputContract | GenericFullscreen">
 			<_listRequiredInput>
@@ -220,7 +222,7 @@
 		<!-- 기록은 화면 속도(물체 움직임 포함)로 지난 프레임 자리를 찾고 이번 원본의 이웃 범위로 자른다(taa.hlsl). 속도는 3x3 에서 가장 가까운 깊이의 것을 쓴다.
 		     하늘(깊이 1)은 속도 출력이 없어 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다.
 		     후처리를 끈 뷰(CCTV)에서는 패스를 기록하지 않고 출력이 원본을 가리킨다(BypassesToSource, 출력은 원본과 같은 형식 — 검증 3-6).
-		     일반 풀스크린 패스가 아니라 실행은 executeOverOutputPass 이고, 기록은 셋업이 출력 형식으로 만든다(FrameViewResources::updateOutputHistory).
+		     일반 풀스크린 패스가 아니라 실행은 출력 위 그리기 원형(FullscreenOverOutputPassExecutor.cpp)이고, 기록은 셋업이 출력 형식으로 만든다(FrameViewResources::updateOutputHistory).
 		     기록(지난 출력)을 거는 칸. 실행의 공통 단계가 건다(FrameRecorder::bindOutputHistory) -->
 		<RenderPassKindInfo _name="TAA"
 		                    _scope="View"
@@ -331,6 +333,7 @@
 		                    _execution="GraphicsOrCompute"
 		                    _viewCondition="DepthOfField"
 		                    _defaultShader="_shaderDepthOfField"
+		                    _computeImplementationConstant="CameraLens"
 		                    _flags="HasInputContract | GenericFullscreen | BypassesToSource">
 			<_listRequiredInput>
 				<item>SourceColor</item>
@@ -405,7 +408,7 @@
 				<item>FogVolume</item>
 			</_listOptionalInput>
 		</RenderPassKindInfo>
-		<!-- 장면 색 사본입니다. 원본 색(`SourceColor`)을 선언한 컬러 출력(`SceneColorCopy` 역할)으로 그대로 복사합니다 — 셰이더 · PSO 가 없습니다(`FrameRecorder::executeSceneColorCopyPass`).
+		<!-- 장면 색 사본입니다. 원본 색(`SourceColor`)을 선언한 컬러 출력(`SceneColorCopy` 역할)으로 그대로 복사합니다 — 셰이더 · PSO 가 없습니다(CopyPassExecutor.cpp).
 		     반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다. 반투명 패스가 이 출력을 같은 역할의 입력으로 선언하면 물의 굴절이 읽습니다(`g_SceneColorCopyIndex`).
 		     하늘 뒤 · 반투명 앞에 둡니다(언리얼의 Scene Color 사본 · 유니티 URP 의 Opaque Texture 와 같은 자리).
 		     원본이 멀티샘플 첨부(`RenderPassAttachment::_sampleCount`)면 같은 복사가 샘플을 평균 내 단일 샘플 출력에 풉니다(리졸브). 멀티샘플을 읽는 길은 이 패스뿐이라 한 파이프라인에 여럿 둘 수 있습니다.

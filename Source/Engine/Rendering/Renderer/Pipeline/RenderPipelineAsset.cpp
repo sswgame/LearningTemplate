@@ -105,6 +105,8 @@ namespace sw
                 _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
                 _lookup._temporalJitterSlot.add( passIndex );
+            if ( pKind != nullptr && pKind->usesDeferredTiles() )
+                _lookup._deferredTileSlot.add( passIndex );
         }
         for ( const RenderPassAttachment& attachment : _desc._listAttachment )
         {
@@ -292,6 +294,11 @@ namespace sw
     const RenderGraphPassDesc* RenderPipelineAsset::findTemporalJitterPass() const
     {
         return findSlotPass( _lookup._temporalJitterSlot, "temporal jitter pass" );
+    }
+
+    const RenderGraphPassDesc* RenderPipelineAsset::findDeferredTilePass() const
+    {
+        return findSlotPass( _lookup._deferredTileSlot, "deferred tile lighting pass" );
     }
 
     size_t RenderPipelineAsset::findPostProcessStart() const

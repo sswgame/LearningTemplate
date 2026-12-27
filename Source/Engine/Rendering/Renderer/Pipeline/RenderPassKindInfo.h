@@ -6,7 +6,7 @@
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 표를 이름으로 읽습니다(`RenderPassKindInfo::find( "GPUCull" )`).
  *          패스 종류를 하나 추가하려면 그 XML 에 줄 하나를 더합니다 — 있는 실행 원형으로 도는 종류는 코드를 고치지 않는다. 뷰에서 켜지는 조건(`_viewCondition`)과 실행 원형(`_executor`)도 그 줄이 고른다.
  *          줄이 이름으로 가리키는 C++(실행 원형 · 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 진단 스위치)은 그 이름을 등록한 곳에서 푼다. 없는 이름 · 줄 사이 규칙을 어긴 줄은 로드 오류다(`RenderPassKindTable::validate`).
- *          새 실행 원형이 필요할 때만 실행기의 원형 표(`FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`)에 줄을 더한다.
+ *          새 실행 원형이 필요하면 원형의 .cpp 하나를 더한다 — 그 파일이 이름을 등록부에 올리고 실행기는 고치지 않는다(PassExecutorRegistration.h).
  *          유니티 SRP 는 렌더러 기능 · 패스 태그로, Godot 은 `CompositorEffect` 리소스로 패스를 데이터에 올리고 언리얼은 C++(RDG)로 적는다(기억에 의존한 비교). 여기서는 종류의 사실을 데이터에,
  *          CPU 상태를 읽는 몸통만 실행 원형으로 코드에 둔다 — 있는 원형으로 도는 효과를 빌드 없이 더한다.
  */
@@ -473,8 +473,8 @@ namespace sw
         RenderPassViewCondition getViewCondition() const { return _viewCondition; }
         /**
          * @brief 이 종류를 그리는 실행 원형의 이름입니다. 빈 이름이면 일반 풀스크린 깃발이 원형을 고르거나 파이프라인 패스가 아니다.
-         * @details 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 모른다 — 이름만 적는다. 이름과 함수의 짝은 실행기 쪽 표가 든다
-         *          (`PassExecutorTable` — `FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`).
+         * @details 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기를 모른다 — 이름만 적는다. 이름과 함수의 짝은 원형의 .cpp 가 등록부에 올린다
+         *          (`ViewPassExecutorRegistration` · `FramePassExecutorRegistration` — PassExecutorRegistration.h).
          */
         const hashed_string& getExecutorName() const { return _executor; }
         /**
@@ -556,6 +556,16 @@ namespace sw
         bool isPipelineComputePass() const { return _execution == RenderPassExecution::PipelineCompute; }
         /** @brief 그래픽스 패스지만 컴퓨트 구현(`_implementation="Compute"`)을 고를 수 있는 종류인지 반환합니다. 구현을 실제로 고른 패스인지는 `RenderGraphPassDesc::usesComputeImplementation` 이다. */
         bool hasComputeImplementation() const { return _execution == RenderPassExecution::GraphicsOrCompute; }
+        /**
+         * @brief 컴퓨트 구현이 루트 상수로 옮겨 받는 효과 값의 엔진 상수입니다(`FrameRecorder::executeComputeImplementation` — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다). 블룸 다운은 `BloomParams`, 피사계 심도는 `CameraLens` 다.
+         * @details `hasComputeImplementation` 인 줄은 꼭 적고 나머지는 적지 않는다(표 검사). `Count` 면 없음이다.
+         */
+        EngineConstant getComputeImplementationConstant() const { return _computeImplementationConstant; }
+        /**
+         * @brief 디퍼드 조명을 타일 분류로 그리는 종류인지 반환합니다(엔진 자원 `DeferredTileList` 를 쓰는 줄). 쿠커는 이 종류의 패스에 타일 종류 변형을 굽고,
+         *        런타임은 그 패스의 서술로 타일 PSO 를 만든다(`RenderPipelineAsset::findDeferredTilePass`) — 둘이 같은 칸을 본다.
+         */
+        bool usesDeferredTiles() const { return usesEngineResource( RenderPassEngineResource::DeferredTileList ); }
 
         /** @brief 뷰 그래프(`_listPass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
         bool isViewPass() const { return _scope == RenderPassScope::View || _scope == RenderPassScope::RepeatableView; }
@@ -719,6 +729,8 @@ namespace sw
         hashed_string _defaultShader; ///< 엔진 기본 에셋(`EngineDefaultAssets`)의 셰이더 칸 이름입니다(`findDefaultShader`)
         PROPERTY( SkipIfEmpty )
         string _computeShader; ///< 엔진 컴퓨트 셰이더 형식 이름입니다(`ComputeShaderRegistration`). 적은 줄은 실행 종류가 `EngineCompute` 여야 한다
+        PROPERTY()
+        EngineConstant _computeImplementationConstant{ EngineConstant::Count }; ///< 컴퓨트 구현이 루트 상수로 받는 효과 값입니다(`getComputeImplementationConstant`). 실행 종류가 `GraphicsOrCompute` 인 줄만, 꼭 적는다
         PROPERTY( SkipIfEmpty )
         string _passDefine;
         PROPERTY( SkipIfEmpty )

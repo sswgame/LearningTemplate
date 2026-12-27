@@ -400,8 +400,9 @@ namespace sw
                         }
                         appendPassStages( outListRequest, passStages, listPipelineOrigin, readableRoleMask );
                         appendInternalSlotMeshPasses( pass, pipelineResource, engineDefaultAssets, listPipelineOrigin, outListMeshPass, outListRequest );
-                        // 디퍼드 조명의 타일 종류 변형 — 런타임(FramePSOManager::createPassPSOs)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
-                        for ( uint32 tileClass = 0; pass._type == "Lighting" && tileClass < kDeferredTileClassCount; ++tileClass )
+                        // 디퍼드 조명의 타일 종류 변형 — 런타임(DeferredTileLightingPSOTable::create)과 같은 함수로 define 을 정하고 정점 진입점은 타일 사각형(VSTile)이다.
+                        // 타일로 그리는 종류는 줄의 엔진 자원 칸이 정한다(런타임 `RenderPipelineAsset::findDeferredTilePass` 와 같은 칸).
+                        for ( uint32 tileClass = 0; passKindInfo.usesDeferredTiles() && tileClass < kDeferredTileClassCount; ++tileClass )
                         {
                             const RenderPassShaderSelection tileShader = pass.selectDeferredTileShader( tileClass, engineDefaultAssets );
                             outListRequest.addUniqueRequest( tileShader._shaderPath, kDeferredTileVertexEntryPoint, ShaderStage::Vertex, tileShader._listDefine, listPipelineOrigin,

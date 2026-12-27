@@ -83,6 +83,7 @@
         "ZoneBehaviors",
         "Autoplay",
         "ScreenSwitch",
-        "RenderFeatureSource"
+        "RenderFeatureSource",
+        "PassExecutor"
     ]
 }
