@@ -90,12 +90,31 @@ namespace sw
     enum class RHIHandleKind : uint8; // 미룬 해제 줄의 칸 종류(IRHIDevice.cpp 안 — 부르는 쪽은 핸들 형식으로 오버로드를 고른다)
 
     /**
+     * @class ScopedRHIDeviceMemoryTag
+     * @brief 사는 동안 이 스레드의 할당을 장치 태그로 셉니다. 장치 안쪽 표(공용 입구의 추적 표, 백엔드의 핸들 표 · 뷰 · 레이아웃 · bindless 등록표)가 부른 쪽 태그로 자라지 않게 한다.
+     * @details 여는 곳은 이 형식 하나이고 장치로 들어오는 문이 든다. 생성은 열쇠(`RHIResourceCreateKey`)의 멤버로, 등록 · 해제는 첫 줄 검사(`IRHIDevice::requireRegistryMutable`)가
+     *          돌려준 값으로 든다. 문이 없는 입구 가운데 표가 남는 곳(텍스처 전송 · 핸들 해제 · 창 스왑체인 · 디버그 이름)은 몸통에 지역 값으로 세운다.
+     *          백엔드(`…Native`)와 부르는 쪽은 열지 않는다. 언리얼은 RHI 함수마다 `LLM_SCOPE` 를 손으로 걸어 백엔드 함수 하나가 빠질 수 있다.
+     */
+    class ScopedRHIDeviceMemoryTag
+    {
+    public:
+        /** @brief 장치의 태그입니다(태그 표 `SW_MEMORY_TAG_LIST` 가 RHI 디바이스를 이 줄에 둔다). */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
+
+    private:
+        ScopedMemoryTag _memoryScope{ kMemoryTag };
+    };
+
+    /**
      * @class RHIResourceCreateKey
-     * @brief `IRHIDevice` 의 자원 생성이 받는 빈 값입니다 — 아래 소유 형식만 만들 수 있습니다.
+     * @brief `IRHIDevice` 의 자원 생성이 받는 열쇠입니다 — 아래 소유 형식만 만들 수 있습니다.
      * @details 생성이 날 핸들을 돌려주므로, 아무나 부르면 자리마다 놓는 순서(뷰 등록 해제 → 자원) · 실패 때 되돌리기 · 다시 만들기를 손으로 적는다(빠뜨리면 자원이 새거나 bindless 표에
      *          죽은 번호가 남는다). 새 자리는 소유 형식(`RHITextureSlot` · `RHIStructuredBuffer` · `RHIConstantBuffer` · `RHIGeometryBuffer` · `RHIPipelineState`)을 쓰고, 이 목록에는 수명 규칙이 다른
      *          풀 · 에셋만 더한다. 생성자는 `explicit = default` 라 집합체가 아니다(PassKey.h).
      *          복사는 바탕(`PassKey`)이 막는다. 생성 함수는 `const RHIResourceCreateKey&` 로 받는다.
+     *          열쇠는 임시(`RHIResourceCreateKey{}`)로만 넘기므로 수명이 곧 생성 호출이다. 그동안 장치 태그를 연다(`_memoryScope`) — 열쇠 없이는 생성을 부를 수 없어
+     *          생성 입구나 백엔드를 더해도 빠지지 않는다.
      */
     class RHIResourceCreateKey : public PassKey
     {
@@ -116,6 +135,9 @@ namespace sw
         friend struct RHIPipelineState;
         friend struct RHIStructuredBuffer;
         friend struct RHITextureSlot;
+
+    private:
+        ScopedRHIDeviceMemoryTag _memoryScope; ///< 열쇠 임시가 사는 동안(생성 호출 하나)의 장치 태그
     };
 
     /**
@@ -1494,8 +1516,11 @@ namespace sw
         void releaseHandleInternal( RHIHandleKind kind, uint64 packed );
         /** @brief 핸들 하나를 지금 그 종류의 백엔드 파괴 함수로 내립니다. 백엔드가 산 핸들이 아니었다고 하면 단언한다(같은 핸들 두 번 해제). */
         void releaseNow( RHIHandleKind kind, uint64 packed );
-        /** @brief 패스를 병렬로 기록하는 동안이면 멈춥니다(`requireRegistryMutableNow`). 장치를 묶기 전(백엔드 기동)이면 기록이 없다. */
-        void requireRegistryMutable( const utf8* pCaller ) const;
+        /**
+         * @brief 패스를 병렬로 기록하는 동안이면 멈춥니다(`requireRegistryMutableNow`). 장치를 묶기 전(백엔드 기동)이면 기록이 없다.
+         * @return 등록 · 해제 입구가 몸통 끝까지 쥐는 장치 태그 범위입니다. 등록표와 주인 목록이 등록한 쪽 태그로 자라지 않는다.
+         */
+        [[nodiscard]] ScopedRHIDeviceMemoryTag requireRegistryMutable( const utf8* pCaller ) const;
         /** @brief 만들 수 있는 텍스처 서술인지 봅니다. 아니면 다섯 백엔드가 같은 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const;
         /**

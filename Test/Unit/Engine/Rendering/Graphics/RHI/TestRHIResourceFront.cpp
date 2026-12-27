@@ -33,6 +33,46 @@ namespace
         desc._mipLevels = mipLevels;
         return desc;
     }
+
+    /** @brief 백엔드 몸통에 닿을 때마다 이 스레드의 할당 태그를 적는 가짜 백엔드입니다. 실제 백엔드처럼 태그를 스스로 열지 않는다. */
+    class MemoryTagProbeDevice final : public test::FakeRHIDevice
+    {
+    public:
+        vector<MemoryTag> _listNativeTag; /**< 생성 · 이름 · 등록 · 전송 · 등록 해제 · 자원 해제 몸통에 닿은 호출마다의 태그(닿은 순서) */
+
+    protected:
+        void setTextureDebugNameNative( RHITextureHandle, const utf8* ) override { _listNativeTag.push_back( Memory::getCurrentMemoryTag() ); }
+        bool pollTextureTransferReadyNative() override
+        {
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
+            return true;
+        }
+        RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
+        {
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
+            return FakeRHIDevice::createBufferNative( desc );
+        }
+        RHITextureHandle createTextureNative( const RHITextureDesc& desc ) override
+        {
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
+            return FakeRHIDevice::createTextureNative( desc );
+        }
+        RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
+        {
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
+            return FakeRHIDevice::registerBindlessTextureNative( texture );
+        }
+        bool unregisterBindlessTextureNative( RHITextureSRVIndex index ) override
+        {
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
+            return FakeRHIDevice::unregisterBindlessTextureNative( index );
+        }
+        bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override
+        {
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
+            return FakeRHIDevice::destroyTextureNative( texture, outReleased );
+        }
+    };
 } // namespace
 
 /**
@@ -268,6 +308,49 @@ SW_TEST_CASE( RHIResourceFrontTest, ReleasingAnIndexTwiceIsReported )
     factory.unregisterBindlessResource( RHIBufferSRVIndex{ 3 } );
     factory._releasedIndex = RHIBufferSRVIndex{ 3 };
     factory.unregisterBindlessResource( RHIBufferSRVIndex{ 3 } );
+}
+
+/**
+ * @brief [RHIResourceFrontTest] 생성 · 등록 · 전송 · 해제 입구가 부른 백엔드 몸통은 부른 쪽 태그가 아니라 장치 태그 아래에서 돌고, 입구를 나오면 부른 쪽 태그로 돌아온다
+ * @details 백엔드는 태그를 열지 않는다. 생성은 열쇠가, 등록 · 등록 해제는 입구의 검사가, 이름 · 전송 · 자원 해제는 입구 몸통이 연다(`ScopedRHIDeviceMemoryTag`). 가짜 상수 버퍼는 CPU 메모리를 잡으므로 바이트로도 본다.
+ *          변이: 열쇠의 범위 멤버를 지우면 생성 두 줄의 태그가 Game 이 되고 상수 버퍼 바이트가 Game 줄에 남는다. `requireRegistryMutable` 이 범위를 돌려주지 않으면 등록 · 해제 줄이 Game 이 된다.
+ */
+SW_TEST_CASE( RHIResourceFrontTest, BackendRunsUnderTheDeviceMemoryTag )
+{
+    MemoryTagProbeDevice device;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    RHIConstantBuffer constant;
+    RHITextureSlot    slot;
+    RHITextureMipSpan layout{};
+    RHITextureDesc    sampled  = makeDesc( 8, 8, 1 );
+    sampled._bIsShaderResource = SW_TRUE;
+
+    const ScopedMemoryTag callerScope{ MemoryTag::Game };
+    const int64           gameBytes    = Memory::getThreadLiveBytes( MemoryTag::Game );
+    const int64           deviceBytes  = Memory::getThreadLiveBytes( ScopedRHIDeviceMemoryTag::kMemoryTag );
+    const bool            bConstant    = constant.create( &device, kPageBytes );                                     // 버퍼 생성
+    const bool            bSlot        = slot.ensure( device, sampled, "Probe" ) == RHITextureEnsureResult::Created; // 텍스처 생성 → 이름 → SRV 등록
+    const bool            bReadback    = device.submitTextureReadback( slot._texture, 0, 0, layout ).isAccepted();   // 전송
+    const int64           gameGrowth   = Memory::getThreadLiveBytes( MemoryTag::Game ) - gameBytes;
+    const int64           deviceGrowth = Memory::getThreadLiveBytes( ScopedRHIDeviceMemoryTag::kMemoryTag ) - deviceBytes;
+    const MemoryTag       callerTag    = Memory::getCurrentMemoryTag();
+    slot.release( &device ); // SRV 해제 → 텍스처 해제
+    constant.release( &device );
+
+    SW_EXPECT_TRUE( bConstant );
+    SW_EXPECT_TRUE( bSlot );
+    SW_EXPECT_TRUE( bReadback );
+    if constexpr ( kMemoryTagScopesEnabled )
+    {
+        SW_EXPECT_EQUAL( size_t( 7 ), device._listNativeTag.size() ); // 버퍼 생성 · 텍스처 생성 · 이름 · SRV 등록 · 전송 · SRV 해제 · 텍스처 해제
+        for ( const MemoryTag nativeTag : device._listNativeTag )
+        {
+            SW_EXPECT_TRUE( nativeTag == ScopedRHIDeviceMemoryTag::kMemoryTag );
+        }
+        SW_EXPECT_TRUE( callerTag == MemoryTag::Game );
+        SW_EXPECT_TRUE( deviceGrowth >= static_cast<int64>( kPageBytes ) );
+        SW_EXPECT_EQUAL( int64( 0 ), gameGrowth );
+    }
 }
 
 SW_TEST_FILE_END()
