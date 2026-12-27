@@ -21,8 +21,7 @@ namespace sw
         struct BeastHuntGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "BHNT" };
-            static constexpr float32         kPercent  = 100.0f;
-            static constexpr const utf8*     kCampFile = "beasthunt.camp"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr float32         kPercent = 100.0f;
 
             static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
         };
@@ -175,14 +174,14 @@ namespace sw
     {
         _camp.reset( *_pCatalog );
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( BeastHuntGameModeComponentInternal::kCampFile, _camp ) == false )
-            SW_LOG_ERROR_ID( "BeastHunt.CampSaveRefused", "[BeastHunt] 저장한 야영지 '%#' 를 읽지 못해 첫 야영지로 연다", BeastHuntGameModeComponentInternal::kCampFile );
+        if ( pStats != nullptr && pStats->readProgress( *this, _camp ) == false )
+            SW_LOG_ERROR_ID( "BeastHunt.CampSaveRefused", "[BeastHunt] 저장한 야영지 '%#' 를 읽지 못해 첫 야영지로 연다", string( getProgressFile() ).c_str() );
     }
 
     void BeastHuntGameModeComponent::saveCamp() const
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( BeastHuntGameModeComponentInternal::kCampFile, _camp ) == false )
+        if ( pStats == nullptr || pStats->writeProgress( *this, _camp ) == false )
             SW_LOG_WARNING_ID( "BeastHunt.CampNotSaved", "[BeastHunt] 야영지를 저장하지 못했다 - 게임을 끝내면 사라진다" );
     }
 

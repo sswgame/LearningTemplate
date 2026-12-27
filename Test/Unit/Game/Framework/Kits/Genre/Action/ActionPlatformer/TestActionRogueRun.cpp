@@ -244,32 +244,23 @@ SW_TEST_CASE( ActionRogueRunTest, BossRoomLeadsToTheNextChapter )
     SW_EXPECT_EQUAL( 0, run.getChapterIndex() );
 }
 
-/** @brief [ActionRogueRunTest] 챕터가 없거나, 지도를 그을 수 없는 챕터거나, 진행 파일 이름이 될 수 없는 id 면 읽기 오류다. 진행 파일은 판마다 다르다 */
-SW_TEST_CASE( ActionRogueRunTest, BrokenChapterAndProgressNameAreRejected )
+/** @brief [ActionRogueRunTest] 챕터가 없거나 지도를 그을 수 없는 챕터면 읽기 오류다 */
+SW_TEST_CASE( ActionRogueRunTest, BrokenChapterIsRejected )
 {
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueNoChapter" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueChapterMap" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueFloorOutside" );
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueIDNotFileName" );
     SW_EXPECT_LOG( "RunMap.FloorWithoutKind" );
     const sw::string text = kRogueXML;
     for ( const utf8* pRogue : { R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"/>)",
                                  R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter floors="3"><Node kind="Battle" minFloor="1"/></Chapter></Rogue>)",
-                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/><Floor index="2" kind="Boss"/></Chapter></Rogue>)",
-                                 R"(<Rogue id="Abyss" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter></Rogue>)" } )
+                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/><Floor index="2" kind="Boss"/></Chapter></Rogue>)" } )
     {
         sw::ActionPlatformerCatalog catalog;
         sw::string                  broken = text;
         broken.insert( broken.find( "</ActionPlatformer>" ), pRogue );
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( broken, "ActionRogueRunTest" ) );
     }
-
-    sw::ActionPlatformerCatalog catalog;
-    sw::string                  twoRogues = text;
-    twoRogues.insert( twoRogues.find( "</ActionPlatformer>" ), R"(<Rogue id="ascent" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter></Rogue>)" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( twoRogues, "ActionRogueRunTest" ) );
-    SW_EXPECT_TRUE( catalog.findRogue( sw::hashed_string( "descent" ) )->makeProgressFileName() == "rogue.descent.progress" );
-    SW_EXPECT_TRUE( catalog.findRogue( sw::hashed_string( "ascent" ) )->makeProgressFileName() == "rogue.ascent.progress" );
 }
 
 /** @brief [ActionRogueRunTest] 판마다 콤보 · 주문 조합이 달라지고, 마나는 모자라면 내지 않으며 쓰러뜨리면 되찾는다 */

@@ -50,6 +50,7 @@
 				<_listComponent>
 					<!-- 넷 세션이 열려 있으면 호스트의 판을 원격 사람과 함께 본다(혼자 하면 키트의 디렉터 그대로다) -->
 					<NetBossRaidGameModeComponent _localID="4470912386215094772" _componentName="NetBossRaidGameModeComponent" _bActive="true"
+					                              _progressFile="bossraid.progress"
 					                              _seed="7"
 					                              _tripodTreePath="guid:7a29d05c1e8b4f36b4c1d9a85f20e673"
 					                              _autoPlayInterval="0.5"

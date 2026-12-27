@@ -363,8 +363,6 @@ namespace sw
         vector<ActionRogueChapterDef>  _listChapter{};         ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
         vector<ActionRogueFacilityDef> _listFacility{};
 
-        /** @brief 판을 넘는 진행의 파일 이름(`rogue.<id>.progress`)입니다. 판마다 하나라 다른 `<Rogue>` 의 강화 · 금화와 섞이지 않는다. */
-        string makeProgressFileName() const;
         /** @brief 시설이 적은 강화가 모두 @p upgrades 의 영구 강화인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
         [[nodiscard]] bool validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const;
     };

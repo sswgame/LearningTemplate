@@ -30,10 +30,9 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "MAGM" };
 
-            static constexpr uint32      kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
-            static constexpr float32     kEvenChance   = 0.5f;
-            static constexpr float32     kMinDirection = MathUtil::kCoarseEpsilon;
-            static constexpr const utf8* kHangarFile   = "mecharena.hangar"; ///< 플랫폼 클라우드 저장의 파일 이름
+            static constexpr uint32  kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
+            static constexpr float32 kEvenChance   = 0.5f;
+            static constexpr float32 kMinDirection = MathUtil::kCoarseEpsilon;
         };
     } // namespace
 
@@ -142,10 +141,10 @@ namespace sw
             }
             _hangar.initialize( pTree );
             PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-            if ( pStats != nullptr && pStats->readProgress( MechArenaGameModeComponentInternal::kHangarFile, _hangar ) == false )
+            if ( pStats != nullptr && pStats->readProgress( *this, _hangar ) == false )
             {
                 SW_LOG_ERROR_ID( "MechArena.HangarSaveRefused", "Mech arena game mode: the saved hangar '%#' does not fit the development tree - it starts empty",
-                                 MechArenaGameModeComponentInternal::kHangarFile );
+                                 string( getProgressFile() ).c_str() );
             }
         }
         _listSortie.clear();
@@ -160,7 +159,7 @@ namespace sw
     void MechArenaGameModeComponent::saveHangar() const
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( MechArenaGameModeComponentInternal::kHangarFile, _hangar ) == false )
+        if ( pStats == nullptr || pStats->writeProgress( *this, _hangar ) == false )
             SW_LOG_WARNING_ID( "MechArena.HangarNotSaved", "Mech arena game mode: the hangar could not be saved - it is lost when this game ends" );
     }
 

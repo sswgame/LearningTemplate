@@ -12,6 +12,8 @@
 #include "Engine/System/Config/GameConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
@@ -131,7 +133,7 @@ namespace sw
     {
         if ( _pPlatform == nullptr || isActive() == false )
             return false; // 닫힌 동안(거절한 다시 읽기 뒤)은 쓰지 않는다 — 빈 상태가 플랫폼의 진행을 덮는다
-        const bool bSaved = writeProgress( kStatsCloudFile, *_stats ) && writeProgress( kAchievementsCloudFile, *_achievements );
+        const bool bSaved = writeStateFile( kStatsCloudFile, *_stats ) && writeStateFile( kAchievementsCloudFile, *_achievements );
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.NotSaved", "Player stats: the progress could not be written to platform '%#'", _pPlatform->getStoreName() );
         return bSaved;
@@ -148,12 +150,28 @@ namespace sw
         return _pPlatform != nullptr && _pPlatform->readCloudFile( fileName, outBytes );
     }
 
+    string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )
+    {
+        const string_view fileName = gameMode.getProgressFile();
+        string            slot( LocalPlatformServices::kCloudSlotPrefix );
+        slot.append( fileName.data(), fileName.size() );
+        // 통계 · 업적 파일과 같은 이름이면 판의 진행이 그 파일을 덮는다.
+        const bool bOwnFile = fileName == string_view( kStatsCloudFile ) || fileName == string_view( kAchievementsCloudFile );
+        const bool bNamed   = fileName.empty() == false && bOwnFile == false;
+        if ( bNamed && ILocalStore::isValidSlotName( slot ) )
+            return fileName;
+        SW_LOG_ERROR_ID( "PlayerStatsSubsystem.ProgressFileInvalid",
+                         "Player stats: 디렉터 '%#' 의 진행 파일 이름 '%#' 을 쓸 수 없다 — 씬의 `_progressFile` 에 게임마다 다른 소문자 파일 이름을 적는다(진행을 읽지도 쓰지도 않는다)",
+                         gameMode.getOwnerName().c_str(), string( fileName ).c_str() );
+        return string_view{};
+    }
+
     void PlayerStatsSubsystem::loadFromPlatform()
     {
         // 읽기는 알림을 내지 않는다 - 지난 실행에 푼 업적을 다시 풀지 않고, 플랫폼에는 아래에서 한 번에 다시 알린다.
-        if ( readProgress( kStatsCloudFile, *_stats ) == false )
+        if ( readStateFile( kStatsCloudFile, *_stats ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.StatsUnreadable", "Player stats: '%#' on platform '%#' is damaged - the stats start empty", kStatsCloudFile, _pPlatform->getStoreName() );
-        if ( readProgress( kAchievementsCloudFile, *_achievements ) == false )
+        if ( readStateFile( kAchievementsCloudFile, *_achievements ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.AchievementsUnreadable", "Player stats: '%#' on platform '%#' is damaged - no achievement is unlocked", kAchievementsCloudFile, _pPlatform->getStoreName() );
         _achievements->syncToPlatform();
     }

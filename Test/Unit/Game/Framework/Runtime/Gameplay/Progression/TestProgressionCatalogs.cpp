@@ -1,18 +1,24 @@
-// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위.
+// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위, 판마다 다른 진행 파일 이름.
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 SW_TEST_FILE_BEGIN( TestProgressionCatalogs )
@@ -235,6 +241,31 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementTrackerNeedsAllConditionsAndPr
     SW_EXPECT_TRUE( stats.submit( hashed_string( "lap" ), 55.0 ) );
     SW_EXPECT_TRUE( tracker.isUnlocked( hashed_string( "stage1" ) ) );
     SW_EXPECT_TRUE( tracker.isUnlocked( hashed_string( "stage2" ) ) );
+}
+
+/**
+ * @brief [ProgressionCatalogsTest] 진행 파일 이름은 판의 씬 칸에서 온다 — 디렉터 형식이 같은 두 판이 다른 파일을 쓰고, 빈 칸 · 슬롯 규칙 밖 이름 · 통계 파일 이름은 거절한다
+ * @details 결함: 이름이 키트 상수라 같은 키트의 둘째 게임이 첫 게임의 진행을 읽었다. 이름 글을 받는 입구는 private 이라 디렉터를 넘기는 길 하나만 남았다.
+ */
+SW_TEST_CASE( ProgressionCatalogsTest, TwoGamesOfOneDirectorTypeUseDifferentProgressFiles )
+{
+    constexpr const utf8*  kProgressFileField = "_progressFile";
+    GameObjectManager      manager;
+    GameModeTestComponent* pFirst  = manager.createGameObject( hashed_string( "First" ) )->addComponent<GameModeTestComponent>();
+    GameModeTestComponent* pSecond = manager.createGameObject( hashed_string( "Second" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    test::ReflectedFieldRead::write( *pFirst, kProgressFileField, string( "first.progress" ) );
+    test::ReflectedFieldRead::write( *pSecond, kProgressFileField, string( "second.progress" ) );
+    SW_EXPECT_TRUE( PlayerStatsSubsystem::findProgressFileName( *pFirst ) == "first.progress" );
+    SW_EXPECT_TRUE( PlayerStatsSubsystem::findProgressFileName( *pSecond ) == "second.progress" );
+
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    for ( const utf8* pName : { "", "Upper.progress", "../outside.progress", PlayerStatsSubsystem::kStatsCloudFile, PlayerStatsSubsystem::kAchievementsCloudFile } )
+    {
+        test::ReflectedFieldRead::write( *pSecond, kProgressFileField, string( pName ) );
+        SW_EXPECT_TRUE_MSG( PlayerStatsSubsystem::findProgressFileName( *pSecond ).empty(), pName );
+    }
 }
 
 SW_TEST_FILE_END()

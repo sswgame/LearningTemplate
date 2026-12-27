@@ -34,6 +34,7 @@
 					                                   _comboID="slash"
 					                                   _moveDataPath="guid:3619c921b61f4f53aec89588484139d3"
                                    _rogueID="descent"
+                                   _progressFile="rogue.descent.progress"
                                    _upgradeDataPath="guid:dc4d8a4a454ad338476c471f61444cf3"
                                    _rogueSeed="1">
 						<_listTerrainRow>

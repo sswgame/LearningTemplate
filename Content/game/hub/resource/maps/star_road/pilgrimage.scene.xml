@@ -269,7 +269,7 @@
 			</GameObject>
 		</node>
 
-		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 타이밍 창이 없어 마지막 멤버의 명령이 바로 라운드를 돌린다(턴제). 진행 파일은 등불 길(classic_jrpg.story)과 따로 쓴다. -->
+		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 타이밍 창이 없어 마지막 멤버의 명령이 바로 라운드를 돌린다(턴제). 진행 파일은 등불 길(classic_jrpg.story)과 따로 쓴다(`_progressFile`). -->
 		<node id="90" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
