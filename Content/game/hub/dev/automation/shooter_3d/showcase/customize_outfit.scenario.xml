@@ -18,7 +18,6 @@
 	<Expect watch="Appearance.PartCount" target="Hero" key="Outfit" equals="5"/> <!-- 레인저: 팔 · 몸 · 다리 · 장화 · 어깨받이 -->
 	<Expect watch="Appearance.SlotItem" target="Hero" key="MainHand" is="scifi_pistol"/>
 	<Expect watch="Appearance.MergedSections" target="Hero" atLeast="2"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="outfit_base.ppm"/>
 	<ExpectImage file="outfit_base.ppm" golden="outfit_base"/>
 
@@ -30,7 +29,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.Value" target="Hero" key="Hair" is="Bearded"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Hair" equals="3"/> <!-- 머리카락 · 눈썹 · 수염 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="outfit_hair.ppm"/>
 	<ExpectImage file="outfit_hair.ppm" golden="outfit_hair"/>
 	<ExpectImagesDiffer first="outfit_base.ppm" second="outfit_hair.ppm" region="0.25,0.28,0.33,0.45" minDiffering="0.01"/>
@@ -41,7 +39,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Hair" equals="2"/> <!-- 눈썹 · 수염 — 머리카락은 투구 안 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="outfit_helmet.ppm"/>
 	<ExpectImage file="outfit_helmet.ppm" golden="outfit_helmet"/>
 	<ExpectImagesDiffer first="outfit_hair.ppm" second="outfit_helmet.ppm" region="0.25,0.28,0.33,0.45" minDiffering="0.01"/>
@@ -53,7 +50,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Outfit" equals="4"/> <!-- 농부: 팔 · 몸 · 다리 · 발 -->
 	<Expect watch="Appearance.SlotItem" target="Hero" key="Head" is="helmet_knight"/> <!-- 옷을 바꿔도 칸은 그대로 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="outfit_peasant.ppm"/>
 	<ExpectImage file="outfit_peasant.ppm" golden="outfit_peasant"/>
 	<ExpectImagesDiffer first="outfit_helmet.ppm" second="outfit_peasant.ppm" region="0.18,0.25,0.4,0.75" minDiffering="0.01"/>
@@ -66,7 +62,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.SlotItem" target="Hero" key="MainHand" is="scifi_rifle"/>
 	<Expect watch="Appearance.PartCount" target="Hero" key="Hair" equals="3"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="outfit_rifle.ppm"/>
 	<ExpectImage file="outfit_rifle.ppm" golden="outfit_rifle"/>
 	<ExpectImagesDiffer first="outfit_peasant.ppm" second="outfit_rifle.ppm" region="0.18,0.25,0.4,0.75" minDiffering="0.002"/>

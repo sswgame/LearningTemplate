@@ -14,7 +14,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="dye_base.ppm"/>
 
 	<!-- ⑴ 같은 머리 모양, 다른 색 -->
@@ -29,7 +28,6 @@
 	<Expect watch="Appearance.Value" target="Hero" key="HairRoot.b" near="0.1" tolerance="0.01"/>
 	<Expect watch="Appearance.Value" target="Twin" key="HairRoot.r" near="0.1" tolerance="0.01"/>
 	<Expect watch="Appearance.Value" target="Twin" key="HairRoot.b" near="0.9" tolerance="0.01"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="dye_split.ppm"/>
 	<ExpectImage file="dye_split.ppm" golden="dye_split"/>
 	<ExpectImage file="dye_split.ppm" golden="dye_split_hero" region="0.25,0.28,0.33,0.45"/>
@@ -61,7 +59,6 @@
 	<WaitUntil watch="Appearance.PartCount" target="Hero" key="Hair" equals="2" timeoutFrames="10"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.Value" target="Hero" key="HairRoot.r" near="0.9" tolerance="0.01"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="dye_back.ppm"/>
 	<ExpectImagesDiffer first="dye_split.ppm" second="dye_back.ppm" minDiffering="0" maxDiffering="0.002"/>
 
@@ -73,7 +70,6 @@
 	<WaitUntil watch="Appearance.Value" target="Hero" key="Hair" is="Bearded" timeoutFrames="2"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="dye_changed.ppm"/>
 	<ExpectImagesDiffer first="dye_split.ppm" second="dye_changed.ppm" region="0.25,0.28,0.33,0.45" minDiffering="0.01"/>
 	<DevCommand line="appearance.load Hero {out}/hero.appearance"/>
@@ -85,7 +81,6 @@
 	<Expect watch="Appearance.Value" target="Hero" key="HairHighlightAmount" near="0"/>
 	<Expect watch="Appearance.Value" target="Hero" key="Outfit" is="Ranger"/>
 	<Expect watch="Appearance.SlotItem" target="Hero" key="MainHand" is="scifi_pistol"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="dye_loaded.ppm"/>
 	<ExpectImagesDiffer first="dye_split.ppm" second="dye_loaded.ppm" minDiffering="0" maxDiffering="0.002"/>
 	<!-- Twin 은 내내 제 색이다 -->

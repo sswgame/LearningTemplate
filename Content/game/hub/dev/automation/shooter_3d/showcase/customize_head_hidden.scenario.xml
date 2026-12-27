@@ -16,7 +16,6 @@
 	<WaitUntil watch="CameraDirector.ActivePreset" target="ViewCamera" is="face" timeoutFrames="10"/>
 	<WaitUntil watch="Appearance.FirstPersonHiddenParts" target="Hero" atLeast="1" timeoutFrames="30"/>
 	<Expect watch="Appearance.FirstPersonHiddenParts" target="Twin" equals="0"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="face_hidden.ppm"/>
 	<ExpectImage file="face_hidden.ppm" golden="face_hidden"/>
 	<DevCommand line="camera.preset showcase"/>

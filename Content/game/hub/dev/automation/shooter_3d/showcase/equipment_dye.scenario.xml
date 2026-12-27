@@ -29,7 +29,6 @@
 	<WaitUntil watch="Appearance.Idle" target="KnightB" equals="1" timeoutFrames="300"/>
 	<Store watch="Appearance.PartMaterial" target="KnightA" key="Head._color" as="plainColor"/>
 	<Expect watch="Appearance.PartMaterial" target="KnightB" key="Head._color" sameAs="plainColor"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_plain.ppm"/>
 	<ExpectImage file="eqdye_plain.ppm" golden="eqdye_plain"/>
 
@@ -41,7 +40,6 @@
 	<Expect watch="Appearance.PartMaterial" target="KnightB" key="Head._color" sameAs="plainColor"/>
 	<Expect watch="Appearance.BakedMeshEntries" sameAs="entriesBeforeDye"/>
 	<Store watch="Appearance.PartMaterial" target="KnightA" key="Head._color" as="redColor"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_red.ppm"/>
 	<ExpectImage file="eqdye_red.ppm" golden="eqdye_red"/>
 	<ExpectImagesDiffer first="eqdye_plain.ppm" second="eqdye_red.ppm" region="0.355,0.25,0.435,0.45" minDiffering="0.01"/>
@@ -53,7 +51,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightA" equals="1" timeoutFrames="300"/>
 	<Expect watch="Equipment.BagItem" target="KnightA" key="0" is="helmet_knight_tinted +1"/> <!-- 붉은 인스턴스는 가방으로 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_swapplain.ppm"/>
 	<ExpectImagesDiffer first="eqdye_plain.ppm" second="eqdye_swapplain.ppm" minDiffering="0" maxDiffering="0.002"/>
 	<!-- 다시 붉은 인스턴스로 -->
@@ -62,7 +59,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightA" equals="1" timeoutFrames="300"/>
 	<Expect watch="Equipment.BagItem" target="KnightA" key="0" is="helmet_knight_tinted"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_swapred.ppm"/>
 	<ExpectImagesDiffer first="eqdye_red.ppm" second="eqdye_swapred.ppm" minDiffering="0" maxDiffering="0.002"/>
 
@@ -85,7 +81,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightA" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightB" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_saved.ppm"/>
 	<ExpectImage file="eqdye_saved.ppm" golden="eqdye_saved"/>
 	<Store watch="Save.Written" as="writtenBefore"/>
@@ -99,7 +94,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightA" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightB" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_changed.ppm"/>
 	<ExpectImagesDiffer first="eqdye_saved.ppm" second="eqdye_changed.ppm" region="0.3,0.2,0.7,0.8" minDiffering="0.01"/>
 	<Store watch="Save.Loaded" as="loadedBefore"/>
@@ -114,7 +108,6 @@
 	<Expect watch="Equipment.BagItem" target="KnightA" key="0" is="helmet_knight_tinted"/> <!-- 가방의 기본색 인스턴스 -->
 	<Expect watch="Equipment.Worn" target="KnightB" key="Head" is="(empty)"/>
 	<Expect watch="Equipment.BagItem" target="KnightB" key="0" is="helmet_knight_tinted +1"/> <!-- 입지 않은 염색 아이템 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="eqdye_loaded.ppm"/>
 	<ExpectImagesDiffer first="eqdye_saved.ppm" second="eqdye_loaded.ppm" minDiffering="0" maxDiffering="0.002"/>
 	<!-- 가방의 파란 투구를 껴 본다 — 입지 않은 채 실린 색이 그대로다 -->
