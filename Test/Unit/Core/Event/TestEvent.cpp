@@ -22,7 +22,7 @@ namespace sw
             size_t               count = 0;
             for ( const auto& [channel, list] : dispatcher._mapChannelQueue )
             {
-                for ( const EventBase* pCurrent = list._pHead; pCurrent != nullptr; pCurrent = pCurrent->_next )
+                for ( const EventBase* pCurrent = list._pHead; pCurrent != nullptr; pCurrent = pCurrent->_pNext )
                 {
                     ++count;
                 }
@@ -614,13 +614,13 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
     alignas( CloseProbeEvent ) uint8 arrStorage[sizeof( CloseProbeEvent )];
     sw::Memory::set( arrStorage, 0xFF, sizeof( arrStorage ) );
     CloseProbeEvent* pCopy = sw_placement_new( arrStorage ) CloseProbeEvent( source );
-    SW_EXPECT_TRUE( pCopy->_next == nullptr );
+    SW_EXPECT_TRUE( pCopy->_pNext == nullptr );
     pCopy->~CloseProbeEvent();
 
     sw::Memory::set( arrStorage, 0xFF, sizeof( arrStorage ) );
     CloseProbeEvent  moveSource{};
     CloseProbeEvent* pMoved = sw_placement_new( arrStorage ) CloseProbeEvent( std::move( moveSource ) );
-    SW_EXPECT_TRUE( pMoved->_next == nullptr );
+    SW_EXPECT_TRUE( pMoved->_pNext == nullptr );
     pMoved->~CloseProbeEvent();
 }
 

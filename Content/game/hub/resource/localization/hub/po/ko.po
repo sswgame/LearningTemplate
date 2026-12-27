@@ -2897,6 +2897,7 @@ msgid "Type a price"
 msgstr "가격을 입력하세요"
 
 #: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubShop.NotLoggedIn"
 msgid "Not logged in"
 msgstr "로그인하지 않았습니다"

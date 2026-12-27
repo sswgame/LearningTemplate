@@ -542,8 +542,8 @@
 		</entry>
 		<entry key="EdButton.Pause" source="Pause">
 			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.PauseServer" source="Pause server">
@@ -623,8 +623,8 @@
 		</entry>
 		<entry key="EdButton.Step" source="Step">
 			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.StepN" source="Step N">
@@ -1204,8 +1204,8 @@
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/BoneHierarchyPopup.cpp</item>
-				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp</item>
 				<item>Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp</item>
 				<item>Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp</item>
@@ -1695,9 +1695,9 @@
 		</entry>
 		<entry key="EdCommon.SearchHint" source="Search...">
 			<origins>
+				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Shell/Widgets/EditorComponentMenu.cpp</item>
 				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
-				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SearchNodesHint" source="Search nodes...">
@@ -2094,9 +2094,9 @@
 		</entry>
 		<entry key="EdField.NameAlt" source="Name">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.NearFar" source="Near/Far">
@@ -2905,9 +2905,9 @@
 		</entry>
 		<entry key="EdLabel.AddKey" source="Add Key">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.All" source="All">
@@ -3226,8 +3226,8 @@
 		</entry>
 		<entry key="EdLabel.ResetToDefault" source="Reset to Default">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdLabel.ResetToX100" source="Reset to x1.00">
@@ -3567,8 +3567,8 @@
 		</entry>
 		<entry key="EdSection.Methods" source="Methods">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.MouseStatus" source="Mouse Status">
@@ -4131,9 +4131,9 @@
 		</entry>
 		<entry key="EdText.Add" source="Add">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.AddAnimation" source="Add Animation">
@@ -4291,9 +4291,9 @@
 		</entry>
 		<entry key="EdText.Close" source="Close">
 			<origins>
-				<item>Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.ColorPaletteCustomization" source="Color Palette Customization">
@@ -4333,8 +4333,8 @@
 		</entry>
 		<entry key="EdText.DataLayers" source="Data Layers">
 			<origins>
-				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
+				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Del" source="Del">
@@ -4390,8 +4390,8 @@
 		</entry>
 		<entry key="EdText.Easing" source="Easing">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.EdgeWarpPresets" source="Edge Warp Presets">
@@ -4541,8 +4541,8 @@
 		</entry>
 		<entry key="EdText.Keep" source="Keep">
 			<origins>
-				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.LastMergedTrace" source="Last merged trace:">
@@ -4818,8 +4818,8 @@
 		</entry>
 		<entry key="EdText.Replace" source="Replace">
 			<origins>
-				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.ReplayServer" source="Replay server">
@@ -4872,8 +4872,8 @@
 		<entry key="EdText.Resume" source="Resume">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp</item>
-				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.RevertAllOverrides" source="Revert All Overrides">
@@ -5149,8 +5149,8 @@
 		</entry>
 		<entry key="EdText.Value" source="Value">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.VirtualInputInjectorGameplayMacroSimulator"
@@ -5436,27 +5436,27 @@
 		</entry>
 		<entry key="EdVerb.Apply" source="Apply">
 			<origins>
-				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Cancel" source="Cancel">
 			<origins>
-				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
-				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp</item>
+				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Clear" source="Clear">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Delete" source="Delete">
@@ -5469,8 +5469,8 @@
 		</entry>
 		<entry key="EdVerb.Duplicate" source="Duplicate">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Load" source="Load">
@@ -5478,8 +5478,8 @@
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp</item>
-				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
+				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Move" source="Move">
@@ -5489,11 +5489,11 @@
 		</entry>
 		<entry key="EdVerb.Play" source="Play">
 			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.PlayReverse" source="Play Reverse">
@@ -5509,39 +5509,39 @@
 		<entry key="EdVerb.Refresh" source="Refresh">
 			<origins>
 				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
-				<item>Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp</item>
 				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
+				<item>Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp</item>
 				<item>Source/Editor/Panels/Session/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Reload" source="Reload">
 			<origins>
-				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Remove" source="Remove">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
-				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
-				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Reset" source="Reset">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp</item>
-				<item>Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
 			</origins>
 		</entry>
@@ -5550,30 +5550,30 @@
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanelBase.cpp</item>
 				<item>Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp</item>
 				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp</item>
-				<item>Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp</item>
 				<item>Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp</item>
+				<item>Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Save" source="Save">
 			<origins>
+				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp</item>
+				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
 				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 				<item>Source/Editor/Shell/Widgets/EditorWidgets.cpp</item>
-				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp</item>
-				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
-				<item>Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Stop" source="Stop">
 			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp</item>
-				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Undo" source="Undo">
@@ -5722,8 +5722,8 @@
 		</entry>
 		<entry key="EdWidget.Auto" source="Auto">
 			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.Blend" source="Blend">
@@ -8164,8 +8164,8 @@
 		</entry>
 		<entry key="EditorInspector.MultipleValues" source="Multiple values">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NetRoleMethodRunsLocally"
@@ -8257,8 +8257,8 @@
 		</entry>
 		<entry key="EditorInspector.ResetToDefaultTooltip" source="Reset to the default value">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.RevertImportOverride" source="Revert">
@@ -8294,8 +8294,8 @@
 		</entry>
 		<entry key="EditorInspector.SearchPropertiesHint" source="Search properties...">
 			<origins>
-				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Asset/Material/MaterialPanel.cpp</item>
+				<item>Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SearchTooltip" source="Filter by property and component name">
@@ -9440,8 +9440,8 @@
 		</entry>
 		<entry key="EditorRenderTarget.FormatNotReadable" source="This format cannot be read back.">
 			<origins>
-				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorRenderTarget.FrameUpTo" source="Frame up to">
@@ -9494,8 +9494,8 @@
 		</entry>
 		<entry key="EditorRenderTarget.MipLabel" source="Mip">
 			<origins>
-				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorRenderTarget.NearFarTip"

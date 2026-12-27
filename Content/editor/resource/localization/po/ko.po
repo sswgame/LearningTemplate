@@ -594,8 +594,8 @@ msgctxt "EdButton.Package"
 msgid "Package"
 msgstr "패키지"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
+#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdButton.Pause"
 msgid "Pause"
 msgstr "일시 정지"
@@ -675,8 +675,8 @@ msgctxt "EdButton.Simulate"
 msgid "Simulate"
 msgstr "시뮬레이트"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
+#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdButton.Step"
 msgid "Step"
 msgstr "한 프레임"
@@ -1235,8 +1235,8 @@ msgstr "플레이어 수 — 전용 서버면 클라이언트 수, 리슨 호스
 
 #: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
 #: Source/Editor/Panels/Asset/Animation/BoneHierarchyPopup.cpp
-#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 #: Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp
 #: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
 #: Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp
@@ -1717,9 +1717,9 @@ msgctxt "EdCommon.SearchClear"
 msgid "Clear the search text."
 msgstr "검색어를 지웁니다."
 
+#: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
 #: Source/Editor/Shell/Widgets/EditorComponentMenu.cpp
 #: Source/Editor/Shell/Widgets/EditorWidgets.cpp
-#: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
 msgctxt "EdCommon.SearchHint"
 msgid "Search..."
 msgstr "검색..."
@@ -2101,9 +2101,9 @@ msgctxt "EdField.Name"
 msgid "name"
 msgstr "이름"
 
-#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 #: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "EdField.NameAlt"
 msgid "Name"
 msgstr "이름"
@@ -2888,9 +2888,9 @@ msgctxt "EdLabel.Active"
 msgid "Active"
 msgstr "활성"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
 #: Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp
 #: Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp
+#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
 msgctxt "EdLabel.AddKey"
 msgid "Add Key"
 msgstr "키 추가"
@@ -3203,8 +3203,8 @@ msgctxt "EdLabel.ResetOverlays"
 msgid "Reset Overlays"
 msgstr "겹치기 초기화"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdLabel.ResetToDefault"
 msgid "Reset to Default"
 msgstr "기본값으로"
@@ -3541,8 +3541,8 @@ msgctxt "EdSection.Memory"
 msgid "Memory"
 msgstr "메모리"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdSection.Methods"
 msgid "Methods"
 msgstr "메서드"
@@ -4095,9 +4095,9 @@ msgctxt "EdText.ActiveDevice"
 msgid "Active Device:"
 msgstr "활성 장치:"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.Add"
 msgid "Add"
 msgstr "추가"
@@ -4253,9 +4253,9 @@ msgctxt "EdText.Clip"
 msgid "Clip"
 msgstr "클립"
 
-#: Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
+#: Source/Editor/Shell/GUI/Status/EditorNotificationView.cpp
 msgctxt "EdText.Close"
 msgid "Close"
 msgstr "닫기"
@@ -4295,8 +4295,8 @@ msgctxt "EdText.Curves"
 msgid "Curves"
 msgstr "커브"
 
-#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "EdText.DataLayers"
 msgid "Data Layers"
 msgstr "데이터 레이어"
@@ -4352,8 +4352,8 @@ msgctxt "EdText.DownReceive"
 msgid "Down (receive)"
 msgstr "내려받기(받음)"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
+#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
 msgctxt "EdText.Easing"
 msgid "Easing"
 msgstr "이징"
@@ -4498,8 +4498,8 @@ msgctxt "EdText.Invoke"
 msgid "Invoke"
 msgstr "부르기"
 
-#: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
 #: Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp
+#: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
 msgctxt "EdText.Keep"
 msgid "Keep"
 msgstr "남기기"
@@ -4772,8 +4772,8 @@ msgctxt "EdText.RenderDocCapture"
 msgid "RenderDoc Capture"
 msgstr "RenderDoc 캡처"
 
-#: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
+#: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
 msgctxt "EdText.Replace"
 msgid "Replace"
 msgstr "바꾸기"
@@ -4826,8 +4826,8 @@ msgid "Restore previous file"
 msgstr "이전 파일 되살리기"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
-#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
+#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "EdText.Resume"
 msgid "Resume"
 msgstr "이어 하기"
@@ -5102,8 +5102,8 @@ msgctxt "EdText.Validate"
 msgid "Validate"
 msgstr "검사"
 
-#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+#: Source/Editor/Shell/Widgets/EditorCurveEditorState.cpp
 msgctxt "EdText.Value"
 msgid "Value"
 msgstr "값"
@@ -5353,27 +5353,27 @@ msgctxt "EdVFX.TargetTip"
 msgid "Prefab of an animated character. The effect rides on it at chest height while it walks a circle, so trails and afterimages show their motion."
 msgstr "움직이는 캐릭터의 프리팹입니다. 효과가 가슴 높이에 붙어 원을 따라 걸어, 꼬리 · 잔상이 움직임을 보입니다."
 
-#: Source/Editor/Panels/Config/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
+#: Source/Editor/Panels/Config/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp
 msgctxt "EdVerb.Apply"
 msgid "Apply"
 msgstr "적용"
 
-#: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
-#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
+#: Source/Editor/Shell/GUI/Status/EditorStatusBarItems.cpp
+#: Source/Editor/Shell/Widgets/EditorWidgets.cpp
 msgctxt "EdVerb.Cancel"
 msgid "Cancel"
 msgstr "취소"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
-#: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
-#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
 #: Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp
 #: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Clear"
 msgid "Clear"
 msgstr "지우기"
@@ -5386,8 +5386,8 @@ msgctxt "EdVerb.Delete"
 msgid "Delete"
 msgstr "삭제"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Duplicate"
 msgid "Duplicate"
 msgstr "복제"
@@ -5395,8 +5395,8 @@ msgstr "복제"
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp
-#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
+#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "EdVerb.Load"
 msgid "Load"
 msgstr "불러오기"
@@ -5406,11 +5406,11 @@ msgctxt "EdVerb.Move"
 msgid "Move"
 msgstr "옮기기"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
-#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
+#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdVerb.Play"
 msgid "Play"
 msgstr "재생"
@@ -5426,39 +5426,39 @@ msgid "Redo"
 msgstr "다시 실행"
 
 #: Source/Editor/Automation/TestRunnerPanel.cpp
-#: Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp
 #: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
-#: Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp
 #: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
+#: Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp
 #: Source/Editor/Panels/Session/SourceControl/SourceControlChangesPanel.cpp
 msgctxt "EdVerb.Refresh"
 msgid "Refresh"
 msgstr "새로 고침"
 
-#: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
 #: Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp
 #: Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp
+#: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
 msgctxt "EdVerb.Reload"
 msgid "Reload"
 msgstr "다시 읽기"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
 #: Source/Editor/Panels/Asset/Catalog/CatalogGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp
 #: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
-#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
-#: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 #: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
+#: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsTableView.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdVerb.Remove"
 msgid "Remove"
 msgstr "제거"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphLayerEditor.cpp
-#: Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp
 #: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
 #: Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp
+#: Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
 msgctxt "EdVerb.Reset"
 msgid "Reset"
@@ -5467,30 +5467,30 @@ msgstr "초기화"
 #: Source/Editor/Panels/Asset/Catalog/CatalogPanelBase.cpp
 #: Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp
 #: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp
-#: Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp
 #: Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp
+#: Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp
 msgctxt "EdVerb.Revert"
 msgid "Revert"
 msgstr "되돌리기"
 
+#: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
+#: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp
+#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
 #: Source/Editor/Shell/GUI/EditorMenuBar.cpp
 #: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
 #: Source/Editor/Shell/Widgets/EditorWidgets.cpp
-#: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
-#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
-#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
-#: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp
 msgctxt "EdVerb.Save"
 msgid "Save"
 msgstr "저장"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 #: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
-#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
-#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
 #: Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
+#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdVerb.Stop"
 msgid "Stop"
 msgstr "정지"
@@ -5630,8 +5630,8 @@ msgctxt "EdWidget.Assets"
 msgid "Assets"
 msgstr "에셋"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 #: Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp
+#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdWidget.Auto"
 msgid "Auto"
 msgstr "자동"
@@ -7939,8 +7939,8 @@ msgctxt "EditorInspector.MultiCallHint"
 msgid "Calls run on every selected object as one undo step."
 msgstr "선택한 오브젝트 모두에 부르고, 되돌리기는 한 단계입니다."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.MultipleValues"
 msgid "Multiple values"
 msgstr "값이 여러 개입니다"
@@ -8030,8 +8030,8 @@ msgctxt "EditorInspector.RemoveFromFavorites"
 msgid "Remove from Favorites"
 msgstr "즐겨찾기에서 제거"
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.ResetToDefaultTooltip"
 msgid "Reset to the default value"
 msgstr "기본값으로 되돌립니다"
@@ -8066,8 +8066,8 @@ msgctxt "EditorInspector.SearchAssetsHint"
 msgid "Search assets..."
 msgstr "에셋 검색..."
 
-#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
+#: Source/Editor/Shell/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.SearchPropertiesHint"
 msgid "Search properties..."
 msgstr "프로퍼티 검색..."
@@ -9133,8 +9133,8 @@ msgctxt "EditorRenderTarget.FixedRangeTip"
 msgid "Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends."
 msgstr "0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다."
 
-#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 #: Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp
+#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.FormatNotReadable"
 msgid "This format cannot be read back."
 msgstr "이 포맷은 다시 읽어 올 수 없습니다."
@@ -9184,8 +9184,8 @@ msgctxt "EditorRenderTarget.LinearizeTip"
 msgid "Convert stored depth back to view distance using Near/Far. Perspective depth crowds near 1, so the raw image looks almost white."
 msgstr "Near/Far 로 저장된 깊이를 뷰 거리로 되돌립니다. 원근 깊이는 1 근처에 몰려 있어 그대로 보면 거의 흰색입니다."
 
-#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 #: Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp
+#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.MipLabel"
 msgid "Mip"
 msgstr "밉"

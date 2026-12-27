@@ -2604,6 +2604,7 @@
 		<entry key="HubShop.NotLoggedIn" source="Not logged in">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp</item>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubShop.Refresh" source="Refresh">
