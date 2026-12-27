@@ -1083,7 +1083,7 @@ namespace sw
                                          pass._name );
                         ++issueCount;
                     }
-                    // 기록 · 입력은 머티리얼 칸 띠를 차례로 빌린다(`FrameRecorder::executeNamedComputePass`). 루트 블록(32)이 띠보다 커서 칸 수만으로는 막지 못한다.
+                    // 기록 · 입력은 머티리얼 칸 띠를 차례로 빌린다(`executeNamedComputePass`(ComputePassExecutor.cpp)). 루트 블록(32)이 띠보다 커서 칸 수만으로는 막지 못한다.
                     if ( bNamedCompute && pass.countNamedParams() - static_cast<uint32>( pass._listValue.size() ) > shaderslot::kMaterialTextureCount )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNamedTexturesFull", "[%#] pass '%#': output history and inputs do not fit the material texture band (MATERIAL_TEXTURE_COUNT)", sourcePath, pass._name );

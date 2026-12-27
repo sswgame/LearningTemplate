@@ -1,7 +1,7 @@
 /**
  * @file FramePassRecorder.cpp
- * @brief 프레임 패스 종류마다의 실행입니다 — 깊이 히스토리 · HZB · GPU 입자 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨 · GPU 컬링(+ 정렬 · 2 단계 가림) · 라이트 그리드 ·
- *        볼륨 안개 · 실시간 프로브 · 화면 마커 투영.
+ * @brief 프레임 패스 실행기입니다 — 프레임 시작의 자원 등록 · 컬링 일감, 실행 원형이 함께 쓰는 상태와 도움 함수(깊이 사본 · GPU 컬링(+ 정렬 · 2 단계 가림) · 변형 풀), 프레임 끝의 되읽기.
+ *        패스 종류마다의 기록(실행 원형)은 `<원형>PassExecutor.cpp` 가 몸통과 등록 줄을 든다(PassExecutorRegistration.h).
  * @details 순서는 여기에 없다. 파이프라인 XML 의 `_listFramePass` 가 자원(`_listResource`)의 읽기 · 쓰기로 선언하고 프레임 그래프가 정한다
  *          (애니메이션 · 모프 · 스킨이 컬링보다 앞인 것(컬링이 이번 프레임 바운드로 판정한다)은 `InstanceBuffer` · `DeformVertices` 의 쓰기 · 읽기다).
  *          프레임 시작에 등록한 버퍼(`beginFrame`)의 앞뒤 전이는 그래프가 내고, 패스는 안의 UAV 배리어 · 왕복 전이만 선언한 접근 핸들로 낸다.
@@ -27,6 +27,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -45,22 +46,6 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief GPU 인스턴스 회전의 기준 각속도와 편차 폭(라디안/초)입니다.
-         * @details 편차가 기준보다 커야 인스턴스마다 속도가 확연히 갈린다. 폭이 기준보다 작으면 "다 같은 속도" 로 보인다.
-         *          instance_animation.hlsl 이 시드 해시로 [기준, 기준+폭) 에서 속도를 고르고 방향도 정한다.
-         */
-        constexpr float32 kGPUSpinBaseSpeed  = 0.35f;
-        constexpr float32 kGPUSpinSpeedRange = 1.75f;
-
-        /**
-         * @brief GPU 메시 모프의 변형 크기(로컬 단위)와 공간 주파수입니다.
-         * @details 도형이 모두 단위 크기(반지름 0.5)라 진폭이 0.5 에 가까우면 원점을 지나 뒤집힌다. 주파수는 정점마다 위상을 어긋나게 한다 —
-         *          0 이면 도형이 통째로 커졌다 작아질 뿐이라 모프가 적용됐는지 이미지로 가를 수 없다.
-         */
-        constexpr float32 kMeshMorphAmplitude = 0.12f;
-        constexpr float32 kMeshMorphFrequency = 6.0f;
-
         /** @brief 투명 정렬(instance_sort.hlsl)의 매개변수입니다. 워크그룹 하나짜리와 다단 커널이 같은 표다. */
         ComputeShaderParameters<InstanceSortShader> makeSortParameters( const GPUScene& gpuScene, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
         {
@@ -97,54 +82,6 @@ namespace sw
             graphContext.uavBarrier( ViewGraphResource::getCullArgs(), 0 );
             graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
         }
-
-        /**
-         * @brief 프레임 그래프에만 있는 자원 이름(파이프라인 XML `frame_compute.renderfeature.xml` 의 `_listResource`)입니다. 한 번만 intern 한다(전역 문자열 표의 뮤텍스를 프레임마다 잡지 않는다).
-         * @details 뷰 그래프도 쓰는 이름(컬링 버퍼 · 차례 표시 · 깊이 사본 · HZB · 가림 타일)은 `ViewGraphResource` 한 곳에 있다 — 두 그래프가 같은 이름으로 같은 버퍼를 가리킨다.
-         *          컬링 버퍼는 등록 접근(프레임 시작이자 끝)이 달라 이름을 나눈다 — 인자는 간접 인자, 가시 목록은 셰이더 읽기, 전환 상태 · 차례 표시는 UAV.
-         */
-        struct FrameResource
-        {
-            /// @brief 뷰 그래프 `OccludedOrders` 의 칸 1 — 뒤 단계 간접 디스패치 인자(`_lateCullDispatchArgs`). 칸 0 은 차례 목록이다.
-            static constexpr uint32 kLateDispatchArgsSlot = 1;
-
-            static const hashed_string& deformVertices() { return names()._deformVertices; }
-            static const hashed_string& lightGrid() { return names()._lightGrid; }
-            static const hashed_string& sceneVoxelBuffer() { return names()._sceneVoxelBuffer; }
-            static const hashed_string& probeIrradiance() { return names()._probeIrradiance; }
-            static const hashed_string& probeHistory() { return names()._probeHistory; }
-            static const hashed_string& canvasMarkers() { return names()._canvasMarkers; }
-            /** @brief 뷰마다 지난 프레임 장면 깊이(첨부) — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. */
-            static const RenderGraphTextureSRV& getPreviousSceneDepth() { return names()._previousSceneDepth; }
-            /** @brief 지난 프레임의 비 가림 맵 깊이 — 깊이 히스토리 패스가 셰이더 읽기로 읽는다. 셰이더 읽기에서 시작해 장면 깊이(깊이 쓰기)와 이름을 나눈다(그래프는 이름마다 상태 하나). */
-            static const RenderGraphTextureSRV& getRainOcclusionDepth() { return names()._rainOcclusionDepth; }
-            /** @brief 메시 드로우가 선언 없이 읽는 버퍼(인스턴스 · 변형 정점)입니다. */
-            static const vector<hashed_string>& getMeshInput() { return names()._listMeshInput; }
-            /** @brief 메시 입력에 라이트 버퍼를 더한 것입니다(입자 라이트를 쓰는 프레임). */
-            static const vector<hashed_string>& getMeshInputAndLights() { return names()._listMeshInputAndLights; }
-
-        private:
-            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `names()` 하나). */
-            struct Names
-            {
-                hashed_string         _deformVertices{ "DeformVertices" };
-                hashed_string         _lightGrid{ "LightGrid" };
-                hashed_string         _sceneVoxelBuffer{ "SceneVoxels" };
-                hashed_string         _probeIrradiance{ "ProbeIrradiance" };
-                hashed_string         _probeHistory{ "ProbeHistory" };
-                hashed_string         _canvasMarkers{ "CanvasMarkers" };
-                RenderGraphTextureSRV _previousSceneDepth{ hashed_string( "PreviousSceneDepth" ) };
-                RenderGraphTextureSRV _rainOcclusionDepth{ hashed_string( "RainOcclusionDepth" ) };
-                vector<hashed_string> _listMeshInput{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices };
-                vector<hashed_string> _listMeshInputAndLights{ VFXGPUSimulation::getInstanceBufferUAV()._name, _deformVertices, VFXGPUSimulation::getLightBufferUAV()._name };
-            };
-
-            static const Names& names()
-            {
-                static const Names s_names{};
-                return s_names;
-            }
-        };
     } // namespace
 
     FramePassRecorder::FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager )
@@ -157,7 +94,7 @@ namespace sw
 
     const vector<hashed_string>& FramePassRecorder::getReadsAfterFrameGraph() const
     {
-        return _state._particleRenderer.getGPUSimulation().writesParticleLights() ? FrameResource::getMeshInputAndLights() : FrameResource::getMeshInput();
+        return _state._particleRenderer.getGPUSimulation().writesParticleLights() ? FrameGraphResource::getMeshInputAndLights() : FrameGraphResource::getMeshInput();
     }
 
     void FramePassRecorder::ensureResources()
@@ -263,22 +200,22 @@ namespace sw
         const GPUDeformPool& morphPool           = _state._deform._meshMorphPool;
         const bool           bDeformDispatchable = morphPool.isDispatchable() || morphPool.isSkinDispatchable();
         if ( morphPool.getMorphBuffer().isValid() && bDeformDispatchable )
-            table.registerBuffer( FrameResource::deformVertices(), 0, morphPool.getMorphBuffer(), RenderGraphAccess::ShaderRead );
+            table.registerBuffer( FrameGraphResource::deformVertices(), 0, morphPool.getMorphBuffer(), RenderGraphAccess::ShaderRead );
         if ( _state._lightBuffer.getGPUGridViewCount() > 0 )
-            table.registerBuffer( FrameResource::lightGrid(), 0, _state._lightBuffer.getGPUGridBuffer(), RenderGraphAccess::ShaderRead );
+            table.registerBuffer( FrameGraphResource::lightGrid(), 0, _state._lightBuffer.getGPUGridBuffer(), RenderGraphAccess::ShaderRead );
         registerCullResources( table );
         registerDepthHistoryResources( table );
         // 실시간 프로브 · 화면 마커 — 도는 프레임에만(등록 접근: 프로브 · 사각형은 그리기가 읽는 셰이더 읽기, 프로브 기록은 컴퓨트만 읽고 쓴다).
         if ( shouldUpdateRealtimeProbes() )
         {
-            table.registerBuffer( FrameResource::probeIrradiance(), 0, *_state._lightBuffer.findProbeBuffer(), RenderGraphAccess::ShaderRead );
-            table.registerBuffer( FrameResource::probeHistory(), 0, _state._probeUpdater.getHistoryBuffer(), RenderGraphAccess::UnorderedAccess );
+            table.registerBuffer( FrameGraphResource::probeIrradiance(), 0, *_state._lightBuffer.findProbeBuffer(), RenderGraphAccess::ShaderRead );
+            table.registerBuffer( FrameGraphResource::probeHistory(), 0, _state._probeUpdater.getHistoryBuffer(), RenderGraphAccess::UnorderedAccess );
             // 복셀은 칠하는 프레임에만 등록한다 — 바뀐 것이 없으면 셰이더 읽기에서 쉰다.
             if ( _state._probeUpdater.hasPendingVoxelize() )
-                table.registerBuffer( FrameResource::sceneVoxelBuffer(), 0, _state._probeUpdater.getVoxelBuffer(), RenderGraphAccess::ShaderRead );
+                table.registerBuffer( FrameGraphResource::sceneVoxelBuffer(), 0, _state._probeUpdater.getVoxelBuffer(), RenderGraphAccess::ShaderRead );
         }
         if ( _state._canvasRenderer.getMarkerCount() > 0 && _state._canvasRenderer.getQuadBuffer().isValid() )
-            table.registerBuffer( FrameResource::canvasMarkers(), 0, _state._canvasRenderer.getQuadBuffer(), RenderGraphAccess::ShaderRead );
+            table.registerBuffer( FrameGraphResource::canvasMarkers(), 0, _state._canvasRenderer.getQuadBuffer(), RenderGraphAccess::ShaderRead );
     }
 
     void FramePassRecorder::prepareGPUMessageControl( const RHIUploadPhase& phase )
@@ -301,34 +238,6 @@ namespace sw
         executor( FramePassExecuteContext{ *this, _state, _psoManager, graphContext } );
     }
 
-    /** @brief 헤더의 선언 참고. 새 원형은 여기에 줄을 더하지 않고 제 파일(`<원형>PassExecutor.cpp`)에서 등록한다. */
-    struct FramePassRecorder::MemberExecutor
-    {
-        /** @brief 멤버 원형 @p kMember 를 등록부의 함수 꼴로 부릅니다. */
-        template <void ( FramePassRecorder::*kMember )( const RenderGraphPassContext& )>
-        static void run( const FramePassExecuteContext& pass )
-        {
-            ( pass._recorder.*kMember )( pass._graph );
-        }
-
-        static const FramePassExecutorRegistration kArrExecutor[];
-    };
-
-    // clang-format off
-    const FramePassExecutorRegistration FramePassRecorder::MemberExecutor::kArrExecutor[] = {
-        { "DepthHistory",      &run<&FramePassRecorder::recordDepthHistories> },
-        { "HZBBuild",          &run<&FramePassRecorder::recordFrameHZBs> },
-        { "InstanceAnimation", &run<&FramePassRecorder::dispatchInstanceAnimation> },
-        { "MeshMorph",         &run<&FramePassRecorder::dispatchMeshMorph> },
-        { "MeshSkin",          &run<&FramePassRecorder::dispatchMeshSkin> },
-        { "GPUCull",           &run<&FramePassRecorder::dispatchGPUCull> },
-        { "LightGrid",         &run<&FramePassRecorder::dispatchLightGrid> },
-        { "SceneVoxelize",     &run<&FramePassRecorder::dispatchSceneVoxelize> },
-        { "ProbeUpdate",       &run<&FramePassRecorder::dispatchRealtimeProbes> },
-        { "CanvasMarker",      &run<&FramePassRecorder::dispatchCanvasMarkers> },
-    };
-    // clang-format on
-
     SW_DEFINE_REGISTRATION_LIST( FramePassExecuteContext::getPassExecutorEntries, FramePassExecutorRegistration::EntryList, "Frame pass executor", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( hashed_string type )
@@ -337,42 +246,6 @@ namespace sw
         const RenderPassKindInfo& info           = RenderPassKindInfo::find( type );
         const bool                bNamesExecutor = info.isFramePass() && info.getExecutorName().empty() == false;
         return bNamesExecutor ? FramePassExecutorRegistration::find( info.getExecutorName() ) : nullptr;
-    }
-
-    void FramePassRecorder::dispatchGPUCull( const RenderGraphPassContext& graphContext )
-    {
-        dispatchCullAndSort( graphContext, _state._gpuScene.getInstanceOrderCount() ); // 차례마다 스레드 하나(인스턴스 버퍼는 칸 순 — 차례 → 칸 목록으로 찾는다)
-    }
-
-    void FramePassRecorder::dispatchSceneVoxelize( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        // 칠하는 프레임에만 등록했다(`beginFrame` — 등록 조건이 곧 실행 조건).
-        if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ) == false )
-            return;
-        SW_PROFILE_SCOPE( "RT.Probe.Voxelize" );
-        const ComputePipeline voxelizePipeline = _psoManager.getComputePSO( "SceneVoxelize" );
-        for ( uint32 dispatchIndex = 0; dispatchIndex < RealtimeProbeUpdater::kVoxelDispatchCount; ++dispatchIndex )
-        {
-            if ( _state._probeUpdater.hasVoxelDispatch( dispatchIndex ) == false )
-                continue;
-            if ( dispatchIndex > 0 )
-                graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ); // 앞 디스패치가 쓴 칸 위에 칠한다
-            _state._probeUpdater.dispatchVoxelPass( cmd, voxelizePipeline, dispatchIndex );
-        }
-        _state._probeUpdater.finishVoxelize();
-    }
-
-    void FramePassRecorder::dispatchCanvasMarkers( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        // 캔버스 업로드(기록 전)가 올린 앵커 원소를 GPU 가 덮어쓴다. 주 출력 캔버스를 그리는 패스(뷰 그래프)보다 앞이다. 전이는 그래프가 낸다(`CanvasMarkers`).
-        // 마커가 있는 프레임에만 등록했다(`beginFrame`). 판정을 다시 하지 않는다.
-        if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
-            return;
-        _state._canvasRenderer.recordMarkerProjection( cmd, _psoManager.getComputePSO( "CanvasMarker" ), _state._gpuScene.getInstanceBuffer()._buffer,
-                                                       _state._gpuScene.getInstanceBuffer()._srv, _instancePlaceholder._srv,
-                                                       _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
     }
 
     void FramePassRecorder::endFrame( IRHICommandList& cmd )
@@ -452,31 +325,6 @@ namespace sw
             _state._gpuScene.isUploaded() && _state._gpuScene.getInstanceSlotCount() > 0 && _state._gpuScene.getSpinInstanceCount() > 0;
         return bSpinAnimationNeeded && _psoManager.getEnginePSO( "InstanceAnimation" ) != nullptr && _state._deform._instanceAnimationCb.isValid() &&
                _state._gpuScene.getInstanceBuffer()._uav != kInvalidDescriptorIndex;
-    }
-
-    void FramePassRecorder::dispatchInstanceAnimation( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        // 인스턴스 애니메이션이 컬링보다 먼저다(XML 의 `InstanceBuffer` 쓰기 · 읽기). 순서가 뒤집히면 컬링이
-        // 이번 프레임에 회전하기 전의 바운드로 판정한다. 애니메이션이 회전만 바꾸므로 지금 씬에서는
-        // 결과가 같지만, 이동을 넣는 순간 한 프레임 늦은 컬링이 된다.
-        // 쓰기 앞 UAV · 읽는 쪽(컬링 · 정점 셰이더) 앞 셰이더 읽기는 그래프가 낸다(`beginFrame` 이 같은 판정 `shouldAnimateInstances` 로 등록했다).
-        // 등록은 인스턴스 칸을 쓰는 패스(애니메이션 · 메시 입자) 어느 하나가 도는 프레임이다 — 이 패스의 판정은 그중 애니메이션 몫이다.
-        if ( shouldAnimateInstances() == false || graphContext.isRegistered( VFXGPUSimulation::getInstanceBufferUAV() ) == false )
-            return;
-        const uint32       instanceCount = _state._gpuScene.getInstanceSlotCount();
-        GPUAnimationParams animationParams{};
-        animationParams._time = _state.getAnimationTime();
-        // 기준 각속도와 편차 폭(라디안/초). 편차가 기준보다 커야 "다 같은 속도" 로 보이지 않는다.
-        animationParams._baseSpeed     = kGPUSpinBaseSpeed;
-        animationParams._speedRange    = kGPUSpinSpeedRange;
-        animationParams._instanceCount = instanceCount;
-        _state._deform._instanceAnimationCb.update( cmd, &animationParams, sizeof( animationParams ) );
-        ComputeShaderParameters<InstanceAnimationShader> parameters;
-        parameters.set( InstanceAnimationShader::AnimationParams, _state._deform._instanceAnimationCb._index );
-        parameters.set( InstanceAnimationShader::Instances, _state._gpuScene.getInstanceBuffer()._uav );
-        if ( parameters.apply( cmd, _psoManager.getComputePSO( "InstanceAnimation" ) ) )
-            cmd.dispatchThreads( instanceCount, 1, 1 );
     }
 
     bool FramePassRecorder::canRunGPUDeform( MeshMorphDiagMode morphDiag ) const
@@ -640,83 +488,6 @@ namespace sw
             deform._listScratchSkinOptional.push_back( palette._bOptional );
         }
         SW_PROFILE_COUNT( "RT.Deform.skinSlots", deform._listScratchSkinSlot.size() );
-    }
-
-    void FramePassRecorder::dispatchMeshMorph( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList&    cmd       = *graphContext.getCommandList();
-        const MeshMorphDiagMode morphDiag = _state._settings._meshMorphDebugMode;
-        if ( _pDevice == nullptr || canRunGPUDeform( morphDiag ) == false )
-            return;
-        if ( _state._deform._meshMorphPool.isDispatchable() == false )
-            return;
-
-        // 진단 SkipDispatch: 컴퓨트를 돌리지 않는다 — 결과 버퍼는 준비 단계가 레스트로 채웠다(`uploadRestAsMorphResult`).
-        if ( morphDiag == MeshMorphDiagMode::SkipDispatch )
-            return;
-
-        const ComputePipeline   morphPipeline    = _psoManager.getComputePSO( "MeshMorph" );
-        const RHIBufferSRVIndex programSRV       = _state._deform._meshMorphPool.getDeformProgramBuffer()._srv;
-        const bool              bMissingResource = morphPipeline.isValid() == false || _state._deform._meshMorphCb.isValid() == false || programSRV == kInvalidDescriptorIndex;
-        if ( bMissingResource )
-            return;
-
-        GPUMorphParams morphParams{};
-        morphParams._time        = _state.getAnimationTime();
-        morphParams._amplitude   = kMeshMorphAmplitude;
-        morphParams._frequency   = kMeshMorphFrequency;
-        morphParams._vertexCount = _state._deform._meshMorphPool.getMorphVertexCount();
-        // 쓰기 앞 UAV · 드로우 앞 셰이더 읽기는 그래프가 낸다(`DeformVertices` — `beginFrame` 이 등록했다). 정점 셰이더가 이 버퍼를 읽으므로 전이가 빠지면
-        // DX12 와 Vulkan 에서 조용히 예전 값이 나온다 — 선언 · 등록이 없으면 디스패치하지 않는다(오류는 문맥이 남겼다).
-        if ( morphParams._vertexCount == 0 || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == nullptr )
-            return;
-        _state._deform._meshMorphCb.update( cmd, &morphParams, sizeof( morphParams ) );
-        ComputeShaderParameters<MeshMorphShader> parameters;
-        parameters.set( MeshMorphShader::MorphParams, _state._deform._meshMorphCb._index );
-        parameters.set( MeshMorphShader::RestVertices, _state._deform._meshMorphPool.getRestBuffer()._srv );
-        parameters.set( MeshMorphShader::DeformPrograms, programSRV ); // 칸 표 + 변형 프로그램
-        parameters.set( MeshMorphShader::MorphVertices, _state._deform._meshMorphPool.getMorphBuffer()._uav );
-        if ( parameters.apply( cmd, morphPipeline ) )
-            cmd.dispatchThreads( morphParams._vertexCount, 1, 1 );
-    }
-
-    void FramePassRecorder::dispatchMeshSkin( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        if ( _pDevice == nullptr )
-            return;
-        const MeshMorphDiagMode morphDiag = _state._settings._meshMorphDebugMode;
-        // 진단 SkipDispatch 는 "컴퓨트 없이" 를 본다. 스키닝도 돌리지 않는다(칸 표를 걸지 않아 스킨 메시는 그리지 않는다).
-        const bool bSkipMorphSkinning = canRunGPUDeform( morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
-        if ( bSkipMorphSkinning )
-            return;
-        if ( _state._deform._meshMorphPool.isSkinDispatchable() == false )
-            return;
-        const ComputePipeline skinPipeline = _psoManager.getComputePSO( "MeshSkin" );
-        // 모프와 같은 결과 버퍼의 뒤 구간에 쓴다 — 전이와 모프 뒤 UAV 배리어(같은 이름의 UAV 연속)는 그래프가 낸다.
-        const bool bNoSkinPipeline = skinPipeline.isValid() == false || _state._deform._meshSkinCb.isValid() == false;
-        if ( bNoSkinPipeline || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == nullptr )
-            return;
-
-        GPUSkinParams skinParams{};
-        skinParams._skinVertexBase = _state._deform._meshMorphPool.getSkinVertexBase() + _state._deform._meshMorphPool.getSkinCurrentShift(); // 이번 벌
-
-        skinParams._skinVertexCount   = _state._deform._meshMorphPool.getSkinVertexCount();
-        skinParams._skinBoneCount     = _state._deform._meshMorphPool.getSkinBoneCount();
-        skinParams._skinInstanceCount = _state._deform._meshMorphPool.getSkinInstanceCount();
-        _state._deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
-
-        ComputeShaderParameters<MeshSkinShader> parameters;
-        parameters.set( MeshSkinShader::SkinParams, _state._deform._meshSkinCb._index );
-        parameters.set( MeshSkinShader::RestVertices, _state._deform._meshMorphPool.getSkinRestBuffer()._srv ); // 원본 레스트
-        parameters.set( MeshSkinShader::SkinWeights, _state._deform._meshMorphPool.getSkinWeightBuffer()._srv );
-        parameters.set( MeshSkinShader::SkinPalette, _state._deform._meshMorphPool.getSkinPaletteBuffer()._srv );
-        parameters.set( MeshSkinShader::SkinInstances, _state._deform._meshMorphPool.getSkinInstanceBuffer()._srv );
-        parameters.set( MeshSkinShader::MorphVertices, _state._deform._meshMorphPool.getMorphBuffer()._uav );
-        if ( parameters.apply( cmd, skinPipeline ) == false )
-            return;
-        cmd.dispatchThreads( skinParams._skinVertexCount, 1, 1 );
-        _state._deform._meshMorphPool.markSkinDispatched();
     }
 
     void FramePassRecorder::computeLODFadeStep()
@@ -885,27 +656,6 @@ namespace sw
         _bGPUCullingActive = bAllRan ? _bCullJobsCoverAllViews : 0;
     }
 
-    void FramePassRecorder::dispatchLightGrid( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        // 생산자가 GPU 인 프레임에만 뷰 수가 0 보다 크다(GPULightBuffer::updateGPUGrid). 그때 PSO 와 버퍼는 이미 확인됐다(selectLightGridProducer, updateGPUGrid) —
-        // 여기서 건너뛰면 채우지 않은 그리드를 셰이더가 읽으므로 더 거르지 않는다.
-        // 쓰기 앞 UAV · 읽는 쪽(조명 패스 t12 · 볼륨 안개 · 프로브) 앞 셰이더 읽기는 그래프가 낸다(`LightGrid` — `beginFrame` 이 같은 판정으로 등록했다).
-        const uint32 viewCount        = _state._lightBuffer.getGPUGridViewCount();
-        const bool   bNothingToRecord = viewCount == 0;
-        if ( bNothingToRecord || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::lightGrid() } ) == nullptr )
-            return;
-        const RHIStructuredBuffer& gridBuffer = _state._lightBuffer.getGPUGridBuffer();
-        // 상수 버퍼는 없다(뷰마다의 값은 뷰 버퍼).
-        ComputeShaderParameters<LightGridShader> parameters;
-        parameters.set( LightGridShader::Lights, _state._lightBuffer.getBuffer()._srv );
-        parameters.set( LightGridShader::Views, _state._lightBuffer.getGPUGridViewBuffer()._srv );
-        parameters.set( LightGridShader::Grid, gridBuffer._uav );
-        // 그룹 하나 = 뷰 하나. 그룹 안에서 세기 · 접두사 합 · 채우기를 그룹 동기화로 잇는다.
-        if ( parameters.apply( cmd, _psoManager.getComputePSO( "LightGrid" ) ) )
-            cmd.dispatchCompute( viewCount, 1, 1 );
-    }
-
     bool FramePassRecorder::canCopyDepthHistory( const FrameViewTarget& view ) const
     {
         return view._bLastFrameDepthValid == SW_TRUE && canCopySceneDepth( view );
@@ -915,25 +665,6 @@ namespace sw
     {
         const bool bHasTarget = view._depthHistory.isValid() && _psoManager.getEnginePSO( "DepthHistory" ) != nullptr;
         return bHasTarget && view.findSceneDepth()._texture != nullptr;
-    }
-
-    void FramePassRecorder::recordDepthHistories( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        if ( _pDevice == nullptr )
-            return;
-        // 주 시점과 추가 뷰: 장면 깊이 첨부는 프레임 사이에 그대로 남아 있다(이번 프레임 뷰 그래프가 쓰기 전이다). 칸은 HZB 와 같다(뷰 번호, 주 시점이 0).
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
-        {
-            recordDepthHistory( graphContext, *_state._listView[viewIndex], viewIndex );
-        }
-        // 비 가림 맵 — 지난 프레임에 그린 맵을 GPU 강수가 읽는 R32 로 옮긴다(뷰 다음 칸). 상태 규칙은 장면 깊이와 같다.
-        const uint32 rainSlot = static_cast<uint32>( _state._listView.size() );
-        if ( canCopyRainOcclusion() && graphContext.isRegistered( ViewGraphResource::getDepthHistory(), rainSlot ) )
-        {
-            drawDepthCopy( cmd, _state._rainOcclusion.getDepth()._srv, _state._rainOcclusion.getParticleDepth() );
-            graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead, rainSlot );
-        }
     }
 
     bool FramePassRecorder::canCopyRainOcclusion() const
@@ -950,14 +681,14 @@ namespace sw
             const FrameViewTarget& view = *_state._listView[viewIndex];
             if ( canCopyDepthHistory( view ) == false )
                 continue;
-            table.registerTexture( FrameResource::getPreviousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
+            table.registerTexture( FrameGraphResource::getPreviousSceneDepth()._name, viewIndex, view.findSceneDepth()._texture, RenderGraphAccess::DepthWrite );
             table.registerTexture( ViewGraphResource::getDepthHistory()._name, viewIndex, view._depthHistory._texture, RenderGraphAccess::UnorderedAccessRead );
         }
         // 비 가림 맵 — 깊이는 지난 프레임의 그리기가 셰이더 읽기로 남겼다(뷰 다음 칸).
         if ( canCopyRainOcclusion() )
         {
             const uint32 rainSlot = static_cast<uint32>( _state._listView.size() );
-            table.registerTexture( FrameResource::getRainOcclusionDepth()._name, 0, _state._rainOcclusion.getDepth()._texture, RenderGraphAccess::ShaderRead );
+            table.registerTexture( FrameGraphResource::getRainOcclusionDepth()._name, 0, _state._rainOcclusion.getDepth()._texture, RenderGraphAccess::ShaderRead );
             table.registerTexture( ViewGraphResource::getDepthHistory()._name, rainSlot, _state._rainOcclusion.getParticleDepth()._texture, RenderGraphAccess::UnorderedAccessRead );
         }
     }
@@ -973,33 +704,6 @@ namespace sw
     {
         const bool bAsked = _state._settings._bOcclusionCulling != SW_FALSE && _state._settings._bFreezeCulling == SW_FALSE; // 컬링 고정 중에는 끈다 — 지난 깊이는 붙잡은 절두체의 것이 아니다
         return _pDevice != nullptr && bAsked && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE;
-    }
-
-    void FramePassRecorder::recordFrameHZBs( const RenderGraphPassContext& graphContext )
-    {
-        if ( _pDevice == nullptr )
-            return;
-        // HZB 는 옮긴 깊이 히스토리(지난 장면 깊이)에서 짓는다 — 컬링(GPUCull 패스)이 `HZB` 를 읽어 이 뒤에 온다. 전이는 그래프가 냈다(`beginFrame` 이 등록한 칸).
-        const ComputePipeline pipeline = _psoManager.getComputePSO( "HZBBuild" );
-        // 지난 프레임 사각형만 읽는다(자동 렌더 배율 — 사각형 밖은 옛 깊이다).
-        const auto recordView = [this, &graphContext, &pipeline]( FrameViewTarget& view, uint32 viewSlot, bool bWriteTiles )
-        {
-            if ( shouldBuildFrameHZB( view ) == false )
-                return false;
-            const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
-            return _occlusion.record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
-                                      view._depthHistoryViewProj, bWriteTiles, view );
-        };
-        // 주 시점만 가림 타일(16 px 밉)도 쓴다 — 게임 스레드의 가림 질의가 되읽는다(복사는 그래프 뒤 `endFrame`).
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
-        {
-            FrameViewTarget& view = *_state._listView[viewIndex];
-            if ( view._bRenderThisFrame == SW_FALSE )
-                continue;
-            const bool bMainView = &view == &_state.getMainView();
-            if ( recordView( view, viewIndex, bMainView ) && bMainView )
-                view._bOcclusionTilesThisFrame = SW_TRUE;
-        }
     }
 
     void FramePassRecorder::recordDepthHistory( const RenderGraphPassContext& graphContext, FrameViewTarget& target, uint32 slot )
@@ -1440,7 +1144,7 @@ namespace sw
             table.registerBuffer( ViewGraphResource::getCullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
         // 칸 1 은 뒤 단계 간접 디스패치 인자다. 그래프는 이름마다 상태가 하나라 등록 접근을 목록과 같게 둔다(패스가 간접 인자로 옮겼다가 UAV 로 되돌린다).
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
-        table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, FrameResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
+        table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, FrameGraphResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
         table.registerAttachment( AttachmentNames::getBuiltin()._sceneDepth, view.findSceneDepth()._texture );
     }
 
@@ -1512,10 +1216,10 @@ namespace sw
         argsParameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
         if ( argsParameters.apply( cmd, _psoManager.getComputePSO( "IndirectArgsReset" ) ) )
             cmd.dispatchThreads( 1, 1, 1 );
-        graphContext.transition( orders, RenderGraphAccess::IndirectArgs, FrameResource::kLateDispatchArgsSlot ); // UAV 쓰기 → 간접 인자 읽기 전이가 기다림을 함께 낸다
+        graphContext.transition( orders, RenderGraphAccess::IndirectArgs, FrameGraphResource::kLateDispatchArgsSlot ); // UAV 쓰기 → 간접 인자 읽기 전이가 기다림을 함께 낸다
         if ( parameters.apply( cmd, _psoManager.getComputePSO( "GPUCull" ) ) )
             cmd.dispatchIndirect( _lateCullDispatchArgs._buffer, 0 );
-        graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, FrameResource::kLateDispatchArgsSlot );
+        graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, FrameGraphResource::kLateDispatchArgsSlot );
         // 합집합을 차례대로 다시 모은다 — 앞 단계가 모은 목록 · 인자는 깊이 프리패스가 이미 그렸다.
         barrierCullBuffers( graphContext );
         dispatchVisibleCompact( graphContext, cmd, _lateCullCb, params._batchCount, 1u );
@@ -1538,15 +1242,4 @@ namespace sw
                _state._probeUpdater.getHistoryBuffer().isValid();
     }
 
-    void FramePassRecorder::dispatchRealtimeProbes( const RenderGraphPassContext& graphContext )
-    {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        // 두 쓰기 버퍼는 도는 프레임에만 등록했다(`beginFrame` 의 `shouldUpdateRealtimeProbes` — 등록 조건이 곧 실행 조건). 등록이 없으면(2D 씬 · 프로브 없는 씬) 기록하지 않는다.
-        const bool bRegistered = graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::probeIrradiance() } ) &&
-                                 graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::probeHistory() } );
-        if ( bRegistered == false )
-            return;
-        SW_PROFILE_SCOPE( "RT.Probe.Update" );
-        _state._probeUpdater.dispatch( cmd, _psoManager.getComputePSO( "ProbeUpdate" ), _state._lightBuffer, _transparentRankPlaceholder._srv );
-    }
 } // namespace sw

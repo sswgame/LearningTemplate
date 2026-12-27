@@ -9,20 +9,33 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 
 namespace sw
 {
     namespace
     {
-        void recordFullscreenOverOutputPass( const ViewPassExecuteContext& pass )
+        struct FullscreenOverOutputPassExecutor; ///< 이 파일 원형의 열쇠 형식입니다(`PassExecutorBody` 의 특수화 인자 — PassExecutorRegistration.h)
+    } // namespace
+
+    /** @brief 출력 위 풀스크린 원형의 몸통입니다. 실행기의 기록 면을 쓴다. */
+    template <>
+    struct PassExecutorBody<FullscreenOverOutputPassExecutor>
+    {
+        static void executeFullscreenOverOutputPass( const ViewPassExecuteContext& input )
         {
-            if ( pass.isOutputForwarded() )
+            FrameRecorder& recorder = input._recorder;
+            if ( recorder.getActivePool().isForwarded( input._declaredColor[0]._attachment ) )
                 return;
             // PSO 가 없으면(셋업이 알렸다) 원본을 복사해 넘기지 않고 그리지도 않는다.
-            pass.drawFullscreenOverOutput( pass.getPassPSO() );
+            recorder.executeFullscreenOverOutput( input, recorder._psoManager.getPassPSO( input._passDesc ) );
         }
+    };
 
-        const ViewPassExecutorRegistration s_fullscreenOverOutputExecutor{ "FullscreenOverOutput", &recordFullscreenOverOutputPass };
+    namespace
+    {
+        const ViewPassExecutorRegistration s_fullscreenOverOutputExecutor{ "FullscreenOverOutput", &PassExecutorBody<FullscreenOverOutputPassExecutor>::executeFullscreenOverOutputPass };
     } // namespace
 } // namespace sw

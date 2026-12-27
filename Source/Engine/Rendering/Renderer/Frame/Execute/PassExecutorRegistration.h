@@ -2,16 +2,21 @@
  * @file PassExecutorRegistration.h
  * @brief 실행 원형의 등록 줄(원형 이름 → 기록 함수)과 원형이 받는 문맥 둘(뷰 패스 · 프레임 패스)입니다.
  * @details 패스 종류 표(`RenderPassKindInfo`)는 파이프라인 층의 데이터라 실행기를 모른다. 그래서 종류의 줄은 원형 이름만 적고(`RenderPassKindInfo::getExecutorName`),
- *          이름과 함수의 짝은 원형의 .cpp 가 파일 범위 정적 객체 하나로 올린다:
+ *          이름과 함수의 짝은 원형의 .cpp 가 파일 범위 정적 객체 하나로 올린다. 실행기의 기록 면(private)을 쓰는 원형은 몸통을 `PassExecutorBody` 의 특수화에 둔다:
  * @code
- *     void recordSepiaPass( const ViewPassExecuteContext& pass ) { ... }
- *     const ViewPassExecutorRegistration s_sepiaExecutor{ "Sepia", &recordSepiaPass };
+ *     namespace { struct SepiaPassExecutor; } // 이 파일의 열쇠 형식
+ *     template <> struct PassExecutorBody<SepiaPassExecutor>
+ *     {
+ *         static void executeSepiaPass( const ViewPassExecuteContext& input ) { FrameRecorder& recorder = input._recorder; ... }
+ *     };
+ *     namespace { const ViewPassExecutorRegistration s_sepiaExecutor{ "Sepia", &PassExecutorBody<SepiaPassExecutor>::executeSepiaPass }; }
  * @endcode
- *          새 원형은 새 .cpp 하나이고 실행기(`FrameRecorder` · `FramePassRecorder`)의 선언 · 표를 고치지 않는다. 실행기 파일에 남은 원형(멤버 함수)도 같은 등록부에 그 파일이 올린다.
- *          원형이 쓰는 실행기의 일은 문맥이 낸다 — 실행기 멤버는 private 그대로다. 겹친 이름(대소문자 무시)은 등록 때 멈춘다(뒤 원형을 조용히 가리지 않는다).
+ *          새 원형은 새 .cpp 하나이고 실행기(`FrameRecorder` · `FramePassRecorder`)의 헤더 · 표를 고치지 않는다. 실행기에 원형의 선언도 표도 없다.
+ *          프레임 데이터와 PSO 만으로 기록하는 원형은 특수화 없이 평범한 함수를 올린다(VFXPassExecutor.cpp). 겹친 이름(대소문자 무시)은 등록 때 멈춘다(뒤 원형을 조용히 가리지 않는다).
  *          조회는 종류의 줄이 적은 이름의 해시를 원형 수만큼 견주고, 해시가 맞은 줄에서 글을 한 번 확인한다. 등록부는 정적 초기화에서만 바뀌고 기록 스레드는 읽기만 한다.
  *          줄이 적은 이름이 등록부에 없으면 `find` 가 nullptr 를 돌려주고 실행기가 오류로 멈춘다. 단위 테스트(`PassKindExecutorTest`)가 배포 표의 모든 종류를 GPU 없이 본다.
  *          언리얼은 패스를 `GraphBuilder.AddPass` 람다로, 유니티 SRP 는 `ScriptableRenderPass` 를 렌더러 기능이 넣는다(둘 다 패스 하나가 파일 하나, 기억에 의존한 비교).
+ *          언리얼의 패스 몸통은 렌더러(`FSceneRenderer`)의 멤버 함수가 파일마다 나뉘어 있어 패스를 더할 때 렌더러 헤더를 고친다 — 여기서는 몸통이 실행기의 벗이라 헤더를 고치지 않는다.
  *          등록 · 조회를 하는 TU 는 `Core/Registry/RegistrationList.h` 를 include 한다(이 헤더는 목록 본문을 읽지 않는다).
  */
 #pragma once
@@ -22,7 +27,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
@@ -93,6 +97,16 @@ namespace sw
         StaticAutoRegister<const PassExecutorRegistration*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 
+    /**
+     * @struct PassExecutorBody
+     * @brief 실행기의 기록 면을 쓰는 실행 원형의 몸통 자리입니다. 원형의 .cpp 가 제 열쇠 형식(무명 이름공간의 선언뿐인 구조체)으로 특수화해 기록 함수를 정적 멤버로 둔다.
+     * @details 실행기(`FrameRecorder` · `FramePassRecorder`)가 이 템플릿의 특수화를 벗으로 둔다 — 원형임을 형식으로 밝힌 코드만 실행기의 private 기록 면 · 상태를 쓰고,
+     *          원형을 더해도 실행기 헤더에 선언이나 전달 함수를 더하지 않는다. 본 템플릿은 정의하지 않는다(특수화하지 않고 쓰면 컴파일 오류다).
+     * @tparam TPass 원형 파일의 열쇠 형식입니다(파일 이름과 같은 이름).
+     */
+    template <typename TPass>
+    struct PassExecutorBody;
+
     struct ViewPassExecuteContext;
     struct FramePassExecuteContext;
     using ViewPassExecutorRegistration  = PassExecutorRegistration<ViewPassExecuteContext>;
@@ -100,9 +114,9 @@ namespace sw
 
     /**
      * @struct ViewPassExecuteContext
-     * @brief 뷰 패스 실행 원형이 받는 문맥입니다 — 패스 하나의 입력(패스 컨텍스트 · 서술 · 선언한 컬러 출력 · 깊이)과 원형이 쓰는 실행기의 기록 면입니다.
-     * @details `FrameRecorder::executePass` 가 패스마다 하나 정한다. 기록 면은 지금 제 파일에 사는 원형이 쓰는 것만 낸다 — 새 원형이 실행기의 다른 일을 써야 하면 여기에 전달 함수를 더한다
-     *          (몸통은 FrameRecorder.cpp, 실행기 멤버는 private 그대로). 렌더 패스를 닫는 것은 패스 컨텍스트다(`_context.endRenderPass()`).
+     * @brief 뷰 패스 실행 원형이 받는 문맥입니다 — 패스 하나의 입력(패스 컨텍스트 · 서술 · 선언한 컬러 출력 · 깊이)과 실행기입니다.
+     * @details `FrameRecorder::executePass` 가 패스마다 하나 정한다. 실행기의 기록 면(렌더 패스 열기 · 그리기 · 입력 걸기)은 `_recorder` 로 바로 부른다 — 원형의 몸통이
+     *          실행기의 벗이다(`PassExecutorBody`). 렌더 패스를 닫는 것은 패스 컨텍스트다(`_context.endRenderPass()`).
      */
     struct ViewPassExecuteContext
     {
@@ -118,32 +132,13 @@ namespace sw
         static constexpr HashedNameLiteral kGenericFullscreenExecutor{ "GenericFullscreen" };
         /** @brief 뷰 패스 원형의 등록 표입니다(등록 순서, 이름은 대소문자 무시). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         SW_API static ViewPassExecutorRegistration::EntryList& getPassExecutorEntries();
-
-        /** @brief 이 패스의 PSO 입니다(`FramePSOManager::getPassPSO`). 없으면 무효 핸들입니다. */
-        [[nodiscard]] RHIPipelineStateHandle getPassPSO() const;
-        /** @brief 이 뷰에서 첫 컬러 출력이 원본에 이어졌으면(빠진 패스 — `TransientAttachmentPool::isForwarded`) true 입니다. 그런 패스는 기록하지 않는다. */
-        [[nodiscard]] bool isOutputForwarded() const;
-        /**
-         * @brief 일반 풀스크린 원형의 그리기 앞 단계입니다(`FrameRecorder::prepareGenericFullscreenPass` — 빠진 패스 거르기 · 컴퓨트 구현 · 선언 입력 걸기 · 자동 노출).
-         * @return 부른 쪽이 첫 컬러 출력에 그리면 true 입니다. false 면 이 패스의 일은 끝났다.
-         */
-        [[nodiscard]] bool prepareGenericFullscreen() const;
-        /** @brief @p targetName 하나를 열어 풀스크린 삼각형을 그리고 닫습니다(`FrameRecorder::executeFullscreenInto`). */
-        void drawFullscreenInto( RHIPipelineStateHandle pso, const hashed_string& targetName ) const;
-        /** @brief 선언 입력을 걸고 첫 컬러 출력 위에(Load) 풀스크린 삼각형을 그립니다(`FrameRecorder::executeFullscreenOverOutput`). PSO 가 없으면 아무것도 하지 않습니다. */
-        void drawFullscreenOverOutput( RHIPipelineStateHandle pso ) const;
-        /** @brief 선언한 컬러 출력을 모두 선언 차례의 타깃으로 묶어 깊이와 함께 렌더 패스를 엽니다(`FrameRecorder::beginDeclaredColorPass`). 열지 못하면 false 입니다. */
-        [[nodiscard]] bool beginDeclaredColorPass() const;
-        /** @brief 열린 렌더 패스에 씬 메시를 그립니다(`FrameRecorder::drawSceneMeshes` — 투명 배치 여부는 이 패스의 것이다). */
-        void drawSceneMeshes( RHIPipelineStateHandle pso ) const;
-        /** @brief 첨부 @p source 를 @p destination 으로 통째로 복사합니다(`FrameRecorder::copyAttachment`). 둘 중 하나가 이번 프레임에 없으면 false 입니다. */
-        [[nodiscard]] bool copyAttachment( const hashed_string& source, const hashed_string& destination ) const;
     };
 
     /**
      * @struct FramePassExecuteContext
      * @brief 프레임 패스 실행 원형이 받는 문맥입니다 — 프레임 데이터 · PSO · 그래프 문맥(이 패스의 리스트와 선언한 접근 핸들)입니다.
-     * @details `FramePassRecorder::executePass` 가 패스마다 하나 정한다. 제 파일의 원형은 `_state` · `_psoManager` · `_graph` 만으로 기록하고, 실행기 파일에 남은 원형(멤버 함수)은 `_recorder` 로 불린다.
+     * @details `FramePassRecorder::executePass` 가 패스마다 하나 정한다. 프레임 데이터와 PSO 만 쓰는 원형은 `_state` · `_psoManager` · `_graph` 로 기록하고,
+     *          실행기의 상태(컬링 일감 · 가림 판정 · 자리표)를 쓰는 원형은 몸통을 `PassExecutorBody` 의 특수화에 두고 `_recorder` 로 부른다.
      */
     struct FramePassExecuteContext
     {
