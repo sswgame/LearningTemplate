@@ -151,8 +151,7 @@ namespace sw
             // 줄 번호는 패스 번호다.
             const uint32  slot     = getOrCreateSlot( _listPassScope, passIndex, listPass[passIndex]._name, "GPU pass", static_cast<uint32>( passIndex ) );
             const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1u );
-            if ( endMicro > lastEndMicro )
-                lastEndMicro = endMicro;
+            lastEndMicro           = MathUtil::max( lastEndMicro, endMicro );
         }
         // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 안이라 컴퓨트 구간의 안쪽 조각이다. 마지막 패스 끝(프레임 합계)에는 넣지 않는다.
         for ( size_t framePassIndex = 0; framePassIndex < listFramePass.size(); ++framePassIndex )

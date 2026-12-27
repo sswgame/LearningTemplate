@@ -5,6 +5,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -330,9 +331,7 @@ namespace sw
         bool fillPassRenderTargetFormats( RHIPipelineStateDesc& desc, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormats,
                                           uint32 numRenderTargets ) const
         {
-            desc._numRenderTargets = numRenderTargets;
-            if ( desc._numRenderTargets > kMaxColorAttachments )
-                desc._numRenderTargets = kMaxColorAttachments;
+            desc._numRenderTargets = MathUtil::min( numRenderTargets, kMaxColorAttachments );
             if ( pRTVFormats != nullptr )
             {
                 for ( uint32 rtIndex = 0; rtIndex < desc._numRenderTargets; ++rtIndex )

@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -148,17 +149,17 @@ namespace sw
                     return;
                 const float3 position = pRoot->getWorldPosition();
                 if ( controller.hasDestination() )
-                    draw._queue.drawArrow( position, controller.getDestination(), kDestinationColor );
+                    draw._queue.drawArrow( position, controller.getDestination(), kDestinationColor, Duration::zero(), {} );
                 const AISenseView sense = controller.findSense();
                 if ( sense._pPerception == nullptr )
                     return;
                 const float3 eye = position + float3( 0.0f, sense._eyeHeight, 0.0f );
-                draw._queue.drawSphere( eye, sense._pPerception->getSettings()._peripheralRange, kRangeColor );
+                draw._queue.drawSphere( eye, sense._pPerception->getSettings()._peripheralRange, kRangeColor, Duration::zero(), {} );
                 for ( const AIPerceivedTarget& target : sense._pPerception->getTargets() )
                 {
                     const float4& color = target._bSeen == SW_TRUE ? kSeenColor : kRememberedColor;
-                    draw._queue.drawLine( eye, target._lastKnownPosition, color );
-                    draw._queue.drawSphere( target._lastKnownPosition, kSensedRadius, color );
+                    draw._queue.drawLine( eye, target._lastKnownPosition, color, Duration::zero(), {} );
+                    draw._queue.drawSphere( target._lastKnownPosition, kSensedRadius, color, Duration::zero(), {} );
                 }
             }
 
@@ -178,7 +179,7 @@ namespace sw
                         return;
                     fixed_string<constant::buffer::kMax256> label;
                     formatTruncated( label, "%# fired %#", pTrigger->getOwnerName().c_str(), pTrigger->getFireCount() );
-                    draw._queue.drawText( pRoot->getWorldPosition() + float3( 0.0f, kTriggerHeight, 0.0f ), label.view(), kTriggerColor );
+                    draw._queue.drawText( pRoot->getWorldPosition() + float3( 0.0f, kTriggerHeight, 0.0f ), label.view(), kTriggerColor, Duration::zero(), {} );
                 } );
             }
         };

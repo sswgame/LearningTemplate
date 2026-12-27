@@ -65,7 +65,7 @@ namespace sw
     {
         const utf8*              _pSemanticName{};          ///< DX 시맨틱 이름. HLSL 의 `: POSITION` 등과 같아야 한다.
         uint32                   _location{};               ///< Vulkan location / GL 정점 속성 번호(셰이더의 `SW_VK_LOCATION`).
-        RHIVertexAttributeFormat _format;                   ///< 메모리 형식
+        RHIVertexAttributeFormat _format{};                 ///< 메모리 형식
         uint32                   _byteOffset{};             ///< 그 슬롯 원소 안의 바이트 오프셋
         uint32                   _inputSlot{ 0 };           ///< 정점 버퍼 슬롯(`constant::render::kMeshPositionSlot` · `kInstanceSlotStreamSlot` · `kMeshAttributeSlot`)
         uint8                    _bPerInstance{ SW_FALSE }; ///< 인스턴스마다 한 원소를 읽는다 (step rate 1).

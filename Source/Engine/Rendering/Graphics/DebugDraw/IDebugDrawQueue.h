@@ -6,7 +6,6 @@
  *          자리는 씬 자리(`float3` — 월드 원점 기준 로컬)다. 넣기는 어느 스레드에서 해도 된다(구현이 잠근다). 칸의 정의는 엔진에 있어 개발 도구 없이도 읽는 쪽이 링크된다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -17,6 +16,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /**
      * @class IDebugDrawQueue
      * @brief 파일 머리말 참고. 지속 시간 0 은 한 프레임, 그보다 크면 그 시간(초) 동안 남는다. 카테고리를 비우면 `Default` 다.
@@ -26,12 +27,12 @@ namespace sw
     public:
         virtual ~IDebugDrawQueue() = default;
 
-        // 기본 인자는 이 창구에만 둔다 — 부르는 쪽은 늘 칸(`IDebugDrawQueue*`)으로 부르고 구현은 칸에 거는 숨은 형식 하나다.
-        virtual void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )          = 0;
-        virtual void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )        = 0;
-        virtual void drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} ) = 0;
-        virtual void drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )         = 0;
-        virtual void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} )      = 0;
+        // 가상 함수라 기본 인자를 두지 않는다(부르는 쪽의 정적 형식이 값을 정한다) — 한 프레임은 `Duration::zero()`, 기본 카테고리는 `{}` 를 적는다.
+        virtual void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )          = 0;
+        virtual void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )        = 0;
+        virtual void drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category ) = 0;
+        virtual void drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )         = 0;
+        virtual void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )      = 0;
 
         /** @brief 이번 프레임에 넣은 것과 남은 것을 보이는 목록으로 확정하고 시간을 흘립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다(게임 스레드). 0 이면(일시정지) 아무것도 빼지 않는다. */
         virtual void endFrame( GameSeconds deltaTime ) = 0;

@@ -101,14 +101,14 @@ namespace sw
 
     /**
      * @enum MeshViewVisibility
-     * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다.
+     * @brief 구간이 1인칭 · 3인칭 시점에서 보이는지입니다(VRM firstPerson 의 meshAnnotations). 값은 `.mesh` 의 `SECT` 덩어리에 그대로 들어갑니다(차례가 값이다 — 새 열거자는 `Count` 앞에 잇는다).
      */
     ENUM()
     enum class MeshViewVisibility : uint8
     {
-        Both            = 0, ///< 두 시점 모두 보인다
-        ThirdPersonOnly = 1, ///< 3인칭에서만 보인다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게)
-        FirstPersonOnly = 2, ///< 1인칭에서만 보인다
+        Both = 0,        ///< 두 시점 모두 보인다
+        ThirdPersonOnly, ///< 3인칭에서만 보인다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게)
+        FirstPersonOnly, ///< 1인칭에서만 보인다
         Count,
     };
 
@@ -482,7 +482,7 @@ namespace sw
          * @brief 삼각형 목록 정점을 탄젠트를 구한 뒤 합쳐(`weldTriangleList`) 설정합니다. 정점마다의 스킨 · 모프를 뒤따라 붙이지 않는 생산자(도형 · 지형 · 물)가 씁니다.
          * @details 정점 번호가 바뀌므로, 삼각형 목록 순서로 스킨 · 모프를 만든 생산자는 `setVertices` 를 쓴다.
          */
-        void setTriangleListWelded( vector<MeshVertex>&& listTriangleVertex );
+        void setTriangleListWelded( vector<MeshVertex> listTriangleVertex );
         /**
          * @brief CPU 정점을 읽는 접근 토큰입니다(`MeshCPUView` — CPU 정점의 유일한 입구, R-15). `Keep` 이 아니면 오류를 남기고 빈 토큰을 돌려준다.
          */

@@ -15,17 +15,16 @@ namespace sw
     {
         struct RenderTargetRegistrySubsystemInternal
         {
-            static constexpr float32 kUnorm8Max    = 255.0f; ///< 8 비트 정규화 채널의 최댓값
-            static constexpr float32 kSignedToUnit = 0.5f;   ///< [-1, 1] 방향을 [0, 1] 색으로 옮기는 배율 · 치우침(n * 0.5 + 0.5)
+            static constexpr float32 kSignedToUnit = 0.5f; ///< [-1, 1] 방향을 [0, 1] 색으로 옮기는 배율 · 치우침(n * 0.5 + 0.5)
 
             /** @brief 8 비트 네 채널입니다. @p RedByte 는 R 이 놓인 바이트(RGBA 0, BGRA 2)입니다. sRGB 짝은 저장된 부호 값 그대로입니다. */
             template <uint32 RedByte>
             static float4 decodeUnorm8x4( const uint8* pTexel )
             {
-                return float4{ pTexel[RedByte] / kUnorm8Max, pTexel[1] / kUnorm8Max, pTexel[2 - RedByte] / kUnorm8Max, pTexel[3] / kUnorm8Max };
+                return float4{ unorm8::fromRaw( pTexel[RedByte] ).toFloat(), unorm8::fromRaw( pTexel[1] ).toFloat(), unorm8::fromRaw( pTexel[2 - RedByte] ).toFloat(), unorm8::fromRaw( pTexel[3] ).toFloat() };
             }
 
-            static float4 decodeR8( const uint8* pTexel ) { return float4{ pTexel[0] / kUnorm8Max, 0.0f, 0.0f, 1.0f }; }
+            static float4 decodeR8( const uint8* pTexel ) { return float4{ unorm8::fromRaw( pTexel[0] ).toFloat(), 0.0f, 0.0f, 1.0f }; }
 
             template <uint32 ChannelCount>
             static float4 decodeFloat32( const uint8* pTexel )

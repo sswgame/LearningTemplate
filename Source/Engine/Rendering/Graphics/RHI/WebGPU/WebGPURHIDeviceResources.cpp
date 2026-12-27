@@ -472,19 +472,19 @@ namespace sw
         return _pipelines.insert( std::move( record ) );
     }
 
-    RHIPipelineStateHandle WebGPURHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view shaderPath )
+    RHIPipelineStateHandle WebGPURHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
         if ( _bInitialized == SW_FALSE )
             return nullptr;
         WebGPUPipelineRecord                record{};
         vector<WGPUBindGroupLayoutEntry>    listLayoutEntry;
-        const string                        label    = string( shaderPath );
-        const WebGPUOwned<WGPUShaderModule> csModule = createShaderModule( computeStage._bytecode, label.c_str(), WGPUShaderStage_Compute, listLayoutEntry );
+        const string                        labelText = string( label ); // 아래 API 는 0 으로 끝나는 글을 받는다
+        const WebGPUOwned<WGPUShaderModule> csModule  = createShaderModule( computeStage._bytecode, labelText.c_str(), WGPUShaderStage_Compute, listLayoutEntry );
         if ( csModule == nullptr )
             return nullptr;
-        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( listLayoutEntry, label.c_str(), record );
+        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( listLayoutEntry, labelText.c_str(), record );
         WGPUComputePipelineDescriptor         desc{};
-        desc.label              = WebGPURHIUtil::toStringView( label.c_str() );
+        desc.label              = WebGPURHIUtil::toStringView( labelText.c_str() );
         desc.layout             = pipelineLayout.get();
         desc.compute.module     = csModule.get();
         desc.compute.entryPoint = WebGPURHIUtil::toStringView( computeStage._entryPoint.c_str() );

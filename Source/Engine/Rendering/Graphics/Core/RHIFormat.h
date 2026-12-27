@@ -133,15 +133,15 @@ namespace sw
     ENUM()
     enum class RHIBufferState : uint32
     {
-        Common           = 0,
-        ShaderResource   = 1,
-        UnorderedAccess  = 2,
-        IndirectArgument = 3,
-        CopyDestination  = 4,
-        VertexOrConstant = 5,
-        Index            = 6,
-        CopySource       = 7, ///< `IRHICommandList::copyBufferToReadback` 의 원본. 복사가 끝나면 쓰던 상태로 되돌린다
-        Count,                ///< 상태 수. 백엔드의 상태 표(`EnumArray::makeKeyed`) 크기를 맞춘다
+        Common,
+        ShaderResource,
+        UnorderedAccess,
+        IndirectArgument,
+        CopyDestination,
+        VertexOrConstant,
+        Index,
+        CopySource, ///< `IRHICommandList::copyBufferToReadback` 의 원본. 복사가 끝나면 쓰던 상태로 되돌린다
+        Count,      ///< 상태 수. 백엔드의 상태 표(`EnumArray::makeKeyed`) 크기를 맞춘다
     };
 
     /**
@@ -151,10 +151,10 @@ namespace sw
     ENUM()
     enum class RHITextureState : uint8
     {
-        ShaderResource  = 0, ///< 샘플링(`transitionTextureToShaderRead`) — 깊이면 깊이 읽기 전용
-        RenderTarget    = 1, ///< 컬러 또는 깊이 첨부(`transitionTextureToRenderTarget`) — `kRHIBackBufferTexture` 는 스왑체인, 핸들 0 은 오류
-        UnorderedAccess = 2, ///< 컴퓨트 RW 텍스처(`transitionTextureToUnorderedAccess`)
-        Count,               ///< 상태 수. 백엔드의 상태 표(`EnumArray::makeKeyed`) 크기를 맞춘다
+        ShaderResource,  ///< 샘플링(`transitionTextureToShaderRead`) — 깊이면 깊이 읽기 전용
+        RenderTarget,    ///< 컬러 또는 깊이 첨부(`transitionTextureToRenderTarget`) — `kRHIBackBufferTexture` 는 스왑체인, 핸들 0 은 오류
+        UnorderedAccess, ///< 컴퓨트 RW 텍스처(`transitionTextureToUnorderedAccess`)
+        Count,           ///< 상태 수. 백엔드의 상태 표(`EnumArray::makeKeyed`) 크기를 맞춘다
     };
 
     /**

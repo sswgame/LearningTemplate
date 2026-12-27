@@ -360,7 +360,7 @@ namespace sw
         // appendQuad 가 가위가 같은 일괄을 이미 끝에 두었다. 여기서는 텍스처만 본다.
         if ( pTexture == nullptr )
             return nullopt;
-        const optional<uint32> slot = _pDrawList->_listBatch.back().addTexture( *pTexture );
+        optional<uint32> slot = _pDrawList->_listBatch.back().addTexture( *pTexture );
         if ( slot.has_value() )
             return slot;
 

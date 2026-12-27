@@ -96,7 +96,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 렌더 패스
         // ------------------------------------------------------------------------------
-        void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo ) final;
+        void beginRenderPass( const RHIRenderPassBeginInfo& passInfo ) final;
         /** @brief 열린 패스를 닫습니다. 열린 패스가 없어도 앞 패스가 이어 그리려고 열어 둔 네이티브 패스(`suspendRenderPass`)는 닫는다. */
         void endRenderPass() final;
         void suspendRenderPass() final;

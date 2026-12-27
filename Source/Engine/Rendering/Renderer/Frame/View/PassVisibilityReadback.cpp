@@ -42,9 +42,15 @@ namespace sw
     {
         // 나눈 수는 읽는 쪽(렌더 디버거 · 감시 값)이 요청한 뒤 잠시만 센다 — 컬링의 원자 연산 비용을 평소에 내지 않는다.
         if ( _bCullReasonsRequested.exchange( 0 ) != 0 )
+        {
             _cullReasonFramesLeft = kCullReasonHoldFrames;
-        else if ( _cullReasonFramesLeft > 0 && --_cullReasonFramesLeft == 0 )
-            publishViewStats( {} ); // 더 세지 않는다 — 옛 수를 지금 값처럼 두지 않는다
+        }
+        else if ( _cullReasonFramesLeft > 0 )
+        {
+            --_cullReasonFramesLeft;
+            if ( _cullReasonFramesLeft == 0 )
+                publishViewStats( {} ); // 더 세지 않는다 — 옛 수를 지금 값처럼 두지 않는다
+        }
         vector<uint8>&            bytes  = _listScratchReadbackByte;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( bytes, serial );

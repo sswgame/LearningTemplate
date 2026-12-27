@@ -248,8 +248,7 @@ namespace sw
         void refreshDisplayOutputSupport() { _displayOutputSupport = DXGIDisplayOutputSupport::query( _swapChain.Get() ); }
 
     protected:
-        DXGISwapChain()           = default;
-        ~DXGISwapChain() override = default;
+        DXGISwapChain() = default; // 생성만 막는다 — 소멸자는 `IRHISwapChain` 의 public 가상 소멸자를 그대로 잇는다
 
         /** @brief 만들기 전의 서술을 적습니다. 만들 때는 돌리지 않는다(강제 회전은 뒤의 `resize` 가 받는다). 네이티브 스왑체인이 없어도 크기 · 포맷은 남는다. */
         void describe( RHILogicalExtent extent, RHIFormat sdrFormat, RHIColorSpace colorSpace )

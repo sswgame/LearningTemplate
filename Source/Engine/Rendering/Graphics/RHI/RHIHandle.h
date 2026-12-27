@@ -31,7 +31,7 @@ namespace sw
     public:
         constexpr RHIHandle() noexcept = default;
         /** @brief 무효 핸들입니다. 리터럴 0 과 `nullptr` 만 이 길로 들어온다(널 포인터 상수 규칙) — 변수에 든 정수는 아래 명시 생성자를 거친다. */
-        constexpr RHIHandle( std::nullptr_t ) noexcept {}
+        constexpr RHIHandle( std::nullptr_t ) noexcept {} // NOLINT(misc-explicit-constructor) — `handle = nullptr` · `return nullptr` 가 이 형식의 무효 값 표기다(포인터의 널 상수와 같은 규칙)
         /** @brief packed 값에서 핸들을 만듭니다. 명시로만 부른다 — 핸들 표 · 테스트가 쓴다. */
         template <typename Int, std::enable_if_t<std::is_integral_v<Int> && std::is_same_v<Int, bool> == false, int> = 0>
         constexpr explicit RHIHandle( Int packed ) noexcept

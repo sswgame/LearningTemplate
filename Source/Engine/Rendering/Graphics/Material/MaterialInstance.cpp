@@ -143,9 +143,9 @@ namespace sw
             releaseTextureOverrides();
     }
 
-    void MaterialInstance::releaseRHI( IRHIDevice* pRHI )
+    void MaterialInstance::releaseRHI( IRHIDevice* pDevice )
     {
-        if ( pRHI == nullptr || _pTextureDevice == pRHI )
+        if ( pDevice == nullptr || _pTextureDevice == pDevice )
             releaseTextureOverrides();
     }
 
@@ -548,7 +548,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "MaterialInstance.KeywordUnknown", "Material instance: the parent material '%#' declares no static switch '%#'", getParentName(), name.c_str() );
                 continue;
             }
-            pSwitch->_bEnabled = keywordOverride.second ? 1 : 0;
+            pSwitch->_bEnabled = keywordOverride.second;
         }
         return permutations;
     }

@@ -257,7 +257,7 @@ namespace sw
                     const bool bAggregate   = hasAggregateHead( begin, end );
                     while ( index < end && statement._bClosed == SW_FALSE )
                     {
-                        const utf8 character = _listToken[index]._kind == TokenKind::Punctuation ? _listToken[index]._text[0] : utf8( 0 );
+                        const utf8 character = _listToken[index]._kind == TokenKind::Punctuation ? _listToken[index]._text[0] : utf8{ 0 };
                         const bool bOuter    = parenDepth == 0 && bracketDepth == 0;
                         ++index;
                         switch ( character )

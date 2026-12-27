@@ -69,6 +69,7 @@ namespace sw
         static RHIPipelineState&       getPSO( RHIPipelineState& pso ) { return pso; }
         static RHIPipelineState&       getPSO( PassPSOEntry& entry ) { return entry._pso; }
         static const RHIPipelineState& getPSO( const RHIPipelineState& pso ) { return pso; }
+        static const RHIPipelineState& getPSO( RHIPipelineState&& pso ) = delete; // 임시 값을 받으면 돌려준 참조가 매달린다
         static const RHIPipelineState& getPSO( const PassPSOEntry& entry ) { return entry._pso; }
 
         /** @brief 그 키의 항목입니다. 없으면 nullptr 입니다. */
@@ -496,7 +497,7 @@ namespace sw
         SW_ASSERT( entry._state != MaterialPSOState::Absent );
         Impl&                          impl = *_impl;
         vector<RHIPipelineStateHandle> listReleased;
-        MaterialPSOState               storedState = entry._state;
+        MaterialPSOState               storedState{ MaterialPSOState::Absent }; // 되돌리면 맡아 둔 항목의 상태가 된다 — 아래 잠금 안에서 정한다
         bool                           bRestore{ false };
         if ( entry._state == MaterialPSOState::Failed )
         {

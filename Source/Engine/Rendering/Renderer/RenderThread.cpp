@@ -244,11 +244,8 @@ namespace sw
         _cvProduce.notify_all();
         _cvConsume.notify_all();
         _cvIdle.notify_all();
-        if ( _thread.joinable() )
-        {
-            if ( ThreadUtil::getCurrentThreadID() != _thread.get_id() )
-                _thread.join();
-        }
+        if ( _thread.joinable() && ThreadUtil::getCurrentThreadID() != _thread.get_id() )
+            _thread.join();
         if ( _pDevice != nullptr )
             _pDevice->setRenderThreadFlush( nullptr, nullptr, thread::id{} ); // 스레드가 끝났다 — 장치 대기가 기다릴 렌더 스레드가 없다
         releaseBoundObjects();
@@ -826,7 +823,7 @@ namespace sw
             _pendingDeltas._listRetiredSceneKey.clear();
         }
         ScopedLock<mutex> lock{ _sceneReadinessMutex };
-        _arrSceneReadiness   = arrReadiness;
+        _arrSceneReadiness   = std::move( arrReadiness );
         _sceneReadinessCount = sceneCount;
     }
 

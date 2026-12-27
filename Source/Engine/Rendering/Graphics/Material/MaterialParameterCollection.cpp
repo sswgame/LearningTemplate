@@ -79,7 +79,7 @@ namespace sw
         MaterialParameterCollectionDef desc;
         if ( ReflectedXMLFile::loadAsset( assetID, desc ) == false )
             return false;
-        replaceValues( std::move( desc ) );
+        replaceValues( desc );
         SW_LOG_INFO_ID( "MaterialParameterCollection.Reloaded", "Material parameter collection '%#' reloaded (generation %#)", assetID.view(), getGeneration() );
         return true;
     }

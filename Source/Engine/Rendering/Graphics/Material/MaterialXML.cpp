@@ -330,7 +330,7 @@ namespace sw
             const RenderBlendPreset* const pPreset = RenderBlendPresetTable::find( rootParams._blendPreset );
             if ( pPreset != nullptr )
             {
-                stateOverride._arrBlendTarget[0] = *pPreset;
+                stateOverride._arrBlendTarget[0] = static_cast<const BlendTargetState&>( *pPreset ); // 프리셋의 이름 칸은 버리고 블렌드 값만 옮긴다
                 stateOverride._blendTargetCount  = 1;
             }
             else

@@ -105,7 +105,7 @@ namespace sw
         struct EngineResourceRow
         {
             RenderGraphResourceAccess _access;
-            RenderGraphResourceKind   _kind;
+            RenderGraphResourceKind   _kind{};
         };
         static constexpr uint32 kEngineResourceCount = static_cast<uint32>( RenderPassEngineResource::SceneDepthAttachment ); ///< 첨부인 SceneDepthAttachment 는 맨 끝이라 표 밖이다
 

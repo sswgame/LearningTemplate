@@ -52,7 +52,7 @@ namespace sw
         {
         }
         template <typename E>
-        constexpr ComputeShaderParameterTable( const EnumArray<E, ComputeShaderParameterInfo>& arrInfo )
+        constexpr ComputeShaderParameterTable( const EnumArray<E, ComputeShaderParameterInfo>& arrInfo ) // NOLINT(misc-explicit-constructor) — 셰이더 형식의 `kParameters` 를 표 인자에 그대로 넘긴다(`span` 이 배열을 받는 것과 같은 보기 변환)
             : _pInfo{ arrInfo.data() }
             , _count{ static_cast<uint32>( arrInfo.size() ) }
         {
@@ -69,7 +69,7 @@ namespace sw
     {
         static constexpr const utf8* kEntryKind = "Compute shader";
 
-        const utf8*                 _pName;
+        const utf8*                 _pName{ nullptr };
         ComputeShaderParameterTable _parameters;
 
         const utf8* getEntryName() const { return _pName; }

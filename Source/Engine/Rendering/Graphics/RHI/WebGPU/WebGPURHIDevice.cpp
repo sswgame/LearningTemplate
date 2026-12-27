@@ -185,7 +185,7 @@ namespace sw
                     ++index;
                     continue;
                 }
-                VectorUtil::removeAt( listBucket, static_cast<size_t>( index ) ); // 지워지는 항목의 소멸이 그룹 · 참조를 놓는다
+                VectorUtil::removeAt( listBucket, index ); // 지워지는 항목의 소멸이 그룹 · 참조를 놓는다
             }
             if ( listBucket.empty() )
                 it = _mapGroup.erase( it );

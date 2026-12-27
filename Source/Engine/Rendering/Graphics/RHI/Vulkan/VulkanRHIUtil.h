@@ -56,7 +56,7 @@ namespace sw
 #undef SW_RHI_FORMAT_VULKAN_ROW
         static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrTextureFormatRow, &TextureFormatRow::_vkFormat, VK_FORMAT_UNDEFINED ), "kArrTextureFormatRow: an sRGB row reuses its linear VkFormat" );
 
-        static inline VkFormat toVulkanTextureFormat( RHIFormat format )
+        static VkFormat toVulkanTextureFormat( RHIFormat format )
         {
             return format < RHIFormat::Count ? kArrTextureFormatRow[format]._vkFormat : VK_FORMAT_UNDEFINED;
         }

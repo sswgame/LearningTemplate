@@ -70,9 +70,9 @@ namespace sw
         /** @brief 모든 칸을 모른다고 둡니다(VAO 를 새로 만들거나 지울 때). */
         void reset()
         {
-            for ( uint32 index = 0; index < constant::render::kVertexAttributeCount; ++index )
+            for ( uint8& known : _arrKnown )
             {
-                _arrKnown[index] = SW_FALSE;
+                known = SW_FALSE;
             }
         }
 

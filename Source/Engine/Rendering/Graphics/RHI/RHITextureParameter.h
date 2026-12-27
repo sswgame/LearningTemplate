@@ -25,7 +25,7 @@ namespace sw
     {
     public:
         /** @brief 엔진 역할의 칸입니다. 암시 변환이라 `bindTextureParameter( EngineTextureRole::SourceColor, srv )` 로 쓴다. */
-        constexpr RHITextureParameter( EngineTextureRole role ) noexcept
+        constexpr RHITextureParameter( EngineTextureRole role ) noexcept // NOLINT(misc-explicit-constructor) — 위 주석의 암시 변환이 이 형식의 쓰는 꼴이다
             : _kind{ Kind::EngineRole }
             , _value{ static_cast<uint32>( role ) }
         {
@@ -77,7 +77,7 @@ namespace sw
             : _shaderIndex{ shaderIndex }
         {
         }
-        constexpr operator uint32() const noexcept { return _shaderIndex; }
+        constexpr operator uint32() const noexcept { return _shaderIndex; } // NOLINT(misc-explicit-constructor) — 루트 상수 · 상수 버퍼의 uint32 칸에 그대로 대입한다(`RHIDescriptorIndex` 와 같은 꼴)
 
     private:
         uint32 _shaderIndex;

@@ -313,6 +313,12 @@ namespace sw
             RHITextureTransferSerials _transferSerials;
             uint8                     _bDepthStencil : 1;
             [[maybe_unused]] uint8    _reserved      : 7;
+
+            OpenGLTextureRecord()
+                : _bDepthStencil{ SW_FALSE }
+                , _reserved{ 0 }
+            {
+            }
         };
 
         /// @brief MRT FBO 캐시 키입니다.
@@ -512,7 +518,7 @@ namespace sw
         [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& checked ) override;
         [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
         void                            discardTextureReadback( RHITransferTicket ticket ) override;

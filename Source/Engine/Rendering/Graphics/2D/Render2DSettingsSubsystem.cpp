@@ -40,7 +40,7 @@ namespace sw
         Render2DSettings engineSettings;
         if ( engineSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() } ) == false )
             return false;
-        *_settings = engineSettings;
+        *_settings = std::move( engineSettings );
         return true;
     }
 

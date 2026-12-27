@@ -193,7 +193,7 @@ namespace sw
                 }
             }
             signature = Hash::compute<HashAlgorithm::Local>( signature, accepted._declarationHash ); // 선언 해시는 검사 결과와 함께 다시 쓴다(글을 프레임마다 해시하지 않는다)
-            _listPass.push_back( std::move( pass ) );
+            _listPass.push_back( pass );
         }
         if ( _listPass.empty() == false )
             _frameSignature = signature != 0 ? signature : 1ull; // 0 은 "모듈 패스 없음" 이다

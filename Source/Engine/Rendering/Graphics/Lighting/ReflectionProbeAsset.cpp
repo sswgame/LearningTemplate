@@ -241,7 +241,7 @@ namespace sw
             return valid;
         OctahedralRadianceMap source;
         const size_t          baseTexelCount = static_cast<size_t>( _resolution ) * _resolution;
-        expected<void>        assigned       = source.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + baseTexelCount ) );
+        expected<void>        assigned       = source.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + static_cast<ptrdiff_t>( baseTexelCount ) ) );
         if ( assigned.has_value() == false )
             return assigned;
         expected<void> built = source.buildMips( mipCount );
@@ -282,7 +282,7 @@ namespace sw
         ByteReader     reader{ pData, size };
         expected<void> head = Internal::kProbeFormat.check( reader );
         if ( head.has_value() == false )
-            return unexpected( std::move( head.error() ) );
+            return unexpected( head.error() );
         const float3   capturePosition = reader.readFloat3();
         const uint32   resolution      = reader.readUint32();
         const uint32   levelCount      = reader.readUint32();
@@ -483,7 +483,7 @@ namespace sw
         ByteReader     reader{ pData, size };
         expected<void> head = Internal::kRadianceMapFormat.check( reader );
         if ( head.has_value() == false )
-            return unexpected( std::move( head.error() ) );
+            return unexpected( head.error() );
         const uint32   resolution   = reader.readUint32();
         const bool     bSizeInRange = kMinResolution <= resolution && resolution <= kMaxResolution;
         const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution; // 범위 안이라 넘치지 않는다

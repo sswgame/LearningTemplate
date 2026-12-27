@@ -295,6 +295,8 @@ namespace sw
                                                                        string_view label, RHITransferTicket& outTicket );
         /** @brief @p device 가 @p image 의 형식을 받으면 그대로, 세 채널 실수인데 못 받으면 네 채널로 편 @p outExpanded 를 돌려줍니다(`expandToFourChannels`). */
         static const DDSImageData& selectDeviceImage( const IRHIDevice& device, const DDSImageData& image, DDSImageData& outExpanded );
+        /** @brief 임시 값은 받지 않습니다 — 돌려주는 참조가 @p image 를 가리킬 수 있다. */
+        static const DDSImageData& selectDeviceImage( const IRHIDevice& device, DDSImageData&& image, DDSImageData& outExpanded ) = delete;
         /**
          * @brief 새 GPU 텍스처를 만들고 위쪽 @p drop 밉을 뺀 사슬의 업로드를 제출합니다(SRV 는 등록하지 않는다). 실패하면 오류를 남기고 만든 것을 지우며 @p outHandle 은 0 입니다.
          * @details 처음 업로드(`beginUploadFromImage`)와 스트리밍의 바꿔 끼우기(`beginUploadMips`)가 같은 순서를 쓴다 — 둘이 따로 쓰면 한쪽만 실패 정리를 빠뜨린다.

@@ -10,6 +10,18 @@
 
 namespace sw
 {
+    namespace
+    {
+        // WGL_ARB_create_context · WGL_ARB_create_context_profile 의 속성 토큰. Windows SDK 에는 이 확장의 헤더(wglext.h)가 없어 레지스트리 값을 직접 둔다.
+        constexpr int32 kWGLContextMajorVersion   = 0x2091; ///< WGL_CONTEXT_MAJOR_VERSION_ARB
+        constexpr int32 kWGLContextMinorVersion   = 0x2092; ///< WGL_CONTEXT_MINOR_VERSION_ARB
+        constexpr int32 kWGLContextFlags          = 0x2094; ///< WGL_CONTEXT_FLAGS_ARB
+        constexpr int32 kWGLContextProfileMask    = 0x9126; ///< WGL_CONTEXT_PROFILE_MASK_ARB
+        constexpr int32 kWGLContextCoreProfileBit = 0x0001; ///< WGL_CONTEXT_CORE_PROFILE_BIT_ARB
+        constexpr int32 kWGLContextDebugBit       = 0x0001; ///< WGL_CONTEXT_DEBUG_BIT_ARB — KHR_debug 메시지를 드라이버가 만들 의무가 생기는 비트(비-Shipping 전용)
+        using PFNWGLCREATECONTEXTATTRIBSARBPROC   = HGLRC( WINAPI* )( HDC hDC, HGLRC hShareContext, const int32* pAttribList );
+    } // namespace
+
     WGLPlatformContext::WGLPlatformContext()
         : _pWindowHandle{ nullptr }
         , _pDeviceContext{ nullptr }
@@ -91,10 +103,10 @@ namespace sw
                 // 디버그 컨텍스트는 진단을 켜는 구성에서만 켠다(`kDebugContext`). KHR_debug 메시지는 이 비트가 있어야 드라이버가 만들 의무가 있다
                 // (`OpenGLRHIDevice::initializeInternal` 이 콜백을 등록한다). Shipping 은 검증 비용을 부담하지 않는다.
                 int32 arrAttrib[] = {
-                    WGL_CONTEXT_MAJOR_VERSION_ARB, ver[0],
-                    WGL_CONTEXT_MINOR_VERSION_ARB, ver[1],
-                    WGL_CONTEXT_PROFILE_MASK_ARB, WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
-                    WGL_CONTEXT_FLAGS_ARB, kDebugContext ? WGL_CONTEXT_DEBUG_BIT_ARB : 0,
+                    kWGLContextMajorVersion, ver[0],
+                    kWGLContextMinorVersion, ver[1],
+                    kWGLContextProfileMask, kWGLContextCoreProfileBit,
+                    kWGLContextFlags, kDebugContext ? kWGLContextDebugBit : 0,
                     0 };
                 hRC = wglCreateContextAttribsARB( hDC, nullptr, arrAttrib );
                 if ( hRC != nullptr )

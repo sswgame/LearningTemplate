@@ -42,10 +42,11 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
 
+// 서드파티(D3D12 Memory Allocator) 형식의 앞 선언이다 — 그쪽이 소멸자를 private 로 두고 `Release()` 로 지운다(COM 꼴).
 namespace D3D12MA
 {
-    class Allocation;
-    class Allocator;
+    class Allocation; // NOLINT(cppcoreguidelines-virtual-class-destructor)
+    class Allocator;  // NOLINT(cppcoreguidelines-virtual-class-destructor)
 } // namespace D3D12MA
 
 namespace sw
@@ -840,7 +841,7 @@ namespace sw
         [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
-        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& checked ) override;
         [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
         void                            discardTextureReadback( RHITransferTicket ticket ) override;

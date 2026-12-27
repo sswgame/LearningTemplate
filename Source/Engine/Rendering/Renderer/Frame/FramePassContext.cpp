@@ -13,6 +13,7 @@ namespace sw
         _lastBindPSO = nullptr;
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): 필드는 그대로지만 `_pCmd` 가 가리키는 리스트의 패스를 닫는다 — `beginRenderPass` 와 짝인 기록 동작이라 const 가 아니다.
     void FramePassContext::endRenderPass()
     {
         if ( _pPassDesc != nullptr && _pPassDesc->_bSuspendRenderPass != SW_FALSE )

@@ -77,6 +77,12 @@ namespace sw
             RenderViewMode         _viewMode{ RenderViewMode::Lit };
             uint8                  _bAppliesViewMode  : 1; ///< 0 이면 보기 모드와 상관없는 패스다(어느 모드로 물어도 이 줄)
             uint8                  _bTransparentBatch : 1;
+
+            BatchPSORowRange()
+                : _bAppliesViewMode{ SW_FALSE }
+                , _bTransparentBatch{ SW_FALSE }
+            {
+            }
         };
         /** @brief 패스 PSO 를 그대로 쓰는 조합(퍼뮤테이션 없음 · Lit · 거울 아님 · 기본 정점 형식)이면 true 입니다. 이 조합은 변형을 만들지도 찾지도 않는다. */
         static bool usesPassPSOAsIs( const MaterialPSORequest& request, RenderViewMode viewMode );

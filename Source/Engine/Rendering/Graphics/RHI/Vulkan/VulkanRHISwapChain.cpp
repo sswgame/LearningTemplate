@@ -555,11 +555,11 @@ namespace sw
     bool VulkanRHISwapChain::createImageViews( VkDevice device )
     {
         _listImageView.clear();
-        for ( size_t imageIndex = 0; imageIndex < _listImage.size(); imageIndex++ )
+        for ( const VkImage image : _listImage )
         {
             VkImageViewCreateInfo createInfo{};
             createInfo.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-            createInfo.image                           = _listImage[imageIndex];
+            createInfo.image                           = image;
             createInfo.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
             createInfo.format                          = static_cast<VkFormat>( _imageFormat );
             createInfo.components.r                    = VK_COMPONENT_SWIZZLE_IDENTITY;
@@ -625,9 +625,9 @@ namespace sw
         if ( ensureRenderPasses( device ) == false )
             return false;
         _listFramebuffer.clear();
-        for ( size_t imageIndex = 0; imageIndex < _listImageView.size(); imageIndex++ )
+        for ( const VulkanOwned<VkImageView>& imageView : _listImageView )
         {
-            VkImageView             arrAttachment[] = { _listImageView[imageIndex].get() };
+            VkImageView             arrAttachment[] = { imageView.get() };
             VkFramebufferCreateInfo framebufferInfo{};
             framebufferInfo.sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
             framebufferInfo.renderPass      = _renderPass.get();

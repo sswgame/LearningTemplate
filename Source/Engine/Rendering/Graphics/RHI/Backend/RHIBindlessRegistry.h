@@ -14,6 +14,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
@@ -102,8 +103,7 @@ namespace sw
         void add()
         {
             ++_live;
-            if ( _live > _peak )
-                _peak = _live;
+            _peak = MathUtil::max( _peak, _live );
         }
         void remove() { --_live; }
         /** @brief 표 둘을 한 공간으로 더합니다. 최고 수의 합은 위 한계다(두 표가 같은 때 최고였을 때만 맞다). */

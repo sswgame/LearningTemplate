@@ -35,7 +35,7 @@ namespace sw
         {
             if ( mip >= firstMip )
                 total += mipBytes;
-            mipBytes = MathUtil::max( mipBytes / 4u, uint64( 1 ) );
+            mipBytes = MathUtil::max( mipBytes / 4u, uint64{ 1 } );
         }
         return total;
     }

@@ -28,12 +28,12 @@ namespace sw
 
         /** @brief 기록이 켜져 있는가(`visuallog.on`). */
         [[nodiscard]] virtual bool isEnabled() const = 0;
-        // 기본 인자는 이 창구에만 둔다 — 부르는 쪽은 늘 칸(`IVisualLogger*`)으로 부르고 구현은 칸에 거는 숨은 형식 하나다.
-        virtual void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color )                               = 0;
-        virtual void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} )  = 0;
-        virtual void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note = {} )          = 0;
-        virtual void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note = {} )   = 0;
-        virtual void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} ) = 0;
+        // 가상 함수라 기본 인자를 두지 않는다(부르는 쪽의 정적 형식이 값을 정한다) — 메모가 없으면 빈 글을 넘긴다.
+        virtual void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color )                          = 0;
+        virtual void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note )  = 0;
+        virtual void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note )          = 0;
+        virtual void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note )   = 0;
+        virtual void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note ) = 0;
         /** @brief 프레임 번호를 하나 올립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다. */
         virtual void endFrame() = 0;
 

@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
@@ -359,7 +360,7 @@ namespace sw
                     text += pComponent->getTypeInfo()->_name.c_str();
                 } );
                 const float3 position = pRoot->getWorldPosition() + float3( 0.0f, kLabelHeight, 0.0f );
-                draw._queue.drawText( position, text, float4( 1.0f, 1.0f, kLabelBlue, 1.0f ) );
+                draw._queue.drawText( position, text, float4( 1.0f, 1.0f, kLabelBlue, 1.0f ), Duration::zero(), {} );
             }
         };
     } // namespace
