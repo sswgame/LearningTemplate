@@ -70,7 +70,7 @@ namespace sw
 
         bool tryGetHitResponse( int32 hitIndex, JRPGDefenseResponse& outResponse, float32& outOffset ) const override
         {
-            const size_t step = static_cast<size_t>( _owner.getParty().getMemberCount() + 1 + hitIndex );
+            const size_t step = static_cast<size_t>( _owner.getParty().getMemberCount() ) + 1 + static_cast<size_t>( hitIndex );
             if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
                 return false;
             outResponse = static_cast<JRPGDefenseResponse>( _owner._listTimingResponse[step] );

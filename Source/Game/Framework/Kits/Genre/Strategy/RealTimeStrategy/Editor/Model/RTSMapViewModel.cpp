@@ -268,7 +268,7 @@ namespace sw::editor
         {
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
-                uint8& cell = outState._listCell[static_cast<size_t>( y * tileMap._width + x )];
+                uint8& cell = outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
                 if ( RTSMapViewModelInternal::isMarked( tileMap, cliffLayer, x, y ) )
                     cell = static_cast<uint8>( RTSMapCellKind::Cliff );
                 else if ( RTSMapViewModelInternal::isMarked( tileMap, waterLayer, x, y ) )
@@ -286,7 +286,7 @@ namespace sw::editor
                 {
                     const bool bInside = 0 <= x && x < tileMap._width && 0 <= y && y < tileMap._height;
                     if ( bInside )
-                        outState._listCell[static_cast<size_t>( y * tileMap._width + x )] = kind;
+                        outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = kind;
                 }
             }
         }

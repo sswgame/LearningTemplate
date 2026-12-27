@@ -168,7 +168,7 @@ namespace sw
         {
             VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                const VoxelChunk* const pChunk = _listResidentChunk[static_cast<size_t>( ( chunkZ - ( centerZ - radius ) ) * side + ( chunkX - ( centerX - radius ) ) )]; // 위 수집과 같은 칸 순서
+                const VoxelChunk* const pChunk = _listResidentChunk[MathUtil::multiplySize( chunkZ - ( centerZ - radius ), side ) + static_cast<size_t>( chunkX - ( centerX - radius ) )]; // 위 수집과 같은 칸 순서
                 if ( pChunk == nullptr )
                     return true;
                 VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
