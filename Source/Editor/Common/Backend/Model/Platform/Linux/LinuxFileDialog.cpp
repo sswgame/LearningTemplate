@@ -1,7 +1,8 @@
 #include "pch.h"
 
-#include "Editor/Common/Backend/Model/Platform/LinuxFileDialog.h"
+#include "Editor/Common/Backend/Model/Platform/Linux/LinuxFileDialog.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -11,9 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
-
-#if defined( SW_PLATFORM_LINUX )
-    #include "Core/Base/PlatformOSHeaders.h"
 
 namespace sw
 {
@@ -338,5 +336,3 @@ namespace sw
         return bOk;
     }
 } // namespace sw
-
-#endif // SW_PLATFORM_LINUX

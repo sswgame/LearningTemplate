@@ -7,8 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-
 namespace sw
 {
     struct FileDialogParams;
@@ -35,5 +33,3 @@ namespace sw
         static wstring makeFilterText( const FileDialogParams& params );
     };
 } // namespace sw
-
-#endif

@@ -7,11 +7,9 @@
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
-#include "Editor/Common/Backend/Model/Platform/WindowsFileDialog.h"
+#include "Editor/Common/Backend/Model/Platform/Windows/WindowsFileDialog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#if defined( SW_PLATFORM_WINDOWS )
 
 SW_TEST_FILE_BEGIN( TestWindowsFileDialog )
 
@@ -48,5 +46,3 @@ SW_TEST_CASE( WindowsFileDialogTest, FilterFallsBackToAllFiles )
 }
 
 SW_TEST_FILE_END()
-
-#endif

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Backend/Model/Platform/WindowsFileDialog.h"
+#include "Editor/Common/Backend/Model/Platform/Windows/WindowsFileDialog.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/File/FileUtil.h"
@@ -8,8 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
-
-#if defined( SW_PLATFORM_WINDOWS )
 
 namespace sw
 {
@@ -121,5 +119,3 @@ namespace sw
         return true;
     }
 } // namespace sw
-
-#endif

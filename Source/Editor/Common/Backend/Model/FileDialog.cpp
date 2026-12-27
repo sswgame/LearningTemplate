@@ -15,9 +15,9 @@
 #include "Editor/Common/EditorThreadAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Editor/Common/Backend/Model/Platform/WindowsFileDialog.h"
+    #include "Editor/Common/Backend/Model/Platform/Windows/WindowsFileDialog.h"
 #elif defined( SW_PLATFORM_LINUX )
-    #include "Editor/Common/Backend/Model/Platform/LinuxFileDialog.h"
+    #include "Editor/Common/Backend/Model/Platform/Linux/LinuxFileDialog.h"
 #endif
 
 namespace sw

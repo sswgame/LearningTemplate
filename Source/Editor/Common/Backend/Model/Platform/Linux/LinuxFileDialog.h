@@ -7,8 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#if defined( SW_PLATFORM_LINUX )
-
 namespace sw
 {
     struct FileDialogParams;
@@ -33,5 +31,3 @@ namespace sw
         [[nodiscard]] static bool open( const FileDialogParams& params, vector<string>& outListPath );
     };
 } // namespace sw
-
-#endif // SW_PLATFORM_LINUX
