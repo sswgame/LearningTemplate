@@ -39,6 +39,11 @@ msgctxt "ActionPlatformer.FoodCount"
 msgid "{name} x{count}"
 msgstr "{name} x{count}"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.Status"
+msgid "{phase}  HP {health}  Mana {mana}  Gold {gold}  {combo} {spell}"
+msgstr "{phase}  HP {health}  マナ {mana}  ゴールド {gold}  {combo} {spell}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"
@@ -58,6 +63,31 @@ msgctxt "Apply"
 msgid "Apply"
 msgstr "適用"
 
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Bag"
+msgid "Bag:{items}  Craft:{craft}"
+msgstr "バッグ:{items}  クラフト:{craft}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Gear"
+msgid "Weapon {weapon}  Armor {armor}"
+msgstr "武器 {weapon}  防具 {armor}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Map"
+msgid "Map:{areas}"
+msgstr "マップ:{areas}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Rank"
+msgid "Rank {rank}"
+msgstr "順位 {rank}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Status"
+msgid "HP {health}/{maxHealth}  Alive {alive}  Closed {closed}/{areas}"
+msgstr "HP {health}/{maxHealth}  生存 {alive}  封鎖 {closed}/{areas}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/confirm_unsaved.ui.xml
 #: engine/ui/screens/key_rebind.ui.xml
@@ -65,6 +95,61 @@ msgstr "適用"
 msgctxt "Cancel"
 msgid "Cancel"
 msgstr "キャンセル"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+msgctxt "CardRun.Enemy"
+msgid "ENEMY {health}"
+msgstr "敵 {health}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.Heal"
+msgid "Heal"
+msgstr "回復"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomCartridge"
+msgid "Cartridge"
+msgstr "カートリッジ"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomClock"
+msgid "Clock {hour}"
+msgstr "時計 {hour}時"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomDrawer"
+msgid "Drawer"
+msgstr "引き出し"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomDrawerEmpty"
+msgid "Empty drawer"
+msgstr "空の引き出し"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomPainting"
+msgid "Painting: the hands rest at {hour}"
+msgstr "絵: 針は{hour}時で止まっている"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomSafe"
+msgid "Safe"
+msgstr "金庫"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomSafeOpen"
+msgid "Open safe"
+msgstr "開いた金庫"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+msgctxt "CardRun.Run"
+msgid "RUN {run}"
+msgstr "ラン {run}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+msgctxt "CardRun.Status"
+msgid "HP {health}  DECK {deck}"
+msgstr "HP {health}  デッキ {deck}"
 
 #. Context: TextWidget._text
 #: engine/ui/screens/options.ui.xml
@@ -85,6 +170,41 @@ msgctxt "Discard"
 msgid "Discard"
 msgstr "破棄"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Boon"
+msgid "Boon"
+msgstr "祝福"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Discard"
+msgid "Discard"
+msgstr "破棄"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Mask"
+msgid "Mask"
+msgstr "仮面"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Path"
+msgid "Path"
+msgstr "分かれ道"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Prepare"
+msgid "Prepare"
+msgstr "準備"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Room"
+msgid "Room"
+msgstr "部屋"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Won"
+msgid "Won"
+msgstr "クリア"
+
 #: Source/Engine/World/Physics/Collision/CollisionLayers.h
 msgctxt "Enum.CollisionResponse.Block"
 msgid "Block"
@@ -99,6 +219,26 @@ msgstr "無視"
 msgctxt "Enum.CollisionResponse.Overlap"
 msgid "Overlap"
 msgstr "オーバーラップ"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.Hand"
+msgid "Hand"
+msgstr "手"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.Hoe"
+msgid "Hoe"
+msgstr "クワ"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.Seeds"
+msgid "Seeds"
+msgstr "種"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.WateringCan"
+msgid "Watering can"
+msgstr "じょうろ"
 
 #: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Active"
@@ -155,6 +295,31 @@ msgctxt "Enum.GamepadBatteryLevel.Medium"
 msgid "Medium"
 msgstr "中"
 
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Crew"
+msgid "Crew"
+msgstr "クルー"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Impostor"
+msgid "Impostor"
+msgstr "インポスター"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Random"
+msgid "Random"
+msgstr "ランダム"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Sheriff"
+msgid "Sheriff"
+msgstr "シェリフ"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Vulture"
+msgid "Vulture"
+msgstr "ハゲタカ"
+
 #: Source/Engine/Platform/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadPlayStation"
 msgid "PlayStation Gamepad"
@@ -209,6 +374,71 @@ msgstr "キット"
 msgctxt "Enum.ModuleKind.RHI"
 msgid "RHI backends"
 msgstr "RHI バックエンド"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.Accident"
+msgid "I was in an accident"
+msgstr "事故にあった"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.AnimalLoose"
+msgid "An animal is on the loose"
+msgstr "動物が逃げ出した"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.DirtyPaths"
+msgid "The paths are dirty"
+msgstr "道が汚い"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.GreatRide"
+msgid "That ride was great"
+msgstr "最高の乗り物だった"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.None"
+msgid "Nothing"
+msgstr "なし"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.NothingToRide"
+msgid "There is nothing to ride"
+msgstr "乗るものがない"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.OutOfCash"
+msgid "I have run out of money"
+msgstr "お金がなくなった"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.QueueTooLong"
+msgid "The queue is too long"
+msgstr "列が長すぎる"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.Sick"
+msgid "I feel sick"
+msgstr "気分が悪い"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.Tired"
+msgid "I am tired"
+msgstr "疲れた"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.TooExpensive"
+msgid "That costs too much"
+msgstr "高すぎる"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.TooIntense"
+msgid "That ride looks too scary"
+msgstr "あれは怖すぎる"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.TooTame"
+msgid "That ride looks too tame"
+msgstr "あれは物足りない"
 
 #: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.AmbientOcclusion"
@@ -490,6 +720,71 @@ msgctxt "ExtractionRaid.Status"
 msgid "HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
 msgstr "HP {health}  出血 {bleed}  防具 {armor}  バッグ {bag}"
 
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Bite"
+msgid "BITE!  (G)"
+msgstr "アタリ!  (G)"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Clock"
+msgid "DAY {day}  {hour}:00"
+msgstr "{day}日目  {hour}:00"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Fishing"
+msgid "FISHING..."
+msgstr "釣り中..."
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Held"
+msgid "HELD {item} x{count}"
+msgstr "所持 {item} x{count}"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.MineFloor"
+msgid "MINE B{floor}F"
+msgstr "鉱山 B{floor}F"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Stamina"
+msgid "STAMINA {stamina}  {tool}"
+msgstr "スタミナ {stamina}  {tool}"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionBan"
+msgid "ban"
+msgstr "バン"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionPick"
+msgid "vote or pick"
+msgstr "投票・ピック"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionStageBan"
+msgid "stage ban"
+msgstr "ステージバン"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionStagePick"
+msgid "stage vote or pick"
+msgstr "ステージ投票・ピック"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.Draft"
+msgid "{side} {action} {seconds}s: < {choice} >  Bans:{bans}"
+msgstr "{side} {action} {seconds}秒: < {choice} >  バン:{bans}"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.SideOpponent"
+msgid "Opponent"
+msgstr "相手の"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.SideYour"
+msgid "Your"
+msgstr "自分の"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Free camera"
@@ -502,6 +797,91 @@ msgctxt "Game Rules"
 msgid "Game Rules"
 msgstr "ゲームルール"
 
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.DiscussSeat"
+msgid "Discuss: P{seat}"
+msgstr "議論: P{seat}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.DiscussSkip"
+msgid "Discuss: skip"
+msgstr "議論: スキップ"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventBodyEaten"
+msgid "A body disappeared"
+msgstr "死体が消えた"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventBodyReported"
+msgid "P{seat} reported a body"
+msgstr "P{seat} が死体を通報した"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventDowned"
+msgid "P{seat} went down"
+msgstr "P{seat} が倒れた"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventEjected"
+msgid "P{seat} was voted out"
+msgstr "P{seat} が追放された"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventEmergencyCalled"
+msgid "P{seat} called a meeting"
+msgstr "P{seat} が会議を招集した"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventLightsFixed"
+msgid "The lights are back"
+msgstr "照明が復旧した"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventLightsSabotaged"
+msgid "The lights are out"
+msgstr "照明が落ちた"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventNobodyEjected"
+msgid "Nobody was voted out"
+msgstr "誰も追放されなかった"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventSpoke"
+msgid "P{seat} speaks"
+msgstr "P{seat} が話している"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.Ghost"
+msgid "GHOST"
+msgstr "ゴースト"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.LightsOut"
+msgid "LIGHTS OUT"
+msgstr "停電"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.PickRole"
+msgid "Pick a role"
+msgstr "役職を選んでください"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.Status"
+msgid "{role}  TASKS {done}/{total}  ALIVE {alive}"
+msgstr "{role}  タスク {done}/{total}  生存 {alive}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.VoteSeat"
+msgid "Vote: P{seat}"
+msgstr "投票: P{seat}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.VoteSkip"
+msgid "Vote: skip"
+msgstr "投票: スキップ"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Keep"
@@ -513,6 +893,86 @@ msgstr "維持"
 msgctxt "Keep these display settings?"
 msgid "Keep these display settings?"
 msgstr "この表示設定を維持しますか?"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/KlondikeHUDViewModel.cpp
+msgctxt "Klondike.Lost"
+msgid "{moves} LOSE"
+msgstr "{moves} 敗北"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/KlondikeHUDViewModel.cpp
+msgctxt "Klondike.Won"
+msgid "{moves} WIN"
+msgstr "{moves} 勝利"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Bans"
+msgid "Bans:{bans}"
+msgstr "バン:{bans}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Buy"
+msgid "V buy {item} {price}g"
+msgstr "V 購入 {item} {price}g"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftBan"
+msgid "Team {team} bans {seconds}s (Q)"
+msgstr "チーム{team} バン {seconds}秒 (Q)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftBlind"
+msgid "Blind pick {seconds}s (Q)"
+msgstr "ブラインドピック {seconds}秒 (Q)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftPick"
+msgid "Team {team} picks {seconds}s (Q)"
+msgstr "チーム{team} ピック {seconds}秒 (Q)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftSwap"
+msgid "Swap seats (W) {seconds}s"
+msgstr "席の交換 (W) {seconds}秒"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.No"
+msgid "no"
+msgstr "なし"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Shop"
+msgid "Shop (Q next, W buy, E sell, recommended {recommended}):{items}"
+msgstr "ショップ (Q 次, W 購入, E 売却, おすすめ {recommended}):{items}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.ShopDetail"
+msgid "{item}: atk {attack} hp {health} owned {owned}"
+msgstr "{item}: 攻撃 {attack} 体力 {health} 所持 {owned}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.ShopPart"
+msgid "from {item}"
+msgstr "素材 {item}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Status"
+msgid "Lv {level}  HP {health}/{maxHealth}  Gold {gold}  K/D/A {kills}/{deaths}/{assists}  Bag:{items}"
+msgstr "Lv {level}  HP {health}/{maxHealth}  ゴールド {gold}  K/D/A {kills}/{deaths}/{assists}  バッグ:{items}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.TeamPicks"
+msgid "Team {team}:{picks}"
+msgstr "チーム{team}:{picks}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.TeamStatus"
+msgid "Team {team}: turrets {turrets} nexus {nexus}"
+msgstr "チーム{team}: タワー {turrets} ネクサス {nexus}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Yes"
+msgid "yes"
+msgstr "あり"
 
 #. Context: TextWidget._text
 #: engine/ui/screens/pause.ui.xml
@@ -618,6 +1078,76 @@ msgctxt "Reverting in"
 msgid "Reverting in"
 msgstr "元に戻すまで"
 
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.DevelopLocked"
+msgid "-> {name}  (unit Lv {level}, locked)"
+msgstr "-> {name}  (機体 Lv {level}, 未解放)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.DevelopReady"
+msgid "-> {name}  (unit Lv {level}, ready)"
+msgstr "-> {name}  (機体 Lv {level}, 可能)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.DevelopUnit"
+msgid "{name}  unit Lv {level}"
+msgstr "{name}  機体 Lv {level}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.Draw"
+msgid "Draw cost {cost}  Funds {funds}  Roster {roster}  Draws {draws}"
+msgstr "ガチャ費用 {cost}  資金 {funds}  名簿 {roster}  回数 {draws}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.Status"
+msgid "Mission {mission}  Turn {turn}  Funds {funds}  Speed x{speed}"
+msgstr "ミッション {mission}  ターン {turn}  資金 {funds}  速度 x{speed}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.Unit"
+msgid "{name}  HP {hp}/{maxHp}  EN {en}  Morale {morale} (tier {tier})"
+msgstr "{name}  HP {hp}/{maxHp}  EN {en}  気力 {morale} (段階 {tier})"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Aground"
+msgid "AGROUND"
+msgstr "座礁"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Bite"
+msgid "BITE!"
+msgstr "アタリ!"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Boarding"
+msgid "BOARDING  FOES {foes}"
+msgstr "白兵戦  敵 {foes}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Chart"
+msgid "{site}  {bearing} deg  {distance} m"
+msgstr "{site}  {bearing}度  {distance} m"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Crew"
+msgid "CREW {crew}  FISH {fish}"
+msgstr "船員 {crew}  魚 {fish}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Dive"
+msgid "BREATH {breath}%  DEPTH {depth}"
+msgstr "息 {breath}%  深度 {depth}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Status"
+msgid "HP {health}  HULL {hull}%  WATER {water}%  ENEMY {enemy}%  G {gold}"
+msgstr "HP {health}  船体 {hull}%  浸水 {water}%  敵船 {enemy}%  G {gold}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Upgrade"
+msgid "UPGRADE {name} {cost}G"
+msgstr "改造 {name} {cost}G"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/options.ui.xml
 msgctxt "Some changes take effect after a restart."
@@ -630,11 +1160,31 @@ msgctxt "Start Game"
 msgid "Start Game"
 msgstr "ゲーム開始"
 
+#: Source/Game/Framework/Kits/Genre/Action/Survivors/Client/SurvivorsViewComponent.cpp
+msgctxt "Survivors.Status"
+msgid "HP {health}/{maxHealth}  LV {level}  KILL {kills}  G {gold}"
+msgstr "HP {health}/{maxHealth}  LV {level}  撃破 {kills}  G {gold}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Swap"
 msgid "Swap"
 msgstr "入れ替え"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.cpp
+msgctxt "ThemePark.Guest"
+msgid "Guest #{id}  happiness {happiness}%  cash ${cash}"
+msgstr "ゲスト #{id}  幸福度 {happiness}%  所持金 ${cash}"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.cpp
+msgctxt "ThemePark.GuestRides"
+msgid "Rides taken {count}  heading to {ride}"
+msgstr "乗った回数 {count}  行き先 {ride}"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.cpp
+msgctxt "ThemePark.GuestThought"
+msgid "Thinks: {thought}"
+msgstr "考え: {thought}"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
 msgctxt "UIMenu.Cancel"

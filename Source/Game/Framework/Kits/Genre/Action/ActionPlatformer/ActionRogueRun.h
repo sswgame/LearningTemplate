@@ -36,13 +36,13 @@ namespace sw
     ENUM()
     enum class ActionRoguePhase : uint8
     {
-        Prepare = 0, ///< 0 번은 시작, 그 뒤는 영구 강화
-        Path,        ///< 다음 방을 고른다
-        Room,        ///< 싸우는 중
-        Boon,        ///< 축복 하나를 고른다
-        Won,         ///< 마지막 방을 지났다
-        Mask,        ///< 가면 하나를 고른다
-        Discard,     ///< 두 칸이 찬 채 셋째 가면을 골랐다 — 쓴 가면 · 남는 가면 · 새 가면 가운데 버릴 하나를 고른다
+        Prepare ENUMERATOR( DisplayName = "Prepare" ) = 0, ///< 0 번은 시작, 그 뒤는 영구 강화
+        Path    ENUMERATOR( DisplayName = "Path" ),        ///< 다음 방을 고른다
+        Room    ENUMERATOR( DisplayName = "Room" ),        ///< 싸우는 중
+        Boon    ENUMERATOR( DisplayName = "Boon" ),        ///< 축복 하나를 고른다
+        Won     ENUMERATOR( DisplayName = "Won" ),         ///< 마지막 방을 지났다
+        Mask    ENUMERATOR( DisplayName = "Mask" ),        ///< 가면 하나를 고른다
+        Discard ENUMERATOR( DisplayName = "Discard" ),     ///< 두 칸이 찬 채 셋째 가면을 골랐다 — 쓴 가면 · 남는 가면 · 새 가면 가운데 버릴 하나를 고른다
     };
 
     /** @brief 판이 읽는 축복 · 영구 강화 능력치의 이름입니다. 그 밖의 이름을 적은 카탈로그로는 판을 열지 않는다. */

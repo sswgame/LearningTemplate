@@ -8,16 +8,48 @@
 		<entry key="ActionPlatformer.ChoicePrice" text="{name}(金貨 {price})" sourceHash="551efc16ae3dc92c" />
 		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" sourceHash="01eb634e627aef1e" />
 		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" sourceHash="cd429dd45196e3bb" />
+		<entry key="ActionPlatformer.Status"
+		       text="{phase}  HP {health}  マナ {mana}  ゴールド {gold}  {combo} {spell}"
+		       sourceHash="d0647fbbc651362a" />
 		<entry key="Already used by" text="使用中:" sourceHash="cbdae832bc5ce48d" />
 		<entry key="Amount" text="量" sourceHash="ba98a7152d80b949" />
 		<entry key="Apply" text="適用" sourceHash="b8f855b49234b81b" />
+		<entry key="AreaSurvival.Bag" text="バッグ:{items}  クラフト:{craft}" sourceHash="68dbc8d63c3d4d9f" />
+		<entry key="AreaSurvival.Gear" text="武器 {weapon}  防具 {armor}" sourceHash="1f1b490807047ef1" />
+		<entry key="AreaSurvival.Map" text="マップ:{areas}" sourceHash="b9406e39634a063f" />
+		<entry key="AreaSurvival.Rank" text="順位 {rank}" sourceHash="2fa41fc09b53a023" />
+		<entry key="AreaSurvival.Status"
+		       text="HP {health}/{maxHealth}  生存 {alive}  封鎖 {closed}/{areas}"
+		       sourceHash="e57d72b62b8f663f" />
 		<entry key="Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
+		<entry key="CardRun.Enemy" text="敵 {health}" sourceHash="b4e37e04f9115233" />
+		<entry key="CardRun.Heal" text="回復" sourceHash="351c1bd86108da7b" />
+		<entry key="CardRun.RoomCartridge" text="カートリッジ" sourceHash="75f4d8d5007875d6" />
+		<entry key="CardRun.RoomClock" text="時計 {hour}時" sourceHash="a71c1265723c94f5" />
+		<entry key="CardRun.RoomDrawer" text="引き出し" sourceHash="cd0ddab5a7a0f930" />
+		<entry key="CardRun.RoomDrawerEmpty" text="空の引き出し" sourceHash="72cdb8c0816c76e3" />
+		<entry key="CardRun.RoomPainting" text="絵: 針は{hour}時で止まっている" sourceHash="38f3839b58eae1df" />
+		<entry key="CardRun.RoomSafe" text="金庫" sourceHash="342e3f24c1234918" />
+		<entry key="CardRun.RoomSafeOpen" text="開いた金庫" sourceHash="80f870a01f7edef6" />
+		<entry key="CardRun.Run" text="ラン {run}" sourceHash="2b89271ce47303ff" />
+		<entry key="CardRun.Status" text="HP {health}  デッキ {deck}" sourceHash="ef62d2983060637b" />
 		<entry key="Close" text="閉じる" sourceHash="5e8250fb85d64c23" />
 		<entry key="Defaults" text="初期設定" sourceHash="48022f6d5501d677" />
 		<entry key="Discard" text="破棄" sourceHash="c00a88b90cd60661" />
+		<entry key="Enum.ActionRoguePhase.Boon" text="祝福" sourceHash="f7bdd3a7c8208537" />
+		<entry key="Enum.ActionRoguePhase.Discard" text="破棄" sourceHash="c00a88b90cd60661" />
+		<entry key="Enum.ActionRoguePhase.Mask" text="仮面" sourceHash="49c560aecfeb8c29" />
+		<entry key="Enum.ActionRoguePhase.Path" text="分かれ道" sourceHash="2e532e19ed477a56" />
+		<entry key="Enum.ActionRoguePhase.Prepare" text="準備" sourceHash="116dcac590909d9c" />
+		<entry key="Enum.ActionRoguePhase.Room" text="部屋" sourceHash="ca7d152bef51d9ba" />
+		<entry key="Enum.ActionRoguePhase.Won" text="クリア" sourceHash="74be1d19e63c03ef" />
 		<entry key="Enum.CollisionResponse.Block" text="ブロック" sourceHash="2b2ae20d26f78ac2" />
 		<entry key="Enum.CollisionResponse.Ignore" text="無視" sourceHash="917734d83f35efa3" />
 		<entry key="Enum.CollisionResponse.Overlap" text="オーバーラップ" sourceHash="7ed143cddb1bffa8" />
+		<entry key="Enum.FarmTool.Hand" text="手" sourceHash="58ba95d8757c67c0" />
+		<entry key="Enum.FarmTool.Hoe" text="クワ" sourceHash="49683519cdaec3b7" />
+		<entry key="Enum.FarmTool.Seeds" text="種" sourceHash="1ab193968d6033cd" />
+		<entry key="Enum.FarmTool.WateringCan" text="じょうろ" sourceHash="a8bd162bc2c5625a" />
 		<entry key="Enum.FogVolumeState.Active"
 		       text="ボリュメトリックフォグがオンです。メインビューに光散乱ボリュームを描画します。"
 		       sourceHash="ce64e124f44ddda8" />
@@ -43,6 +75,11 @@
 		<entry key="Enum.GamepadBatteryLevel.Full" text="満タン(100%)" sourceHash="26f4fbf61672bfcd" />
 		<entry key="Enum.GamepadBatteryLevel.Low" text="低" sourceHash="24f3a319b88552c1" />
 		<entry key="Enum.GamepadBatteryLevel.Medium" text="中" sourceHash="ac6bdc71f750ac96" />
+		<entry key="Enum.HiddenRoleRole.Crew" text="クルー" sourceHash="397b659c8b1bad98" />
+		<entry key="Enum.HiddenRoleRole.Impostor" text="インポスター" sourceHash="f0d3ce06eace54cc" />
+		<entry key="Enum.HiddenRoleRole.Random" text="ランダム" sourceHash="8fb7a126449e0462" />
+		<entry key="Enum.HiddenRoleRole.Sheriff" text="シェリフ" sourceHash="d0bd1aad2c8c22dc" />
+		<entry key="Enum.HiddenRoleRole.Vulture" text="ハゲタカ" sourceHash="4da6bb08e7a28182" />
 		<entry key="Enum.InputGlyphStyle.GamepadPlayStation"
 		       text="PlayStation ゲームパッド"
 		       sourceHash="ca581e548d6ef12e" />
@@ -58,6 +95,19 @@
 		<entry key="Enum.ModuleKind.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
 		<entry key="Enum.ModuleKind.Kit" text="キット" sourceHash="708d8cde3abc020c" />
 		<entry key="Enum.ModuleKind.RHI" text="RHI バックエンド" sourceHash="46dd3ed1d542d6e3" />
+		<entry key="Enum.ParkGuestThought.Accident" text="事故にあった" sourceHash="19bd9264f809c91c" />
+		<entry key="Enum.ParkGuestThought.AnimalLoose" text="動物が逃げ出した" sourceHash="7da793d0a8e8d7fa" />
+		<entry key="Enum.ParkGuestThought.DirtyPaths" text="道が汚い" sourceHash="f0967e0223497046" />
+		<entry key="Enum.ParkGuestThought.GreatRide" text="最高の乗り物だった" sourceHash="d140390f654a8d72" />
+		<entry key="Enum.ParkGuestThought.None" text="なし" sourceHash="41d0639ac24cbb6a" />
+		<entry key="Enum.ParkGuestThought.NothingToRide" text="乗るものがない" sourceHash="60659bd0d9d1623f" />
+		<entry key="Enum.ParkGuestThought.OutOfCash" text="お金がなくなった" sourceHash="a2f186f6946298ec" />
+		<entry key="Enum.ParkGuestThought.QueueTooLong" text="列が長すぎる" sourceHash="463c998383ab9867" />
+		<entry key="Enum.ParkGuestThought.Sick" text="気分が悪い" sourceHash="409e65279911b956" />
+		<entry key="Enum.ParkGuestThought.Tired" text="疲れた" sourceHash="f37bd0c9116f4418" />
+		<entry key="Enum.ParkGuestThought.TooExpensive" text="高すぎる" sourceHash="ed3da2487059ee85" />
+		<entry key="Enum.ParkGuestThought.TooIntense" text="あれは怖すぎる" sourceHash="72e009c930e019ac" />
+		<entry key="Enum.ParkGuestThought.TooTame" text="あれは物足りない" sourceHash="e876327c0b695471" />
 		<entry key="Enum.RenderViewMode.AmbientOcclusion"
 		       text="アンビエントオクルージョン"
 		       sourceHash="6175d4e854c7001e" />
@@ -144,12 +194,70 @@
 		<entry key="ExtractionRaid.Status"
 		       text="HP {health}  出血 {bleed}  防具 {armor}  バッグ {bag}"
 		       sourceHash="ab92ba26f4d16e43" />
+		<entry key="Farming.Bite" text="アタリ!  (G)" sourceHash="55cf0240d0b73cde" />
+		<entry key="Farming.Clock" text="{day}日目  {hour}:00" sourceHash="b80ecc76d885ab63" />
+		<entry key="Farming.Fishing" text="釣り中..." sourceHash="0de08cdb3ddc9689" />
+		<entry key="Farming.Held" text="所持 {item} x{count}" sourceHash="c4f93923a94310a6" />
+		<entry key="Farming.MineFloor" text="鉱山 B{floor}F" sourceHash="0c4c2228955c7486" />
+		<entry key="Farming.Stamina" text="スタミナ {stamina}  {tool}" sourceHash="b4b2a53f5a111929" />
+		<entry key="Fighting.ActionBan" text="バン" sourceHash="0039181913391686" />
+		<entry key="Fighting.ActionPick" text="投票・ピック" sourceHash="d48ed4a4a82a3633" />
+		<entry key="Fighting.ActionStageBan" text="ステージバン" sourceHash="ec80cbfcf1848f6c" />
+		<entry key="Fighting.ActionStagePick" text="ステージ投票・ピック" sourceHash="598432926db9018d" />
+		<entry key="Fighting.Draft"
+		       text="{side} {action} {seconds}秒: &lt; {choice} >  バン:{bans}"
+		       sourceHash="3082016ff4be3fc1" />
+		<entry key="Fighting.SideOpponent" text="相手の" sourceHash="af06d34af2358ee4" />
+		<entry key="Fighting.SideYour" text="自分の" sourceHash="fdd50e55a9fc550a" />
 		<entry key="Free camera" text="フリーカメラ" sourceHash="260c1e98eef465ca" />
 		<entry key="Game Rules" text="ゲームルール" sourceHash="4bb06bc21bd22200" />
+		<entry key="HiddenRole.DiscussSeat" text="議論: P{seat}" sourceHash="9aed9c12177f8f62" />
+		<entry key="HiddenRole.DiscussSkip" text="議論: スキップ" sourceHash="ffa388a4dec70378" />
+		<entry key="HiddenRole.EventBodyEaten" text="死体が消えた" sourceHash="f00a42cc4a091f2c" />
+		<entry key="HiddenRole.EventBodyReported" text="P{seat} が死体を通報した" sourceHash="2f499d316066eacc" />
+		<entry key="HiddenRole.EventDowned" text="P{seat} が倒れた" sourceHash="1bbd8e90ec87ba36" />
+		<entry key="HiddenRole.EventEjected" text="P{seat} が追放された" sourceHash="a6dfa4d05735ab65" />
+		<entry key="HiddenRole.EventEmergencyCalled" text="P{seat} が会議を招集した" sourceHash="26ea3ecb40ec1c57" />
+		<entry key="HiddenRole.EventLightsFixed" text="照明が復旧した" sourceHash="7629a824545b3f2e" />
+		<entry key="HiddenRole.EventLightsSabotaged" text="照明が落ちた" sourceHash="066f0d0f0379cf5b" />
+		<entry key="HiddenRole.EventNobodyEjected" text="誰も追放されなかった" sourceHash="5bfc07f4e59d95df" />
+		<entry key="HiddenRole.EventSpoke" text="P{seat} が話している" sourceHash="c3f42857a0352247" />
+		<entry key="HiddenRole.Ghost" text="ゴースト" sourceHash="e8916652622f6c70" />
+		<entry key="HiddenRole.LightsOut" text="停電" sourceHash="c8f4d7b81644b2e0" />
+		<entry key="HiddenRole.PickRole" text="役職を選んでください" sourceHash="1736d0f27e090a3d" />
+		<entry key="HiddenRole.Status"
+		       text="{role}  タスク {done}/{total}  生存 {alive}"
+		       sourceHash="eb7d307128384b74" />
+		<entry key="HiddenRole.VoteSeat" text="投票: P{seat}" sourceHash="9f47e2732a637fb6" />
+		<entry key="HiddenRole.VoteSkip" text="投票: スキップ" sourceHash="e6a714fd628b618c" />
 		<entry key="Keep" text="維持" sourceHash="d60a7dde73859828" />
 		<entry key="Keep these display settings?"
 		       text="この表示設定を維持しますか?"
 		       sourceHash="0048bd736e33dcdf" />
+		<entry key="Klondike.Lost" text="{moves} 敗北" sourceHash="685a08ce4b53fbc4" />
+		<entry key="Klondike.Won" text="{moves} 勝利" sourceHash="dcf2a660d98875d5" />
+		<entry key="LaneBattle.Bans" text="バン:{bans}" sourceHash="5acc918f0523b1b5" />
+		<entry key="LaneBattle.Buy" text="V 購入 {item} {price}g" sourceHash="fe4e91f63b3f9a74" />
+		<entry key="LaneBattle.DraftBan" text="チーム{team} バン {seconds}秒 (Q)" sourceHash="13f9b68b3a0e4f75" />
+		<entry key="LaneBattle.DraftBlind" text="ブラインドピック {seconds}秒 (Q)" sourceHash="b0fea2f58c7993ff" />
+		<entry key="LaneBattle.DraftPick" text="チーム{team} ピック {seconds}秒 (Q)" sourceHash="70783fbf369f98df" />
+		<entry key="LaneBattle.DraftSwap" text="席の交換 (W) {seconds}秒" sourceHash="abc36e40a2747566" />
+		<entry key="LaneBattle.No" text="なし" sourceHash="08b35907b5589afa" />
+		<entry key="LaneBattle.Shop"
+		       text="ショップ (Q 次, W 購入, E 売却, おすすめ {recommended}):{items}"
+		       sourceHash="e2c3a7305d1da1f4" />
+		<entry key="LaneBattle.ShopDetail"
+		       text="{item}: 攻撃 {attack} 体力 {health} 所持 {owned}"
+		       sourceHash="908be7a1e1956776" />
+		<entry key="LaneBattle.ShopPart" text="素材 {item}" sourceHash="e61150e9e0e3126a" />
+		<entry key="LaneBattle.Status"
+		       text="Lv {level}  HP {health}/{maxHealth}  ゴールド {gold}  K/D/A {kills}/{deaths}/{assists}  バッグ:{items}"
+		       sourceHash="049f915022d8f324" />
+		<entry key="LaneBattle.TeamPicks" text="チーム{team}:{picks}" sourceHash="835b6a4870bc69a1" />
+		<entry key="LaneBattle.TeamStatus"
+		       text="チーム{team}: タワー {turrets} ネクサス {nexus}"
+		       sourceHash="8f7cbe0a092f9e2b" />
+		<entry key="LaneBattle.Yes" text="あり" sourceHash="b53f7a197981b790" />
 		<entry key="Leave Minigame" text="ミニゲームをやめる" sourceHash="c1b0982e831bcd25" />
 		<entry key="Load" text="読み込み" sourceHash="4f20edb48a6287c9" />
 		<entry key="Loading" text="読み込み中" sourceHash="b59d68ed12d46377" />
@@ -175,11 +283,41 @@
 		<entry key="Return to Title" text="タイトルに戻る" sourceHash="6769de3e1eac7922" />
 		<entry key="Revert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="Reverting in" text="元に戻すまで" sourceHash="9cef80c4c43e7e14" />
+		<entry key="SRPG.DevelopLocked" text="-> {name}  (機体 Lv {level}, 未解放)" sourceHash="f0f51b22be71cf30" />
+		<entry key="SRPG.DevelopReady" text="-> {name}  (機体 Lv {level}, 可能)" sourceHash="4236db893e20fbc5" />
+		<entry key="SRPG.DevelopUnit" text="{name}  機体 Lv {level}" sourceHash="1675055b3591e0cc" />
+		<entry key="SRPG.Draw"
+		       text="ガチャ費用 {cost}  資金 {funds}  名簿 {roster}  回数 {draws}"
+		       sourceHash="fdb8ee5780343637" />
+		<entry key="SRPG.Status"
+		       text="ミッション {mission}  ターン {turn}  資金 {funds}  速度 x{speed}"
+		       sourceHash="96746d19d856b46d" />
+		<entry key="SRPG.Unit"
+		       text="{name}  HP {hp}/{maxHp}  EN {en}  気力 {morale} (段階 {tier})"
+		       sourceHash="b3d77b69ad9e40b0" />
+		<entry key="SeaVoyage.Aground" text="座礁" sourceHash="2af8674d8517c37f" />
+		<entry key="SeaVoyage.Bite" text="アタリ!" sourceHash="19e0781ed0c1ab4a" />
+		<entry key="SeaVoyage.Boarding" text="白兵戦  敵 {foes}" sourceHash="a6f022bfe6b60f67" />
+		<entry key="SeaVoyage.Chart" text="{site}  {bearing}度  {distance} m" sourceHash="d9cef3f11a10fabe" />
+		<entry key="SeaVoyage.Crew" text="船員 {crew}  魚 {fish}" sourceHash="162a075700c97af5" />
+		<entry key="SeaVoyage.Dive" text="息 {breath}%  深度 {depth}" sourceHash="94a2a5789b0380ce" />
+		<entry key="SeaVoyage.Status"
+		       text="HP {health}  船体 {hull}%  浸水 {water}%  敵船 {enemy}%  G {gold}"
+		       sourceHash="dafeeb34f9052d5d" />
+		<entry key="SeaVoyage.Upgrade" text="改造 {name} {cost}G" sourceHash="6a22431e192d2078" />
 		<entry key="Some changes take effect after a restart."
 		       text="一部の変更は再起動後に反映されます。"
 		       sourceHash="14441b823018dda4" />
 		<entry key="Start Game" text="ゲーム開始" sourceHash="0fbde37bb5f3fb3f" />
+		<entry key="Survivors.Status"
+		       text="HP {health}/{maxHealth}  LV {level}  撃破 {kills}  G {gold}"
+		       sourceHash="d7fc4dee3206df02" />
 		<entry key="Swap" text="入れ替え" sourceHash="cf28302518a72dee" />
+		<entry key="ThemePark.Guest"
+		       text="ゲスト #{id}  幸福度 {happiness}%  所持金 ${cash}"
+		       sourceHash="1c9dc503c5fdd8dc" />
+		<entry key="ThemePark.GuestRides" text="乗った回数 {count}  行き先 {ride}" sourceHash="193066fccee47087" />
+		<entry key="ThemePark.GuestThought" text="考え: {thought}" sourceHash="f1a2b06f5d5c2af3" />
 		<entry key="UIMenu.Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
 		<entry key="UIMenu.QuitAccept" text="終了" sourceHash="45156213b0fb2396" />
 		<entry key="UIMenu.QuitMessage" text="ゲームを終了しますか?" sourceHash="d9be4613bcb7a27a" />

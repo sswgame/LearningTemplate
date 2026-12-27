@@ -1,5 +1,140 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Case.Analyze" source="Analyze  {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Auto" source="Auto">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Back" source="&lt; Back">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.CatchTic" source="There!">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Compare" source="Compare">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Connect" source="Connect  {first}  {second}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.CourtRecord" source="Court record">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Examine" source="Examine  {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.ExamineDone" source="Examine (done)  {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.ExamineIn3D" source="Examine in 3D">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.ForensicCell" source="{kind} {x},{y}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.ForensicCellShown" source="{kind} {x},{y}  *">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.GoTo" source="Go to  {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.HoldForComparison" source="Hold for comparison">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Log" source="Log">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.LookCloser" source="Look closer">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Match" source="Match  {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Next" source="Next">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Present" source="Present  {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Press" source="Press">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.PreviousStatement" source="Previous statement">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Show" source="Show  {spot}  {evidence}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.SkipRead" source="Skip read lines">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.SubRow" source="    {label}">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.Tilt" source="Tilt">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.TurnSideways" source="Turn sideways">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Case.WatchForTic" source="Watch for a tic">
+			<origins>
+				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Customization.Apply" source="Apply" />
 		<entry key="Customization.Cancel" source="Cancel" />
 		<entry key="Customization.Channel" source="{name} ({channel})">
@@ -94,6 +229,26 @@
 		<entry key="Enum.EnhanceResult.Success" source="Enhancement succeeded.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ForensicKind.Bloodstain" source="Bloodstain">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ForensicKind.Prints" source="Prints">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ForensicKind.Video" source="Video">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.ForensicKind.Voice" source="Voice">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.HeistHireResult.AlreadyHired" source="Already hired.">
@@ -320,6 +475,16 @@
 		<entry key="Inventory.StatLine" source="{stat} {value}">
 			<origins>
 				<item>Source/Game/Framework/Client/Inventory/InventoryScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="LifeCareer.Summary" source="{stage} G{generation}  {career} Lv{level} {performance}/{full}">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/LifeCareerComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="LifeCareer.SummaryNoJob" source="{stage} G{generation}  NO JOB">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/LifeCareerComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Notification.GameSaved" source="Game saved">

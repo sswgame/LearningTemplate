@@ -1,14 +1,16 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -132,16 +134,16 @@ namespace sw
     void CardRunViewComponent::updateHUD( const CardRunGameModeComponent& director )
     {
         RunHUDViewModel& hud = ensureHUDViewModel<RunHUDViewModel>();
-        StringBuilder    status;
+        vector<string>   listStatus; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다
         if ( director.hasRun() )
         {
-            status.append( "HP " ).append( director.findPlayerHP().value_or( 0 ) ).append( "  DECK " ).append( director.getRun().getDeckSize() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Status" ).addInteger( "health", director.findPlayerHP().value_or( 0 ) ).addInteger( "deck", director.getRun().getDeckSize() ).str() );
             if ( director.findBattle() != nullptr )
-                status.append( "  ENEMY " ).append( director.findEnemyHP().value_or( 0 ) );
-            if ( director.getRun().getFloor() == RunMap::kStart )
-                status.append( "  RUN " ).append( director.getRun().getRunID().c_str() ); // 길에 오르기 전에는 여정을 바꿀 수 있다
+                listStatus.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Enemy" ).addInteger( "health", director.findEnemyHP().value_or( 0 ) ).str() );
+            if ( director.getRun().getFloor() == RunMap::kStart ) // 길에 오르기 전에는 여정을 바꿀 수 있다
+                listStatus.push_back( SW_LOCALIZED_MESSAGE( "CardRun", "Run" ).addText( "run", director.getRun().getRunID().c_str() ).str() );
         }
-        hud.setLines( status.toString(), director.findSlotLabel( _selectedSlot ), string{} );
+        hud.setLines( LocalizedMessage::join( "  ", listStatus ), director.findSlotLabel( _selectedSlot ), string{} );
     }
 
     void CardRunViewComponent::submitInput( const GameModeInput& input, CardRunGameModeComponent& director )

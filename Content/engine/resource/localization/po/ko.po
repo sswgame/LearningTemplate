@@ -39,6 +39,11 @@ msgctxt "ActionPlatformer.FoodCount"
 msgid "{name} x{count}"
 msgstr "{name} x{count}"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.Status"
+msgid "{phase}  HP {health}  Mana {mana}  Gold {gold}  {combo} {spell}"
+msgstr "{phase}  HP {health}  마나 {mana}  골드 {gold}  {combo} {spell}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"
@@ -58,6 +63,31 @@ msgctxt "Apply"
 msgid "Apply"
 msgstr "적용"
 
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Bag"
+msgid "Bag:{items}  Craft:{craft}"
+msgstr "가방:{items}  제작:{craft}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Gear"
+msgid "Weapon {weapon}  Armor {armor}"
+msgstr "무기 {weapon}  방어구 {armor}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Map"
+msgid "Map:{areas}"
+msgstr "지도:{areas}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Rank"
+msgid "Rank {rank}"
+msgstr "순위 {rank}"
+
+#: Source/Game/Framework/Kits/Genre/Action/AreaSurvival/Client/AreaSurvivalViewComponent.cpp
+msgctxt "AreaSurvival.Status"
+msgid "HP {health}/{maxHealth}  Alive {alive}  Closed {closed}/{areas}"
+msgstr "HP {health}/{maxHealth}  생존 {alive}  폐쇄 {closed}/{areas}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/confirm_unsaved.ui.xml
 #: engine/ui/screens/key_rebind.ui.xml
@@ -65,6 +95,61 @@ msgstr "적용"
 msgctxt "Cancel"
 msgid "Cancel"
 msgstr "취소"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+msgctxt "CardRun.Enemy"
+msgid "ENEMY {health}"
+msgstr "적 {health}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.Heal"
+msgid "Heal"
+msgstr "회복"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomCartridge"
+msgid "Cartridge"
+msgstr "카트리지"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomClock"
+msgid "Clock {hour}"
+msgstr "시계 {hour}시"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomDrawer"
+msgid "Drawer"
+msgstr "서랍"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomDrawerEmpty"
+msgid "Empty drawer"
+msgstr "빈 서랍"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomPainting"
+msgid "Painting: the hands rest at {hour}"
+msgstr "그림: 시곗바늘이 {hour}시에 멈춰 있다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomSafe"
+msgid "Safe"
+msgstr "금고"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+msgctxt "CardRun.RoomSafeOpen"
+msgid "Open safe"
+msgstr "열린 금고"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+msgctxt "CardRun.Run"
+msgid "RUN {run}"
+msgstr "여정 {run}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+msgctxt "CardRun.Status"
+msgid "HP {health}  DECK {deck}"
+msgstr "HP {health}  덱 {deck}"
 
 #. Context: TextWidget._text
 #: engine/ui/screens/options.ui.xml
@@ -85,6 +170,41 @@ msgctxt "Discard"
 msgid "Discard"
 msgstr "버리기"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Boon"
+msgid "Boon"
+msgstr "축복"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Discard"
+msgid "Discard"
+msgstr "버리기"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Mask"
+msgid "Mask"
+msgstr "가면"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Path"
+msgid "Path"
+msgstr "갈림길"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Prepare"
+msgid "Prepare"
+msgstr "준비"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Room"
+msgid "Room"
+msgstr "방"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h
+msgctxt "Enum.ActionRoguePhase.Won"
+msgid "Won"
+msgstr "클리어"
+
 #: Source/Engine/World/Physics/Collision/CollisionLayers.h
 msgctxt "Enum.CollisionResponse.Block"
 msgid "Block"
@@ -99,6 +219,26 @@ msgstr "무시"
 msgctxt "Enum.CollisionResponse.Overlap"
 msgid "Overlap"
 msgstr "겹침"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.Hand"
+msgid "Hand"
+msgstr "손"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.Hoe"
+msgid "Hoe"
+msgstr "괭이"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.Seeds"
+msgid "Seeds"
+msgstr "씨앗"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h
+msgctxt "Enum.FarmTool.WateringCan"
+msgid "Watering can"
+msgstr "물뿌리개"
 
 #: Source/Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Active"
@@ -155,6 +295,31 @@ msgctxt "Enum.GamepadBatteryLevel.Medium"
 msgid "Medium"
 msgstr "중간"
 
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Crew"
+msgid "Crew"
+msgstr "시민"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Impostor"
+msgid "Impostor"
+msgstr "임포스터"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Random"
+msgid "Random"
+msgstr "무작위"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Sheriff"
+msgid "Sheriff"
+msgstr "보안관"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/HiddenRoleRound.h
+msgctxt "Enum.HiddenRoleRole.Vulture"
+msgid "Vulture"
+msgstr "독수리"
+
 #: Source/Engine/Platform/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadPlayStation"
 msgid "PlayStation Gamepad"
@@ -209,6 +374,71 @@ msgstr "키트"
 msgctxt "Enum.ModuleKind.RHI"
 msgid "RHI backends"
 msgstr "RHI 백엔드"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.Accident"
+msgid "I was in an accident"
+msgstr "사고를 당했다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.AnimalLoose"
+msgid "An animal is on the loose"
+msgstr "동물이 탈출했다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.DirtyPaths"
+msgid "The paths are dirty"
+msgstr "길이 더럽다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.GreatRide"
+msgid "That ride was great"
+msgstr "정말 신나게 탔다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.None"
+msgid "Nothing"
+msgstr "없음"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.NothingToRide"
+msgid "There is nothing to ride"
+msgstr "탈 것이 없다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.OutOfCash"
+msgid "I have run out of money"
+msgstr "돈이 다 떨어졌다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.QueueTooLong"
+msgid "The queue is too long"
+msgstr "줄이 너무 길다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.Sick"
+msgid "I feel sick"
+msgstr "멀미가 난다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.Tired"
+msgid "I am tired"
+msgstr "지쳤다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.TooExpensive"
+msgid "That costs too much"
+msgstr "너무 비싸다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.TooIntense"
+msgid "That ride looks too scary"
+msgstr "저건 너무 무섭다"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h
+msgctxt "Enum.ParkGuestThought.TooTame"
+msgid "That ride looks too tame"
+msgstr "저건 너무 시시하다"
 
 #: Source/Engine/Rendering/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.AmbientOcclusion"
@@ -490,6 +720,71 @@ msgctxt "ExtractionRaid.Status"
 msgid "HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
 msgstr "HP {health}  출혈 {bleed}  방어 {armor}  가방 {bag}"
 
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Bite"
+msgid "BITE!  (G)"
+msgstr "입질!  (G)"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Clock"
+msgid "DAY {day}  {hour}:00"
+msgstr "{day}일차  {hour}:00"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Fishing"
+msgid "FISHING..."
+msgstr "낚시 중..."
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Held"
+msgid "HELD {item} x{count}"
+msgstr "든 것 {item} x{count}"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.MineFloor"
+msgid "MINE B{floor}F"
+msgstr "광산 지하 {floor}층"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmFieldViewComponent.cpp
+msgctxt "Farming.Stamina"
+msgid "STAMINA {stamina}  {tool}"
+msgstr "기력 {stamina}  {tool}"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionBan"
+msgid "ban"
+msgstr "밴"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionPick"
+msgid "vote or pick"
+msgstr "투표 · 픽"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionStageBan"
+msgid "stage ban"
+msgstr "스테이지 밴"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.ActionStagePick"
+msgid "stage vote or pick"
+msgstr "스테이지 투표 · 픽"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.Draft"
+msgid "{side} {action} {seconds}s: < {choice} >  Bans:{bans}"
+msgstr "{side} {action} {seconds}초: < {choice} >  밴:{bans}"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.SideOpponent"
+msgid "Opponent"
+msgstr "상대"
+
+#: Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp
+msgctxt "Fighting.SideYour"
+msgid "Your"
+msgstr "내"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/replay_bar.ui.xml
 msgctxt "Free camera"
@@ -502,6 +797,91 @@ msgctxt "Game Rules"
 msgid "Game Rules"
 msgstr "게임 규칙"
 
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.DiscussSeat"
+msgid "Discuss: P{seat}"
+msgstr "토론: P{seat}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.DiscussSkip"
+msgid "Discuss: skip"
+msgstr "토론: 건너뛰기"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventBodyEaten"
+msgid "A body disappeared"
+msgstr "시신이 사라졌다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventBodyReported"
+msgid "P{seat} reported a body"
+msgstr "P{seat} 이(가) 시신을 신고했다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventDowned"
+msgid "P{seat} went down"
+msgstr "P{seat} 이(가) 쓰러졌다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventEjected"
+msgid "P{seat} was voted out"
+msgstr "P{seat} 이(가) 추방됐다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventEmergencyCalled"
+msgid "P{seat} called a meeting"
+msgstr "P{seat} 이(가) 회의를 소집했다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventLightsFixed"
+msgid "The lights are back"
+msgstr "불이 다시 켜졌다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventLightsSabotaged"
+msgid "The lights are out"
+msgstr "불이 꺼졌다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventNobodyEjected"
+msgid "Nobody was voted out"
+msgstr "아무도 추방되지 않았다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.cpp
+msgctxt "HiddenRole.EventSpoke"
+msgid "P{seat} speaks"
+msgstr "P{seat} 이(가) 말한다"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.Ghost"
+msgid "GHOST"
+msgstr "유령"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.LightsOut"
+msgid "LIGHTS OUT"
+msgstr "정전"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.PickRole"
+msgid "Pick a role"
+msgstr "역할을 고르세요"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.Status"
+msgid "{role}  TASKS {done}/{total}  ALIVE {alive}"
+msgstr "{role}  임무 {done}/{total}  생존 {alive}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.VoteSeat"
+msgid "Vote: P{seat}"
+msgstr "투표: P{seat}"
+
+#: Source/Game/Framework/Kits/Genre/Casual/HiddenRole/Client/HiddenRoleViewComponent.cpp
+msgctxt "HiddenRole.VoteSkip"
+msgid "Vote: skip"
+msgstr "투표: 건너뛰기"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/confirm_countdown.ui.xml
 msgctxt "Keep"
@@ -513,6 +893,86 @@ msgstr "유지"
 msgctxt "Keep these display settings?"
 msgid "Keep these display settings?"
 msgstr "이 디스플레이 설정을 유지할까요?"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/KlondikeHUDViewModel.cpp
+msgctxt "Klondike.Lost"
+msgid "{moves} LOSE"
+msgstr "{moves} 패배"
+
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/KlondikeHUDViewModel.cpp
+msgctxt "Klondike.Won"
+msgid "{moves} WIN"
+msgstr "{moves} 승리"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Bans"
+msgid "Bans:{bans}"
+msgstr "밴:{bans}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Buy"
+msgid "V buy {item} {price}g"
+msgstr "V 구매 {item} {price}g"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftBan"
+msgid "Team {team} bans {seconds}s (Q)"
+msgstr "{team}팀 밴 {seconds}초 (Q)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftBlind"
+msgid "Blind pick {seconds}s (Q)"
+msgstr "블라인드 픽 {seconds}초 (Q)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftPick"
+msgid "Team {team} picks {seconds}s (Q)"
+msgstr "{team}팀 픽 {seconds}초 (Q)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.DraftSwap"
+msgid "Swap seats (W) {seconds}s"
+msgstr "자리 바꾸기 (W) {seconds}초"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.No"
+msgid "no"
+msgstr "아니오"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Shop"
+msgid "Shop (Q next, W buy, E sell, recommended {recommended}):{items}"
+msgstr "상점 (Q 다음, W 구매, E 판매, 추천 {recommended}):{items}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.ShopDetail"
+msgid "{item}: atk {attack} hp {health} owned {owned}"
+msgstr "{item}: 공격 {attack} 체력 {health} 보유 {owned}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.ShopPart"
+msgid "from {item}"
+msgstr "재료 {item}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Status"
+msgid "Lv {level}  HP {health}/{maxHealth}  Gold {gold}  K/D/A {kills}/{deaths}/{assists}  Bag:{items}"
+msgstr "Lv {level}  HP {health}/{maxHealth}  골드 {gold}  K/D/A {kills}/{deaths}/{assists}  가방:{items}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.TeamPicks"
+msgid "Team {team}:{picks}"
+msgstr "{team}팀:{picks}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.TeamStatus"
+msgid "Team {team}: turrets {turrets} nexus {nexus}"
+msgstr "{team}팀: 포탑 {turrets} 넥서스 {nexus}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/LaneBattle/Client/LaneBattleViewComponent.cpp
+msgctxt "LaneBattle.Yes"
+msgid "yes"
+msgstr "예"
 
 #. Context: TextWidget._text
 #: engine/ui/screens/pause.ui.xml
@@ -618,6 +1078,76 @@ msgctxt "Reverting in"
 msgid "Reverting in"
 msgstr "되돌리기까지"
 
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.DevelopLocked"
+msgid "-> {name}  (unit Lv {level}, locked)"
+msgstr "-> {name}  (기체 Lv {level}, 잠김)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.DevelopReady"
+msgid "-> {name}  (unit Lv {level}, ready)"
+msgstr "-> {name}  (기체 Lv {level}, 가능)"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.DevelopUnit"
+msgid "{name}  unit Lv {level}"
+msgstr "{name}  기체 Lv {level}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.Draw"
+msgid "Draw cost {cost}  Funds {funds}  Roster {roster}  Draws {draws}"
+msgstr "뽑기 비용 {cost}  자금 {funds}  명단 {roster}  뽑은 횟수 {draws}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.Status"
+msgid "Mission {mission}  Turn {turn}  Funds {funds}  Speed x{speed}"
+msgstr "작전 {mission}  턴 {turn}  자금 {funds}  속도 x{speed}"
+
+#: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
+msgctxt "SRPG.Unit"
+msgid "{name}  HP {hp}/{maxHp}  EN {en}  Morale {morale} (tier {tier})"
+msgstr "{name}  HP {hp}/{maxHp}  EN {en}  기력 {morale} ({tier}단계)"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Aground"
+msgid "AGROUND"
+msgstr "좌초"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Bite"
+msgid "BITE!"
+msgstr "입질!"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Boarding"
+msgid "BOARDING  FOES {foes}"
+msgstr "백병전  적 {foes}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Chart"
+msgid "{site}  {bearing} deg  {distance} m"
+msgstr "{site}  {bearing}도  {distance} m"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Crew"
+msgid "CREW {crew}  FISH {fish}"
+msgstr "선원 {crew}  물고기 {fish}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Dive"
+msgid "BREATH {breath}%  DEPTH {depth}"
+msgstr "숨 {breath}%  수심 {depth}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Status"
+msgid "HP {health}  HULL {hull}%  WATER {water}%  ENEMY {enemy}%  G {gold}"
+msgstr "HP {health}  선체 {hull}%  침수 {water}%  적함 {enemy}%  G {gold}"
+
+#: Source/Game/Framework/Kits/Genre/Action/SeaVoyage/Client/SeaVoyageViewComponent.cpp
+msgctxt "SeaVoyage.Upgrade"
+msgid "UPGRADE {name} {cost}G"
+msgstr "개조 {name} {cost}G"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/options.ui.xml
 msgctxt "Some changes take effect after a restart."
@@ -630,11 +1160,31 @@ msgctxt "Start Game"
 msgid "Start Game"
 msgstr "게임 시작"
 
+#: Source/Game/Framework/Kits/Genre/Action/Survivors/Client/SurvivorsViewComponent.cpp
+msgctxt "Survivors.Status"
+msgid "HP {health}/{maxHealth}  LV {level}  KILL {kills}  G {gold}"
+msgstr "HP {health}/{maxHealth}  LV {level}  처치 {kills}  G {gold}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Swap"
 msgid "Swap"
 msgstr "맞바꾸기"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.cpp
+msgctxt "ThemePark.Guest"
+msgid "Guest #{id}  happiness {happiness}%  cash ${cash}"
+msgstr "손님 #{id}  행복 {happiness}%  현금 ${cash}"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.cpp
+msgctxt "ThemePark.GuestRides"
+msgid "Rides taken {count}  heading to {ride}"
+msgstr "탄 놀이기구 {count}  가는 곳 {ride}"
+
+#: Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkViewComponent.cpp
+msgctxt "ThemePark.GuestThought"
+msgid "Thinks: {thought}"
+msgstr "생각: {thought}"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
 msgctxt "UIMenu.Cancel"

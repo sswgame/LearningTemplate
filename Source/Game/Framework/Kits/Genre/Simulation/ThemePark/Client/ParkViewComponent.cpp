@@ -5,17 +5,18 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
@@ -258,9 +259,9 @@ namespace sw
     {
         const ParkGuest* const pGuest = director.getSimulation().findGuestByID( _selectedGuest );
         _selectedThought              = pGuest != nullptr ? pGuest->_thought : ParkGuestThought::None;
-        StringBuilder<constant::buffer::kMax512> status;
-        StringBuilder<constant::buffer::kMax512> choice;
-        StringBuilder<constant::buffer::kMax512> thought;
+        string status; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다
+        string choice;
+        string thought;
         if ( pGuest == nullptr )
         {
             _selectedGuest = 0; // 공원을 떠났다
@@ -269,12 +270,16 @@ namespace sw
         }
         else
         {
-            status.appendFormat( "Guest #%#  happiness %#%%  cash $%#", pGuest->_id, static_cast<int32>( pGuest->getHappiness() * constant::ratio::kPercent<float32> ), pGuest->_cash );
+            status                      = SW_LOCALIZED_MESSAGE( "ThemePark", "Guest" )
+                                              .addInteger( "id", pGuest->_id )
+                                              .addInteger( "happiness", static_cast<int32>( pGuest->getHappiness() * constant::ratio::kPercent<float32> ) )
+                                              .addInteger( "cash", pGuest->_cash )
+                                              .str();
             const ParkRide* const pRide = VectorUtil::findAt( director.getSimulation().getRides(), pGuest->_targetRideIndex );
-            choice.appendFormat( "Rides taken %#  heading to %#", pGuest->_rideCount, pRide != nullptr ? pRide->_name.c_str() : "-" );
-            thought.appendFormat( "Thinks: %#", getEnumName( pGuest->_thought ) );
+            choice                      = SW_LOCALIZED_MESSAGE( "ThemePark", "GuestRides" ).addInteger( "count", pGuest->_rideCount ).addKey( "ride", pRide != nullptr ? pRide->_name.c_str() : "-" ).str();
+            thought                     = SW_LOCALIZED_MESSAGE( "ThemePark", "GuestThought" ).addKey( "thought", LocalizedText::makeEnumKey( pGuest->_thought ) ).str();
         }
-        ensureHUDViewModel<RunHUDViewModel>().setLines( status.toString(), choice.toString(), thought.toString() );
+        ensureHUDViewModel<RunHUDViewModel>().setLines( status, choice, thought );
     }
 
     void ParkViewComponent::logThoughts( const ParkGameModeComponent& director )

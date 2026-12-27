@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -56,7 +57,16 @@ SW_TEST_CASE( LifeCareerTest, ShiftsBuildPerformanceAndPromote )
     SW_EXPECT_EQUAL( life.getCareerLevel(), 2 );
     SW_EXPECT_EQUAL( life.getPerformance(), LifeCareerComponent::kStartPerformance );
     SW_EXPECT_EQUAL( life.getEarned(), 20 );
-    SW_EXPECT_TRUE( life.makeSummary() == "Adult G1  cook Lv2 50/100" );
+    // 요약은 풀지 않은 현지화 메시지다(그리는 쪽이 푼다) — 키와 인자를 본다.
+    const string expected = SW_LOCALIZED_MESSAGE( "LifeCareer", "Summary" )
+                                .addText( "stage", "Adult" )
+                                .addInteger( "generation", 1 )
+                                .addText( "career", "cook" )
+                                .addInteger( "level", 2 )
+                                .addInteger( "performance", LifeCareerComponent::kStartPerformance )
+                                .addInteger( "full", LifeCareerComponent::kFullPerformance )
+                                .str();
+    SW_EXPECT_TRUE( life.makeSummary() == expected );
 }
 
 SW_TEST_CASE( LifeCareerTest, AgingRetiresAndEnds )

@@ -129,19 +129,19 @@ namespace sw
     ENUM()
     enum class ParkGuestThought : uint8
     {
-        None = 0,
-        GreatRide,     ///< 신나게 탔다
-        TooIntense,    ///< 너무 무섭다
-        TooTame,       ///< 너무 시시하다
-        TooExpensive,  ///< 너무 비싸다
-        QueueTooLong,  ///< 줄이 너무 길다
-        Sick,          ///< 멀미가 난다
-        Tired,         ///< 지쳤다
-        OutOfCash,     ///< 돈이 없다
-        NothingToRide, ///< 탈 것이 없다
-        DirtyPaths,    ///< 길이 더럽다
-        Accident,      ///< 사고를 당했다
-        AnimalLoose,   ///< 동물이 탈출했다
+        None          ENUMERATOR( DisplayName = "Nothing" ) = 0,
+        GreatRide     ENUMERATOR( DisplayName = "That ride was great" ),       ///< 신나게 탔다
+        TooIntense    ENUMERATOR( DisplayName = "That ride looks too scary" ), ///< 너무 무섭다
+        TooTame       ENUMERATOR( DisplayName = "That ride looks too tame" ),  ///< 너무 시시하다
+        TooExpensive  ENUMERATOR( DisplayName = "That costs too much" ),       ///< 너무 비싸다
+        QueueTooLong  ENUMERATOR( DisplayName = "The queue is too long" ),     ///< 줄이 너무 길다
+        Sick          ENUMERATOR( DisplayName = "I feel sick" ),               ///< 멀미가 난다
+        Tired         ENUMERATOR( DisplayName = "I am tired" ),                ///< 지쳤다
+        OutOfCash     ENUMERATOR( DisplayName = "I have run out of money" ),   ///< 돈이 없다
+        NothingToRide ENUMERATOR( DisplayName = "There is nothing to ride" ),  ///< 탈 것이 없다
+        DirtyPaths    ENUMERATOR( DisplayName = "The paths are dirty" ),       ///< 길이 더럽다
+        Accident      ENUMERATOR( DisplayName = "I was in an accident" ),      ///< 사고를 당했다
+        AnimalLoose   ENUMERATOR( DisplayName = "An animal is on the loose" ), ///< 동물이 탈출했다
         Count,
     };
 

@@ -1,5 +1,5 @@
 <LocalizationProject name="themepark" sourceCulture="en">
-	<!-- 키트 Genre/Simulation/ThemePark 의 글 — 키트 모듈이 실행 중에 붙인다(SW_LOCALIZATION_PROJECT). 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
+	<!-- 키트 Genre/Simulation/ThemePark 의 에디터 확장 글 — 확장 모듈이 실행 중에 붙인다(SW_LOCALIZATION_PROJECT). 키트의 HUD 글은 배포에도 실리는 엔진 프로젝트에 있다. 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
 	<cultures>
 		<item>ko</item>
 		<item>ja</item>
@@ -12,7 +12,7 @@
 		<item>theme_park.strings.xml</item>
 	</stringTables>
 	<codeRoots>
-		<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark</item>
+		<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor</item>
 	</codeRoots>
 	<dependencies>
 		<item>guid:b29adbb3a89cf7dce07cdd2d4213515c</item> <!-- engine/localization/engine.locproject.xml -->

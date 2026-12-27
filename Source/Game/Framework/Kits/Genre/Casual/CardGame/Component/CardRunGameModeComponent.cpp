@@ -3,12 +3,12 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -160,7 +160,7 @@ namespace sw
             }
             case CardRunPhase::Rest:
             {
-                return slot == 0 ? string( "Heal" ) : findCardName( _run->getDeck()[index - 1] );
+                return slot == 0 ? string( SW_LOCKEYREF( "CardRun", "Heal" ) ) : findCardName( _run->getDeck()[index - 1] );
             }
             case CardRunPhase::Altar:
             {
@@ -168,40 +168,34 @@ namespace sw
             }
             case CardRunPhase::Room:
             {
-                StringBuilder label;
                 switch ( static_cast<CardRoomSpot>( slot ) )
                 {
                     case CardRoomSpot::Clock:
                     {
-                        label.append( "Clock " ).append( _run->getClockHour() );
-                        break;
+                        return SW_LOCALIZED_MESSAGE( "CardRun", "RoomClock" ).addInteger( "hour", _run->getClockHour() ).str();
                     }
                     case CardRoomSpot::Painting:
                     {
-                        label.append( "Painting: the hands rest at " ).append( _run->getPaintingHour() );
-                        break;
+                        return SW_LOCALIZED_MESSAGE( "CardRun", "RoomPainting" ).addInteger( "hour", _run->getPaintingHour() ).str();
                     }
                     case CardRoomSpot::Drawer:
                     {
-                        label.append( _run->hasSafeKey() ? "Empty drawer" : "Drawer" );
-                        break;
+                        return _run->hasSafeKey() ? SW_LOCKEYREF( "CardRun", "RoomDrawerEmpty" ) : SW_LOCKEYREF( "CardRun", "RoomDrawer" );
                     }
                     case CardRoomSpot::Safe:
                     {
-                        label.append( _run->isSafeOpened() ? "Open safe" : "Safe" );
-                        break;
+                        return _run->isSafeOpened() ? SW_LOCKEYREF( "CardRun", "RoomSafeOpen" ) : SW_LOCKEYREF( "CardRun", "RoomSafe" );
                     }
                     case CardRoomSpot::Cartridge:
                     {
-                        label.append( "Cartridge" );
-                        break;
+                        return SW_LOCKEYREF( "CardRun", "RoomCartridge" );
                     }
                     case CardRoomSpot::Count:
                     {
                         break;
                     }
                 }
-                return label.toString();
+                return string{};
             }
             case CardRunPhase::Finished:
             {

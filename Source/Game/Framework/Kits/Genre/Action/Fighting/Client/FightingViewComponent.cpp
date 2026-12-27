@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
@@ -8,6 +9,7 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -181,22 +183,30 @@ namespace sw
         hud.setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
         hud.setSecondsRemaining( director.computeSecondsRemaining() );
         hud.setMatchWinner( director.getMatchWinner() );
-        StringBuilder<constant::buffer::kMax512> text;
-        const DraftState* const                  pDraft = director.getSetup().findDraft();
-        const DraftTurn* const                   pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
+        string                  text; // 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 밴 목록은 데이터의 id 그대로다
+        const DraftState* const pDraft = director.getSetup().findDraft();
+        const DraftTurn* const  pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
         if ( pTurn != nullptr )
         {
             const vector<hashed_string>& listChoice = director.getSetup().getChoices();
-            const utf8* const            pSide      = pTurn->_team == director.getLocalPlayer() ? "Your" : "Opponent";
-            const utf8* const            pKind      = director.getSetup().isStagePhase() ? "stage " : "";
-            text.appendFormat( "%# %#%# %#s: < %# >  Bans:", pSide, pKind, pTurn->_bBan ? "ban" : "vote or pick", static_cast<int32>( pDraft->getRemainingSeconds() ),
-                               director.findChoiceName( listChoice[static_cast<size_t>( _draftChoice % static_cast<int32>( listChoice.size() ) )] ) );
+            const utf8* const            pSide      = pTurn->_team == director.getLocalPlayer() ? SW_LOCKEYREF( "Fighting", "SideYour" ) : SW_LOCKEYREF( "Fighting", "SideOpponent" );
+            const utf8*                  pAction    = pTurn->_bBan ? SW_LOCKEYREF( "Fighting", "ActionBan" ) : SW_LOCKEYREF( "Fighting", "ActionPick" );
+            if ( director.getSetup().isStagePhase() )
+                pAction = pTurn->_bBan ? SW_LOCKEYREF( "Fighting", "ActionStageBan" ) : SW_LOCKEYREF( "Fighting", "ActionStagePick" );
+            StringBuilder<constant::buffer::kMax512> bans;
             for ( const hashed_string& ban : pDraft->getBans() )
             {
-                text.appendFormat( " %#", ban.c_str() );
+                bans.appendFormat( " %#", ban.c_str() );
             }
+            text = SW_LOCALIZED_MESSAGE( "Fighting", "Draft" )
+                       .addKey( "side", pSide )
+                       .addKey( "action", pAction )
+                       .addInteger( "seconds", static_cast<int32>( pDraft->getRemainingSeconds() ) )
+                       .addKey( "choice", director.findChoiceName( listChoice[static_cast<size_t>( _draftChoice % static_cast<int32>( listChoice.size() ) )] ) )
+                       .addText( "bans", bans.view() )
+                       .str();
         }
-        hud.setDraftText( text.toString() );
+        hud.setDraftText( text );
     }
 } // namespace sw
 

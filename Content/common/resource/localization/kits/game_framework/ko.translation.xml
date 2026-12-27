@@ -1,5 +1,32 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="Case.Analyze" text="감식  {name}" sourceHash="22c539d5745aceca" />
+		<entry key="Case.Auto" text="자동" sourceHash="db73788b3c975f16" />
+		<entry key="Case.Back" text="&lt; 뒤로" sourceHash="37727f6e2b6b000e" />
+		<entry key="Case.CatchTic" text="거기!" sourceHash="ce3b0b69104c0014" />
+		<entry key="Case.Compare" text="비교" sourceHash="7c54f95c59141594" />
+		<entry key="Case.Connect" text="연결  {first}  {second}" sourceHash="e74cf72b77cab733" />
+		<entry key="Case.CourtRecord" text="법정 기록" sourceHash="bda2e3f41cbc330d" />
+		<entry key="Case.Examine" text="조사  {name}" sourceHash="598d9eca01a32fcd" />
+		<entry key="Case.ExamineDone" text="조사 (완료)  {name}" sourceHash="66f0d8964ecc3602" />
+		<entry key="Case.ExamineIn3D" text="3D 로 살피기" sourceHash="d8a60c30fdb5abc2" />
+		<entry key="Case.ForensicCell" text="{kind} {x},{y}" sourceHash="6dc23d6fa4ee5c92" />
+		<entry key="Case.ForensicCellShown" text="{kind} {x},{y}  *" sourceHash="7fa407c01771f598" />
+		<entry key="Case.GoTo" text="이동  {name}" sourceHash="859c940e3f7cc295" />
+		<entry key="Case.HoldForComparison" text="비교할 증언으로 잡기" sourceHash="d9b17ddccdd72fb4" />
+		<entry key="Case.Log" text="기록" sourceHash="24f39319b8853791" />
+		<entry key="Case.LookCloser" text="자세히 보기" sourceHash="dff3a5fa68e5ee04" />
+		<entry key="Case.Match" text="대조  {name}" sourceHash="48d9f44907c858fb" />
+		<entry key="Case.Next" text="다음" sourceHash="0fbf6dc6a1966408" />
+		<entry key="Case.Present" text="제시  {name}" sourceHash="d322242ea51e81b1" />
+		<entry key="Case.Press" text="추궁" sourceHash="8642948ac334e994" />
+		<entry key="Case.PreviousStatement" text="앞 증언" sourceHash="49346e4399d31365" />
+		<entry key="Case.Show" text="보여 주기  {spot}  {evidence}" sourceHash="a1d7c298a0a10d87" />
+		<entry key="Case.SkipRead" text="읽은 대사 건너뛰기" sourceHash="2d08dc6f2add5711" />
+		<entry key="Case.SubRow" text="    {label}" sourceHash="28fa729a3c6fd8d7" />
+		<entry key="Case.Tilt" text="기울이기" sourceHash="48de89fb300c23a6" />
+		<entry key="Case.TurnSideways" text="옆으로 돌리기" sourceHash="9c6a358b0dc199bd" />
+		<entry key="Case.WatchForTic" text="버릇 살피기" sourceHash="ebec6a58f4c815a8" />
 		<entry key="Customization.Apply" text="적용" sourceHash="b8f855b49234b81b" />
 		<entry key="Customization.Cancel" text="취소" sourceHash="2ceb11be2290bb1b" />
 		<entry key="Customization.Channel" text="{name} ({channel})" sourceHash="500949dc60409416" />
@@ -72,6 +99,10 @@
 		       sourceHash="25e6fccce85d11f8" />
 		<entry key="Enum.EnhanceResult.None" text="강화한 적이 없습니다." sourceHash="5f2e05dab794c0e8" />
 		<entry key="Enum.EnhanceResult.Success" text="강화에 성공했습니다." sourceHash="de612b5bd2a0f0b2" />
+		<entry key="Enum.ForensicKind.Bloodstain" text="혈흔" sourceHash="5a981c4f60fbd768" />
+		<entry key="Enum.ForensicKind.Prints" text="지문" sourceHash="4c40422e90628ac1" />
+		<entry key="Enum.ForensicKind.Video" text="영상" sourceHash="85186a61e0d55bac" />
+		<entry key="Enum.ForensicKind.Voice" text="목소리" sourceHash="47a9f592c61daa59" />
 		<entry key="Enum.HeistHireResult.AlreadyHired" text="이미 고용했습니다." sourceHash="5512fdf913413725" />
 		<entry key="Enum.HeistHireResult.Hired" text="고용했습니다." sourceHash="a70a7c3a5f7fe5b5" />
 		<entry key="Enum.HeistHireResult.NotEnoughMoney"
@@ -143,6 +174,10 @@
 		<entry key="Inventory.RerollLock" text="앞의 {count} 줄을 잠금" sourceHash="42947127cec1f44d" />
 		<entry key="Inventory.SplitTitle" text="몇 개를 나눌까요?" sourceHash="009e2ff8de6bc491" />
 		<entry key="Inventory.StatLine" text="{stat} {value}" sourceHash="ed0016c573032a8a" />
+		<entry key="LifeCareer.Summary"
+		       text="{stage} {generation}세대  {career} Lv{level} {performance}/{full}"
+		       sourceHash="40c325e044993b3a" />
+		<entry key="LifeCareer.SummaryNoJob" text="{stage} {generation}세대  무직" sourceHash="836e617eca8f75f8" />
 		<entry key="Notification.GameSaved" text="게임을 저장했습니다" sourceHash="820b2b70b4c9f0c4" />
 		<entry key="ReplayBar.Pause" text="일시정지" sourceHash="061cc20e3432dead" />
 		<entry key="ReplayBar.Play" text="재생" sourceHash="cd105819b5a10243" />

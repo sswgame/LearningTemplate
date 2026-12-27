@@ -5,11 +5,11 @@
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleNetSessionComponent.h"
@@ -328,8 +328,8 @@ namespace sw
 
     string HiddenRoleGameModeComponent::describeEvent() const
     {
-        StringBuilder line;
-        const int32   subject = _round.getEventSubject();
+        // 현지화 키 · 메시지다(글 위젯이 그릴 때 푼다).
+        const int32 subject = _round.getEventSubject();
         switch ( _round.getEvent() )
         {
             case HiddenRoleEvent::None:
@@ -338,43 +338,35 @@ namespace sw
             }
             case HiddenRoleEvent::Downed:
             {
-                line.append( "P" ).append( subject ).append( " went down" );
-                break;
+                return SW_LOCALIZED_MESSAGE( "HiddenRole", "EventDowned" ).addInteger( "seat", subject ).str();
             }
             case HiddenRoleEvent::BodyReported:
             {
-                line.append( "P" ).append( subject ).append( " reported a body" );
-                break;
+                return SW_LOCALIZED_MESSAGE( "HiddenRole", "EventBodyReported" ).addInteger( "seat", subject ).str();
             }
             case HiddenRoleEvent::EmergencyCalled:
             {
-                line.append( "P" ).append( subject ).append( " called a meeting" );
-                break;
+                return SW_LOCALIZED_MESSAGE( "HiddenRole", "EventEmergencyCalled" ).addInteger( "seat", subject ).str();
             }
             case HiddenRoleEvent::Ejected:
             {
-                line.append( "P" ).append( subject ).append( " was voted out" );
-                break;
+                return SW_LOCALIZED_MESSAGE( "HiddenRole", "EventEjected" ).addInteger( "seat", subject ).str();
             }
             case HiddenRoleEvent::NobodyEjected:
             {
-                line.append( "Nobody was voted out" );
-                break;
+                return SW_LOCKEYREF( "HiddenRole", "EventNobodyEjected" );
             }
             case HiddenRoleEvent::LightsSabotaged:
             {
-                line.append( "The lights are out" );
-                break;
+                return SW_LOCKEYREF( "HiddenRole", "EventLightsSabotaged" );
             }
             case HiddenRoleEvent::LightsFixed:
             {
-                line.append( "The lights are back" );
-                break;
+                return SW_LOCKEYREF( "HiddenRole", "EventLightsFixed" );
             }
             case HiddenRoleEvent::BodyEaten:
             {
-                line.append( "A body disappeared" );
-                break;
+                return SW_LOCKEYREF( "HiddenRole", "EventBodyEaten" );
             }
             case HiddenRoleEvent::Spoke:
             {
@@ -383,11 +375,11 @@ namespace sw
                 const int32 local  = getLocalSeat();
                 const bool  bHeard = isReplica() || subject == local || _round.canHear( _rules, local, subject );
                 if ( bHeard )
-                    line.append( "P" ).append( subject ).append( " speaks" );
+                    return SW_LOCALIZED_MESSAGE( "HiddenRole", "EventSpoke" ).addInteger( "seat", subject ).str();
                 break;
             }
         }
-        return line.toString();
+        return string{};
     }
 
     optional<HiddenRolePhase> HiddenRoleGameModeComponent::findPhase() const

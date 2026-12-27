@@ -50,10 +50,10 @@ namespace sw
     ENUM()
     enum class FarmTool : uint8
     {
-        Hoe = 0,     ///< 갈기.
-        WateringCan, ///< 물 주기.
-        Seeds,       ///< 고른 씨앗 심기.
-        Hand,        ///< 거두기.
+        Hoe         ENUMERATOR( DisplayName = "Hoe" ) = 0,      ///< 갈기.
+        WateringCan ENUMERATOR( DisplayName = "Watering can" ), ///< 물 주기.
+        Seeds       ENUMERATOR( DisplayName = "Seeds" ),        ///< 고른 씨앗 심기.
+        Hand        ENUMERATOR( DisplayName = "Hand" ),         ///< 거두기.
     };
 
     /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent.cpp` 의 `kArrButtonName` 이고, 입력 맵 묶음(팩 `*.gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */

@@ -1,16 +1,18 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -320,52 +322,58 @@ namespace sw
         const SeaVoyageSimulation& simulation = director.getSimulation();
         const SeaShip&             player     = simulation.getShip( SeaVoyageSimulation::kPlayerShip );
         const SeaShip&             enemy      = simulation.getShip( SeaVoyageSimulation::kEnemyShip );
-        StringBuilder              status;
-        status.append( "HP " ).append( static_cast<int32>( simulation.getPlayer()._health ) );
-        status.append( "  HULL " ).append( static_cast<int32>( player.computeHull() * kPercent ) ).append( "%  WATER " ).append( static_cast<int32>( player.computeFlood() * kPercent ) ).append( '%' );
-        status.append( "  ENEMY " ).append( static_cast<int32>( enemy.computeHull() * kPercent ) ).append( "%  G " ).append( simulation.getGold() );
+        // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다.
+        const string status = SW_LOCALIZED_MESSAGE( "SeaVoyage", "Status" )
+                                  .addInteger( "health", static_cast<int32>( simulation.getPlayer()._health ) )
+                                  .addInteger( "hull", static_cast<int32>( player.computeHull() * kPercent ) )
+                                  .addInteger( "water", static_cast<int32>( player.computeFlood() * kPercent ) )
+                                  .addInteger( "enemy", static_cast<int32>( enemy.computeHull() * kPercent ) )
+                                  .addInteger( "gold", simulation.getGold() )
+                                  .str();
 
         // 해도: 가장 가까운 지점의 방위(북 = +z, 시계 방향)와 거리.
-        StringBuilder chart;
-        float32       nearest = 0.0f;
-        const float2  here    = player._pose._position;
+        string       chart;
+        float32      nearest = 0.0f;
+        const float2 here    = player._pose._position;
         for ( size_t index = 0; index < simulation.getSites().size(); ++index )
         {
             const SeaSiteDef& site     = simulation.getSites()[index];
             const float32     dx       = site._x - here._x;
             const float32     dz       = site._z - here._y;
             const float32     distance = float2{ dx, dz }.getLength();
-            const bool        bCloser  = chart.size() == 0 || distance < nearest;
+            const bool        bCloser  = chart.empty() || distance < nearest;
             if ( simulation.isCharted( index ) == false || bCloser == false )
                 continue;
             nearest             = distance;
             const int32 bearing = static_cast<int32>( MathUtil::atan2( dx, dz ) * kDegreesPerRadian + kFullTurnDegrees ) % static_cast<int32>( kFullTurnDegrees );
-            chart.clear();
-            chart.append( site._name.c_str() ).append( "  " ).append( bearing ).append( " deg  " ).append( static_cast<int32>( distance ) ).append( " m" );
+            chart               = SW_LOCALIZED_MESSAGE( "SeaVoyage", "Chart" ).addKey( "site", site._name ).addInteger( "bearing", bearing ).addInteger( "distance", static_cast<int32>( distance ) ).str();
         }
 
-        StringBuilder line;
+        vector<string> listLine;
         if ( simulation.isDiving() )
         {
-            line.append( "BREATH " ).append( static_cast<int32>( simulation.getBreath() * kPercent ) ).append( "%  DEPTH " ).append( static_cast<int32>( simulation.getDiveDepth() ) );
+            listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Dive" )
+                                    .addInteger( "breath", static_cast<int32>( simulation.getBreath() * kPercent ) )
+                                    .addInteger( "depth", static_cast<int32>( simulation.getDiveDepth() ) )
+                                    .str() );
         }
         else if ( simulation.isBoarding() )
         {
             const size_t foeCount = simulation.isRaided() ? simulation.getBoarders().size() : enemy._listCrew.size();
-            line.append( "BOARDING  FOES " ).append( static_cast<int32>( foeCount ) );
+            listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Boarding" ).addInteger( "foes", static_cast<int32>( foeCount ) ).str() );
         }
         else
         {
-            line.append( "CREW " ).append( static_cast<int32>( player._listCrew.size() ) ).append( "  FISH " ).append( simulation.getFishCount() );
+            listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Crew" ).addInteger( "crew", static_cast<int32>( player._listCrew.size() ) ).addInteger( "fish", simulation.getFishCount() ).str() );
             if ( simulation.isBiting() )
-                line.append( "  BITE!" );
+                listLine.push_back( SW_LOCKEYREF( "SeaVoyage", "Bite" ) );
             if ( simulation.isAground( SeaVoyageSimulation::kPlayerShip ) )
-                line.append( "  AGROUND" );
+                listLine.push_back( SW_LOCKEYREF( "SeaVoyage", "Aground" ) );
             const SeaUpgradeDef* const pUpgrade = simulation.findNextUpgrade();
             if ( simulation.isInPort() && pUpgrade != nullptr )
-                line.append( "  UPGRADE " ).append( pUpgrade->_name.c_str() ).append( ' ' ).append( pUpgrade->_cost ).append( 'G' );
+                listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Upgrade" ).addKey( "name", pUpgrade->_name ).addInteger( "cost", pUpgrade->_cost ).str() );
         }
-        hud.setLines( status.toString(), chart.toString(), line.toString() );
+        hud.setLines( status, chart, LocalizedMessage::join( "  ", listLine ) );
     }
 } // namespace sw
 
