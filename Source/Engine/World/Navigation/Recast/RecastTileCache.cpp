@@ -50,10 +50,71 @@ namespace sw
                 vector<NavOffMeshLink> _listLink;
             };
 
-            /** @brief 층 묶음 바이트를 풉니다. 형식이 틀리면 false 입니다. */
-            [[nodiscard]] static bool parsePack( const vector<uint8>& bytes, ParsedPack& outPack )
+            /** @brief 층 격자 하나가 싣는 칸 배열 수(높이 · 영역 · 연결 차례)와 그 가운데 연결 배열의 번호입니다(`dtBuildTileCacheLayer`). */
+            static constexpr size_t kLayerGridCount      = 3;
+            static constexpr size_t kLayerConnectionGrid = 2;
+            /** @brief 층 칸의 연결 방향 넷이 가리키는 이웃 칸의 차이입니다 — 연결 비트 n 이 방향 n 이다(Detour `getDirOffsetX` · `getDirOffsetY`: -x, +y, +x, -y). */
+            static constexpr int32 kArrConnectionOffsetX[] = { -1, 0, 1, 0 };
+            static constexpr int32 kArrConnectionOffsetY[] = { 0, 1, 0, -1 };
+            /** @brief 묶음 하나가 싣는 링크 수의 상한입니다. Detour 가 링크 폴리곤 번호를 unsigned short 로 적는다(`dtOffMeshConnection::poly`). */
+            static constexpr uint32 kMaxPackLinkCount = 0xffff;
+
+            /**
+             * @brief 층 바이트가 Detour 타일 캐시가 주소 계산에 쓰는 칸까지 맞으면 true 입니다. 묶음 @p pack 의 @p layerIndex 번째 층이다.
+             * @details 캐시는 머리의 표 · 판만 보고(`dtTileCache::addTile`), 풀 때 폭 × 높이로 격자를 잡고 남은 바이트를 통째로 베끼며(`dtDecompressTileCacheLayer` — 압축기가 그대로 싣는 것이라
+             *          길이가 곧 격자 셋이다), 윤곽 걷기는 칸의 연결 비트를 믿고 이웃 칸으로 넘어간다(`walkContour` · `getNeighbourReg`) — Detour 1.6.0 `DetourTileCache.cpp` ·
+             *          `DetourTileCacheBuilder.cpp`. 쿠킹본은 모드 팩이 실을 수 있는 바깥 파일이라 끼우기 전에 본다. 보는 것: 길이 = 머리 + 격자 셋, 자리(타일 x · z · 층 번호 —
+             *          메시 처리기가 이 자리로 묶음 표를 읽는다), 경계의 크기, 격자 밖을 가리키는 연결 비트가 없음(Recast 는 층 안의 이웃에만 연결 비트를 세운다).
+             */
+            [[nodiscard]] static bool isWellFormedLayer( const uint8* pLayer, uint32 layerSize, const NavTileData& pack, uint32 layerIndex )
             {
-                outPack = ParsedPack{};
+                static_assert( sizeof( dtTileCacheLayerHeader ) % 4 == 0, "Detour 는 층 머리를 4 바이트로 맞춘다(dtAlign4) - 머리 크기가 4 의 배수라야 격자가 머리 바로 뒤다" );
+                ByteReader                   reader{ pLayer, layerSize };
+                const dtTileCacheLayerHeader header    = reader.readPod<dtTileCacheLayerHeader>();
+                const size_t                 cellCount = static_cast<size_t>( header.width ) * header.height;
+                const uint8* const           pGrid     = reader.readView( cellCount * kLayerGridCount );
+                if ( reader.isFullyRead() == false )
+                    return false;
+                const bool bFormat = header.magic == DT_TILECACHE_MAGIC && header.version == DT_TILECACHE_VERSION;
+                const bool bPlace  = header.tx == pack._tileX && header.ty == pack._tileZ && header.tlayer == static_cast<int32>( layerIndex );
+                if ( bFormat == false || bPlace == false )
+                    return false;
+                for ( const float32 value : { header.bmin[0], header.bmin[1], header.bmin[2], header.bmax[0], header.bmax[1], header.bmax[2] } )
+                {
+                    if ( RecastUtil::isCoordinate( value ) == false )
+                        return false;
+                }
+                // 켜진 연결 비트는 격자 안의 이웃만 가리킨다 — 가장자리 칸의 바깥 방향 비트는 꺼져 있어야 한다.
+                const uint8* const pConnection = pGrid + cellCount * kLayerConnectionGrid;
+                for ( int32 y = 0; y < header.height; ++y )
+                {
+                    for ( int32 x = 0; x < header.width; ++x )
+                    {
+                        const uint8 connection = pConnection[static_cast<size_t>( y ) * header.width + static_cast<size_t>( x )];
+                        for ( uint32 direction = 0; direction < SW_COUNT_OF( kArrConnectionOffsetX ); ++direction )
+                        {
+                            const int32 neighbourX = x + kArrConnectionOffsetX[direction];
+                            const int32 neighbourY = y + kArrConnectionOffsetY[direction];
+                            const bool  bConnected = ( connection & ( 1u << direction ) ) != 0;
+                            const bool  bInsideX   = 0 <= neighbourX && neighbourX < header.width;
+                            const bool  bInsideY   = 0 <= neighbourY && neighbourY < header.height;
+                            const bool  bInside    = bInsideX && bInsideY;
+                            if ( bConnected && bInside == false )
+                                return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            /**
+             * @brief 층 묶음 @p pack 의 바이트를 풉니다. 형식이 틀리거나 층 · 링크가 Detour 에 넘길 꼴이 아니면(`isWellFormedLayer`, 좌표가 아닌 링크 끝점) false 입니다.
+             * @details 층은 묶음에 적힌 차례가 곧 층 번호다(`makeLayerPack`).
+             */
+            [[nodiscard]] static bool parsePack( const NavTileData& pack, ParsedPack& outPack )
+            {
+                outPack                    = ParsedPack{};
+                const vector<uint8>& bytes = pack._bytes;
                 // 값은 호스트 바이트 그대로다 — 같은 기계의 쿠킹 · 실행이 읽는다.
                 ByteReader   reader{ bytes.data(), bytes.size() };
                 const uint32 magic      = reader.readPod<uint32>();
@@ -68,12 +129,14 @@ namespace sw
                 {
                     const uint32       layerSize = reader.readPod<uint32>();
                     const uint8* const pLayer    = reader.readView( layerSize );
-                    if ( reader.hasFailed() )
+                    if ( reader.hasFailed() || isWellFormedLayer( pLayer, layerSize, pack, layerIndex ) == false )
                         return false;
                     outPack._listLayer.push_back( pLayer );
-                    outPack._listLayerSize.push_back( static_cast<int32>( layerSize ) );
+                    outPack._listLayerSize.push_back( static_cast<int32>( layerSize ) ); // 층 길이는 머리 + 격자 셋(한 변 255 칸까지)이라 int32 안이다
                 }
                 const uint32 linkCount = reader.readPod<uint32>();
+                if ( linkCount > kMaxPackLinkCount )
+                    return false;
                 for ( uint32 linkIndex = 0; linkIndex < linkCount && reader.hasFailed() == false; ++linkIndex )
                 {
                     NavOffMeshLink link;
@@ -83,6 +146,12 @@ namespace sw
                     link._userID         = reader.readPod<decltype( link._userID )>();
                     link._area           = reader.readPod<decltype( link._area )>();
                     link._bBidirectional = reader.readPod<decltype( link._bBidirectional )>();
+                    // 끝점 · 반지름은 Detour 타일의 좌표가 된다 — 타일 바이트와 같은 크기 규칙을 지나야 한다.
+                    for ( const float32 value : { link._start._x, link._start._y, link._start._z, link._end._x, link._end._y, link._end._z, link._radius } )
+                    {
+                        if ( RecastUtil::isCoordinate( value ) == false )
+                            return false;
+                    }
                     outPack._listLink.push_back( link );
                 }
                 return reader.isFullyRead();
@@ -153,7 +222,7 @@ namespace sw
                 // 링크는 그 타일의 첫 층에만 싣는다 — 층마다 실으면 같은 링크가 겹친다. 끝은 이웃 타일이 끼워질 때 연결된다.
                 // 층을 짓는 타일은 `installPack` 이 격자 안인지 본 자리다. 빈 칸은 바이트가 없어 `parsePack` 이 거절한다.
                 RecastTileCacheInternal::ParsedPack parsed;
-                const bool                          bLinksHere = pParams->tileLayer == 0 && RecastTileCacheInternal::parsePack( ( *_pListPack )[_pGrid->getTileIndex( pParams->tileX, pParams->tileY )]._bytes, parsed );
+                const bool                          bLinksHere = pParams->tileLayer == 0 && RecastTileCacheInternal::parsePack( ( *_pListPack )[_pGrid->getTileIndex( pParams->tileX, pParams->tileY )], parsed );
                 if ( bLinksHere == false )
                     parsed._listLink.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
                 _links.assign( parsed._listLink );
@@ -316,7 +385,7 @@ namespace sw
         if ( _pTileCache == nullptr || _grid.containsTile( pack._tileX, pack._tileZ ) == false )
             return false;
         Internal::ParsedPack parsed;
-        if ( pack._bytes.empty() == false && Internal::parsePack( pack._bytes, parsed ) == false )
+        if ( pack._bytes.empty() == false && Internal::parsePack( pack, parsed ) == false )
         {
             SW_LOG_ERROR_ID( "RecastTileCache.NavTileBytesNot", "Nav tile (%#, %#) bytes are not a tile-cache layer pack - the cooked navmesh does not match the obstacle mode", pack._tileX, pack._tileZ );
             return false;
@@ -337,7 +406,7 @@ namespace sw
     {
         using Internal = RecastTileCacheInternal;
         Internal::ParsedPack parsed;
-        if ( pack._bytes.empty() == false && Internal::parsePack( pack._bytes, parsed ) == false )
+        if ( pack._bytes.empty() == false && Internal::parsePack( pack, parsed ) == false )
             return false; // `installPack` 이 읽어 본 바이트 · 끼워 둔 묶음이라 닿지 않는다
 
         // 옛것을 뺀다 — 압축 층, 그 자리의 모든 층의 내비메시 타일, 묶음.

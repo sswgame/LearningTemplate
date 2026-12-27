@@ -5,6 +5,7 @@
 #include "Core/Container/UnionFind.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -105,6 +106,161 @@ namespace sw
             /** @brief 베이크 테두리(미터)입니다. */
             static float32          computeBakeBorder( const NavAgentTypeDef& agentType ) { return static_cast<float32>( computeBakeBorderCells( agentType ) ) * agentType._cellSize; }
             static constexpr uint32 kLinkArcSegmentCount = 8;
+
+            // ------------------------------------------------------------------------------
+            // 타일 바이트 검사 — `RecastNavMesh::replaceTile` 이 Detour 에 넘기기 전에 부른다.
+            // ------------------------------------------------------------------------------
+
+            /** @brief 폴리곤 · 꼭짓점 번호 칸(unsigned short)이 가리킬 수 있는 개수의 상한입니다. */
+            static constexpr int32 kMaxTileIndexedCount = 0xffff;
+            /** @brief 땅 폴리곤의 가장 적은 꼭짓점 수와 링크 폴리곤의 꼭짓점 수(두 끝점)입니다. */
+            static constexpr int32 kMinGroundPolyVertexCount = 3;
+            static constexpr int32 kLinkPolyVertexCount      = 2;
+            /** @brief 디테일 삼각형 하나의 바이트 수(꼭짓점 번호 셋 + 변 표시)와 "테두리 변이 하나라도 있다" 는 표시 비트입니다(`dtDetailTriEdgeFlags`). */
+            static constexpr size_t kDetailTriangleBytes = 4;
+            static constexpr uint8  kAnyBoundaryEdge     = ( DT_DETAIL_EDGE_BOUNDARY << 0 ) | ( DT_DETAIL_EDGE_BOUNDARY << 2 ) | ( DT_DETAIL_EDGE_BOUNDARY << 4 );
+
+            /** @brief @p reader 에서 좌표 @p count 개를 읽어 넘깁니다. 모자라거나 좌표가 아닌 값(`RecastUtil::isCoordinate`)이 있으면 false 입니다. */
+            [[nodiscard]] static bool readCoordinateList( ByteReader& reader, uint64 count )
+            {
+                if ( reader.canHold( count, sizeof( float32 ) ) == false )
+                    return false;
+                for ( uint64 index = 0; index < count; ++index )
+                {
+                    if ( RecastUtil::isCoordinate( reader.readFloat32() ) == false )
+                        return false;
+                }
+                return reader.hasFailed() == false; // 유한하지 않은 값은 읽개가 실패로 남긴다
+            }
+
+            /**
+             * @brief 타일 바이트 @p tile 이 Detour 가 주소 계산에 쓰는 칸까지 맞는 타일이면 true 입니다.
+             * @details `dtNavMesh::addTile` 은 머리의 표 · 판만 보고 개수 칸으로 구역 주소를 잡으며, 질의는 폴리곤 · 디테일 · BV 의 번호를 검사 없이 따라간다(Detour 1.6.0
+             *          `DetourNavMesh.cpp` 의 `addTile` · `baseOffMeshLinks` · `closestPointOnDetailEdges` · `queryPolygonsInTile`). 쿠킹본(`.navmesh`)은 모드 팩이 실을 수 있는
+             *          바깥 파일이라 타일 바이트를 믿지 않는다. 보는 것: 구역 크기의 합 = 바이트 수(`dtCreateNavMeshData` 의 차례), 자리(x · z · 층 0), 폴리곤의 종류 차례(땅 → 링크) ·
+             *          꼭짓점 · 이웃 번호, 디테일의 구간 · 번호 · 테두리 변, BV 의 잎 · 건너뛰기, 링크의 폴리곤 번호, 좌표의 크기.
+             *          링크 구역(`dtLink`)은 `addTile` 이 통째로 다시 쓰므로 내용을 보지 않는다.
+             */
+            [[nodiscard]] static bool isWellFormedTile( const NavTileData& tile )
+            {
+                static_assert( sizeof( dtMeshHeader ) % 4 == 0 && sizeof( dtPoly ) % 4 == 0 && sizeof( dtLink ) % 4 == 0 && sizeof( dtPolyDetail ) % 4 == 0 && sizeof( dtBVNode ) % 4 == 0 &&
+                                   sizeof( dtOffMeshConnection ) % 4 == 0,
+                               "Detour 는 구역마다 4 바이트로 맞춘다(dtAlign4) - 원소 크기가 4 의 배수라야 구역 크기가 개수 x 원소 크기다" );
+                if ( tile._bytes.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
+                    return false; // `addTile` 의 크기 인자가 int 다
+                ByteReader         reader{ tile._bytes.data(), tile._bytes.size() };
+                const dtMeshHeader header = reader.readPod<dtMeshHeader>();
+                if ( reader.hasFailed() )
+                    return false;
+                const bool bFormat = header.magic == DT_NAVMESH_MAGIC && header.version == DT_NAVMESH_VERSION;
+                const bool bPlace  = header.x == tile._tileX && header.y == tile._tileZ && header.layer == 0;
+                if ( bFormat == false || bPlace == false )
+                    return false;
+                for ( const float32 value : { header.walkableHeight, header.walkableRadius, header.walkableClimb, header.bvQuantFactor, header.bmin[0], header.bmin[1], header.bmin[2], header.bmax[0],
+                                              header.bmax[1], header.bmax[2] } )
+                {
+                    if ( RecastUtil::isCoordinate( value ) == false )
+                        return false;
+                }
+                for ( const int32 count : { header.polyCount, header.vertCount, header.maxLinkCount, header.detailMeshCount, header.detailVertCount, header.detailTriCount, header.bvNodeCount,
+                                            header.offMeshConCount, header.offMeshBase } )
+                {
+                    if ( count < 0 )
+                        return false;
+                }
+                // 땅 폴리곤이 앞이고 링크 폴리곤이 `offMeshBase` 부터다. 디테일은 땅 폴리곤마다 하나다. 링크 구역은 `addTile` 이 끝 칸부터 쓰므로 하나는 있어야 한다.
+                const int32 groundCount = header.offMeshBase;
+                const bool  bInRange    = header.polyCount <= kMaxTileIndexedCount && header.vertCount <= kMaxTileIndexedCount && header.maxLinkCount >= 1;
+                const bool  bSplit      = groundCount <= header.polyCount && header.polyCount - groundCount == header.offMeshConCount && header.detailMeshCount == groundCount;
+                if ( bInRange == false || bSplit == false )
+                    return false;
+
+                // 구역은 머리 뒤에 이 차례로 빈틈없이 놓인다. 개수는 읽개가 남은 바이트로 먼저 거른다.
+                vector<dtPoly>              listPoly;
+                vector<dtPolyDetail>        listDetail;
+                vector<dtBVNode>            listNode;
+                vector<dtOffMeshConnection> listLink;
+                const uint64                vertexFloatCount = static_cast<uint64>( header.vertCount ) * 3u;
+                const uint64                detailFloatCount = static_cast<uint64>( header.detailVertCount ) * 3u;
+                const uint64                linkCount        = static_cast<uint64>( header.maxLinkCount );
+                const uint64                triangleCount    = static_cast<uint64>( header.detailTriCount );
+                if ( readCoordinateList( reader, vertexFloatCount ) == false || reader.readPodList( listPoly, static_cast<uint64>( header.polyCount ) ) == false )
+                    return false;
+                if ( reader.canHold( linkCount, sizeof( dtLink ) ) == false || reader.skipBytes( static_cast<size_t>( linkCount ) * sizeof( dtLink ) ) == false )
+                    return false;
+                if ( reader.readPodList( listDetail, static_cast<uint64>( header.detailMeshCount ) ) == false || readCoordinateList( reader, detailFloatCount ) == false )
+                    return false;
+                if ( reader.canHold( triangleCount, kDetailTriangleBytes ) == false )
+                    return false;
+                const uint8* const pDetailTriangle = reader.readView( static_cast<size_t>( triangleCount ) * kDetailTriangleBytes );
+                const bool         bTablesRead     = reader.readPodList( listNode, static_cast<uint64>( header.bvNodeCount ) ) && reader.readPodList( listLink, static_cast<uint64>( header.offMeshConCount ) );
+                if ( bTablesRead == false || reader.isFullyRead() == false )
+                    return false;
+
+                for ( int32 polyIndex = 0; polyIndex < header.polyCount; ++polyIndex )
+                {
+                    const dtPoly& poly        = listPoly[static_cast<size_t>( polyIndex )];
+                    const bool    bGround     = polyIndex < groundCount;
+                    const int32   minVertex   = bGround ? kMinGroundPolyVertexCount : kLinkPolyVertexCount;
+                    const int32   maxVertex   = bGround ? DT_VERTS_PER_POLYGON : kLinkPolyVertexCount;
+                    const bool    bKind       = poly.getType() == ( bGround ? DT_POLYTYPE_GROUND : DT_POLYTYPE_OFFMESH_CONNECTION );
+                    const bool    bVertexSpan = minVertex <= poly.vertCount && poly.vertCount <= maxVertex;
+                    if ( bKind == false || bVertexSpan == false )
+                        return false;
+                    for ( int32 corner = 0; corner < poly.vertCount; ++corner )
+                    {
+                        // 이웃 칸은 0(벽) · 타일 밖 표시(`DT_EXT_LINK`) · 땅 폴리곤 번호 + 1 이다.
+                        const uint16 neighbour  = poly.neis[corner];
+                        const bool   bNeighbour = neighbour == 0 || ( neighbour & DT_EXT_LINK ) != 0 || neighbour <= groundCount;
+                        if ( poly.verts[corner] >= header.vertCount || bNeighbour == false )
+                            return false;
+                    }
+                }
+                for ( int32 polyIndex = 0; polyIndex < groundCount; ++polyIndex )
+                {
+                    const dtPoly&       poly    = listPoly[static_cast<size_t>( polyIndex )];
+                    const dtPolyDetail& detail  = listDetail[static_cast<size_t>( polyIndex )];
+                    const bool          bRanges = ByteReader::isRangeInside( detail.vertBase, detail.vertCount, static_cast<uint64>( header.detailVertCount ) ) &&
+                                                  ByteReader::isRangeInside( detail.triBase, detail.triCount, triangleCount );
+                    if ( bRanges == false )
+                        return false;
+                    // 삼각형의 꼭짓점 번호는 폴리곤 꼭짓점 다음에 디테일 꼭짓점을 잇는다. 폴리곤 밖의 점을 붙일 때 Detour 는 테두리 변이 하나는 있다고 보고 그 끝점을 바로 읽는다.
+                    const uint32 cornerCount   = static_cast<uint32>( poly.vertCount ) + detail.vertCount;
+                    bool         bBoundaryEdge = false;
+                    for ( uint32 triangle = 0; triangle < detail.triCount; ++triangle )
+                    {
+                        const uint8* const pTriangle = pDetailTriangle + ( static_cast<size_t>( detail.triBase ) + triangle ) * kDetailTriangleBytes;
+                        const bool         bCorners  = pTriangle[0] < cornerCount && pTriangle[1] < cornerCount && pTriangle[2] < cornerCount;
+                        if ( bCorners == false )
+                            return false;
+                        bBoundaryEdge = bBoundaryEdge || ( pTriangle[3] & kAnyBoundaryEdge ) != 0;
+                    }
+                    if ( bBoundaryEdge == false )
+                        return false;
+                }
+                for ( int32 nodeIndex = 0; nodeIndex < header.bvNodeCount; ++nodeIndex )
+                {
+                    // 잎(0 이상)은 땅 폴리곤 번호, 가지(음수)는 건너뛸 마디 수의 음수다 — 건너뛰기는 앞으로만, 끝을 넘지 않게 간다.
+                    const int64 value   = listNode[static_cast<size_t>( nodeIndex )].i;
+                    const bool  bLeaf   = 0 <= value && value < groundCount;
+                    const bool  bBranch = value < 0 && nodeIndex - value <= header.bvNodeCount;
+                    if ( bLeaf == false && bBranch == false )
+                        return false;
+                }
+                for ( int32 linkIndex = 0; linkIndex < header.offMeshConCount; ++linkIndex )
+                {
+                    // 링크 i 의 폴리곤은 `offMeshBase + i` 다. Detour 는 이 번호로 폴리곤과 그 두 끝점을 바로 읽고 쓴다.
+                    const dtOffMeshConnection& link = listLink[static_cast<size_t>( linkIndex )];
+                    if ( link.poly != groundCount + linkIndex || RecastUtil::isCoordinate( link.rad ) == false )
+                        return false;
+                    for ( const float32 value : link.pos )
+                    {
+                        if ( RecastUtil::isCoordinate( value ) == false )
+                            return false;
+                    }
+                }
+                return true;
+            }
 
             /** @brief 시작 · 끝 · 레이캐스트가 모두 이 함수로 붙으므로 상자 밖 점에 붙는 길이 없다(규칙은 `RecastUtil::findPolyInBox`). */
             static dtPolyRef findPolyInBox( const dtNavMeshQuery* pQuery, const float3& position, const float3& searchExtent, const dtQueryFilter& filter, float32* pOutNearest )
@@ -568,6 +724,13 @@ namespace sw
             if ( _uniqueDisabledLinkID.empty() == false )
                 applyLinkFlags( tile._tileX, tile._tileZ );
             return bInstalled;
+        }
+        // 바이트는 바깥 파일(쿠킹본 — 모드 팩이 실을 수 있다)에서 올 수 있다. Detour 에 넘기기 전에 보고, 틀리면 옛 타일을 건드리지 않는다.
+        if ( tile._bytes.empty() == false && RecastNavMeshInternal::isWellFormedTile( tile ) == false )
+        {
+            SW_LOG_ERROR_ID( "RecastNavMesh.TileBytesMalformed", "내비메시 '%#' 타일 (%#, %#) 의 바이트(%# 바이트)가 Detour 타일의 꼴이 아니다 - 끼우지 않고 옛 타일을 둔다", _agentType._name.c_str(), tile._tileX,
+                             tile._tileZ, tile._bytes.size() );
+            return false;
         }
         // 새 바이트를 끼우지 못하면 옛 타일을 같은 참조(`lastRef`)로 되돌린다. 빈 자리로 두면 그 구역이 조용히 "경로 없음" 이 된다.
         // 옛 바이트는 Detour 가 쥐고(`DT_TILE_FREE_DATA`) 빼면서 놓으므로 먼저 베낀다. 막은 링크 표시도 폴리곤 칸이라 함께 돌아온다.
