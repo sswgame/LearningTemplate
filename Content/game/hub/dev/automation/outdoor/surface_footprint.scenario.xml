@@ -92,13 +92,11 @@
 	<Expect watch="Surface.FootprintPlaced" atLeast="40"/>
 	<Expect watch="Surface.DeformDeepestNear" key="0 0 3.2" atLeast="0.05"/>
 	<Expect watch="Surface.DeformDeepestNear" key="0 0 3.2" atMost="0.0705"/>
-	<AdvanceSimulation frames="1"/> <!-- 판정과 시간 배율 바꾸기를 다른 프레임에 둔다(프레임 경계) -->
+	<AdvanceSimulation frames="1"/> <!-- 판정과 자리 옮기기를 다른 프레임에 둔다(프레임 경계) -->
 
-	<!-- 메워짐은 되읽은 Render 감시 값을 그리며 기다린다 — 실행기는 그린 프레임에 배속을 걸지 않으므로 이 대기만 시간 배율 4 로 감싼다(메워짐 23 초 = 약 350 프레임, 시나리오 README "대기"). -->
-	<Variable name="gv_timeScale" value="4"/>
+	<!-- 메워짐 23 초: 격자 깊이는 씬 틱이 쓰는 게임 상태라 그리지 않고 기다리고, 배속은 실행기가 건다 -->
 	<DevCommand line="object.place Walker -3 0.05 0"/>
 	<WaitUntil watch="Surface.DeformDeepestNear" key="0 0 3.2" equals="0" timeout="35"/>
 	<Expect watch="Surface.LastFootstep" is="Stone"/>
-	<Variable name="gv_timeScale" value="1"/>
 	<Pass/>
 </Scenario>
