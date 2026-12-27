@@ -58,6 +58,7 @@ namespace sw
     class PhysicsComponent;
     class PhysicsSubsystem;
     class SceneStreamingSubsystem;
+    class StateIO;
     template <typename TDimension>
     class RigidBodyMotion;
 
@@ -269,6 +270,7 @@ namespace sw
          * @brief `writeSimulationState` 의 바이트를 받습니다. 누적기 · 스텝 수는 바로 되돌리고, 3D 상태는 다음 `step` 에서 바디가 다시 선 뒤(`FrameBegin` 그룹 뒤, 첫 스텝 앞) 되돌립니다.
          * @details 씬 스냅샷 복원(`GameStateSnapshot::readEnvelope`)이 씬을 비운 다음에 부른다 — 비우기가 누적기를 0 으로 돌리고 바디는 컴포넌트가 다음 물리 프레임에 짓는다.
          *          컴포넌트의 스텝 상태는 바로 한 번, 바디가 다시 선 뒤 한 번 더 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 읽고, 다시 지을 때 트랜스폼에서 다시 잡기 때문이다.
+         *          입력 상태(`PhysicsComponent::serializeInputState`)는 바로 한 번만 입힌다 — 그 뒤의 틱이 쌓는 입력을 덮지 않는다.
          *          바이트가 잘렸으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 바디 사용자 값은 오브젝트 id 라 문맥의 id 표로 옮긴다.
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
@@ -452,13 +454,15 @@ namespace sw
         void removeFloorMissing( PhysicsComponent& component );
         /** @brief `restoreSimulationState` 가 맡긴 3D 상태와 컴포넌트 스텝 상태를 되돌리고 비웁니다(`step` 의 `FrameBegin` 그룹 뒤). 맡긴 것이 없으면 할 일이 없습니다. */
         void applyPendingSimulationState();
-        /** @brief 등록된 컴포넌트의 스텝 상태(`PhysicsComponent::serializeStepState`)를 (주인 id, 컴포넌트 지역 id) 차례로 @p outBytes 에 씁니다. 쓰지 못하면 false 입니다. */
-        [[nodiscard]] bool writeComponentStepStates( vector<uint8>& outBytes ) const;
+        /** @brief @p component 의 입력 상태(@p bInputState, `PhysicsComponent::serializeInputState`)나 스텝 상태(`serializeStepState`)를 @p io 로 쓰고 읽습니다. */
+        static void serializeComponentState( PhysicsComponent& component, bool bInputState, StateIO& io );
+        /** @brief 등록된 컴포넌트마다 `serializeComponentState` 로 쓴 상태를 (주인 id, 컴포넌트 지역 id) 차례로 @p outBytes 에 씁니다. 쓰지 못하면 false 입니다. */
+        [[nodiscard]] bool writeComponentStates( bool bInputState, vector<uint8>& outBytes ) const;
         /**
-         * @brief `writeComponentStepStates` 의 바이트 @p bytes 를 컴포넌트에 입힙니다. 주인 id 는 @p mapObjectID(찍을 때 → 지금)로 옮깁니다. 바이트를 읽지 못하면 false 이고 아무것도 바꾸지 않습니다.
-         * @param bBodiesBuilt 백엔드 객체가 다시 선 뒤면 true 입니다 — 그때만 짝 없는 컴포넌트 · 남은 바이트를 오류로 알린다(되돌린 직후에는 바디가 없어 강체가 읽지 않는다).
+         * @brief `writeComponentStates` 의 바이트 @p bytes 를 컴포넌트에 입힙니다. 주인 id 는 @p mapObjectID(찍을 때 → 지금)로 옮깁니다. 바이트를 읽지 못하면 false 이고 아무것도 바꾸지 않습니다.
+         * @param bReport 짝 없는 컴포넌트 · 남은 바이트를 오류로 알릴지입니다. 되돌린 직후의 스텝 상태는 알리지 않는다(바디가 없어 강체가 읽지 않는다).
          */
-        [[nodiscard]] bool restoreComponentStepStates( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bBodiesBuilt );
+        [[nodiscard]] bool restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bReport );
         /** @brief `queueCharacterMove` 로 모은 이동을 3D 씬에 한 번에 넘기고 비웁니다(스텝마다 `onPrePhysicsStep` 뒤). */
         void flushCharacterMoves( float32 fixedDeltaTime );
 
@@ -536,7 +540,7 @@ namespace sw
         vector<StepGroup>                                       _listStepGroup;            ///< 이번 물리 프레임의 묶음. 첫째가 세계 묶음
         vector<uint16>                                          _listFastClock;            ///< 이번 물리 프레임의 빠른 시계(`FixedStepClockGroup` 이 빌려 본다)
         vector<uint8>                                           _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
-        vector<uint8>                                           _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStepStates`)
+        vector<uint8>                                           _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStates`)
         unordered_map<uint64, uint64>                           _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
         unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
         PROPERTY( Transient )

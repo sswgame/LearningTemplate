@@ -362,6 +362,18 @@ namespace sw
         _state._groundNormal = groundNormal;
     }
 
+    void CharacterController2DComponent::serializeInputState( StateIO& io )
+    {
+        CharacterCommand2D command{};
+        _commandSlot.edit( [&command]( const CharacterCommand2D& pending )
+        { command = pending; } );
+        command.serializeCommand( io );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        _commandSlot.edit( [&command]( CharacterCommand2D& pending )
+        { pending = command; } );
+    }
+
     PhysicsShapeDesc2D CharacterController2DComponent::getScaledCapsule() const
     {
         PhysicsShapeDesc2D capsule;

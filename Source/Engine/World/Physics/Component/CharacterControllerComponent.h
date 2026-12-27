@@ -286,6 +286,8 @@ namespace sw
          * @details 자리 둘은 프레임 끝의 그리는 보간이, 속도는 상태 해시(`hashCombineState`)가, 나머지는 이동기가 다음 스텝 앞에 읽는다. 되읽기는 캐릭터가 서기 전(되돌린 직후)에도 받는다.
          */
         void serializeStepState( StateIO& io ) override;
+        /** @brief 입력 칸(대기 · 유지하는 요청) · 지난 물리 프레임의 필드 · 줄인 키 요청을 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeInputState`). */
+        void serializeInputState( StateIO& io ) override;
 
     private:
         /**
@@ -327,8 +329,9 @@ namespace sw
         float3 _airVelocity{}; ///< 발사 · 떠난 바닥의 수평 속도 — 땅에 다시 닿으면 0
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: rotation from the gravity frame (up = +Y) to the world" )
         quaternion _gravityFrame{};
-        PROPERTY( Transient )
-        quaternion _writtenGravityFrame{}; ///< 트랜스폼에 마지막으로 얹은 중력 좌표
+        /// 트랜스폼에 마지막으로 얹은 중력 좌표. 상태 칸이다 — 되돌린 캐릭터가 트랜스폼 회전에서 이것을 벗겨야(`stripGravityFrame`) 프레임 끝에 두 번 얹히지 않는다
+        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: gravity frame last written into the transform rotation" )
+        quaternion _writtenGravityFrame{};
 
         PROPERTY( Transient )
         PhysicsCharacterState3D                _state;

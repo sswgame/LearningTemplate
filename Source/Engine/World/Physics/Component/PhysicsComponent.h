@@ -170,6 +170,12 @@ namespace sw
          *          되돌린 직후(백엔드 객체가 아직 없다 — 첫 물리 프레임 앞의 틱과 상태 해시가 읽는 값)와 백엔드 상태를 얹은 뒤(`onSimulationStateRestored` 다음).
          */
         virtual void serializeStepState( StateIO& /*io*/ ) {}
+        /**
+         * @brief 틱이 쌓고 다음 물리 프레임이 꺼내는 입력(대기 중인 요청 · 유지하는 요청 · 지난 물리 프레임의 필드)을 리플레이 키에 싣고 되읽습니다. 기본은 실을 것 없음.
+         * @details 입력 칸은 컴포넌트와 함께 새로 서므로 싣지 않으면 스텝이 없는 프레임에 쌓인 요청(점프 · 루트 모션 …)이 되돌린 뒤 사라진다.
+         *          읽기는 되돌린 직후 한 번뿐이다(`ScenePhysicsSubsystem::restoreSimulationState`) — 그 뒤의 틱이 쌓는 입력을 덮지 않는다. 스텝이 쓰는 값은 `serializeStepState` 에 싣는다.
+         */
+        virtual void serializeInputState( StateIO& /*io*/ ) {}
         /** @brief 순간이동 표시를 읽고 지웁니다. */
         bool consumeTeleport() { return _bTeleportPending.exchange( false, std::memory_order_acq_rel ); }
         /** @brief 다음 물리 프레임에 백엔드 객체를 다시 만들게 합니다(게임 스레드 — 세터 · 속성 변경). */

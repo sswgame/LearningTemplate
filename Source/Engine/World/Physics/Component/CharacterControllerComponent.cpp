@@ -291,28 +291,29 @@ namespace sw
             driveVelocity          = command._pendingDriveVelocity;
             bDrive                 = command._bPendingDrive;
             command._bPendingDrive = false;
+            // 면 속도는 속도라 필드처럼 프레임마다 옮긴다 — 스텝 프레임까지 두면 스텝이 없는 프레임마다 더해져 컨베이어 위의 속도가 프레임률을 탄다(240 fps 에서 네 배).
+            surfaceVelocity                 = command._pendingSurfaceVelocity;
+            command._pendingSurfaceVelocity = float3{};
             if ( bManual == false )
                 return;
-            // 손으로 돌리는 걸음은 프레임과 걸음 크기가 다르다 — 면 속도 · 이동 계수 · 루트 모션도 필드처럼 프레임마다 옮겨 두고 걸음이 그 값을 쓴다(걸음 없는 프레임에 쌓이지 않게).
-            surfaceVelocity                 = command._pendingSurfaceVelocity;
-            moveScale                       = command._pendingMoveScale;
-            rootMotion                      = command._pendingRootMotion;
-            command._pendingSurfaceVelocity = float3{};
-            command._pendingMoveScale       = 1.0f;
-            command._pendingRootMotion      = float3{};
+            // 손으로 돌리는 걸음은 프레임과 걸음 크기가 다르다 — 이동 계수 · 루트 모션도 프레임마다 옮겨 두고 걸음이 그 값을 쓴다(걸음 없는 프레임에 쌓이지 않게).
+            moveScale                  = command._pendingMoveScale;
+            rootMotion                 = command._pendingRootMotion;
+            command._pendingMoveScale  = 1.0f;
+            command._pendingRootMotion = float3{};
         } );
         // 바람 · 방사형 충격(지역 필드는 `applyPhysicsField` 로 이미 받았다).
         if ( const GameObjectManager* const pManager = findManager() )
             field.combine( pManager->getSubsystem<ForceFieldSubsystem>().computeBodySample( getWorldPosition() ) );
-        _frameField         = field;
-        _frameClimbVelocity = climbVelocity;
-        _bFrameClimb        = bClimb ? SW_TRUE : SW_FALSE;
-        _frameDriveVelocity = driveVelocity;
-        _bFrameDrive        = bDrive ? SW_TRUE : SW_FALSE;
+        _frameField           = field;
+        _frameClimbVelocity   = climbVelocity;
+        _bFrameClimb          = bClimb ? SW_TRUE : SW_FALSE;
+        _frameDriveVelocity   = driveVelocity;
+        _bFrameDrive          = bDrive ? SW_TRUE : SW_FALSE;
+        _frameSurfaceVelocity = surfaceVelocity;
         if ( bManual )
         {
             const float32 frameSeconds = context.getFrameDeltaTime().count();
-            _frameSurfaceVelocity      = surfaceVelocity;
             _frameMoveScale            = moveScale;
             _frameRootMotionVelocity   = frameSeconds > 0.0f ? rootMotion * ( 1.0f / frameSeconds ) : float3{}; // 시간이 서면 걸음도 없다
             _reportedMoveScale.store( moveScale, std::memory_order_relaxed );
@@ -407,7 +408,7 @@ namespace sw
             _queuedStepSeconds = 0.0f;
             return;
         }
-        // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 면 속도 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다.
+        // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다(면 속도는 프레임 시작이 이미 옮겼다).
         CharacterCommand3D command{};
         _commandSlot.edit( [&command, stepIndex]( CharacterCommand3D& pending )
         {
@@ -417,12 +418,11 @@ namespace sw
             pending._bPendingStop     = false;
             if ( stepIndex == 0 )
             {
-                pending._pendingRootMotion      = float3{};
-                pending._pendingSurfaceVelocity = float3{};
-                pending._pendingMoveScale       = 1.0f;
+                pending._pendingRootMotion = float3{};
+                pending._pendingMoveScale  = 1.0f;
             }
         } );
-        // 루트 모션은 프레임의 첫 스텝에 꺼내 이 프레임의 스텝 수로 나눈다 — 프레임이 끝날 때 다 간다. 면 속도도 프레임마다 꺼낸다.
+        // 루트 모션은 프레임의 첫 스텝에 꺼내 이 프레임의 스텝 수로 나눈다 — 프레임이 끝날 때 다 간다.
         // 멈춤 요청은 앞 프레임에서 남은 루트 모션을 지운다 — 이번에 꺼내는 것은 멈춤 뒤에 쌓인 것이다.
         if ( command._bPendingStop )
             _frameRootMotionVelocity = float3{};
@@ -431,7 +431,6 @@ namespace sw
             const float32 frameSeconds = fixedDeltaTime * static_cast<float32>( stepCount > 0 ? stepCount : 1 );
             // 루트 모션은 애니메이션이 이미 오브젝트 시간으로 낸 거리다 — 아래에서 속도에 배속을 곱하므로 여기서 나눠 둔다.
             _frameRootMotionVelocity = command._pendingRootMotion * ( 1.0f / ( frameSeconds * timeScale ) );
-            _frameSurfaceVelocity    = command._pendingSurfaceVelocity;
             _frameMoveScale          = command._pendingMoveScale;
             _reportedMoveScale.store( _frameMoveScale, std::memory_order_relaxed );
         }
@@ -656,6 +655,25 @@ namespace sw
         _state._velocity     = velocity;
         _state._groundNormal = groundNormal;
         _queuedStepVelocity  = stepVelocity;
+    }
+
+    void CharacterControllerComponent::serializeInputState( StateIO& io )
+    {
+        CharacterCommand3D command{};
+        _commandSlot.edit( [&command]( const CharacterCommand3D& pending )
+        { command = pending; } );
+        PhysicsFieldSample frameField      = _frameField;
+        float32            heightReduction = _requestedHeightReduction.load( std::memory_order_relaxed );
+        command.serializeCommand( io );
+        frameField.serializeSample( io );
+        io.value( heightReduction );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 입력 칸 · 줄인 키 요청은 틱이 쓰고 물리 프레임이 꺼낸다. 지난 프레임의 필드는 이동기가 다음 물리 프레임 앞에 읽는다(`getPhysicsField`).
+        _commandSlot.edit( [&command]( CharacterCommand3D& pending )
+        { pending = command; } );
+        _frameField = frameField;
+        _requestedHeightReduction.store( heightReduction, std::memory_order_relaxed );
     }
 
     void CharacterControllerComponent::setManualSimulation( bool bManual )

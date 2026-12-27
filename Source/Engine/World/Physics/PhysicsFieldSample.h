@@ -43,6 +43,23 @@ namespace sw
         float32 _immersion{ 0.0f };    ///< 유체에 잠긴 비율(0..1)
         float3  _gravityUp{};          ///< 중력이 당기는 반대 쪽(지역의 단위 벡터 합, 0 = 장면 중력 그대로) — 행성 · 둥근 지형
 
+        /**
+         * @brief 칸을 선언 차례로 싣고 되읽습니다(리플레이 키의 물리 입력 — `PhysicsComponent::serializeInputState`). 칸을 더하면 여기에도 더한다.
+         * @details @p io 는 `StateIO` 다. 이 헤더가 직렬화 헤더를 끌지 않게 형식을 미룬다.
+         */
+        template <typename TStateIO>
+        void serializeSample( TStateIO& io )
+        {
+            io.value( _gravityScale );
+            io.value( _acceleration );
+            io.value( _flowVelocity );
+            io.value( _drag );
+            io.value( _fluidDensity );
+            io.value( _friction );
+            io.value( _immersion );
+            io.value( _gravityUp );
+        }
+
         /** @brief 다른 지역의 표본을 얹습니다(규칙은 파일 머리말). */
         void combine( const PhysicsFieldSample& other )
         {

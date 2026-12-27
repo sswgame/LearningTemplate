@@ -227,6 +227,13 @@ namespace
         pCharacter->setLocalPosition( feet );
         return true;
     }
+
+    /** @brief 이름 @p pName 인 오브젝트의 캡슐 캐릭터입니다(키로 되돌리면 오브젝트가 다시 서므로 다시 찾는다). 없으면 nullptr 입니다. */
+    sw::CharacterControllerComponent* findCharacter( sw::GameObjectManager& manager, const utf8* pName )
+    {
+        sw::GameObject* const pObject = manager.findGameObjectByName( sw::hashed_string( pName ) );
+        return pObject != nullptr ? pObject->getComponent<sw::CharacterControllerComponent>() : nullptr;
+    }
 } // namespace
 
 using namespace sw;
@@ -783,6 +790,126 @@ SW_TEST_CASE( IntentRewindTest, PhysicsReplaysFromAKeyBetweenFixedSteps )
     player.update();
     SW_EXPECT_FALSE( player.hasDiverged() );
     SW_EXPECT_TRUE( player.isFinished() );
+    pManager->endPlay();
+}
+
+/**
+ * @brief [IntentRewindTest] 결함: 캐릭터 입력 칸이 키에 없어, 아직 어느 스텝도 꺼내지 않은 요청(점프 · 루트 모션 · 이동 속도)이 되돌리면 사라졌다 — 같은 키에서 다시 돌면 틱마다 해시가 같다
+ * @details 입력 칸은 컴포넌트와 함께 새로 선다. 스텝이 없는 프레임이 끼면(높은 프레임률) 그 프레임들의 요청이 모두 키를 넘는다. 여기서는 키 직전에 요청을 걸어 같은 상태를 만든다.
+ */
+SW_TEST_CASE( IntentRewindTest, PendingCharacterInputSurvivesAKeyRestore )
+{
+    constexpr uint32    kIdleTicks = 30;
+    constexpr uint32    kAfterTicks  = 20;
+    constexpr float32   kFrame       = 1.0f / 60.0f;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    GameObject* const pFloor = pManager->createGameObject( hashed_string( "Floor" ) );
+    SW_REQUIRE_NOT_NULL( pFloor );
+    SW_REQUIRE_TRUE( addBoxBody( *pFloor, false, PhysicsBodyType::Static, float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f } ) );
+    SW_REQUIRE_TRUE( addCharacter( *pManager, "Walker", float3{ 1.3f, 0.0f, -2.1f } ) );
+    if ( pManager->hasBegunPlay() == false )
+        pManager->beginPlay();
+
+    MemoryLocalStoreBackend  database;
+    RewindTestGame           instance{ database };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, kFrame };
+    for ( uint32 tick = 0; tick < kIdleTicks; ++tick )
+    {
+        world.stepTick();
+    }
+    CharacterControllerComponent* const pWalker = findCharacter( *pManager, "Walker" );
+    SW_REQUIRE_NOT_NULL( pWalker );
+    SW_REQUIRE_TRUE( pWalker->isGrounded() );
+    const float3 start = pWalker->getSimulatedPosition();
+    pWalker->setMoveVelocity( float3{ 1.5f, 0.0f, 0.0f } );
+    pWalker->jump( 4.0f );
+    pWalker->addRootMotionDisplacement( float3{ 0.0f, 0.0f, 0.2f } );
+
+    vector<uint8> key;
+    const uint32  keyTick = world.getTick();
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    vector<uint64> listRecorded;
+    for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
+    {
+        world.stepTick();
+        listRecorded.push_back( ControlSystem::computeStateHash( *pManager ) );
+    }
+    // 요청이 실제로 들었다(뛰었고 걸었다). 아니면 맞대는 의미가 없다.
+    SW_REQUIRE_TRUE( pWalker->getSimulatedPosition()._x > start._x + 0.2f );
+    SW_REQUIRE_TRUE( pWalker->getSimulatedPosition()._y > start._y + 0.2f );
+
+    SW_REQUIRE_TRUE( world.restoreKey( keyTick, key ) );
+    for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
+    {
+        world.stepTick();
+        SW_EXPECT_EQUAL( listRecorded[tick], ControlSystem::computeStateHash( *pManager ) );
+    }
+    pManager->endPlay();
+}
+
+/**
+ * @brief [IntentRewindTest] 결함: 키로 되돌린 캐릭터가 줄인 캡슐 키 · 지난 물리 프레임의 필드 · 트랜스폼에 얹은 중력 좌표를 잃었다 — 되돌린 뒤에도 같은 키 · 필드 · 기울기다
+ * @details 줄인 키 요청은 바뀔 때만 다시 온다(`SinkOffsetComponent`). 필드는 이동기가 다음 물리 프레임 앞에 읽는다. 얹은 중력 좌표를 잃으면 트랜스폼 회전에서 벗기지 못해
+ *          프레임 끝에 두 번 얹힌다(위가 +X 인 필드에서 몸의 위가 -Y 로 넘어갔다). 회전은 행렬을 풀어 다시 읽으므로 비트가 아니라 방향으로 견준다.
+ */
+SW_TEST_CASE( IntentRewindTest, CharacterKeyRestoreKeepsHeightFieldAndGravityFrame )
+{
+    constexpr uint32    kTurnTicks       = 40;
+    constexpr float32   kFrame           = 1.0f / 60.0f;
+    constexpr float32   kHeightReduction = 0.3f;
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_TRUE( addCharacter( *pManager, "Tilted", float3{ 0.0f, 30.0f, 0.0f } ) );
+    if ( pManager->hasBegunPlay() == false )
+        pManager->beginPlay();
+
+    MemoryLocalStoreBackend  database;
+    RewindTestGame           instance{ database };
+    ControlSceneRewindTarget world{ instance.getStateHost(), *pManager, kFrame };
+    PhysicsFieldSample       field;
+    field._gravityUp    = float3{ 1.0f, 0.0f, 0.0f };
+    field._fluidDensity = 1.0f;
+    field._immersion    = 0.7f;
+    CharacterControllerComponent* const pTilted = findCharacter( *pManager, "Tilted" );
+    SW_REQUIRE_NOT_NULL( pTilted );
+    const float32 fullHeight = pTilted->getScaledCapsuleHeight();
+    pTilted->setHeightReduction( kHeightReduction );
+    for ( uint32 tick = 0; tick < kTurnTicks; ++tick )
+    {
+        pTilted->applyPhysicsField( field );
+        world.stepTick();
+    }
+    float3     position{};
+    quaternion rotation{};
+    float3     scale{};
+    SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pTilted, position, rotation, scale ) );
+    const float3 upBefore = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation );
+    SW_REQUIRE_TRUE( upBefore._x > 0.9f ); // 몸이 필드의 위(+X)로 다 돌았다
+    SW_EXPECT_NEAR( fullHeight - kHeightReduction, pTilted->getScaledCapsuleHeight(), 1.0e-4f );
+
+    vector<uint8> key;
+    const uint32  keyTick = world.getTick();
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    SW_REQUIRE_TRUE( world.restoreKey( keyTick, key ) );
+    CharacterControllerComponent* const pRestored = findCharacter( *pManager, "Tilted" );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    SW_EXPECT_NEAR( field._immersion, pRestored->getPhysicsField()._immersion, 1.0e-6f ); // 첫 물리 프레임 앞에도 지난 프레임의 필드다
+    pRestored->applyPhysicsField( field );
+    world.stepTick();
+    SW_EXPECT_NEAR( fullHeight - kHeightReduction, pRestored->getScaledCapsuleHeight(), 1.0e-4f );
+    SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pRestored, position, rotation, scale ) );
+    const float3 upAfter = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, rotation );
+    SW_EXPECT_NEAR( upBefore._x, upAfter._x, 0.05f );
+    SW_EXPECT_NEAR( upBefore._y, upAfter._y, 0.05f );
     pManager->endPlay();
 }
 

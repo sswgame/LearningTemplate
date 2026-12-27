@@ -83,6 +83,8 @@ namespace sw
          * @details 2D 씬은 시뮬레이션 상태를 뜨지 못해 캐릭터가 트랜스폼(두 스텝 사이를 그린 자리)에 다시 선다 — 되읽은 걸음 자리와 다르면 백엔드 캐릭터도 그 자리로 옮긴다.
          */
         void serializeStepState( StateIO& io ) override;
+        /** @brief 입력 칸(대기 · 유지하는 요청)을 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeInputState`). */
+        void serializeInputState( StateIO& io ) override;
         /** @brief 이어받은 운동(떨어지던 속도 · 공중 관성)과 대기 중인 점프 · 발사를 다음 스텝에 지웁니다(3D `stopMovementImmediately` 와 같은 계약). */
         void resetMotion() override;
 
