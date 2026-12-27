@@ -1,13 +1,14 @@
 """
 묶음 검증 기록(`verify_record.py`) — 단계 건너뛰기 판정 · 진 테스트 이어 돌기 판정 · pre-push 게이트 · 실패 요약 · 진행 줄, 그리고 설치하는 pre-push 훅이 검사 뒤 Git LFS 로 넘기는지.
 
-실행: python -X utf8 Scripts/verify/tests/test_verify_record.py (CTest `Scripts.VerifyRecord`). git 을 띄우지 않는다.
+실행: python -X utf8 Scripts/verify/tests/test_verify_record.py (CTest `Scripts.VerifyRecord`). git 은 추적 파일 목록과 훅 테스트의 임시 저장소에만 쓴다.
 """
 
 from __future__ import annotations
 
 import contextlib
 import io
+import re
 import shutil
 import sys
 import tempfile
@@ -22,12 +23,13 @@ from verify.verify_record import (  # noqa: E402
     FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
     clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, LoadGroupRecord, read_failed_tests, read_load_groups, read_stages, update_load_groups, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
+from verify import verify_record  # noqa: E402
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
-from common.script_command import CommandError  # noqa: E402
-from common.git import run_git_or_raise  # noqa: E402
+from common.script_command import COMMANDS, CommandError  # noqa: E402
+from common.git import list_tracked_files, run_git_or_raise  # noqa: E402
 
 
 class VerifyRecordTest(unittest.TestCase):
@@ -78,6 +80,49 @@ class VerifyRecordTest(unittest.TestCase):
         line = f"refs/heads/w {bad} refs/heads/main {good}"
         assert find_unverified_pushes([line], good, protected, lambda sha: sha == bad) == [], "검증한 커밋의 후손 중 입력이 아닌 파일만 바뀐 것은 덮는다"
         assert len(find_unverified_pushes([line], good, protected, lambda sha: False)) == 1, "덮지 못하면 막는다"
+
+    def test_verify_script_change_runs_only_stages_using_it(self) -> None:
+        """검증 스크립트만 바뀐 커밋은 그 스크립트를 실행하는 단계만 다시 돈다. 단계가 쓰는 최상위 정의가 그대로면 파일이 바뀌어도 그 단계의 입력이 아니다
+        (`verify_record._read_stage_scripts`). 판정은 진짜 `read_skip_decision` 과 이 저장소의 단계 표 · 스크립트다(기록 파일 · git 만 가짜)."""
+        root, old, sha = get_project_root(), "b" * 40, "a" * 40
+        list_record = ["build", "build.shipping", "changed", "cpu", "cpu.server", "gpu-release", "load", "linux", "periodic"]
+        stages, context, budget, test = (f"Scripts/verify/{name}" for name in ("preflight_stages.py", "stage_context.py", "load_budget.py", "tests/test_preflight.py"))
+
+        def list_rerun(path: str, mark: str | None) -> list[str]:
+            """통과한 커밋 뒤 @p path 하나만 바뀌었을 때 다시 도는 기록. 옛 글은 지금 글의 @p mark 줄 아래에 줄 하나가 더 있던 것이다(None 이면 옛 판에 없던 파일)."""
+            text = (root / path).read_text(encoding="utf-8")
+            before = None if mark is None else text.replace(mark, f"{mark}    old_line = 1\n" if mark.endswith(":\n") else f"{mark}# 옛 주석\n")
+            self.assertNotEqual(before, text, mark)
+            map_blob = {f"{sha}:{path}": text.encode("utf-8"), f"{old}:{path}": None if before is None else before.encode("utf-8")}
+            with mock.patch.object(verify_record, "get_main_working_tree", return_value=root), mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(list_record, old)), \
+                    mock.patch.object(verify_record, "list_changed_between", return_value=(path,)), \
+                    mock.patch.object(verify_record, "read_blobs", side_effect=lambda cwd, list_spec: {spec: map_blob[spec] for spec in list_spec}):
+                return [record for record in list_record if not verify_record.read_skip_decision(root, record, sha)[0]]
+
+        self.assertEqual(list_rerun(stages, "class LoadStage(Stage):\n"), ["load", "periodic"], "load 단계만 고치면 build · cpu · gpu-release 는 건너뛴다(주기 검증은 load 를 부른다)")
+        rerun = list_rerun(stages, "class ShippingBuildJob(Job):\n")
+        self.assertLessEqual({"build", "build.shipping"}, set(rerun), "build 의 갈래를 고치면 build 와 그 하위 일이 다시 돈다")
+        self.assertFalse({"changed", "gpu-release", "load", "linux"} & set(rerun), rerun)
+        self.assertEqual(list_rerun(stages, "from __future__ import annotations\n"), [], "주석만 바뀐 파일은 어느 단계의 입력도 아니다")
+        self.assertEqual(list_rerun(context, "class StageContext:\n"), list_record, "모든 단계가 쓰는 정의를 고치면 다 돈다")
+        self.assertEqual(list_rerun(budget, None), ["load", "periodic"], "`load-budget` 은 load 만 띄운다")
+        self.assertEqual(list_rerun(test, None), ["gpu-release"], "스크립트 자체 테스트는 Release ctest 만 돈다(`Stage.script_inputs`)")
+        self.assertIn("linux", list_rerun("Scripts/verify/linux_verify.py", None))
+        self.assertIn("build", list_rerun("Scripts/verify/shipping_check.py", None), "`preflight shipping-check` 가 부른다")
+        self.assertEqual(list_rerun("Scripts/verify/__init__.py", None), list_record, "패키지 표지는 가리지 않는다")
+
+    def test_only_verify_folder_runs_verify_commands(self) -> None:
+        """`_read_stage_scripts` 는 Scripts/verify 의 코드만 따라간다. 그 폴더의 명령을 다른 폴더의 스크립트나 CMake(빌드 · ctest 항목)가 부르게 되면 그 단계의 입력을 놓치므로 여기서 진다
+        (그때는 부르는 쪽을 뿌리에 더한다)."""
+        root = get_project_root()
+        names = "|".join(re.escape(name) for name, entry in COMMANDS.items() if entry.module.startswith("verify."))
+        literal, cmake_call = re.compile(rf"""["'](?:{names})["']"""), re.compile(rf"""(?:Scripts"?[\s;]+|sw_run_scripts_command\(\s*)(?:{names})\b""")
+        list_script = [path for path in list_tracked_files(root, "Scripts/*.py") if not path.startswith(verify_record.VERIFY_SCRIPT_FOLDER) and "/tests/" not in path]
+        list_found = [path for path in list_script if path != "Scripts/common/script_command.py" and literal.search((root / path).read_text(encoding="utf-8"))]
+        for path in list_tracked_files(root, "*.cmake", "*CMakeLists.txt"):
+            list_code = [line.split("#")[0] for line in (root / path).read_bytes().decode("utf-8", "replace").splitlines()]
+            list_found += [path] if any(cmake_call.search(line) for line in list_code) else []
+        self.assertEqual(list_found, [])
 
     def test_failure_row_keeps_every_cell_on_one_line_and_broken_seen_count_stops(self) -> None:
         row = VerifyFailure("changed", "a\nb", "Crash", "r", "dx12", "x\n.log", "", "10:00:00", "App.exe\n-x").format_row()

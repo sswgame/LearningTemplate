@@ -2,7 +2,7 @@
 Scripts/verify/preflight_stages.py
 
 묶음 검증의 단계 — 클래스 하나가 단계 하나이고 적은 차례가 도는 차례다. 단계를 더하고 빼는 일은 클래스 하나를 더하고 빼는 일이다(목록 · 번호가 따로 없다).
-단계 표는 `list_stages()` 하나다: `--from` 선택지 · `--help` 의 단계 목록 · 떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`) · 시한 칸 · 통과 기록 이름이 모두 여기서 나온다.
+단계 표는 `list_stages()` 하나다: `--from` 선택지 · `--help` 의 단계 목록 · 떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`) · 시한 칸 · 통과 기록 이름 · 단계마다 실행하는 검증 스크립트(`verify_record._read_stage_scripts`)가 모두 여기서 나온다.
 단계가 앞 단계에서 받는 것은 `inputs`, 스스로 마련하는 것과 겹쳐 도는 갈래는 `steps` 에만 적는다(만드는 쪽과 받는 쪽을 따로 적는 표가 없다 — 실행기가 `steps` 에서 읽는다).
 차례 · 겹침 · 기록 · 실패 처리는 `preflight_run.py`. 시간 판정이 CPU 경합에 흔들리는 일과 그렇지 않은 일을 가른다 — 시나리오는 벽시계 시한 · 프레임에 걸린 그림을
 판정하므로 GPU 단계는 혼자 돈다.
@@ -375,6 +375,9 @@ class GpuReleaseStage(Stage):
     last_start = "gpu-release"
     record = "gpu-release"
     inputs = (RELEASE,)
+    # ctest 의 `Scripts.*` 항목이 이 파일들을 띄운다(Test/Integration/CMakeLists.txt). 테스트가 import 하는 모듈은 적지 않는다 — 그 모듈만 고친 커밋의 자체 테스트는
+    # 다음에 이 단계가 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
+    script_inputs = ("Scripts/verify/tests/",)
 
     def run(self, shell: StageContext) -> None:
         options = shell.options
