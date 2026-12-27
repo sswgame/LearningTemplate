@@ -58,7 +58,7 @@ namespace sw
              * @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다.
              * @param sourceLabel 오류에 적을 목록 이름(빌드 기록 파일 · 차분의 기본 / 목표 빌드)입니다.
              */
-            [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<string, uint64>& outMapPathToHash )
+            [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<PathKey, uint64>& outMapPathToHash )
             {
                 for ( const PackContentEntry& entry : listEntry )
                 {
@@ -73,16 +73,16 @@ namespace sw
         };
     } // namespace
 
-    string PackContentEntry::makePathKey( string_view path )
+    PathKey PackContentEntry::makePathKey( string_view path )
     {
-        return PathUtil::normalizePath( path ).str();
+        return PathUtil::normalizePath( path );
     }
 
     bool PackDelta::compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
     {
         outDelta = PackDelta{};
-        unordered_map<string, uint64> mapBase;
-        unordered_map<string, uint64> mapTarget;
+        unordered_map<PathKey, uint64> mapBase;
+        unordered_map<PathKey, uint64> mapTarget;
         if ( PackPatchManifestInternal::tryMakePathTable( listBase, "base", mapBase ) == false || PackPatchManifestInternal::tryMakePathTable( listTarget, "target", mapTarget ) == false )
             return false;
         for ( const PackContentEntry& entry : listTarget )

@@ -55,6 +55,8 @@ namespace sw
         [[nodiscard]] bool empty() const noexcept { return _text.empty(); }
         /** @brief 글 길이(바이트)입니다. 구분자만 바꾸고 대소문자만 접으므로 원래 글(디스크 경로는 끝 구분자를 뗀 글)과 길이가 같다. */
         [[nodiscard]] size_t size() const noexcept { return _text.size(); }
+        /** @brief 해시 열쇠(`DefaultHash`)입니다. 접힌 글의 해시라 맵 · 집합의 키로 그대로 쓴다(`str()` 로 꺼내 `string` 키를 만들지 않는다). */
+        [[nodiscard]] uint64 computeHash() const { return static_cast<uint64>( DefaultHash<string>{}( _text ) ); }
 
         /**
          * @brief 이 경로가 @p root 자체이거나 그 아래인지 봅니다(경로 구간 경계 기준: `games` 와 `gamesfoo` 는 다르다). 둘 다 같은 규칙으로 접은 형식이다.
