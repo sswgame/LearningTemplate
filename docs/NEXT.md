@@ -38,7 +38,9 @@
 ## 00. 진행 중인 물결
 
 - 이 세션 한정(사용자 지시 2026-12-27): 작업자는 모두 fable, 상한 16. 세션이 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
-- push 를 먼저 끝내고 나머지를 진행한다(사용자 지시 2026-12-27). push 까지는 push 를 막는 일에만 작업자를 띄운다.
+- push 와 별개로 밀린 일도 함께 진행한다(사용자 지시 2026-12-27). 작업자는 워크트리에 커밋만 하고, 병합은 push 뒤에 한다.
+- 도는 갈래(2026-12-27): `w-replaydiverge` · `w-docrules` · `w-gamehost` · `w-passxml` · `w-editortables` · `w-enumtables` · `w-preflightskip` · `w-cookpacks` · `w-leftovers` · `w-platformfolders` · `w-memtags` · `w-shaderserver`. 조사(코드 안 고침): 시험 틀 · 시나리오 빠진 기능 · 게임 요소.
+- 이름 일괄 개명 · 폴더 이동 · 컨벤션 위반 · code-simplifier 는 위 갈래를 합친 뒤에 한다(거의 모든 파일이 겹친다). 미니게임은 위 차례 줄의 ⑥ 이다.
 
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
 - 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
