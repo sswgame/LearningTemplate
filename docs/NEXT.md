@@ -34,7 +34,7 @@
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
-- 코드의 한글 화면 글(BeastHunt · BossRaid · RuinTrial · StrangerRoad 뷰 65 줄)과 화면 · 키오스크의 영어 글(Client 28 · `Samples/Hub` 71 줄)을 현지화 표로 옮긴다.
+- 허브 현지화 키 101 개의 ja 번역 여부를 정한다(허브 프로젝트의 문화권이 ko 뿐이다). 수렵 · 레이드 · 시련 밖 키트 디렉터의 한글 화면 글을 현지화 표로 옮긴다.
 
 ## 3. 게임
 
