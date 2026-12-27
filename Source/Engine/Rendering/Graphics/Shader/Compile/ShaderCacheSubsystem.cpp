@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/Futex.h"
@@ -504,17 +503,6 @@ namespace sw
         ScopedLock<mutex>                       lock{ _mutexCache };
         std::swap( mapRetired, _mapCache );
         _mapFailedLoad.clear();
-    }
-
-    void ShaderCacheSubsystem::removeScratchEntries()
-    {
-        const auto isScratchEntry = []( const auto& entry )
-        {
-            return AssetPaths::isScratchAssetID( entry.second._desc._source.str() );
-        };
-        ScopedLock<mutex> lock{ _mutexCache };
-        (void)ContainerUtil::removeIf( _mapCache, isScratchEntry );
-        (void)ContainerUtil::removeIf( _mapFailedLoad, isScratchEntry );
     }
 
     void ShaderCacheSubsystem::collectCompiledDescs( vector<ShaderCompileDesc>& outListDesc ) const

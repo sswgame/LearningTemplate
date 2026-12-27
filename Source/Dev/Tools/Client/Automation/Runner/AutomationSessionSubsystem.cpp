@@ -27,6 +27,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -362,12 +363,19 @@ namespace sw
                 pSubsystem->resetToolState();
             }
             // 앞 단계의 사본 폴더를 거둔다 — 패널 · 문서를 새로 만든 뒤라 연 파일이 없다. 남기면 이 프로세스의 색인 · Quick Open 이 원본과 같은 이름의 사본을 집는다.
-            for ( const AutomationScratchFolder& folder : _pRunner->getScenario().getTestParams()._listScratchFolder )
+            const AutomationTestParams& endedParams = _pRunner->getScenario().getTestParams();
+            vector<string>              listDiscardedFolder;
+            for ( const AutomationScratchFolder& folder : endedParams._listScratchFolder )
             {
                 (void)AutomationScratchWorkspace::discard( folder ); // 못 지우면 경고가 남는다 — 다음 단계의 prepare 는 자기 사본만 새로 만든다
+                listDiscardedFolder.push_back( folder._scratchID );
             }
-            // 거둔 사본의 셰이더도 캐시에서 뺀다. 남기면 같은 자리에 뜬 다음 사본의 깨진 셰이더가 앞 단계의 성공 판으로 그려진다.
-            engine::getSubsystem<ShaderCacheSubsystem>().removeScratchEntries();
+            // 거둔 사본의 셰이더로 만든 것도 버린다. 남기면 같은 자리에 뜬 다음 사본의 깨진 셰이더가 앞 단계의 성공 판으로 그려진다.
+            // 사본의 셰이더는 굽지 않아 컴파일을 허락한 단계만 만든다. 나머지 단계는 캐시를 그대로 둔다(PSO 를 다시 만드는 시간을 아낀다).
+            ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>(); // 선택: 렌더러가 없는 실행에는 없다
+            const bool                      bCompiledScratch = endedParams._bAllowsShaderCompile && listDiscardedFolder.empty() == false;
+            if ( bCompiledScratch && pShaderHotReload != nullptr )
+                pShaderHotReload->discardShaders( listDiscardedFolder );
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
             SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( MonotonicClock::now() - resetStart ).toMilliseconds() ) );

@@ -8,6 +8,7 @@
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
@@ -57,7 +58,18 @@ namespace sw
         _bReady = SW_FALSE;
     }
 
+    void ShaderHotReloadSubsystem::discardShaders( const vector<string>& listSourceFolder )
+    {
+        engine::getSubsystem<ShaderCacheSubsystem>().clearCache();
+        notifyRenderers( listSourceFolder, false ); // 경로는 부분 문자열로 맞춘다(`ShaderBindingLayoutCache::matchesShaderPath`) — 폴더면 그 아래 모두다
+    }
+
     void ShaderHotReloadSubsystem::onShaderRecompiled( const vector<string>& listShaderPath )
+    {
+        notifyRenderers( listShaderPath, true );
+    }
+
+    void ShaderHotReloadSubsystem::notifyRenderers( const vector<string>& listShaderPath, bool bKeepsPrevious )
     {
         FrameRenderer* const           pFrameRenderer      = &_frameRendererSubsystem.getFrameRenderer();
         OffscreenSceneRenderers* const pOffscreenRenderers = &_frameRendererSubsystem.getOffscreenRenderers();
@@ -67,13 +79,17 @@ namespace sw
         {
             // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
             pFrameRenderer->onShaderRecompiled( listShaderPath );
+            if ( bKeepsPrevious == false )
+                pFrameRenderer->releaseMaterialPSOVariants();
             pOffscreenRenderers->onShaderRecompiled( listShaderPath );
             return;
         }
         // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pListShaderPath = sw::make_shared<const vector<string>>( listShaderPath )]( IRHIDevice& )
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pListShaderPath = sw::make_shared<const vector<string>>( listShaderPath ), bKeepsPrevious]( IRHIDevice& )
         {
             pFrameRenderer->onShaderRecompiled( *pListShaderPath );
+            if ( bKeepsPrevious == false )
+                pFrameRenderer->releaseMaterialPSOVariants();
             pOffscreenRenderers->onShaderRecompiled( *pListShaderPath );
         } ) );
     }
