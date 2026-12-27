@@ -1284,7 +1284,8 @@ namespace sw
                 if ( field._name == entry._portMember )
                     pField = &field;
             }
-            entry._interfaceFQN = MemberCollectorInternal::findPortInterface( pField->_type, entry._interfaceSpelling );
+            // 포트 멤버를 못 찾으면 빈 이름이라 아래 오류로 간다
+            entry._interfaceFQN = pField != nullptr ? MemberCollectorInternal::findPortInterface( pField->_type, entry._interfaceSpelling ) : string{};
             if ( entry._interfaceFQN.empty() )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfacePortBase", _pType->_site,

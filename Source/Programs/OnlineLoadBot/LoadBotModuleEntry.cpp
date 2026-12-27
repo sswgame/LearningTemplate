@@ -125,7 +125,7 @@ namespace sw
                 commandLine.addArgument( { kArgumentLocalServer }, int32{ 0 } );
                 commandLine.addArgument( { kArgumentMaxErrorPercent }, int32{ 1 } );
                 commandLine.addArgument( { kArgumentClients }, int32{ 0 } );
-                commandLine.addArgument( { kArgumentAutomationReport }, bool{ false } );
+                commandLine.addArgument( { kArgumentAutomationReport }, false );
                 commandLine.parse( argc, argv, *baseFolder, ProcessRoots::get()._output );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
