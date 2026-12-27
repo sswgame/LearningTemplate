@@ -185,7 +185,12 @@ class StageTest(PreflightTest):
             with self.subTest(stage=stage.name):
                 self.assertIn(stage.last_start, list_start_names(list_stages()))
                 if isinstance(stage, BackgroundStage):
-                    self.assertFalse(stage.blocks_push, "떼어 띄우는 단계는 push 를 막지 않는다")
+                    self.assertFalse(stage.is_blocking_push(self.shell()), "떼어 띄우는 단계는 push 를 막지 않는다")
+        self.assertEqual([stage.name for stage in list_stages() if stage.needs_linux], ["linux"], "--no-linux 가 빼는 단계")
+        self.assertEqual([stage.name for stage in list_stages() if not stage.is_blocking_push(self.shell()) and not isinstance(stage, BackgroundStage)], ["linux"])
+        self.write_load_policy(0)
+        self.assertEqual([stage.name for stage in list_stages() if not stage.is_blocking_push(self.shell()) and not isinstance(stage, BackgroundStage)], ["load", "linux"],
+                         "`_loadBlocksPush` 0 이면 load 도 WINDOWS_OK 뒤다")
 
     def test_build(self) -> None:
         shell = self.shell()
@@ -869,6 +874,45 @@ class RunTest(PreflightTest):
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
         self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "--cook-shaders", self.COOK, self.CHANGED, "-LE ^(load|soak)$", *load, self.PERIODIC])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST, self.PERIODIC])
+
+    def test_load_runs_after_windows_ok_when_it_does_not_block_push(self) -> None:
+        """`_loadBlocksPush` 0 이면 load 는 push 를 막는 단계(flaky · tree 까지)와 build/Verify/ok · WINDOWS_OK 줄 뒤에 돈다. --no-linux 에서도 돌고, tidy 는 측정이 끝난 뒤 Linux 앞에서 띄운다."""
+        self.write_load_policy(0)
+        blocking = [key for key in self.REST if key not in ("-L ^load$", "load-budget", "tidy")]
+        load = ["-L ^load$", "load-budget"]
+        self.assertEqual(self.order(), [*self.BUILD, *blocking, *load, "tidy", *self.AFTER, self.PERIODIC])
+        self.assertEqual(self.order(no_linux=True), [*self.BUILD, *blocking, *load, "tidy", self.PERIODIC])
+        self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", "flaky", *load], "--from load 도 flaky 뒤에 load 다")
+        shell = self.shell(no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        ok, measured = shell.list_call.index(f"py -3 -m Scripts verify-history ok {SHA}"), shell.list_call.index("ctest -j6 --output-on-failure -L ^load$")
+        self.assertLess(ok, measured, "통과 기록(build/Verify/ok)을 쓴 뒤에 잰다")
+        self.assertLess(next(index for index, line in enumerate(shell.list_call) if "verify-history flaky" in line), ok, "push 를 막는 뒤 단계는 앞에서 돈다")
+        self.assertLess(measured, shell.list_call.index(f"py -3 -m Scripts preflight tidy --sha {SHA}"), "tidy 는 측정과 CPU 를 다투지 않는다")
+        self.assertIn(f"py -3 -m Scripts verify-history pass load {SHA}", shell.list_call)
+        self.assertTrue(any("verify-history stage load" in line and "--result passed" in line for line in shell.list_call), "단계 시간 표에 load 행이 생긴다")
+        self.assertLess(shell.list_line.index(OK_LINE), next(index for index, line in enumerate(shell.list_line) if line.startswith("[load] 기계 CPU 토큰")))
+        self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
+
+    def test_load_failure_after_windows_ok_is_a_warning(self) -> None:
+        """`_loadBlocksPush` 0 에서 load 가 져도 WINDOWS_OK · 종료 코드 · Linux 는 그대로다(경고 줄만 남는다). Linux 가 져도 load 의 통과 기록은 남는다."""
+        self.write_load_policy(0)
+        shell = self.shell("-L ^load$")
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertIn(OK_LINE, shell.list_line)
+        self.assertIn("[load] 경고: push 를 막지 않는다(_loadBlocksPush 0) - Ninja-Release ctest load", shell.list_line)
+        self.assertTrue(any("linux-verify all" in line for line in shell.list_call), "뒤 단계를 돈다")
+        self.assertEqual(shell.list_line[-1], f"VERIFIED={SHA} (시작 단계 build) · 실패 1 건 build/Verify/failures.md", "진 측정은 끝 줄의 실패 요약에 남는다")
+        shell = self.shell("linux-verify all")
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertIn(f"py -3 -m Scripts verify-history pass load {SHA}", shell.list_call)
+        self.assertFalse(any("verify-history pass linux" in line for line in shell.list_call))
+        shell = self.shell("verify-history flaky", no_linux=True)
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertFalse(any("-L ^load$" in line for line in shell.list_call), "push 를 막는 단계가 지면 재지 않는다")
+        shell = self.shell(skipped=["load"], no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertFalse(any("-L ^load$" in line for line in shell.list_call), "기록이 이 커밋을 덮으면 건너뛴다")
 
     def test_passed_run_records_every_stage(self) -> None:
         shell = self.shell()

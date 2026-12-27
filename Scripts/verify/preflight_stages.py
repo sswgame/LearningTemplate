@@ -406,7 +406,8 @@ class GpuReleaseStage(Stage):
 
 
 class LoadStage(Stage):
-    """부하 측정(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 항목은 값만 기록하고(`profile.report.json` · `loadbot.report.json`), 판정은
+    """부하 측정(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. Verify.json 의 `_loadBlocksPush` 가 0 이면 push 를 막지 않는다: 차례가 build/Verify/ok · WINDOWS_OK 줄 뒤로
+    가고(--no-linux 에서도 돈다) 예산 판정이 져도 경고만 남는다. 재는 데 10 분쯤 걸려 push 가 그만큼 늦었다(사용자 결정 2026-12-28). 항목은 값만 기록하고(`profile.report.json` · `loadbot.report.json`), 판정은
     `load-budget check` 가 예산 표(Scripts/verify/LoadBudgets.json)로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
     모두 돌면 시한을 넘을 수 있다. 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 드는 시나리오만 돌고 나머지는 다음 묶음으로 미룬다(stage_scope.py).
     --full 이면 단계 시한을 몫으로 주어 전부 돈다.
@@ -435,12 +436,15 @@ class LoadStage(Stage):
             shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({time.monotonic() - started:.0f} 초 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
             self._run_and_check(shell)
 
+    def is_blocking_push(self, shell: StageContext) -> bool:
+        return read_verify_number("_loadBlocksPush", shell.root) != 0
+
     def _run_and_check(self, shell: StageContext) -> None:
         """`_loadBlocksPush` 가 0 이면 예산 판정이 져도 경고만 남기고 지나간다(사용자 지시 2026-12-27: 리팩토링 뒤 성능 측정 차례까지). 진 묶음은 load_groups.json 에 남는다."""
         try:
             self._measure(shell)
         except StageFailedError as error:
-            if read_verify_number("_loadBlocksPush", shell.root) != 0:
+            if self.is_blocking_push(shell):
                 raise
             shell.write_line(f"[load] 경고: push 를 막지 않는다(_loadBlocksPush 0) - {error}")
 
@@ -536,8 +540,14 @@ class LinuxStage(Stage):
     time_limit = "_preflightLinuxSeconds"
     last_start = "linux"
     record = "linux"
-    blocks_push = False
+    needs_linux = True
     log = f"{LOG_FOLDER}/linux.log"
+
+    def is_blocking_push(self, shell: StageContext) -> bool:
+        return False
+
+    def is_pass_recorded(self, shell: StageContext) -> bool:
+        return not shell.options.record   # 기록 실행은 골든을 새로 뜬 것이라 Linux 통과가 아니다
 
     def run(self, shell: StageContext) -> None:
         shell.announce("linux 시작")
