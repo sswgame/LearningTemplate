@@ -417,4 +417,26 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, SpawnFailsWhenNestedPartIsSkipped )
     SW_EXPECT_FALSE( result.isComplete() );
 }
 
+/**
+ * @brief [PrefabSpawnTemplateTest] 같은 부모 아래 중첩 노드 둘의 지역 id 가 같으면 노드 목록을 받지 않는다 — 부모가 다르면 같은 id 여도 받는다
+ * @details 부품 키(`#<16진>`)가 겹치면 바깥 덮어쓰기(`<Part path>`)가 앞 노드에만 얹힌다. 손 · 병합으로 겹친 파일이 조용히 읽히던 자리다.
+ */
+SW_TEST_CASE( PrefabSpawnTemplateTest, SiblingNodesWithTheSameLocalIDAreRefused )
+{
+    SW_EXPECT_LOG( "PrefabAsset.NestedLocalIDDuplicate" );
+    PrefabInstanceNode wheel{};
+    wheel._name       = "Wheel";
+    wheel._prefabPath = "game/prefabs/hub/wheel.prefab.xml";
+    wheel._localID    = 7;
+    PrefabInstanceNode copied = wheel; // 노드 줄을 복사해 붙이고 id 를 그대로 둔 파일
+    copied._name              = "WheelCopy";
+
+    PrefabAsset asset;
+    SW_EXPECT_FALSE( asset.setNestedInstances( { wheel, copied } ) );
+    SW_EXPECT_TRUE( asset.getNestedInstances().empty() );
+
+    copied._parentIndex = 0; // 앞 노드에 붙는 노드 — 부모가 달라 부품 경로(`#7/#7`)가 겹치지 않는다
+    SW_EXPECT_TRUE( asset.setNestedInstances( { wheel, copied } ) );
+}
+
 SW_TEST_FILE_END()

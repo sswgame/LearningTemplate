@@ -42,9 +42,15 @@ namespace sw
         /**
          * @brief 한 오브젝트의 컴포넌트 목록(@p inoutListSlot, 오브젝트 순서)의 지역 id 를 정합니다. 적힌 id 는 그대로, 없는 것은 `이름#순번` 글의 64 비트 해시입니다.
          * @details 해시가 적힌 id 와 겹치거나 0 이면 같은 글로 다시 섞는다(결정적 — 같은 목록은 늘 같은 답). 같은 목록을 C++ 오브젝트(`getLocalID`)와
-         *          XML 글(`PrefabOverrides`)이 같은 규칙으로 푼다.
+         *          XML 글(`PrefabOverrides`)이 같은 규칙으로 푼다. 적힌 id 끼리 겹친 것은 여기서 고치지 않는다 — 상태 로드가 거절한다(`findDuplicateLocalID`).
          */
         static void resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot );
+        /**
+         * @brief 앞 형제와 같은 지역 id 가 적힌 @p owner 의 첫 컴포넌트입니다. 없으면 nullptr 입니다. 상태를 읽은 직후 로더가 부른다(`ObjectStateSerializer`).
+         * @details 같은 id 가 둘이면 `findComponent` 가 앞의 것만 돌려줘 부착 · 덮어쓰기 · 핸들이 뒤의 것을 가리킬 길이 없다. 손 · 병합으로 겹친 파일이라
+         *          어느 쪽이 참조의 대상인지 알 수 없으므로 새 id 를 주어 고치지 않고 로드 오류로 멈춘다.
+         */
+        static const Component* findDuplicateLocalID( const GameObject& owner );
 
         /** @brief 컴포넌트의 지역 id 입니다(적힌 것, 없으면 `resolveLocalIDs` 의 값). nullptr 이면 0 입니다. */
         static uint64 getLocalID( const Component* pComp );

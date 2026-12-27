@@ -94,18 +94,30 @@ namespace sw
             }
 
             /**
-             * @brief 노드 목록이 규칙(부모가 자기보다 앞, 원본 경로나 펼친 상태가 있음, 펼친 노드는 부품 경로가 있고 저작본 노드는 없음)을 지키면 true 입니다.
-             *        어긴 노드를 오류로 알립니다.
+             * @brief 노드 목록이 규칙(부모가 자기보다 앞, 원본 경로나 펼친 상태가 있음, 펼친 노드는 부품 경로가 있고 저작본 노드는 없음, 같은 부모 아래 지역 id 가 겹치지 않음)을
+             *        지키면 true 입니다. 어긴 노드를 오류로 알립니다.
              */
             static bool isEveryNodeWellFormed( const vector<PrefabInstanceNode>& listNode, string_view sourceName )
             {
                 for ( size_t index = 0; index < listNode.size(); ++index )
                 {
-                    const PrefabInstanceNode& node        = listNode[index];
-                    const bool                bParentOk   = PrefabInstanceNode::kRootParent <= node._parentIndex && node._parentIndex < static_cast<int32>( index );
-                    const bool                bHasSource  = node.isResolved() || node._prefabPath.empty() == false;
-                    const bool                bPartPathOk = node.isResolved() != node._partPath.empty();
-                    const bool                bWellFormed = bParentOk && bHasSource && bPartPathOk;
+                    const PrefabInstanceNode& node = listNode[index];
+                    // 같은 부모 아래 두 노드의 지역 id 가 같으면 부품 키(`#<16진>`)가 겹쳐 바깥 덮어쓰기(`<Part path>`)가 어느 부품의 것인지 가릴 수 없다. 손 · 병합으로 겹친
+                    // 파일이라 새 id 를 주어 고치지 않고 읽지 않는다. 0 은 코드가 아직 id 를 주지 않은 노드다(파일의 노드는 `readNodeLocalID` 가 0 을 거절한다).
+                    for ( size_t earlier = 0; earlier < index && node._localID != 0; ++earlier )
+                    {
+                        const PrefabInstanceNode& other = listNode[earlier];
+                        if ( other._parentIndex != node._parentIndex || other._localID != node._localID )
+                            continue;
+                        SW_LOG_ERROR_ID( "PrefabAsset.NestedLocalIDDuplicate", "'%#' 의 중첩 프리팹 인스턴스 '%#' 와 '%#' 에 같은 localID %# 가 적혀 있다 - 같은 부모 아래 노드의 id 는 서로 달라야 한다. "
+                                                                               "프리팹을 읽지 않는다",
+                                         sourceName, other._name, node._name, ComponentStableKey::formatKey( node._localID ) );
+                        return false;
+                    }
+                    const bool bParentOk   = PrefabInstanceNode::kRootParent <= node._parentIndex && node._parentIndex < static_cast<int32>( index );
+                    const bool bHasSource  = node.isResolved() || node._prefabPath.empty() == false;
+                    const bool bPartPathOk = node.isResolved() != node._partPath.empty();
+                    const bool bWellFormed = bParentOk && bHasSource && bPartPathOk;
                     if ( bWellFormed )
                         continue;
                     const utf8* pProblem = bParentOk == false  ? "a parent that does not come before it"

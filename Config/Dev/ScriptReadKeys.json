@@ -245,6 +245,16 @@
                 ]
             }
         },
+        "Engine/World/Object/Component/SceneComponent.h": {
+            "source": "Engine/World/Object/Component/SceneComponent.cpp",
+            "types": {
+                "SceneComponent": [
+                    "_attachOwner",
+                    "_attachOwnerID",
+                    "_attachComponent"
+                ]
+            }
+        },
         "Engine/World/Environment/Sky/SkyComponent.h": {
             "source": "Engine/World/Environment/Sky/SkyComponent.cpp",
             "types": {

@@ -444,8 +444,8 @@ namespace sw
                 /**
                  * @brief @p pValue 의 컴포넌트 핸들이 가리키는 컴포넌트를 파일 형태로 바꿉니다.
                  * @details 대상이 없거나(사라졌거나 비었거나), 이 파일에 없는 다른 오브젝트의 컴포넌트면 "대상 없음" 입니다. 프리팹은 바깥 오브젝트를 적지 않습니다.
-                 *          핸들이 키 해시를 그대로 들고 있으면 대상이 모르는 타입이라 로드가 풀지 못하고 남긴 참조다(`ObjectStateBatch::resolveComponentReference`).
-                 *          키 글은 대상 오브젝트의 `MissingComponent` 가 맡고 있다. 비우면 모듈이 안 뜬 채 저장할 때 참조가 사라진다.
+                 *          핸들이 키 해시를 그대로 들고 있으면 대상 오브젝트에 그 키의 컴포넌트가 없어 로드가 풀지 못하고 남긴 참조다(`ObjectStateBatch::resolveComponentReference`).
+                 *          키 글은 대상 오브젝트의 `MissingComponent` 가 맡고 있다(없으면 빈 글). 비우면 모듈이 안 뜨거나 대상의 지역 id 가 바뀐 채 저장할 때 참조가 사라진다.
                  */
                 ComponentReference computeComponentReference( const void* pValue ) const
                 {
@@ -507,7 +507,8 @@ namespace sw
                     const ComponentReference reference = computeComponentReference( pValue );
                     if ( reference._keyHash == 0 )
                         return string{ "0:0" };
-                    // 키 글을 모르는 남긴 참조(바이너리에서 읽음)는 해시를 숫자로 적는다. 읽기가 표지 비트로 키 해시임을 알아봐 같은 값으로 돌아온다 — 값을 잃지 않는다.
+                    // 키 글을 모르는 남긴 참조(바이너리에서 읽음 · 대상이 사라져 글을 맡을 `MissingComponent` 가 없음)는 해시를 숫자로 적는다. 읽기가 표지 비트로 키 해시임을
+                    // 알아봐 같은 값으로 돌아온다 — 값을 잃지 않는다.
                     StringBuilder<constant::buffer::kMax128> builder;
                     if ( reference._key.empty() )
                         builder.appendFormat( "%#:%#", reference._objectID, reference._keyHash );
@@ -692,7 +693,20 @@ namespace sw
             pGameObject, context.getPurpose(), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFunction, &ObjectStateSerializerInternal::ReferenceWriter::writeRuntimeComponentText ),
             &mapKeyText );
         serializeContext.setSchemaLayout( context.getPurpose() == SerializePurpose::Authoring ); // 쿠킹 상태는 저작 목적으로만 쓴다 — 세이브 · 스냅샷 바이트는 배치 스트림을 받지 않는다
-        const bool bLoaded = deserializeState( serializeContext );
+        bool bLoaded = deserializeState( serializeContext );
+        // 같은 지역 id 가 둘이면 키(`#<16진>`)가 앞의 것만 가리킨다(`ComponentStableKey::findComponent`). 손 · 병합으로 겹친 상태는 세 형식 모두 여기서 거절하고,
+        // 읽은 컴포넌트를 비워 겹친 채 살아 있는 오브젝트를 남기지 않는다(씬은 읽은 원문을 보관했다가 저장 때 그대로 다시 쓴다).
+        const Component* pDuplicate = bLoaded ? ComponentStableKey::findDuplicateLocalID( *pGameObject ) : nullptr;
+        if ( pDuplicate != nullptr )
+        {
+            const string     duplicateKey = ComponentStableKey::makeKey( pDuplicate );
+            const Component* pFirst       = ComponentStableKey::findComponent( pGameObject, duplicateKey );
+            SW_LOG_ERROR_ID( "ObjectStateSerializer.DuplicateComponentLocalID", "'%#' 의 컴포넌트 '%#' 와 '%#' 에 같은 지역 id 가 적혀 있다(_localID %#, 키 %#) - 오브젝트 안에서 id 는 "
+                                                                                "컴포넌트마다 달라야 한다. 상태를 읽지 않는다",
+                             pGameObject->getName().c_str(), ComponentStableKey::getBaseName( pFirst ), ComponentStableKey::getBaseName( pDuplicate ), pDuplicate->getStoredLocalID(), duplicateKey );
+            pGameObject->clearComponents();
+            bLoaded = false;
+        }
         if ( bLoaded )
         {
             // 상태에 적힌 이름이다. 매니저가 유일하게 바꾸기(`finishLoad`) 전에 잡는다. 같은 배치의 이름만 남은 참조가 이 이름으로 찾는다.
@@ -1108,24 +1122,30 @@ namespace sw
             pTarget = ObjectStateSerializerInternal::findComponentByKeyHash( pTargetObject, savedHandle.getComponentID() );
             if ( pTarget == nullptr )
             {
-                // 대상 오브젝트에 모르는 타입의 자리가 있으면 그것이 대상일 수 있다. 지우지 않고 키 해시 그대로 남긴다 — 다음 저장이 같은 글로 다시 쓰고(키 글은
-                // `MissingComponent` 가 맡는다) 모듈이 돌아오면 다음 로드가 푼다. 부착의 `keepUnresolvedAttach` 와 같은 규칙이다(유니티 Missing Script 는 fileID 가 남고,
-                // 언리얼은 placeholder 가 경로를 보존한다). 남긴 핸들은 런타임 id 가 아니라 찾으면 nullptr 이므로 다른 타입을 가리키는 일이 없다.
+                // 대상 오브젝트는 있는데 그 키의 컴포넌트가 없다 — 대상의 지역 id 를 손 · 병합으로 바꿨거나, 모르는 타입의 자리(`MissingComponent`)이거나, 원형에서 지워졌다.
+                // 비우지 않고 키 해시 그대로 남긴다. 비우면 다음 저장이 `0:0` 을 적어 id 를 되돌려도 참조가 돌아오지 않는다(유니티 Missing 참조는 fileID 가 남고, 언리얼은
+                // placeholder 가 경로를 보존한다). 부착의 `keepUnresolvedAttach` 와 같은 규칙이다. 남긴 핸들은 런타임 id 가 아니라 찾으면 nullptr 이므로 다른 타입을 가리키는 일이
+                // 없고, 그 키의 컴포넌트가 돌아오면(id 를 되돌림 · 모듈이 돌아옴) 다음 로드가 푼다.
+                // 키 글은 모르는 타입의 자리가 맡아 다음 저장이 같은 글로 쓴다. 그 자리가 없으면 맡을 곳이 없어 저장은 키 해시를 숫자로 적는다(`ReferenceWriter::writeComponent`).
+                const auto        keyIt    = _mapComponentKeyText.find( savedHandle.getComponentID() );
+                const bool        bKeyText = keyIt != _mapComponentKeyText.end();
+                const utf8*       pKeyText = bKeyText ? keyIt->second.c_str() : "?";
                 MissingComponent* pMissing = pTargetObject->getComponent<MissingComponent>();
                 if ( pMissing != nullptr )
                 {
-                    const auto keyIt    = _mapComponentKeyText.find( savedHandle.getComponentID() );
-                    const bool bKeyText = keyIt != _mapComponentKeyText.end();
                     if ( bKeyText )
                         pMissing->addReferencedKey( keyIt->second );
                     SW_LOG_WARNING_ID( "Object.HandleKeptForMissingComponent", "Handle '%#' of '%#' keeps its reference to '%#' of '%#' - that object has a component of unknown type, saving writes the "
                                                                                "reference back unchanged",
-                                       leafProperty._name.c_str(), entry._pObject->getName().c_str(), bKeyText ? keyIt->second.c_str() : "?", pTargetObject->getName().c_str() );
-                    return ComponentHandle::makeOwned( pTargetObject->getObjectID(), savedHandle.getComponentID() );
+                                       leafProperty._name.c_str(), entry._pObject->getName().c_str(), pKeyText, pTargetObject->getName().c_str() );
                 }
-                SW_LOG_WARNING_ID( "Object.HandleTargetGone", "Handle '%#' of '%#' points at a component of '%#' that no longer exists (key hash %#) - the handle is cleared", leafProperty._name.c_str(),
-                                   entry._pObject->getName().c_str(), pTargetObject->getName().c_str(), savedHandle.getComponentID() );
-                return ComponentHandle{};
+                else
+                {
+                    SW_LOG_WARNING_ID( "Object.HandleTargetGone", "'%#' 의 핸들 '%#' 가 가리키는 컴포넌트 '%#'(키 해시 %#)가 '%#' 에 없다 - 참조를 지우지 않고 남기며 저장이 그대로 다시 쓴다. "
+                                                                  "대상의 _localID 가 바뀌었는지 본다",
+                                       entry._pObject->getName().c_str(), leafProperty._name.c_str(), pKeyText, savedHandle.getComponentID(), pTargetObject->getName().c_str() );
+                }
+                return ComponentHandle::makeOwned( pTargetObject->getObjectID(), savedHandle.getComponentID() );
             }
         }
         else if ( _idSpace == ObjectIDSpace::Saved )
