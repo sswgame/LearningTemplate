@@ -343,9 +343,9 @@ namespace sw::editor
         _state.markSaved( ClipTrackEditModelInternal::makeEntryText( _content ) );
 
         // 곁 데이터는 원본의 임포트 입력이다 — 저장을 그 자리에서 알려 원본을 다시 임포트하게 한다(감시 사건을 기다리지 않는다).
-        AssetHotReloadSubsystem* const pHotReload       = _sourceID.empty() ? nullptr : editor::findSubsystem<AssetHotReloadSubsystem>();
-        const string                   clipDataID       = pHotReload != nullptr ? editor::getSubsystem<AssetPaths>().toAssetID( clipDataPath ) : string{};
-        const bool                     bImportRequested = clipDataID.empty() == false;
+        const string                   clipDataID       = _sourceID.empty() ? string{} : editor::getSubsystem<AssetPaths>().toAssetID( clipDataPath );
+        AssetHotReloadSubsystem* const pHotReload       = clipDataID.empty() ? nullptr : editor::findSubsystem<AssetHotReloadSubsystem>();
+        const bool                     bImportRequested = pHotReload != nullptr;
         if ( bImportRequested )
         {
             pHotReload->applySavedAsset( clipDataID );

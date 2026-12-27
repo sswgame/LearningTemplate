@@ -56,7 +56,8 @@ namespace sw
 
     UIScreen* UIOwnedScreen::find() const
     {
-        return _closeSubscription.isActive() ? _pUISubsystem->findOpenScreen( _handle ) : nullptr;
+        const bool bOwned = _pUISubsystem != nullptr && _closeSubscription.isActive(); // 기본 생성한 것은 서브시스템도 구독도 없다
+        return bOwned ? _pUISubsystem->findOpenScreen( _handle ) : nullptr;
     }
 
     UIOverlayScreen::UIOverlayScreen() noexcept

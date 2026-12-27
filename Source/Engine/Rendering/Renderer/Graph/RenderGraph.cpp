@@ -1314,14 +1314,15 @@ namespace sw
             const vector<ParallelPassEntry>& listPassEntry   = _pParallelScratch->_listPassEntry;
             const bool                       bRecordSerially = bParallelRecording == false || _pParallelScratch->isWorthRecordingInParallel() == false;
             // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다 — 첫 패스의 것을 연다.
-            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && listPassEntry.empty() == false;
+            const bool bNoPass         = listPassEntry.empty();
+            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && bNoPass == false;
             if ( bOpenSerialList )
                 openSerialList( listPassEntry[0]._pPassCommandList );
             // 열린 리스트를 넘기면 그 리스트를 잘라 내고 기다린 뒤 이어 쓴다(앞서 기록한 것이 먼저 큐에 가 대기는 그 뒤의 일에만 걸린다). 열린 것이 없을 때만
             // 앞 그래프가 제 리스트로 낸다 — 그 길은 배리어만 든 리스트가 큐에 하나 더 나간다.
             if ( bJoinAsync )
                 _pAsyncProducer->joinPendingAsync( pSerialList );
-            if ( listPassEntry.empty() )
+            if ( bNoPass )
                 continue;
             maxLevelWidth = MathUtil::max( maxLevelWidth, listPassEntry.size() );
             if ( bRecordSerially )

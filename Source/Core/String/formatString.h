@@ -782,7 +782,10 @@ namespace sw
                 copyLength = static_cast<uint32>( StringUtil::floorToUTF8Boundary( str, room ) );
             // 길이는 위에서 봤다. 짧은 글 · 고정 길이 복사가 대부분이라 검사 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(vector 와 같은 까닭).
             if ( copyLength > 0 )
+            {
+                // NOLINTNEXTLINE(clang-analyzer-core.NullPointerArithm): 버퍼가 없는 싱크는 칸 수가 0 이라(`formatInto` 가 아니면 멈춘다) 남은 칸도 복사 길이도 0 이다
                 Memory::copy( sink._pBuffer + sink._length, str.data(), copyLength );
+            }
             sink._length += copyLength;
             sink._requiredLength += strLength;
         }

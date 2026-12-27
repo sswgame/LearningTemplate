@@ -38,18 +38,22 @@ namespace sw
             io.fail();
             return;
         }
-        GameStateComponent*  pState       = io.isReading() ? GameStateComponent::findOnOwner( *this ) : nullptr;
-        ReputationComponent* pReputation  = io.isReading() ? findOnPlayerState<ReputationComponent>() : nullptr;
-        QuestLogComponent*   pQuestLog    = io.isReading() ? findOnPlayerState<QuestLogComponent>() : nullptr;
+        const bool           bReading     = io.isReading();
+        GameStateComponent*  pState       = bReading ? GameStateComponent::findOnOwner( *this ) : nullptr;
+        ReputationComponent* pReputation  = bReading ? findOnPlayerState<ReputationComponent>() : nullptr;
+        QuestLogComponent*   pQuestLog    = bReading ? findOnPlayerState<QuestLogComponent>() : nullptr;
         const bool           bStatesFound = pState != nullptr && pReputation != nullptr && pQuestLog != nullptr;
-        if ( io.validate( bStatesFound ) == false )
+        if ( bReading && bStatesFound == false )
+        {
+            io.fail();
             return;
+        }
         io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         io.section( CreatureTown::kStateFormat, [&]( StateIO& bodyIO )
         {
-            if ( bodyIO.isWriting() )
+            if ( bReading == false ) // 본문 입구는 바깥과 같은 방향이다 — 위에서 찾은 상태는 읽을 때만 있다
             {
                 bodyIO.value( *_town );
                 return;

@@ -747,6 +747,7 @@ namespace sw
         else if ( now - _deadline > _maxBehind )
         {
             // 따라잡을 수 없을 만큼 밀렸다. 밀린 시간을 버리고 지금부터 다시 센다(몰아서 돌다가 다음 틱을 또 밀지 않게 한다).
+            // NOLINTNEXTLINE(clang-analyzer-core.DivideZero): 틱 주기는 `initialize` 가 `_tickRateHz`(PROPERTY Min = 1, Max = 240)로 정해 0 이 아니다
             const uint32 dropped      = static_cast<uint32>( ( now - _deadline ).toNanoseconds() / _server._tickInterval.toNanoseconds() );
             const uint32 droppedTotal = _server._droppedTickCount + dropped;
             if ( _server._droppedTickCount == 0 || _server._droppedTickCount / kDroppedTickWarningInterval != droppedTotal / kDroppedTickWarningInterval )

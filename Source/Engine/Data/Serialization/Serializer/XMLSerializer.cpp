@@ -499,7 +499,7 @@ namespace sw
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                         return ReflectVisitFlow::Continue;
 
-                    const ValueAddress propValue{ prop.getRawPointer( pInstance ) };
+                    const ValueAddress propValue{ field._pValue }; // 걷기가 이미 구한 값 주소다
                     const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::kSkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
                     switch ( PropertySerializer::classifyProperty( prop ) )
                     {

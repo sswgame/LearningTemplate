@@ -628,7 +628,7 @@ namespace sw::editor
                             outResult._problem = problemBuilder.toString();
                             return;
                         }
-                        if ( cacheKeyDescription.empty() == false )
+                        if ( _pDerivedDataCache != nullptr && cacheKeyDescription.empty() == false )
                             storeInCache( *_pImporter, *_pDerivedDataCache, file, cacheKeyDescription );
                     }
 

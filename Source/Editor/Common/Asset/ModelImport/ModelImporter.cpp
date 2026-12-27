@@ -231,7 +231,7 @@ namespace sw::editor
                             cgltf_node_transform_world( pNode->parent, arrParentWorld );
                             parentOffset = ModelImportUtil::convertMatrixToEngineSpace( arrParentWorld );
                         }
-                        for ( const cgltf_node* pBetween = pNode->parent; pParentJoint != nullptr && pBetween != pParentJoint; pBetween = pBetween->parent )
+                        for ( const cgltf_node* pBetween = pNode->parent; pParentJoint != nullptr && pBetween != nullptr && pBetween != pParentJoint; pBetween = pBetween->parent )
                         {
                             parentOffset = parentOffset * readLocalMatrix( *pBetween );
                         }
